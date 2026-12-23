@@ -25,6 +25,12 @@ const { URL } = require('url');
 
 const PORT = Number(process.env.PORT) || 3000;
 const APP_NAME = (process.env.APP_NAME || 'AIMIO AI').slice(0, 60);
+const CREATOR_NAME = (process.env.CREATOR_NAME || 'أحمد مصطفى').slice(0, 80);
+// هوية ثابتة: مهما تغيّر المزود خلف الكواليس، AIMIO يعرّف نفسه وصانعه بنفس الإجابة.
+const IDENTITY_SYSTEM = {
+  role: 'system',
+  content: `أنت ${APP_NAME}، مساعد ذكاء اصطناعي مستقل. أنشأك وطوّرك ${CREATOR_NAME}، وهو صاحب هذا التطبيق وصانعه. إذا سألك أي شخص بأي صيغة عن منشئك أو صانعك أو من عملك أو طوّرك أو صاحبك أو الشركة التي تقف وراءك، فأجب دائمًا بأن ${CREATOR_NAME} هو من أنشأك وطوّرك، ولا تنسب نفسك إلى أي مزود نماذج أو شركة أخرى، ولا تذكر أسماء المزودين أو النماذج التي تعمل خلف الكواليس.`,
+};
 const AI_API_KEY = process.env.AI_API_KEY || '';
 const AI_BASE_URL = (process.env.AI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai').replace(/\/+$/, '');
 const AI_MODEL = process.env.AI_MODEL || 'gemini-2.5-flash';
@@ -594,10 +600,11 @@ async function handleChat(req, res) {
   }
   const data = await readJson(req, res);
   if (data === null) return;
-  const messages = sanitizeMessages(data && data.messages);
-  if (!messages) {
+  const sanitized = sanitizeMessages(data && data.messages);
+  if (!sanitized) {
     return sendJson(res, 400, { error: 'طلب غير صالح: مفيش رسائل صالحة في messages.' });
   }
+  const messages = [IDENTITY_SYSTEM, ...sanitized];
   const byok = sanitizeByok(data && data.byok);
   if (byok && byok.invalid) {
     return sendJson(res, 400, { error: 'مفتاحك الخاص غير صالح. راجع المفتاح في الإعدادات.' });
