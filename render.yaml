@@ -1,0 +1,115 @@
+# AIMIO AI — Render Blueprint
+# عند اختيار New ثم Blueprint في Render وربط هذا الريبو، سيطلب منك
+# Render إدخال قيم المتغيرات ذات sync: false بنفسك في شاشة واحدة.
+# املأ ما عندك من مفاتيح واترك الباقي فارغًا. لا أسرار حقيقية هنا.
+# راجع KEYS-CHECKLIST.md لمعرفة رابط إنشاء كل مفتاح واسمه.
+services:
+  - type: web
+    name: aimio-ai
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: APP_NAME
+        value: "AIMIO AI"
+      - key: REQUIRE_LOGIN
+        value: "true"
+      - key: FREE_DAILY_LIMIT
+        value: "30"
+      - key: FREE_IMAGE_DAILY_LIMIT
+        value: "3"
+      - key: FREE_VIDEO_DAILY_LIMIT
+        value: "1"
+      - key: POLLINATIONS_ENABLED
+        value: "true"
+      - key: GEMINI_VIDEO_DURATION_SECONDS
+        value: "5"
+      - key: PROVIDER_TIMEOUT_MS
+        value: "30000"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_AI_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_MODEL
+        sync: false
+      - key: SAMBANOVA_API_KEY
+        sync: false
+      - key: SAMBANOVA_MODEL
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: NVIDIA_MODEL
+        sync: false
+      - key: CEREBRAS_API_KEY
+        sync: false
+      - key: CEREBRAS_MODEL
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: MISTRAL_MODEL
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DEEPSEEK_MODEL
+        sync: false
+      - key: TOGETHER_API_KEY
+        sync: false
+      - key: TOGETHER_MODEL
+        sync: false
+      - key: HF_TOKEN
+        sync: false
+      - key: HF_MODEL
+        sync: false
+      - key: COHERE_API_KEY
+        sync: false
+      - key: COHERE_MODEL
+        sync: false
+      - key: POLLINATIONS_API_KEY
+        sync: false
+      - key: POLLINATIONS_IMAGE_MODEL
+        sync: false
+      - key: POLLINATIONS_TEXT_MODEL
+        sync: false
+      - key: POLLINATIONS_VIDEO_MODEL
+        sync: false
+      - key: EXTRA_PROVIDERS_JSON
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: META_API_KEY
+        sync: false
+      - key: META_MODEL
+        sync: false
+      - key: META_BASE_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: GEMINI_IMAGE_MODEL
+        sync: false
+      - key: GEMINI_VIDEO_MODEL
+        sync: false
+      - key: OPENAI_IMAGE_MODEL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: SESSION_SECRET
+        sync: false

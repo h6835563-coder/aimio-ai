@@ -1,0 +1,13 @@
+{
+  "description": "AIMIO AI — تطبيق مساعد ذكاء اصطناعي عربي مستقل (PWA + Node بدون اعتماديات)",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "server.js",
+  "name": "aimio-ai",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "0.2.0"
+}
