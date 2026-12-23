@@ -5,14 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AIMIO AI</title>
 <meta name="description" content="AIMIO AI — مساعد ذكاء اصطناعي عربي: محادثة، ذاكرة، إنشاء صور وفيديو، وصوت.">
-<meta name="theme-color" content="#0b1026">
+<meta name="theme-color" content="#faf9f5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app">
   <aside id="sidebar" aria-label="المحادثات">
     <div class="side-head">
@@ -75,7 +77,7 @@
     <section id="messages" aria-live="polite"></section>
 
     <section id="welcome">
-      <div class="welcome-logo"><img src="icon.svg" alt="شعار AIMIO AI" width="92" height="92"></div>
+      <div class="welcome-logo"><img src="icon.svg" alt="شعار AIMIO AI" width="72" height="72"></div>
       <h1 id="welcomeTitle">أهلًا بيك</h1>
       <p class="welcome-sub">إزاي أقدر أساعدك؟</p>
       <p class="welcome-note">اسأل، اكتب، ارسم صورة، أو اعمل فيديو قصير — كل ده من مكان واحد.</p>
@@ -115,7 +117,7 @@
       <button type="button" id="micBtn" class="icon-btn" title="إدخال صوتي" aria-label="إدخال صوتي">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
-      <textarea id="input" rows="1" placeholder="اكتب رسالتك هنا…" aria-label="رسالتك"></textarea>
+      <textarea id="input" rows="1" placeholder="اسأل AIMIO عن أي حاجة…" aria-label="رسالتك"></textarea>
       <button type="submit" id="sendBtn" aria-label="إرسال">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
