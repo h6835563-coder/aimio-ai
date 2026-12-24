@@ -22357,7 +22357,7 @@ const res=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'appli
 const data=await res.json().catch(()=>null);
 if(kind==='image'){
 if(!res.ok||!data||!data.image||!data.image.dataUrl)throw new Error((data&&data.error)||'تعذّر إنشاء الصورة دلوقتي حبيبي ♥️ حاول تاني.');
-bubble.innerHTML='دي صورتك حبيبي ♥️<img class="media-out" alt="صورة AIMIO" src="'+data.image.dataUrl+'"><a class="media-dl" download="aimio-image" href="'+data.image.dataUrl+'">تنزيل الصورة</a>';return 'دي صورتك حبيبي ♥️';
+bubble.innerHTML=(data.verified===false?'الصورة جاهزة حبيبي ♥️ شوفها وقولي لو عايز تعديل':'دي صورتك حبيبي ♥️')+'<img class="media-out" alt="صورة AIMIO" src="'+data.image.dataUrl+'"><a class="media-dl" download="aimio-image" href="'+data.image.dataUrl+'">تنزيل الصورة</a>';return 'دي صورتك حبيبي ♥️';
 }
 if(!res.ok||!data||!data.jobId)throw new Error((data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي حبيبي ♥️ حاول تاني.');
 for(let i=0;i<90;i++){
