@@ -142,6 +142,34 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 .pm-item.on{color:#bae6fd}
 .note{background:none;border:0;box-shadow:none;color:#93a7d4;font-size:11.5px;margin-top:7px;padding:0}
 @media(max-width:560px){#voiceSend{width:50px;height:50px}#mic,#plus{width:42px;height:50px}#in{font-size:16.5px}.pm-item{font-size:18px;padding:11px 8px}.pm-ico{width:50px;height:50px}}
+
+/* ===== شاشة الدردشة الصوتية الكاملة: دايرة زرقا نابضة على خلفية كحلي نيون ===== */
+#voiceScreen{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(720px 460px at 92% -6%,rgba(14,165,233,.85),transparent 62%),radial-gradient(640px 520px at -12% 28%,rgba(124,58,237,.78),transparent 64%),radial-gradient(760px 520px at 108% 88%,rgba(217,70,239,.52),transparent 64%),radial-gradient(680px 460px at 8% 112%,rgba(37,99,235,.82),transparent 62%),linear-gradient(180deg,#0a1038 0%,#060a2e 42%,#04061a 78%,#03040f 100%)}
+#voiceScreen[hidden]{display:none!important}
+#voiceScreen::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(2.4px 2.4px at 10% 14%,#e0f2fe 50%,transparent 52%),radial-gradient(2px 2px at 84% 10%,#bae6fd 50%,transparent 52%),radial-gradient(1.8px 1.8px at 64% 20%,#fff 50%,transparent 52%),radial-gradient(2.2px 2.2px at 28% 34%,#7dd3fc 50%,transparent 52%),radial-gradient(ellipse 95% 36% at 50% 116%,transparent 56%,rgba(34,211,238,.42) 57.5%,transparent 59.5%),radial-gradient(ellipse 110% 42% at 50% 122%,transparent 56%,rgba(167,139,250,.38) 57.5%,transparent 59.5%)}
+.vs-top{position:relative;z-index:1;width:100%;max-width:820px;display:flex;align-items:center;gap:10px}
+.vs-top img{width:42px;height:42px;border-radius:13px;box-shadow:0 0 22px rgba(56,189,248,.95)}
+.vs-top b{font-size:19px}.vs-top small{display:block;color:#93c5fd;font-size:12px}
+#vsAhmed{margin-inline-start:auto;border:1.5px solid rgba(125,211,252,.8);background:rgba(8,15,40,.66);color:#e0f2fe;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:13px;cursor:pointer;box-shadow:0 0 16px rgba(56,189,248,.45)}
+.vs-stage{position:relative;z-index:1;flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;min-height:0}
+#vsOrb{--level:0;width:min(62vw,320px);height:min(62vw,320px);border-radius:50%;position:relative;flex:none;background:radial-gradient(circle at 50% 18%,#7dd3fc 0%,#38bdf8 30%,#2563eb 62%,#7c3aed 100%);box-shadow:0 0 60px rgba(56,189,248,.85),0 0 130px rgba(124,58,237,.65),inset 0 -38px 70px rgba(224,242,254,.55),inset 0 24px 50px rgba(255,255,255,.28);transform:scale(calc(1 + var(--level)*.16));transition:transform .12s ease-out;animation:vsBreathe 3.2s ease-in-out infinite;overflow:hidden}
+#vsOrb::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-6%;height:52%;background:radial-gradient(ellipse 70% 90% at 38% 100%,rgba(255,255,255,.92),rgba(224,242,254,.55) 45%,transparent 72%),radial-gradient(ellipse 60% 80% at 72% 105%,rgba(255,255,255,.75),transparent 70%);filter:blur(6px)}
+@keyframes vsBreathe{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
+#voiceScreen.listening #vsOrb{animation-duration:1.5s}
+#voiceScreen.speaking #vsOrb{animation-duration:.9s}
+#voiceScreen.muted #vsOrb{filter:grayscale(.55) brightness(.75);animation:none}
+#vsStatus{position:relative;z-index:1;color:#e0f2fe;font-size:19px;text-align:center;line-height:1.8;max-width:620px;min-height:68px;padding:0 8px;text-shadow:0 0 18px rgba(56,189,248,.65)}
+#vsStatus small{display:block;color:#a5b4fc;font-size:14px}
+.vs-bottom{position:relative;z-index:1;direction:ltr;width:100%;max-width:820px;display:flex;align-items:center;gap:12px}
+#vsClose{width:62px;height:62px;flex:none;border:0;border-radius:50%;background:#050505;color:#fff;font-size:27px;cursor:pointer;box-shadow:0 0 0 1.5px rgba(125,211,252,.55),0 0 22px rgba(56,189,248,.4)}
+#vsMute{width:62px;height:62px;flex:none;border:1.5px solid rgba(125,211,252,.8);border-radius:50%;background:rgba(224,242,254,.96);color:#0f172a;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px rgba(56,189,248,.55)}
+#vsMute[aria-pressed="true"]{background:linear-gradient(135deg,#dc2626,#9333ea);color:#fff;border-color:#fda4af}
+.vs-capsule{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:linear-gradient(180deg,rgba(13,20,56,.94),rgba(7,11,36,.96));border:1.5px solid rgba(56,189,248,.85);border-radius:999px;padding:7px 10px 7px 18px;box-shadow:0 0 26px rgba(56,189,248,.55),0 0 54px rgba(124,58,237,.38);backdrop-filter:blur(12px)}
+#vsInput{direction:rtl;text-align:right;flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16.5px;outline:none;padding:12px 4px;font-family:inherit}
+#vsInput::placeholder{color:#8ea6d8}
+#vsPlus{width:46px;height:48px;flex:none;border:0;background:none;color:#fff;font-size:36px;font-weight:300;line-height:1;cursor:pointer;padding:0;filter:drop-shadow(0 0 9px rgba(56,189,248,.9))}
+@media(max-width:560px){#vsOrb{width:min(68vw,300px);height:min(68vw,300px)}#vsClose,#vsMute{width:56px;height:56px}.vs-bottom{gap:9px}#vsStatus{font-size:17px}}
+@media(prefers-reduced-motion:reduce){#vsOrb{animation-duration:6s}}
 </style>
 </head>
 <body>
@@ -163,6 +191,12 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 <div id="drawerBody"></div>
 <p class="drawer-empty">كل ده محفوظ على جهازك بس، ومحدش غيرك يقدر يشوفه.</p>
 </div></div>
+
+<div id="voiceScreen" hidden role="dialog" aria-modal="true" aria-label="محادثة صوتية مع AIMIO">
+<div class="vs-top"><img src="icon.png" alt=""><div><b>AIMIO AI</b><small>محادثة صوتية • صوت أحمد الأساسي</small></div><button type="button" id="vsAhmed" title="اسمع عينة صوت أحمد الحقيقي">▶ صوت أحمد</button></div>
+<div class="vs-stage"><div id="vsOrb" aria-hidden="true"></div><div id="vsStatus" aria-live="polite">أنا سامعك حبيبي ♥️<small>اتكلم عادي، وأنا هرد عليك صوت</small></div></div>
+<div class="vs-bottom"><button type="button" id="vsClose" title="إغلاق المحادثة الصوتية" aria-label="إغلاق المحادثة الصوتية">✕</button><button type="button" id="vsMute" title="كتم الميكروفون" aria-label="كتم الميكروفون" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path class="vs-slash" d="M3 3l18 18" hidden/></svg></button><div class="vs-capsule"><input id="vsInput" placeholder="اكتب أو اتكلم..." autocomplete="off" aria-label="اكتب رسالتك في المحادثة الصوتية"><button type="button" id="vsPlus" title="إرفاق ملف أو صورة" aria-label="إرفاق ملف أو صورة">+</button></div></div>
+</div>
 <div class="composer-wrap">
 <form id="f">
 <div id="capsule">
@@ -11371,6 +11405,357 @@ return { answer: answer, truthGuard: truthGuard, retrieve: retrieve, intentOf: i
 <script>
 (function (root, factory) {
 if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioPlanner = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function norm(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+.replace(/[ً-ٰٟـ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+function fmt(n) {
+var r = Math.round(n * 100) / 100;
+return String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function numbers(t) {
+var out = [], re = /(\d[\d,]*(?:\.\d+)?)\s*(الف|ألف|مليون)?/g, m;
+while ((m = re.exec(t)) !== null) {
+var v = parseFloat(m[1].replace(/,/g, ''));
+if (m[2] === 'الف' || m[2] === 'ألف') v *= 1000;
+if (m[2] === 'مليون') v *= 1000000;
+out.push(v);
+}
+return out;
+}
+function after(t, labels) {
+for (var i = 0; i < labels.length; i++) {
+var idx = t.indexOf(norm(labels[i]));
+if (idx !== -1) {
+var rest = t.slice(idx + norm(labels[i]).length);
+var ns = numbers(rest);
+if (ns.length) return ns[0];
+}
+}
+return null;
+}
+function clock(min) {
+var h = Math.floor(min / 60), m = Math.round(min % 60);
+return h + ':' + (m < 10 ? '0' : '') + m;
+}
+var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function dateAr(d) { return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+function durationMonths(t) {
+var m = t.match(/(\d+(?:\.\d+)?)\s*(?:سنين|سنه|سنوات|عام|اعوام)/);
+if (m) return parseFloat(m[1]) * 12;
+if (has(t, ['سنتين'])) return 24;
+m = t.match(/(\d+(?:\.\d+)?)\s*(?:شهور|شهر)/);
+if (m) return parseFloat(m[1]);
+if (has(t, ['شهرين'])) return 2;
+if (has(t, ['في سنه', 'سنه واحده', 'خلال سنه', 'لمده سنه'])) return 12;
+if (has(t, ['في شهر', 'خلال شهر', 'لمده شهر'])) return 1;
+return null;
+}
+function toolsList() {
+return '🗓️ أدوات التخطيط عندي (كلها محلية وبحساب فوري):\n' +
+'• جدول مذاكرة/عمل: «اعمل جدول مذاكرة رياضيات وفيزياء وكيمياء 3 ساعات يوميًا» — جلسات 45 دقيقة وفواصل 10 دقائق بالتساوي، وممكن تضيف عدد الأيام.\n' +
+'• خطة ادخار لهدف: «عايز أوفر 60000 في 12 شهر» أو «أوفر 5000 كل شهر هدفي 60000».\n' +
+'• ميزانية 50/30/20: «ميزانية دخلي 20000».\n' +
+'• بومودورو: «بومودورو 4 جلسات» أو «قسم 3 ساعات بومودورو».\n' +
+'• عدّ تنازلي وخطة امتحان/هدف: «امتحاني بعد 40 يوم» أو «الامتحان يوم 2027-01-15».\n' +
+'• نمو ادخار تقديري: «لو حوشت 2000 كل شهر بعائد 10% سنويًا لمدة 5 سنين» (تقدير حسابي، مش وعد بعائد).';
+}
+function subjectsFrom(raw) {
+var src = String(raw || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+var seg = '';
+var m = src.match(/(?:^|\s)(?:مذاكرة|مذاكره|عمل|شغل)(?:\s*[:：])?\s+(.+)$/);
+if (m) seg = m[1].split(/\d/)[0];
+if (seg.replace(/[^؀-ۿa-zA-Z]/g, '').length < 2) {
+var m2 = src.match(/(?:ساعات|ساعة|ساعه)\s+(.+)$/);
+if (m2) seg = m2[1].split(/\d/)[0];
+}
+seg = seg.split(/\s+(?:لمدة|لمده|يوميًا|يوميا|كل يوم)\b/)[0]
+.replace(/(?:لمدة|لمده|يوميًا|يوميا|في|على مدى|علي مدي)\s*$/, '').trim();
+if (!seg) return [];
+var parts = seg.split(/\s*،\s*|\s*,\s*|\s+و(?=\S)|\s+and\s+/i);
+var out = [];
+parts.forEach(function (p, i) {
+var s = p.trim().replace(/[؟?!.]+$/, '').trim();
+if (i > 0) s = s.replace(/^و/, '');
+s = s.replace(/^(?:في|لـ|ل)\s+/, '').trim();
+if (s.length >= 2 && ['مواد', 'مادة', 'ماده', 'مهام', 'حاجات', 'يوميا', 'يوميًا'].indexOf(s) === -1 && out.indexOf(s) === -1) out.push(s);
+});
+return out.slice(0, 8);
+}
+function scheduleHours(t) {
+if (has(t, ['ساعه ونص', 'ساعة ونص'])) return 1.5;
+if (has(t, ['ساعتين'])) return 2;
+if (has(t, ['نص ساعه', 'نصف ساعه'])) return 0.5;
+var m = t.match(/(\d+(?:\.\d+)?)\s*(?:ساعات|ساعه)/);
+return m ? parseFloat(m[1]) : null;
+}
+function scheduleDays(t) {
+var m = t.match(/(\d+)\s*(?:ايام|يوم)(?!\s*يا)/);
+if (m) return parseInt(m[1], 10);
+m = t.match(/(\d+)\s*(?:اسابيع|اسبوع)/);
+if (m) return parseInt(m[1], 10) * 7;
+if (has(t, ['اسبوعين'])) return 14;
+if (/(?:لمده|في|علي مدي|مده)\s*اسبوع/.test(t)) return 7;
+return null;
+}
+function schedule(raw, t) {
+var hours = scheduleHours(t);
+var subjects = subjectsFrom(raw);
+var kind = has(t, ['جدول عمل', 'جدول شغل']) ? 'عمل' : 'مذاكرة';
+if (!subjects.length || !hours) {
+return '🗓️ أعمل لك جدول ' + kind + ' بجلسات 45 دقيقة وفواصل 10 دقائق موزعة بالتساوي: اكتب المواد وعدد الساعات اليومية.\nمثال: «اعمل جدول مذاكرة رياضيات وفيزياء وكيمياء 3 ساعات يوميًا» وممكن تضيف «لمدة 7 أيام».';
+}
+if (hours > 16) return '🗓️ ' + fmt(hours) + ' ساعة ' + kind + ' في اليوم رقم مش واقعي وهيحرقك بسرعة. جرّب من ساعتين لـ6 ساعات مركزة بجلسات 45 دقيقة وفواصل، والاستمرارية أهم من يوم واحد طويل.';
+var totalMin = Math.round(hours * 60);
+var sessionLen = Math.min(45, totalMin);
+var nSessions = Math.max(1, Math.floor((totalMin + 10) / (sessionLen + 10)));
+if (sessionLen < 45) nSessions = 1;
+var used = nSessions * sessionLen + (nSessions - 1) * 10;
+var leftover = totalMin - used;
+var days = scheduleDays(t);
+var lines = ['🗓️ جدول ' + kind + ' (' + fmt(hours) + ' ساعة يوميًا' + (days ? ' في ' + fmt(days) + ' أيام' : '') + ') — جلسات ' + sessionLen + ' دقيقة وفاصل 10 دقائق بينها:'];
+var at = 0;
+for (var i = 0; i < nSessions; i++) {
+lines.push('• ' + clock(at) + '–' + clock(at + sessionLen) + ' ' + subjects[i % subjects.length]);
+at += sessionLen;
+if (i < nSessions - 1) { lines.push('• ' + clock(at) + '–' + clock(at + 10) + ' فاصل (قوم اتحرك واشرب مية)'); at += 10; }
+}
+if (leftover >= 10) {
+lines.push('• ' + clock(at) + '–' + clock(at + 10) + ' فاصل');
+lines.push('• ' + clock(at + 10) + '–' + clock(totalMin) + ' مراجعة ختامية سريعة وحل أسئلة مختلطة من مواد النهارده');
+} else if (leftover > 0) {
+lines.push('• آخر ' + leftover + ' دقيقة: لخّص اللي عملته واكتب أول خطوة لبكره');
+}
+var perSubject = {};
+var totalDays = days || 1;
+for (var d = 0; d < totalDays; d++)
+for (var s = 0; s < nSessions; s++) {
+var name = subjects[(d + s) % subjects.length];
+perSubject[name] = (perSubject[name] || 0) + sessionLen;
+}
+lines.push('التوزيع بالتساوي' + (days ? ' على ' + fmt(days) + ' أيام مع تدوير ترتيب البداية كل يوم' : '') + ': ' +
+subjects.map(function (x) { return x + ' ' + fmt((perSubject[x] || 0) / 60) + ' ساعة'; }).join('، ') + '.');
+if (subjects.length > nSessions && !days) {
+lines.push('ملحوظة: المواد أكتر من جلسات اليوم، فاللي مش هيظهر النهارده بدّله بكره مكان مادة تانية، أو زوّد الساعات.');
+}
+if (days && days > 1) {
+var shown = Math.min(days, 7);
+for (var dd = 0; dd < shown; dd++) {
+var order = [];
+for (var ss = 0; ss < nSessions; ss++) order.push(subjects[(dd + ss) % subjects.length]);
+lines.push('اليوم ' + (dd + 1) + ': ' + order.join(' ← '));
+}
+if (days > shown) lines.push('وبعدين النمط بيكمل بالتناوب لحد اليوم ' + fmt(days) + '.');
+}
+lines.push('في الفاصل ابعد عن الموبايل، ولو جلسة وقعت منك متعوضهاش بضعف بكره — كمّل من اللي بعده.');
+return lines.join('\n');
+}
+function savings(t) {
+var have = after(t, ['معايا', 'عندي منهم', 'حوشت منهم', 'بدأت بـ', 'بدات ب']) || 0;
+var monthlyM = t.match(/(\d[\d,]*(?:\.\d+)?)\s*(الف|مليون)?\s*(?:جنيه\s*)?(?:كل شهر|شهريا)/);
+var monthly = null;
+if (monthlyM) {
+monthly = parseFloat(monthlyM[1].replace(/,/g, ''));
+if (monthlyM[2] === 'الف') monthly *= 1000;
+if (monthlyM[2] === 'مليون') monthly *= 1000000;
+}
+var goal = after(t, ['هدفي', 'هدف ادخار', 'اوصل لـ', 'اوصل ل', 'اجمع', 'هدف']);
+if (goal === null) goal = after(t, ['اوفر', 'ادخر', 'احوش']);
+var months = durationMonths(t);
+if (monthly !== null && goal === monthly) goal = after(t, ['هدفي', 'هدف', 'اوصل لـ', 'اوصل ل', 'اجمع']);
+if (goal !== null && goal <= 0) {
+return '🎯 الهدف صفر يعني مفيش حاجة تحوش لها أصلًا. اكتب مبلغ هدف حقيقي وأنا أحسب لك الخطة، زي: «عايز أوفر 60000 في 12 شهر».';
+}
+if (goal === null) {
+return '🎯 أعمل لك خطة ادخار: اكتب الهدف والمدة، أو المبلغ الشهري والهدف.\nمثال: «عايز أوفر 60000 في 12 شهر» أو «أوفر 5000 كل شهر هدفي 60000».';
+}
+var remaining = goal - have;
+if (remaining <= 0) return '🎯 انت معاك ' + fmt(have) + ' وهدفك ' + fmt(goal) + '، يعني وصلت لهدفك أصلًا. حط هدف أكبر وأنا أعمل لك خطة جديدة.';
+if (monthly !== null && months === null) {
+if (monthly <= 0) return '🎯 المبلغ الشهري صفر، كده مش هتوصل للهدف. اكتب مبلغ شهري حقيقي، زي: «أوفر 5000 كل شهر هدفي 60000».';
+var need = Math.ceil(remaining / monthly);
+var reach = new Date();
+reach.setMonth(reach.getMonth() + need);
+return '🎯 خطة ادخار لهدف ' + fmt(goal) + (have ? ' (معاك ' + fmt(have) + '، فاضل ' + fmt(remaining) + ')' : '') + ':\n' +
+'• بتحويش ' + fmt(monthly) + ' كل شهر هتوصل في حوالي ' + fmt(need) + ' شهر' + (need >= 12 ? ' (حوالي ' + fmt(Math.round(need / 12 * 10) / 10) + ' سنة)' : '') + '.\n' +
+'• تاريخ الوصول التقريبي من النهارده: ' + dateAr(reach) + '.\n' +
+'حوّش أول ما يقبض دخلك وحط المبلغ في مكان منفصل، ولو شهر وقع زوّد اللي بعده حاجة بسيطة بدل ما توقف الخطة.';
+}
+if (months === null || months <= 0) {
+return '🎯 هدفك ' + fmt(goal) + '، ناقصني المدة أو المبلغ الشهري عشان أكمل الخطة.\nاكتب زي: «عايز أوفر ' + fmt(goal) + ' في 12 شهر» أو «أوفر 5000 كل شهر هدفي ' + fmt(goal) + '».';
+}
+var exactMonthly = remaining / months;
+var perMonth = Math.ceil(exactMonthly);
+var perWeek = Math.round(exactMonthly * 12 / 52);
+var perDay = Math.round(remaining / (months * 30.44));
+return '🎯 خطة ادخار لهدف ' + fmt(goal) + ' في ' + fmt(months) + ' شهر' + (have ? ' (معاك ' + fmt(have) + '، فاضل ' + fmt(remaining) + ')' : '') + ':\n' +
+'• شهريًا: ' + fmt(perMonth) + '\n' +
+'• أسبوعيًا: حوالي ' + fmt(perWeek) + '\n' +
+'• يوميًا: حوالي ' + fmt(perDay) + '\n' +
+'حوّش أول ما يقبض دخلك وحط المبلغ في مكان منفصل عشان متصرفوش، ولو قدرت تزود في شهر قلّل المدة على طول.';
+}
+function budget(t) {
+var income = after(t, ['دخلي', 'الدخل', 'مرتبي', 'راتبي', 'بقبض']);
+if (income === null) {
+var ns = numbers(t).filter(function (v) { return v !== 50 && v !== 30 && v !== 20; });
+income = ns.length ? ns[0] : null;
+}
+if (income === null) {
+return '💰 أعمل لك ميزانية 50/30/20: اكتب دخلك الشهري، زي: «ميزانية دخلي 20000».';
+}
+if (income <= 0) return '💰 الدخل صفر، الميزانية مش هتتقسم على حاجة. اكتب دخلك الشهري الحقيقي، زي: «ميزانية دخلي 20000».';
+return '💰 ميزانية 50/30/20 لدخل ' + fmt(income) + ' شهريًا:\n' +
+'• احتياجات أساسية (50%): ' + fmt(income * 0.5) + ' — إيجار، أكل أساسي، مواصلات، فواتير واشتراكات ضرورية.\n' +
+'• رغبات (30%): ' + fmt(income * 0.3) + ' — خروجات، طلبات أكل، كافيهات، اشتراكات ترفيه ولبس زيادة عن الأساسي.\n' +
+'• ادخار وسداد ديون (20%): ' + fmt(income * 0.2) + ' — صندوق طوارئ الأول وبعدين هدفك، أو سداد أغلى دين.\n' +
+'دي قاعدة إرشادية كنقطة بداية، عدّلها حسب ظروفك: لو الإيجار عالي قلّل من الرغبات مش من الادخار على قد ما تقدر.';
+}
+function pomodoroTotal(n) {
+var breaks = 0;
+for (var i = 1; i < n; i++) breaks += (i % 4 === 0) ? 20 : 5;
+return 25 * n + breaks;
+}
+function pomodoro(t) {
+var m = t.match(/(\d+)\s*(?:جلسات|جلسه|جولات|جوله)/);
+var hours = scheduleHours(t);
+var n = null, leftover = 0;
+if (m) n = parseInt(m[1], 10);
+else if (hours) {
+var totalMin = Math.round(hours * 60);
+n = 0;
+while (pomodoroTotal(n + 1) <= totalMin) n++;
+if (n === 0) return '🍅 ' + fmt(hours) + ' ساعة أقل من جلسة بومودورو كاملة (25 دقيقة تركيز). ابدأ بجلسة واحدة 25 دقيقة وفاصل 5، وكررها على قد وقتك.';
+leftover = totalMin - pomodoroTotal(n);
+} else n = 4;
+if (n <= 0) return '🍅 عدد الجلسات صفر مش خطة. اكتب عدد جلسات حقيقي، زي: «بومودورو 4 جلسات» أو «قسم 3 ساعات بومودورو».';
+if (n > 16) return '🍅 ' + fmt(n) + ' جلسة بومودورو في مرة واحدة رقم مرهق جدًا (أكتر من 8 ساعات تركيز). قسّمها على أيام، وابدأ بـ4 لـ8 جلسات في اليوم.';
+var lines = ['🍅 خطة بومودورو: ' + fmt(n) + ' جلسة تركيز 25 دقيقة، فاصل 5 دقائق بينها وفاصل طويل 20 دقيقة بعد كل 4 جلسات:'];
+var at = 0;
+for (var i = 1; i <= n; i++) {
+lines.push('• ' + clock(at) + '–' + clock(at + 25) + ' جلسة ' + i + ' تركيز (الموبايل بعيد)');
+at += 25;
+if (i < n) {
+var b = (i % 4 === 0) ? 20 : 5;
+lines.push('• ' + clock(at) + '–' + clock(at + b) + (b === 20 ? ' فاصل طويل (كل واتحرك)' : ' فاصل'));
+at += b;
+}
+}
+lines.push('إجمالي التركيز: ' + fmt(n * 25) + ' دقيقة، والخطة كلها ' + clock(at) + ' ساعة:دقيقة من البداية.');
+if (leftover >= 5) lines.push('فاضل حوالي ' + fmt(leftover) + ' دقيقة من وقتك: خليها مراجعة خفيفة أو راحة أخيرة.');
+if (!m && !hours) lines.push('دي الخطة القياسية 4 جلسات؛ اكتب «بومودورو 6 جلسات» أو «قسم 3 ساعات بومودورو» وأنا أظبطها على وقتك.');
+return lines.join('\n');
+}
+function parseTargetDate(t) {
+var m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+if (m) return makeDate(+m[1], +m[2], +m[3]);
+m = t.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+if (m) return makeDate(+m[3], +m[2], +m[1]); 
+return null;
+}
+function makeDate(y, mo, d) {
+if (mo < 1 || mo > 12 || d < 1 || d > 31) return 'invalid';
+var dt = new Date(y, mo - 1, d);
+if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return 'invalid';
+return dt;
+}
+function countdown(t) {
+var label = has(t, ['امتحان']) ? 'الامتحان' : has(t, ['هدف']) ? 'الهدف' : 'الموعد';
+var target = parseTargetDate(t);
+if (target === 'invalid') {
+return '⏳ التاريخ اللي كتبته مش سليم. اكتبه بصيغة سنة-شهر-يوم زي 2027-01-15 أو يوم/شهر/سنة زي 15/1/2027، وأنا أحسب لك الأيام المتبقية والخطة.';
+}
+var days = null;
+if (target) {
+var today = new Date(); today.setHours(0, 0, 0, 0);
+days = Math.round((target - today) / 86400000);
+} else {
+var m = t.match(/بعد\s*(\d+)\s*(?:ايام|يوم)/);
+if (m) days = parseInt(m[1], 10);
+else if ((m = t.match(/بعد\s*(\d+)\s*(?:اسابيع|اسبوع)/))) days = parseInt(m[1], 10) * 7;
+else if ((m = t.match(/بعد\s*(\d+)\s*(?:شهور|شهر)/))) days = parseInt(m[1], 10) * 30;
+else if (has(t, ['بعد اسبوعين'])) days = 14;
+else if (has(t, ['بعد اسبوع'])) days = 7;
+else if (has(t, ['بعد شهر'])) days = 30;
+else if (has(t, ['بكره', 'غدا'])) days = 1;
+if (days !== null) { target = new Date(); target.setHours(0, 0, 0, 0); target.setDate(target.getDate() + days); }
+}
+if (days === null) {
+return '⏳ أعمل لك عدّ تنازلي وخطة على مراحل: اكتب فاضل كام يوم أو التاريخ.\nمثال: «امتحاني بعد 40 يوم» أو «الامتحان يوم 2027-01-15» أو «15/1/2027».';
+}
+if (days < 0) {
+return '⏳ تنبيه: التاريخ ده فات من ' + fmt(-days) + ' يوم (' + dateAr(target) + '). لو قصدك نفس اليوم في سنة جاية اكتب السنة الصح وأنا أعمل لك الخطة من النهارده.';
+}
+if (days === 0) {
+return '⏳ ' + label + ' النهارده (' + dateAr(target) + '). خليك هادي: مراجعة خفيفة للعناوين والقوانين بس، أكل ونوم كويس، ومفيش مذاكرة جديدة تقيلة. بالتوفيق حبيبي ♥️.';
+}
+var finalDays = Math.max(1, Math.round(days * 0.15));
+var trainDays = days >= 3 ? Math.max(1, Math.round(days * 0.35)) : 0;
+var foundDays = days - trainDays - finalDays;
+if (foundDays < 1) { foundDays = 1; trainDays = Math.max(0, days - foundDays - finalDays); }
+function phaseDate(offset) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + offset); return dateAr(d); }
+var lines = ['⏳ فاضل ' + fmt(days) + ' يوم على ' + label + ' (' + dateAr(target) + '). خطة مراجعة على مراحل:'];
+lines.push('• مرحلة التأسيس (50%): من اليوم 1 لليوم ' + fmt(foundDays) + ' (' + phaseDate(0) + ' – ' + phaseDate(foundDays - 1) + ') — افهم الدروس من الأساس ولخّص كل درس في صفحة.');
+if (trainDays > 0) lines.push('• مرحلة التدريب (35%): من اليوم ' + fmt(foundDays + 1) + ' لليوم ' + fmt(foundDays + trainDays) + ' (' + phaseDate(foundDays) + ' – ' + phaseDate(foundDays + trainDays - 1) + ') — حل أسئلة وامتحانات سابقة بوقت حقيقي وعلّم على أخطائك.');
+lines.push('• مرحلة المراجعة النهائية (15%): من اليوم ' + fmt(days - finalDays + 1) + ' لليوم ' + fmt(days) + ' (' + phaseDate(days - finalDays) + ' – ' + phaseDate(days - 1) + ') — ملخصاتك وأخطاؤك المتكررة بس، ونوم بدري قبل ' + label + '.');
+if (days >= 14) lines.push('كل أسبوع اعمل امتحان تجريبي شامل وراجع نتيجته، وعدّل توزيع المواد على حسب أضعف مادة عندك.');
+lines.push('يوم راحة خفيفة كل أسبوع أحسن من الانهيار قبل النهاية، والاستمرارية اليومية بتكسب الحشو في آخر لحظة.');
+return lines.join('\n');
+}
+function compound(t) {
+var monthlyM = t.match(/(\d[\d,]*(?:\.\d+)?)\s*(الف|مليون)?\s*(?:جنيه\s*)?(?:كل شهر|شهريا)/);
+var monthly = null;
+if (monthlyM) {
+monthly = parseFloat(monthlyM[1].replace(/,/g, ''));
+if (monthlyM[2] === 'الف') monthly *= 1000;
+if (monthlyM[2] === 'مليون') monthly *= 1000000;
+} else monthly = after(t, ['حوشت', 'احوش', 'ادخر', 'اوفر', 'شهريا']);
+var rateM = t.match(/(\d+(?:\.\d+)?)\s*%/);
+var rate = rateM ? parseFloat(rateM[1]) : after(t, ['عائد', 'فايده']);
+var months = durationMonths(t);
+if (!monthly || monthly <= 0 || rate === null || !months) {
+return '📈 أحسب لك نمو الادخار بعائد مركب تقديري: اكتب المبلغ الشهري والعائد السنوي والمدة.\nمثال: «لو حوشت 2000 كل شهر بعائد 10% سنويًا لمدة 5 سنين».';
+}
+var r = rate / 100 / 12;
+var fv = r === 0 ? monthly * months : monthly * ((Math.pow(1 + r, months) - 1) / r);
+var paid = monthly * months;
+var years = months / 12;
+return '📈 نمو ادخار تقديري:\n' +
+'• بتحويش ' + fmt(monthly) + ' كل شهر لمدة ' + fmt(Math.round(years * 10) / 10) + ' سنة (' + fmt(months) + ' شهر) بعائد سنوي افتراضي ' + fmt(rate) + '%:\n' +
+'• المبلغ النهائي التقريبي: ' + fmt(Math.round(fv)) + '\n' +
+'• منهم ' + fmt(paid) + ' من جيبك، والباقي حوالي ' + fmt(Math.round(fv - paid)) + ' نمو تقديري بالعائد المركب.\n' +
+(rate > 30 ? 'تنبيه: عائد ' + fmt(rate) + '% سنويًا رقم عالي جدًا وغير معتاد، خليك حذر من أي وعد بيه.\n' : '') +
+'ده تقدير حسابي افتراضي بس، مش مضمون ومش وعد بعائد، والعوائد الحقيقية بتتغير وفيها مخاطرة، ومش نصيحة استثمار.';
+}
+function detect(raw) {
+var t = norm(raw);
+if (!t) return null;
+if (has(t, ['ادوات التخطيط', 'أدوات التخطيط', 'ادوات تخطيط'])) return toolsList();
+if ((has(t, ['عائد', 'فايده مركبه', 'نمو ادخار']) && numbers(t).length) ||
+(has(t, ['حوشت', 'احوش']) && /%/.test(t))) return compound(t);
+if (has(t, ['ميزانيه دخلي', '50/30/20', 'قسم دخلي', 'ميزانيه علي دخلي', 'ميزانيه على دخلي'])) return budget(t);
+if (has(t, ['بومودورو', 'pomodoro'])) return pomodoro(t);
+if (has(t, ['جدول مذاكره', 'جدول عمل', 'جدول شغل']) && (scheduleHours(t) !== null || has(t, ['45 دقيقه']))) return schedule(raw, t);
+if (has(t, ['امتحاني بعد', 'الامتحان بعد', 'امتحان بعد', 'امتحاني يوم', 'الامتحان يوم', 'امتحان يوم',
+'هدفي بعد', 'الهدف بعد', 'موعدي بعد', 'عد تنازلي', 'العد التنازلي', 'فاضل كام يوم', 'باقي كام يوم',
+'خطه امتحان', 'خطة امتحان', 'خطه للامتحان']) ||
+(has(t, ['امتحان', 'هدف']) && /\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}/.test(t))) return countdown(t);
+if (has(t, ['هدف ادخار', 'خطه ادخار', 'خطة ادخار']) ||
+/(?:^| )(?:عايز|عاوز|نفسي)\s+(?:اوفر|ادخر|احوش)/.test(t) ||
+/(?:^| )(?:اوفر|ادخر|احوش)\s+\d/.test(t)) return savings(t);
+return null;
+}
+function isPlannerRequest(raw) { return !!detect(raw); }
+return { detect: detect, isPlannerRequest: isPlannerRequest };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
 else root.AimioLive = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -12008,6 +12393,7 @@ const Brain = window.AimioBrain;
 const Safety = window.AimioSafety;
 const Daily = window.AimioDaily;
 const Mind = window.AimioMind;
+const Planner = window.AimioPlanner;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB);
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -13445,6 +13831,8 @@ const safety = Safety.detect(raw);
 if (safety) return { reply: safety };
 const daily = Daily.detect(raw);
 if (daily) return { reply: daily };
+const planner = Planner.detect(raw);
+if (planner) return { reply: planner };
 const learn = Learn.detect(raw, session);
 if (learn) return { reply: learn };
 const creator = Creator.detect(raw, session);
@@ -13507,7 +13895,7 @@ return { reply: `أهلًا بيك${name} حبيبي ♥️! أنا AIMIO AI، �
 if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو حبيبي ♥️، أنا في خدمتك دايمًا.' };
 if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة حبيبي ♥️، أشوفك على خير.' };
 if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-return { reply: 'أنا AIMIO AI، مساعدك الشخصي اللي أنشأه وطوّره أحمد مصطفى: أدردش معاك، وأصنع لك صور وفيديوهات، وأساعدك في شغلك ويومك. أقدر دلوقتي: أجاوب من عقلي ومعرفتي المدمجة وأركّب شرح بصياغتي مع مثال وخلاصة، وأبحث حيًا بس لما المعلومة حديثة أو مش عندي، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...»)، ومساعد برمجة أعمق (10 مشاريع صغيرة خطوة بخطوة بالكود: «مشروع آلة حاسبة خطوة بخطوة» ثم «الخطوة اللي بعدها»، وتصحيح أخطاء شائعة SyntaxError وTypeError وCORS وغيرها، وخطط تعلم برمجة)، ومساعد يوتيوب وسوشيال (عناوين ووصف وسكربت بهوك وأفكار فيديوهات ونص صورة مصغرة وهاشتاجات وخطة محتوى أسبوع أو شهر — «عناوين فيديو عن الطبخ» و«سكربت فيديو عن تاريخ الأندلس 10 دقائق»)، ومصمم تصميمات محلي (بوستر إعلاني مربع وستوري وعريض بشارة سعر وأساليب نيون وذهبي وفاتح: «اعمل بوستر لتيشيرت قطن بسعر 299 جنيه»، صورة مصغرة يوتيوب 1280×720، شعار نصي، لوحة ألوان متناسقة وتدرج لوني مع كود CSS)، ومساعد مسار مهني أعمق (مقابلة تجريبية تفاعلية بسؤال سؤال وتقييم لإجاباتك حسب المجال: «مقابلة تجريبية تسويق»، أهم أسئلة المقابلة وإزاي تجاوبها، سيرة ذاتية احترافية من بياناتك مع نصائح أنظمة الفرز ATS، خطاب تقديم، تفاوض على الراتب، أسئلة ذكية تسألها للمحاور، خطة بحث عن شغل)، ودروسي التفاعلية كبرت لـ21 درسًا (جديد: النسبة المئوية، المساحة والمحيط، الأعداد الأولية، حالات المادة، المغناطيس، المبتدأ والخبر، همزة الوصل والقطع، القارات والمحيطات، المعادلات البسيطة، الجهاز الهضمي)، ومساعد دراسة أعمق (جدول مراجعة بالتكرار المتباعد: «جدول مراجعة رياضيات وفيزياء في 14 يوم»، خطة ليلة الامتحان، تلخيص درس بنقاط وكلمات مفتاحية وأسئلة مراجعة، نموذج امتحان مختلط اختيار من متعدد وصح/خطأ وأكمل ومقالي بمفتاح إجابات، امتحان تفاعلي سؤال سؤال بنتيجة: «امتحان تفاعلي عن الجاذبية»، وطرق مذاكرة مثبتة)، ومساعد قانوني عام بحذر (عقد إيجار وعمل، حقوق مستهلك وعامل، شيك وإيصال أمانة، حضانة ونفقة، ميراث، تأسيس شركة، علامة تجارية، نصب إلكتروني، محضر وتوكيل — معلومات عامة مش استشارة قانونية)، وفيديوهات بمشاهد أغنى (بركان وجزيرة وقلعة وقطار وأعماق بحر وخريف)، ومساعد علاقات وتواصل (حل خلاف مع شريك أو صاحب أو أهل، اعتذار صادق بصيغة ورسالة جاهزة، حدود صحية، محادثة صعبة، تكوين صداقات، أفكار هدايا حسب الشخص والميزانية، علامات خطر العلاقات: «متخانق مع صاحبي» و«أفكار هدية لأمي بميزانية 500»)، ومساعد منزلي وتنظيم (جدول تنظيف أسبوعي، ترتيب دولاب ومطبخ بطريقة 4 صناديق، إزالة بقع قهوة وزيت ودم وحبر بأمان، صيانة بيت دورية، قائمة نقل شقة، استقبال ضيوف، عناية بنباتات البيت، قائمة مشتريات أسبوعية، نصائح غسيل: «جدول تنظيف الشقة» و«إزالة بقعة قهوة»)، ومعرفتي كبرت لـ1000 معلومة موثقة، ومساعد رياضة ومباريات عام (قوانين كرة قدم وتسلل وخطط لعب وحساب نقاط دوري وتحليل مباراة وتدريب مبتدئين وشرح تنس وسباحة وجري وسلة ويد وطائرة — بلا نتائج حية مخترعة وبلا توقعات مراهنة: «قانون التسلل» و«حساب نقاط: فوز 10 تعادل 3»)، ومساعد سيارات وسفر بري (حساب بنزين ووقت رحلة، فحص عربية مستعملة، صيانة دورية، أعطال شائعة بخطوات أمان، تجهيز رحلة برية وقيادة آمنة: «حساب بنزين 600 كم استهلاك 8» و«رحلة برية»)، وصور وخلفيات بمشاهد جديدة (ملعب كورة بأضواء كاشفة، عربية رياضية، شلال، جزيرة بنخيل، قلعة، بركان، خريف، أعماق بحر، خلفية متدرجة — «ارسم ملعب كورة» و«اعمل خلفية شلال»)، وعقل أقوى في ربط السياق والاستنتاج (أسئلة متابعة زي «ليه؟» و«فين؟» على آخر موضوع، استنتاج منطقي وترتيب مقارنات، تحقق «صح ولا غلط» بالدليل، ربط على خطوتين زي «عاصمة الدولة اللي فيها الأهرامات»، حفظ حقائق من كلامك «افتكر إن مشروعي اسمه...» وحقائق متعددة في رسالة واحدة وتصحيحها ونسيانها «انسى مشروعي»، وتلخيص محادثتنا «اتكلمنا في ايه؟»، ورجوع للموضوع اللي قبله، وشرح دليلي «ليه قولت كده؟»، وحفظ أسلوب الرد اللي بتحبه قصير أو مفصل، واستنتاج شرطي وسلاسل مقارنات طويلة وحساب أيام وعمر وضعف ونص وباقي مجموعة)، ومساعد أمان رقمي وحسابات محلي بالكامل (فحص قوة كلمة مرور بمثال مشابه من غير حفظها ولا إرسالها: «قوة كلمة المرور: ...»، كشف تصيّد من نص الرسالة وشكل الرابط من غير فتحه: «الرسالة دي نصب؟ ...» و«الرابط ده آمن؟ ...»، خطة استرجاع حساب مخترق، مصادقة ثنائية، نسخ احتياطي 3-2-1، أمان واي فاي منزلي، مراجعة أذونات التطبيقات، خصوصية سوشيال ميديا، شراء آمن أونلاين، قفل الموبايل بالبصمة، مسح البيانات قبل بيع الموبايل، وأمان الأطفال على الإنترنت)، وحاسبات يومية عملية (زكاة مال بالنصاب: «زكاة مالي 400000 وسعر جرام الذهب 3500»، سعر نهائي بعد خصم متتالي وشحن، مقارنة سعر الوحدة «قارن سعر 500 جرام بـ60 و1 كيلو بـ110»، تسعير منتج بهامش مستهدف وعمولة، تحويل مقاسات أحذية وملابس، مقادير طبخ بالجرام، تقسيم مبلغ بنسبة، راتب باليوم والساعة، وزن حجمي للشحن) — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة حبيبي ♥️.' };
+return { reply: 'أنا AIMIO AI، مساعدك الشخصي اللي أنشأه وطوّره أحمد مصطفى: أدردش معاك، وأصنع لك صور وفيديوهات، وأساعدك في شغلك ويومك. أقدر دلوقتي: أجاوب من عقلي ومعرفتي المدمجة وأركّب شرح بصياغتي مع مثال وخلاصة، وأبحث حيًا بس لما المعلومة حديثة أو مش عندي، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...»)، ومساعد برمجة أعمق (10 مشاريع صغيرة خطوة بخطوة بالكود: «مشروع آلة حاسبة خطوة بخطوة» ثم «الخطوة اللي بعدها»، وتصحيح أخطاء شائعة SyntaxError وTypeError وCORS وغيرها، وخطط تعلم برمجة)، ومساعد يوتيوب وسوشيال (عناوين ووصف وسكربت بهوك وأفكار فيديوهات ونص صورة مصغرة وهاشتاجات وخطة محتوى أسبوع أو شهر — «عناوين فيديو عن الطبخ» و«سكربت فيديو عن تاريخ الأندلس 10 دقائق»)، ومصمم تصميمات محلي (بوستر إعلاني مربع وستوري وعريض بشارة سعر وأساليب نيون وذهبي وفاتح: «اعمل بوستر لتيشيرت قطن بسعر 299 جنيه»، صورة مصغرة يوتيوب 1280×720، شعار نصي، لوحة ألوان متناسقة وتدرج لوني مع كود CSS)، ومساعد مسار مهني أعمق (مقابلة تجريبية تفاعلية بسؤال سؤال وتقييم لإجاباتك حسب المجال: «مقابلة تجريبية تسويق»، أهم أسئلة المقابلة وإزاي تجاوبها، سيرة ذاتية احترافية من بياناتك مع نصائح أنظمة الفرز ATS، خطاب تقديم، تفاوض على الراتب، أسئلة ذكية تسألها للمحاور، خطة بحث عن شغل)، ودروسي التفاعلية كبرت لـ21 درسًا (جديد: النسبة المئوية، المساحة والمحيط، الأعداد الأولية، حالات المادة، المغناطيس، المبتدأ والخبر، همزة الوصل والقطع، القارات والمحيطات، المعادلات البسيطة، الجهاز الهضمي)، ومساعد دراسة أعمق (جدول مراجعة بالتكرار المتباعد: «جدول مراجعة رياضيات وفيزياء في 14 يوم»، خطة ليلة الامتحان، تلخيص درس بنقاط وكلمات مفتاحية وأسئلة مراجعة، نموذج امتحان مختلط اختيار من متعدد وصح/خطأ وأكمل ومقالي بمفتاح إجابات، امتحان تفاعلي سؤال سؤال بنتيجة: «امتحان تفاعلي عن الجاذبية»، وطرق مذاكرة مثبتة)، ومساعد قانوني عام بحذر (عقد إيجار وعمل، حقوق مستهلك وعامل، شيك وإيصال أمانة، حضانة ونفقة، ميراث، تأسيس شركة، علامة تجارية، نصب إلكتروني، محضر وتوكيل — معلومات عامة مش استشارة قانونية)، وفيديوهات بمشاهد أغنى (بركان وجزيرة وقلعة وقطار وأعماق بحر وخريف)، ومساعد علاقات وتواصل (حل خلاف مع شريك أو صاحب أو أهل، اعتذار صادق بصيغة ورسالة جاهزة، حدود صحية، محادثة صعبة، تكوين صداقات، أفكار هدايا حسب الشخص والميزانية، علامات خطر العلاقات: «متخانق مع صاحبي» و«أفكار هدية لأمي بميزانية 500»)، ومساعد منزلي وتنظيم (جدول تنظيف أسبوعي، ترتيب دولاب ومطبخ بطريقة 4 صناديق، إزالة بقع قهوة وزيت ودم وحبر بأمان، صيانة بيت دورية، قائمة نقل شقة، استقبال ضيوف، عناية بنباتات البيت، قائمة مشتريات أسبوعية، نصائح غسيل: «جدول تنظيف الشقة» و«إزالة بقعة قهوة»)، ومعرفتي كبرت لـ1000 معلومة موثقة، ومساعد رياضة ومباريات عام (قوانين كرة قدم وتسلل وخطط لعب وحساب نقاط دوري وتحليل مباراة وتدريب مبتدئين وشرح تنس وسباحة وجري وسلة ويد وطائرة — بلا نتائج حية مخترعة وبلا توقعات مراهنة: «قانون التسلل» و«حساب نقاط: فوز 10 تعادل 3»)، ومساعد سيارات وسفر بري (حساب بنزين ووقت رحلة، فحص عربية مستعملة، صيانة دورية، أعطال شائعة بخطوات أمان، تجهيز رحلة برية وقيادة آمنة: «حساب بنزين 600 كم استهلاك 8» و«رحلة برية»)، وصور وخلفيات بمشاهد جديدة (ملعب كورة بأضواء كاشفة، عربية رياضية، شلال، جزيرة بنخيل، قلعة، بركان، خريف، أعماق بحر، خلفية متدرجة — «ارسم ملعب كورة» و«اعمل خلفية شلال»)، وعقل أقوى في ربط السياق والاستنتاج (أسئلة متابعة زي «ليه؟» و«فين؟» على آخر موضوع، استنتاج منطقي وترتيب مقارنات، تحقق «صح ولا غلط» بالدليل، ربط على خطوتين زي «عاصمة الدولة اللي فيها الأهرامات»، حفظ حقائق من كلامك «افتكر إن مشروعي اسمه...» وحقائق متعددة في رسالة واحدة وتصحيحها ونسيانها «انسى مشروعي»، وتلخيص محادثتنا «اتكلمنا في ايه؟»، ورجوع للموضوع اللي قبله، وشرح دليلي «ليه قولت كده؟»، وحفظ أسلوب الرد اللي بتحبه قصير أو مفصل، واستنتاج شرطي وسلاسل مقارنات طويلة وحساب أيام وعمر وضعف ونص وباقي مجموعة)، ومساعد أمان رقمي وحسابات محلي بالكامل (فحص قوة كلمة مرور بمثال مشابه من غير حفظها ولا إرسالها: «قوة كلمة المرور: ...»، كشف تصيّد من نص الرسالة وشكل الرابط من غير فتحه: «الرسالة دي نصب؟ ...» و«الرابط ده آمن؟ ...»، خطة استرجاع حساب مخترق، مصادقة ثنائية، نسخ احتياطي 3-2-1، أمان واي فاي منزلي، مراجعة أذونات التطبيقات، خصوصية سوشيال ميديا، شراء آمن أونلاين، قفل الموبايل بالبصمة، مسح البيانات قبل بيع الموبايل، وأمان الأطفال على الإنترنت)، وحاسبات يومية عملية (زكاة مال بالنصاب: «زكاة مالي 400000 وسعر جرام الذهب 3500»، سعر نهائي بعد خصم متتالي وشحن، مقارنة سعر الوحدة «قارن سعر 500 جرام بـ60 و1 كيلو بـ110»، تسعير منتج بهامش مستهدف وعمولة، تحويل مقاسات أحذية وملابس، مقادير طبخ بالجرام، تقسيم مبلغ بنسبة، راتب باليوم والساعة، وزن حجمي للشحن)، وأدوات تخطيط وإنتاجية (جدول مذاكرة/عمل بجلسات 45 دقيقة وفواصل 10 دقائق، خطة ادخار لهدف شهريًا وأسبوعيًا ويوميًا، ميزانية 50/30/20، بومودورو، عدّ تنازلي وخطة امتحان على مراحل، نمو ادخار تقديري بعائد مركب — «أدوات التخطيط ايه؟») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة حبيبي ♥️.' };
 }
 if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
 const d = new Date();
@@ -13566,7 +13954,7 @@ return { reply: 'فكرت في السؤال من معرفتي وملقيتش ع�
 function reply(input, opts = {}) {
 const raw = String(input || '').trim();
 const t = norm(raw);
-const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw) || Docs.isDocsRequest(raw) || LangKids.isLangKidsRequest(raw, opts.session) || Creator.isCreatorRequest(raw, opts.session) || Design.isDesignRequest(raw) || Career.isCareerRequest(raw, opts.session) || DeepStudy.isDeepStudyRequest(raw, opts.session) || SocialHome.isSocialHomeRequest(raw) || SportsCar.isSportsCarRequest(raw) || Brain.isBrainRequest(raw, { KB, searchKB, norm }, opts.session) || Safety.isSafetyRequest(raw) || Daily.isDailyRequest(raw);
+const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw) || Docs.isDocsRequest(raw) || LangKids.isLangKidsRequest(raw, opts.session) || Creator.isCreatorRequest(raw, opts.session) || Design.isDesignRequest(raw) || Career.isCareerRequest(raw, opts.session) || DeepStudy.isDeepStudyRequest(raw, opts.session) || SocialHome.isSocialHomeRequest(raw) || SportsCar.isSportsCarRequest(raw) || Brain.isBrainRequest(raw, { KB, searchKB, norm }, opts.session) || Safety.isSafetyRequest(raw) || Daily.isDailyRequest(raw) || Planner.isPlannerRequest(raw);
 if (!isMedia) {
 let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
 if (parts.length < 2) {
@@ -13585,7 +13973,7 @@ const result = replySingle(raw, opts);
 Brain.record(opts.session, raw, result && result.reply);
 return result;
 }
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, followUpQuestions };
 </script>
 <script>
 (function () {
@@ -14898,11 +15286,21 @@ label: parts.join(' • ')
 var continuousMode = false;
 try { continuousMode = localStorage.getItem('aimio-voice-continuous') === '1'; } catch (e) {   }
 var continuousActive = false, awaitingReply = false, emptyStreak = 0;
+var muted = false, lastTranscript = '';
+function emitState() {
+try {
+window.dispatchEvent(new CustomEvent('aimio-voice-state', { detail: {
+listening: listening, speaking: speaking, muted: muted,
+continuous: continuousMode && continuousActive, transcript: lastTranscript
+} }));
+} catch (e) {   }
+}
 var silenceTimer = null, autoListenTimer = null;
 var speechSeq = 0, activeSpeechId = 0;
 var recognitionState = null;
 function status(text) {
 if (els.status) els.status.textContent = text || '';
+emitState();
 }
 function clearSilenceTimer() {
 if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
@@ -14936,7 +15334,7 @@ clearAutoListenTimer();
 if (!continuousMode || !continuousActive) return;
 autoListenTimer = setTimeout(function () {
 autoListenTimer = null;
-if (continuousMode && continuousActive && !listening && !speaking) {
+if (continuousMode && continuousActive && !muted && !listening && !speaking) {
 startListening({ auto: true });
 }
 }, delay || 350);
@@ -15002,7 +15400,7 @@ if (buf.trim()) out.push(buf.trim());
 return out;
 }
 function setSpeakingUI(on) {
-speaking = on;
+speaking = on; emitState();
 if (els.stop) els.stop.hidden = !on;
 if (els.barLong) {
 els.barLong.classList.toggle('speaking', on);
@@ -15052,7 +15450,7 @@ setSpeakingUI(false);
 if (!opts.keepContinuous) endContinuousSession({ abortListening: true });
 }
 function setListeningUI(on) {
-listening = on;
+listening = on; emitState();
 if (els.mic) {
 els.mic.classList.toggle('listening', on);
 els.mic.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -15075,6 +15473,7 @@ return;
 }
 if (listening) { clearSilenceTimer(); recognition && recognition.stop(); return; }
 if (auto && !(continuousMode && continuousActive)) return;
+if (muted) { status('الميكروفون مكتوم. شيل الكتم عشان أكلمك.'); return; }
 if (continuousMode && !auto) {
 continuousActive = true;
 emptyStreak = 0;
@@ -15140,7 +15539,7 @@ state.finalText += transcript;
 if (transcript.trim()) gotFinal = true;
 } else interim += transcript;
 }
-state.lastTranscript = (state.finalText + interim).trim();
+state.lastTranscript = (state.finalText + interim).trim(); lastTranscript = state.lastTranscript; emitState();
 if (els.input) els.input.value = state.lastTranscript;
 if (gotFinal && session) {
 emptyStreak = 0;
@@ -15192,6 +15591,23 @@ setListeningUI(false);
 if (session) endContinuousSession();
 status('تعذّر تشغيل المايك. حاول تاني.');
 }
+}
+function setMuted(on) {
+muted = !!on;
+if (muted) { clearSilenceTimer(); clearAutoListenTimer(); abortCurrentRecognition(); status('الميكروفون مكتوم.'); }
+else {
+status('الميكروفون شغال، بسمعك حبيبي ♥️');
+if (continuousMode && continuousActive && !speaking) scheduleAutoListen(250);
+}
+emitState();
+return muted;
+}
+function endSession() {
+muted = false;
+endContinuousSession({ abortListening: true });
+stopSpeaking();
+lastTranscript = '';
+emitState();
 }
 function speakEnabled() {
 return !!(els.toggle && els.toggle.checked);
@@ -15260,6 +15676,11 @@ setVoiceProfile: setVoiceProfile,
 setContinuous: setContinuous,
 isContinuous: isContinuous,
 isContinuousActive: function () { return continuousActive; },
+setMuted: setMuted,
+isMuted: function () { return muted; },
+endSession: endSession,
+isListening: function () { return listening; },
+isSpeaking: function () { return speaking; },
 recognitionSupported: !!Recognition,
 synthesisSupported: !!synth
 };
@@ -15703,10 +16124,62 @@ input.style.height=Math.min(input.scrollHeight,132)+'px';
 input.addEventListener('input',syncComposer);
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('f').requestSubmit();}});
 syncComposer();
+const voiceScreen=document.getElementById('voiceScreen'),vsOrb=document.getElementById('vsOrb'),vsStatus=document.getElementById('vsStatus'),vsMute=document.getElementById('vsMute'),vsInput=document.getElementById('vsInput');
+let vsLevelTimer=null,vsSample=null;
+function vsPaint(state){
+if(!voiceScreen||voiceScreen.hidden)return;
+voiceScreen.classList.toggle('listening',!!state.listening);
+voiceScreen.classList.toggle('speaking',!!state.speaking);
+voiceScreen.classList.toggle('muted',!!state.muted);
+vsMute.setAttribute('aria-pressed',state.muted?'true':'false');
+vsMute.title=state.muted?'شيل كتم الميكروفون':'كتم الميكروفون';
+const slash=vsMute.querySelector('.vs-slash');if(slash){if(state.muted)slash.removeAttribute('hidden');else slash.setAttribute('hidden','');}
+if(state.muted)vsStatus.innerHTML='الميكروفون مكتوم<small>شيل الكتم عشان أكلمك حبيبي ♥️</small>';
+else if(state.speaking)vsStatus.innerHTML='AIMIO بيكلمك...<small>اسمعني، وبعدها هسمعك على طول</small>';
+else if(state.transcript)vsStatus.textContent='«'+state.transcript+'»';
+else if(state.listening)vsStatus.innerHTML='أنا سامعك حبيبي ♥️<small>اتكلم عادي، وأنا هرد عليك صوت</small>';
+}
+function vsAnimate(){
+clearInterval(vsLevelTimer);
+vsLevelTimer=setInterval(()=>{
+if(!voiceScreen||voiceScreen.hidden){clearInterval(vsLevelTimer);return;}
+const active=voiceScreen.classList.contains('listening')||voiceScreen.classList.contains('speaking');
+const level=active?(0.35+Math.random()*0.65):0.08;
+vsOrb.style.setProperty('--level',level.toFixed(2));
+},140);
+}
+window.addEventListener('aimio-voice-state',e=>vsPaint(e.detail||{}));
+function openVoiceScreen(){
+if(!window.AimioVoice)return;
+voiceScreen.hidden=false;
+const t=document.getElementById('speakToggle');if(t)t.checked=true;
+if(AimioVoice.setContinuous)AimioVoice.setContinuous(true);
+if(AimioVoice.setMuted)AimioVoice.setMuted(false);
+vsPaint({listening:false,speaking:false,muted:false,transcript:''});
+vsAnimate();
+const greeted=AimioVoice.speak('أهلًا حبيبي، أنا سامعك. اتكلم وأنا هرد عليك صوت.',{onDone:()=>{if(!voiceScreen.hidden&&AimioVoice.startListening)AimioVoice.startListening();}});if(!greeted&&AimioVoice.startListening)AimioVoice.startListening();
+}
+function closeVoiceScreen(){
+voiceScreen.hidden=true;
+clearInterval(vsLevelTimer);
+if(vsSample){vsSample.pause();vsSample=null;document.getElementById('vsAhmed').textContent='▶ صوت أحمد';}
+if(window.AimioVoice&&AimioVoice.endSession)AimioVoice.endSession();
+else if(window.AimioVoice)AimioVoice.stop();
+}
+document.getElementById('vsClose').onclick=closeVoiceScreen;
+vsMute.onclick=()=>{if(window.AimioVoice&&AimioVoice.setMuted)vsPaint({muted:AimioVoice.setMuted(!AimioVoice.isMuted()),listening:AimioVoice.isListening&&AimioVoice.isListening(),speaking:AimioVoice.isSpeaking&&AimioVoice.isSpeaking()});};
+document.getElementById('vsPlus').onclick=()=>document.getElementById('file').click();
+vsInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&vsInput.value.trim()){input.value=vsInput.value.trim();vsInput.value='';syncComposer();document.getElementById('f').requestSubmit();}});
+document.getElementById('vsAhmed').onclick=e=>{
+if(vsSample&&!vsSample.paused){vsSample.pause();e.currentTarget.textContent='▶ صوت أحمد';return;}
+if(window.AimioVoice&&AimioVoice.stop)AimioVoice.stop();
+vsSample=new Audio('voice/ahmed-voice.mp3');
+vsSample.onended=()=>{e.currentTarget.textContent='▶ صوت أحمد';if(!voiceScreen.hidden&&window.AimioVoice){AimioVoice.setContinuous(true);AimioVoice.startListening();}};
+vsSample.play();e.currentTarget.textContent='⏸ صوت أحمد';
+};
 voiceSend.onclick=()=>{
 if(input.value.trim()){document.getElementById('f').requestSubmit();return;}
-if(window.AimioVoice&&AimioVoice.isContinuousActive&&AimioVoice.isContinuousActive()){AimioVoice.stop();return;}
-if(window.AimioVoice){if(AimioVoice.setContinuous)AimioVoice.setContinuous(true);AimioVoice.startListening();}
+openVoiceScreen();
 };
 function closeMenus(){plusMenu.hidden=true;extrasMenu.hidden=true;plusBtn.setAttribute('aria-expanded','false');}
 function paintDeepMenu(){const d=plusMenu.querySelector('[data-pm="deep"]');if(d)d.classList.toggle('on',deepMode);}
