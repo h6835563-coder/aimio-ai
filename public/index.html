@@ -19772,13 +19772,13 @@ return null;
 })();
 if (occasion) return { reply: occasion };
 const coding = Coding.detect(raw, session);
-if (coding) return { reply: coding };
+if (coding) return { reply: coding, tool: 'coding' };
 const music = Music.detect(raw, session);
-if (music) return { reply: music };
+if (music) return { reply: music, tool: 'music' };
 const environment = Environment.detect(raw, session);
-if (environment) return { reply: environment };
+if (environment) return { reply: environment, tool: 'environment' };
 const economy = Economy.detect(raw, session);
-if (economy) return { reply: economy };
+if (economy) return { reply: economy, tool: 'economy' };
 const human = (() => {
 if (/^(ترجم|ترجمي|translate)(\s|:)/.test(t)) return null;
 if (has(t, ['عيد ميلادي', 'النهارده عيد ميلادي', 'اليوم عيد ميلادي'])) return 'عيد ميلاد سعيد يا حبيبي ♥️🎂 كل سنة وانت طيب وبخير وصحة، وربنا يجعل سنتك الجديدة أحلى من اللي فاتت. تحب أعملك صورة أو فيديو احتفال بعيد ميلادك؟';
@@ -22876,6 +22876,7 @@ store.addMessage('ai',doneText);renderDrawer();AimioVoice.speakReply(doneText);r
 }
 const mem=memoryCommand(msg);
 if(mem)extra='تم تنفيذ طلب المستخدم داخل التطبيق: '+mem+' أكّد له باختصار ودفء.';
+if(local.tool&&local.reply)extra+=(extra?'\n':'')+'نتيجة دقيقة من أدوات AIMIO الداخلية، اعرضها للمستخدم كما هي بأرقامها من غير تغيير ولا طلب توضيح، وباختصار ودفء: '+local.reply;
 try{
 if(local.liveInfo&&window.AimioLiveInfo){const t=await AimioLiveInfo.answer(msg,{session});if(t)extra+=(extra?'\n':'')+t;}
 else if(local.linkSummary&&window.AimioLangKids){const t=await AimioLangKids.summarizeUrl(local.linkSummary.url,{summarizeFn:(window.AimioAnalyze&&AimioAnalyze.summarizeSmart)||null});if(t)extra+=(extra?'\n':'')+t;}
