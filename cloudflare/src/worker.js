@@ -1,0 +1,1576 @@
+'use strict';
+/**
+ * AIMIO AI — نسخة Cloudflare Workers (نفس واجهة public/ ونفس API نسخة Node).
+ *
+ * - الأصول الثابتة تُخدم من ../public عبر Workers Static Assets (binding ASSETS).
+ * - الحسابات والحالة والحدود اليومية ووظائف الفيديو في D1 (binding DB).
+ * - أسماء متغيرات البيئة هي نفسها في server.js تمامًا؛ الأسرار تُضبط
+ *   بـ `wrangler secret put` أو من لوحة Cloudflare، ولا تدخل الكود أبدًا.
+ * - القواعد الثابتة: لا أسماء مزودين/ربط/أرقام انتظار في أي رد للمستخدم،
+ *   الضيف يعمل بلا حفظ، وحساب جوجل يحفظ كل شيء عبر /api/state.
+ * - مفتاح شرعي واحد لكل موقع، والتبديل تلقائي خلف الكواليس فقط:
+ *   الأسرع أولًا، سباق بين أول اثنين، البطيء الاحتياطي أخيرًا قبل المدفوع.
+ */
+
+const SESSION_COOKIE = 'aimio_session';
+const SESSION_MAX_AGE_SEC = 30 * 24 * 60 * 60;
+const MAX_BODY_BYTES = 3 * 1024 * 1024;
+const MAX_STATE_BYTES = 2 * 1024 * 1024;
+const MAX_STATE_STORED_BYTES = 1900000; // حد صف D1 هو 2,000,000 بايت
+const RATE_LIMIT = 30;
+const MEDIA_RATE_LIMIT = 10;
+const MAX_MEDIA_PROMPT_CHARS = 2000;
+const MAX_IMAGE_B64_CHARS = 12 * 1024 * 1024;
+const MAX_VIDEO_B64_CHARS = 40 * 1024 * 1024;
+const POLLINATIONS_INTERVAL_MS = 45 * 1000;
+const VIDEO_JOB_TTL_MS = 30 * 60 * 1000;
+const IMAGE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const PAID_LAST_IDS = new Set(['meta', 'openai']);
+
+/* ---------------- الإعدادات من env (نفس أسماء server.js) ---------------- */
+function envLimit(env, name, fallback, max) {
+  const n = Number(env[name]);
+  return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), max) : fallback;
+}
+function truthy(v) { return ['true', '1', 'yes'].includes(String(v || '').trim().toLowerCase()); }
+function falsy(v) { return ['false', '0', 'no', 'off'].includes(String(v || '').trim().toLowerCase()); }
+
+function validProviderBaseUrl(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+    if (u.protocol !== 'https:' && !(local && u.protocol === 'http:')) return null;
+    if (u.username || u.password) return null;
+    return (u.origin + u.pathname).replace(/\/+$/, '');
+  } catch { return null; }
+}
+
+function buildProviders(env) {
+  const list = [];
+  const seen = new Set();
+  const add = (id, label, apiKey, baseUrl, model) => {
+    const key = typeof apiKey === 'string' ? apiKey.trim() : '';
+    const mdl = typeof model === 'string' ? model.trim() : '';
+    const base = validProviderBaseUrl(baseUrl);
+    if (!key || !mdl || !base) return;
+    const dedupe = base + '|' + mdl + '|' + key;
+    if (seen.has(dedupe)) return;
+    seen.add(dedupe);
+    list.push({ id, label, apiKey: key, baseUrl: base, model: mdl });
+  };
+  const E = env;
+  // الأسرع أولًا، ولو خلصت حصته ينتقل تدريجيًا للأبطأ، والبطيء آخر حاجة قبل المدفوع.
+  add('groq', 'Groq', E.GROQ_API_KEY, E.GROQ_BASE_URL || 'https://api.groq.com/openai/v1', E.GROQ_MODEL);
+  add('cerebras', 'Cerebras', E.CEREBRAS_API_KEY, E.CEREBRAS_BASE_URL || 'https://api.cerebras.ai/v1', E.CEREBRAS_MODEL);
+  add('sambanova', 'SambaNova', E.SAMBANOVA_API_KEY, E.SAMBANOVA_BASE_URL || 'https://api.sambanova.ai/v1', E.SAMBANOVA_MODEL);
+  add('gemini', 'Gemini', E.GEMINI_API_KEY,
+    E.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai',
+    E.GEMINI_MODEL || 'gemini-2.5-flash-lite');
+  add('mistral', 'Mistral', E.MISTRAL_API_KEY, E.MISTRAL_BASE_URL || 'https://api.mistral.ai/v1', E.MISTRAL_MODEL);
+  if (E.CLOUDFLARE_ACCOUNT_ID && E.CLOUDFLARE_AI_API_TOKEN) {
+    add('cloudflare', 'Cloudflare Workers AI', E.CLOUDFLARE_AI_API_TOKEN,
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(String(E.CLOUDFLARE_ACCOUNT_ID).trim())}/ai/v1`,
+      E.CLOUDFLARE_MODEL);
+  }
+  add('nvidia', 'NVIDIA NIM', E.NVIDIA_API_KEY, E.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1', E.NVIDIA_MODEL);
+  add('openrouter', 'OpenRouter', E.OPENROUTER_API_KEY,
+    E.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1', E.OPENROUTER_MODEL || 'openrouter/free');
+  add('together', 'Together', E.TOGETHER_API_KEY, E.TOGETHER_BASE_URL || 'https://api.together.ai/v1', E.TOGETHER_MODEL);
+  add('deepseek', 'DeepSeek', E.DEEPSEEK_API_KEY, E.DEEPSEEK_BASE_URL || 'https://api.deepseek.com', E.DEEPSEEK_MODEL);
+  add('huggingface', 'Hugging Face', E.HF_TOKEN, E.HF_BASE_URL || 'https://router.huggingface.co/v1', E.HF_MODEL);
+  // تنبيه: مفتاح Cohere التجريبي (Trial) ليس للإنتاج التجاري — راجع شروطهم.
+  add('cohere', 'Cohere', E.COHERE_API_KEY, E.COHERE_BASE_URL || 'https://api.cohere.ai/compatibility/v1', E.COHERE_MODEL);
+  if (E.POLLINATIONS_API_KEY && E.POLLINATIONS_TEXT_MODEL && !falsy(E.POLLINATIONS_ENABLED || 'true')) {
+    add('pollinations-gen', 'Pollinations', E.POLLINATIONS_API_KEY,
+      'https://gen.pollinations.ai/v1', E.POLLINATIONS_TEXT_MODEL);
+  }
+  // أي موقع OpenAI-compatible جديد بدون تعديل كود (EXTRA_PROVIDERS_JSON).
+  if (E.EXTRA_PROVIDERS_JSON && String(E.EXTRA_PROVIDERS_JSON).trim()) {
+    let extra = null;
+    try { extra = JSON.parse(E.EXTRA_PROVIDERS_JSON); } catch { extra = null; }
+    if (!Array.isArray(extra)) {
+      console.error('[providers] EXTRA_PROVIDERS_JSON غير صالح — تم تجاهله.');
+    } else {
+      for (const item of extra.slice(0, 50)) {
+        const ok = item && typeof item === 'object' && !Array.isArray(item) &&
+          typeof item.name === 'string' && /^[A-Za-z0-9 _.-]{1,40}$/.test(item.name.trim()) &&
+          typeof item.apiKey === 'string' && item.apiKey.trim().length >= 8 &&
+          item.apiKey.trim().length <= 500 && !/\s/.test(item.apiKey.trim()) &&
+          typeof item.model === 'string' && /^[\w.@:/-]{1,120}$/.test(item.model.trim()) &&
+          validProviderBaseUrl(item.baseUrl);
+        if (!ok) continue;
+        add('extra-' + item.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          item.name.trim(), item.apiKey, item.baseUrl, item.model);
+      }
+    }
+  }
+  if (E.AI_API_KEY) {
+    add('custom', 'مزود عام', E.AI_API_KEY,
+      E.AI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai',
+      E.AI_MODEL || 'gemini-2.5-flash');
+  }
+  // المدفوع أخيرًا — والمسار المجاني المحدود يُحقن قبلهم وقت الطلب.
+  add('meta', 'Meta', E.META_API_KEY, E.META_BASE_URL || 'https://api.meta.ai/v1', E.META_MODEL);
+  add('openai', 'OpenAI', E.OPENAI_API_KEY, E.OPENAI_BASE_URL || 'https://api.openai.com/v1',
+    E.OPENAI_MODEL || 'gpt-4o-mini');
+  return list;
+}
+
+function config(env) {
+  const appName = String(env.APP_NAME || 'AIMIO AI').slice(0, 60);
+  const creatorName = String(env.CREATOR_NAME || 'أحمد مصطفى').slice(0, 80);
+  const pollinationsEnabled = !falsy(env.POLLINATIONS_ENABLED || 'true');
+  const pollinationsKey = String(env.POLLINATIONS_API_KEY || '').trim();
+  const geminiKey = String(env.GEMINI_API_KEY || '').trim();
+  const geminiImageModel = String(env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image').trim();
+  const geminiVideoModel = String(env.GEMINI_VIDEO_MODEL || '').trim();
+  const openaiKey = String(env.OPENAI_API_KEY || '').trim();
+  const openaiImageModel = String(env.OPENAI_IMAGE_MODEL || 'gpt-image-1').trim();
+  const ownerImageReady = Boolean(pollinationsEnabled ||
+    (geminiKey && geminiImageModel) || (openaiKey && openaiImageModel));
+  const ownerVideoReady = Boolean((pollinationsEnabled && pollinationsKey) ||
+    (geminiKey && geminiVideoModel));
+  const mediaOff = falsy(env.MEDIA_ENABLED);
+  const timeoutRaw = Number(env.PROVIDER_TIMEOUT_MS);
+  const videoDurRaw = Number(env.GEMINI_VIDEO_DURATION_SECONDS);
+  return {
+    env,
+    appName,
+    creatorName,
+    identity: {
+      role: 'system',
+      content: `أنت ${appName}، مساعد ذكاء اصطناعي مستقل. أنشأك وطوّرك ${creatorName}، وهو صاحب هذا التطبيق وصانعه. إذا سألك أي شخص بأي صيغة عن منشئك أو صانعك أو من عملك أو طوّرك أو صاحبك أو الشركة التي تقف وراءك، فأجب دائمًا بأن ${creatorName} هو من أنشأك وطوّرك، ولا تنسب نفسك إلى أي مزود نماذج أو شركة أخرى، ولا تذكر أسماء المزودين أو النماذج التي تعمل خلف الكواليس.`,
+    },
+    providers: buildProviders(env),
+    providerTimeoutMs: Number.isFinite(timeoutRaw) && timeoutRaw >= 3000
+      ? Math.min(Math.floor(timeoutRaw), 12000) : 12000,
+    googleClientId: String(env.GOOGLE_CLIENT_ID || '').trim(),
+    requireLogin: truthy(env.REQUIRE_LOGIN),
+    freeDailyLimit: envLimit(env, 'FREE_DAILY_LIMIT', 30, 10000),
+    imageDailyLimit: envLimit(env, 'FREE_IMAGE_DAILY_LIMIT', 3, 1000),
+    videoDailyLimit: envLimit(env, 'FREE_VIDEO_DAILY_LIMIT', 1, 1000),
+    mediaOff,
+    mediaEnabled: !mediaOff && (ownerImageReady || ownerVideoReady || Boolean(geminiImageModel) || Boolean(geminiVideoModel)),
+    ownerImageReady,
+    ownerVideoReady,
+    geminiKey,
+    geminiImageModel,
+    geminiVideoModel,
+    openaiKey,
+    openaiImageModel,
+    openaiBase: String(env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+    pollinationsEnabled,
+    pollinationsKey,
+    pollinationsImageModel: String(env.POLLINATIONS_IMAGE_MODEL || '').trim(),
+    pollinationsTextModel: String(env.POLLINATIONS_TEXT_MODEL || 'openai-fast').trim(),
+    pollinationsVideoModel: String(env.POLLINATIONS_VIDEO_MODEL || '').trim(),
+    videoDurationSec: Number.isFinite(videoDurRaw)
+      ? Math.min(15, Math.max(3, Math.floor(videoDurRaw))) : 5,
+    timeZone: String(env.TIME_ZONE || 'Africa/Cairo'),
+    db: env.DB || null,
+  };
+}
+
+/* ---------------- أدوات عامة ---------------- */
+function json(status, obj, extraHeaders) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...(extraHeaders || {}),
+    },
+  });
+}
+async function readJson(request, maxBytes) {
+  const limit = maxBytes || MAX_BODY_BYTES;
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > limit) return { error: json(413, { error: 'الطلب كبير جدًا. صغّر الصورة أو قصّر المحتوى وحاول تاني.' }) };
+  let text;
+  try {
+    const buf = await request.arrayBuffer();
+    if (buf.byteLength > limit) {
+      return { error: json(413, { error: 'الطلب كبير جدًا. صغّر الصورة أو قصّر المحتوى وحاول تاني.' }) };
+    }
+    text = new TextDecoder().decode(buf);
+  } catch {
+    return { error: json(400, { error: 'طلب غير صالح.' }) };
+  }
+  try { return { data: JSON.parse(text) }; }
+  catch { return { error: json(400, { error: 'طلب غير صالح: لازم تبعت JSON سليم.' }) }; }
+}
+function clientIp(request) {
+  return request.headers.get('cf-connecting-ip') ||
+    (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+}
+function todayKey(cfg) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: cfg.timeZone }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+function bytesToBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(binary);
+}
+function b64urlEncode(bytes) {
+  return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecodeToBytes(s) {
+  const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4);
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* ---------------- جلسات موقعة HMAC (WebCrypto) ----------------
+ * SESSION_SECRET لازم يتضبط كسرّ قبل النشر؛ بدونه سر مؤقت لكل isolate
+ * والجلسات تنتهي عند إعادة تدوير الـisolate. */
+let temporarySecret = null;
+let cachedHmacKey = null;
+let cachedHmacSecret = null;
+async function hmacKey(cfg) {
+  const secret = String(cfg.env.SESSION_SECRET || '') ||
+    (temporarySecret || (temporarySecret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)))));
+  if (cachedHmacKey && cachedHmacSecret === secret) return cachedHmacKey;
+  cachedHmacSecret = secret;
+  cachedHmacKey = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  return cachedHmacKey;
+}
+async function signSession(cfg, userId) {
+  const payload = b64urlEncode(new TextEncoder().encode(JSON.stringify({
+    uid: userId, exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SEC,
+  })));
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(cfg), new TextEncoder().encode(payload));
+  return payload + '.' + b64urlEncode(new Uint8Array(sig));
+}
+async function verifySession(cfg, value) {
+  if (!value || typeof value !== 'string') return null;
+  const dot = value.lastIndexOf('.');
+  if (dot <= 0) return null;
+  const payload = value.slice(0, dot);
+  const sig = value.slice(dot + 1);
+  let ok = false;
+  try {
+    ok = await crypto.subtle.verify('HMAC', await hmacKey(cfg),
+      b64urlDecodeToBytes(sig), new TextEncoder().encode(payload));
+  } catch { return null; }
+  if (!ok) return null;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(b64urlDecodeToBytes(payload)));
+    if (!data.uid || !data.exp || data.exp < Math.floor(Date.now() / 1000)) return null;
+    return data.uid;
+  } catch { return null; }
+}
+function parseCookies(request) {
+  const out = {};
+  for (const part of String(request.headers.get('cookie') || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) {
+      try { out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); }
+      catch { out[part.slice(0, i).trim()] = part.slice(i + 1).trim(); }
+    }
+  }
+  return out;
+}
+function sessionCookieHeader(request, value, maxAge) {
+  const secure = new URL(request.url).protocol === 'https:';
+  return `${SESSION_COOKIE}=${encodeURIComponent(value)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}` +
+    (secure ? '; Secure' : '');
+}
+
+/* ---------------- D1: مستخدمون وحدود ---------------- */
+async function getUser(cfg, id) {
+  if (!cfg.db || !id) return null;
+  return cfg.db.prepare(
+    'SELECT id, email, name, picture, state_json, state_updated_at FROM users WHERE id = ?')
+    .bind(id).first();
+}
+async function sessionUser(cfg, request) {
+  const uid = await verifySession(cfg, parseCookies(request)[SESSION_COOKIE]);
+  if (!uid) return null;
+  const user = await getUser(cfg, uid);
+  return user || null;
+}
+function publicUser(user) {
+  return { id: user.id, email: user.email, name: user.name, picture: user.picture || null };
+}
+function usageShape(cfg, row) {
+  const count = row ? row.count || 0 : 0;
+  const images = row ? row.images || 0 : 0;
+  const videos = row ? row.videos || 0 : 0;
+  return {
+    date: todayKey(cfg),
+    used: count,
+    limit: cfg.freeDailyLimit,
+    remaining: Math.max(0, cfg.freeDailyLimit - count),
+    images: { used: images, limit: cfg.imageDailyLimit, remaining: Math.max(0, cfg.imageDailyLimit - images) },
+    videos: { used: videos, limit: cfg.videoDailyLimit, remaining: Math.max(0, cfg.videoDailyLimit - videos) },
+  };
+}
+async function getUsage(cfg, userId) {
+  if (!cfg.db || !userId) return null;
+  const row = await cfg.db.prepare(
+    'SELECT count, images, videos FROM usage WHERE user_id = ? AND date = ?')
+    .bind(userId, todayKey(cfg)).first();
+  return usageShape(cfg, row);
+}
+/* استهلاك ذرّي من حد يومي: يرجع true لو اتخصم، false لو الحد خلص. */
+async function consumeUsage(cfg, userId, field, limit) {
+  const col = { count: 'count', images: 'images', videos: 'videos' }[field];
+  if (!col) return false;
+  const row = await cfg.db.prepare(
+    `INSERT INTO usage (user_id, date, ${col}) VALUES (?, ?, 1)
+     ON CONFLICT(user_id, date) DO UPDATE SET ${col} = ${col} + 1
+     WHERE usage.${col} < ?
+     RETURNING ${col} AS value`)
+    .bind(userId, todayKey(cfg), limit).first();
+  return Boolean(row);
+}
+async function refundUsage(cfg, userId, field) {
+  const col = { count: 'count', images: 'images', videos: 'videos' }[field];
+  if (!col || !cfg.db) return;
+  try {
+    await cfg.db.prepare(
+      `UPDATE usage SET ${col} = MAX(${col} - 1, 0) WHERE user_id = ? AND date = ?`)
+      .bind(userId, todayKey(cfg)).run();
+  } catch { /* الاسترداد لا يعطل الرد */ }
+}
+/* حدود وسائط الضيف لكل IP في اليوم (الضيف بلا حفظ لدردشاته، لكن حد
+ * الوسائط لازم يتحسب حتى لا تُستنزف الحصة المجانية). */
+async function consumeGuestMedia(cfg, ip, field, limit) {
+  const col = field === 'images' ? 'images' : 'videos';
+  if (!cfg.db) return true;
+  const row = await cfg.db.prepare(
+    `INSERT INTO guest_usage (ip, date, ${col}) VALUES (?, ?, 1)
+     ON CONFLICT(ip, date) DO UPDATE SET ${col} = ${col} + 1
+     WHERE guest_usage.${col} < ?
+     RETURNING ${col} AS value`)
+    .bind(ip, todayKey(cfg), limit).first();
+  return Boolean(row);
+}
+async function refundGuestMedia(cfg, ip, field) {
+  const col = field === 'images' ? 'images' : 'videos';
+  if (!cfg.db) return;
+  try {
+    await cfg.db.prepare(
+      `UPDATE guest_usage SET ${col} = MAX(${col} - 1, 0) WHERE ip = ? AND date = ?`)
+      .bind(ip, todayKey(cfg)).run();
+  } catch { /* تجاهل */ }
+}
+/* حد معدل لكل IP (نافذة دقيقة ثابتة في D1، وذاكرة isolate احتياطيًا). */
+const memoryRateBuckets = new Map();
+async function rateLimited(cfg, kind, ip, limit) {
+  const windowStart = Math.floor(Date.now() / 60000);
+  if (cfg.db) {
+    try {
+      const row = await cfg.db.prepare(
+        `INSERT INTO rate_limits (bucket, window_start, count) VALUES (?, ?, 1)
+         ON CONFLICT(bucket, window_start) DO UPDATE SET count = count + 1
+         RETURNING count`)
+        .bind(kind + ':' + ip, windowStart).first();
+      return row && row.count > limit;
+    } catch { /* نكمل بالذاكرة */ }
+  }
+  const key = kind + ':' + ip + ':' + windowStart;
+  const n = (memoryRateBuckets.get(key) || 0) + 1;
+  if (memoryRateBuckets.size > 10000) memoryRateBuckets.clear();
+  memoryRateBuckets.set(key, n);
+  return n > limit;
+}
+
+/* ---------------- تسجيل دخول جوجل ----------------
+ * التحقق على الخادم فقط عبر tokeninfo، مع فحص aud و iss و exp
+ * و email_verified. لا نثق أبدًا بفك التوكن في المتصفح. */
+async function handleGoogleAuth(cfg, request) {
+  if (!cfg.googleClientId || !cfg.db) {
+    return json(503, { error: 'تسجيل الدخول مش متاح دلوقتي. حاول تاني بعد شوية.' });
+  }
+  const { data, error } = await readJson(request, 64 * 1024);
+  if (error) return error;
+  const credential = data && typeof data.credential === 'string' ? data.credential : '';
+  if (!credential || credential.length > 8192) {
+    return json(400, { error: 'بيانات تسجيل الدخول ناقصة أو غير صالحة.' });
+  }
+  let info;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential),
+      { signal: controller.signal });
+    if (!r.ok) return json(401, { error: 'تعذّر التحقق من حساب جوجل. حاول تسجل دخول تاني.' });
+    info = await r.json();
+  } catch {
+    return json(502, { error: 'تعذّر الوصول لخدمة التحقق من جوجل. حاول تاني بعد شوية.' });
+  } finally { clearTimeout(timer); }
+  const emailVerified = info.email_verified === true || info.email_verified === 'true';
+  const valid =
+    info.aud === cfg.googleClientId &&
+    (info.iss === 'accounts.google.com' || info.iss === 'https://accounts.google.com') &&
+    Number(info.exp) > Math.floor(Date.now() / 1000) &&
+    emailVerified &&
+    typeof info.sub === 'string' && info.sub &&
+    typeof info.email === 'string' && info.email;
+  if (!valid) {
+    return json(401, { error: 'بيانات حساب جوجل غير صالحة أو منتهية. حاول تسجل دخول تاني.' });
+  }
+  const id = 'g_' + info.sub;
+  const now = new Date().toISOString();
+  const name = String(info.name || info.email).slice(0, 120);
+  const picture = typeof info.picture === 'string' ? info.picture.slice(0, 500) : null;
+  await cfg.db.prepare(
+    `INSERT INTO users (id, email, name, picture, created_at, last_login_at)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET email = excluded.email, name = excluded.name,
+       picture = excluded.picture, last_login_at = excluded.last_login_at`)
+    .bind(id, info.email, name, picture, now, now).run();
+  const user = { id, email: info.email, name, picture };
+  return json(200, { user: publicUser(user), usage: await getUsage(cfg, id), freeDailyLimit: cfg.freeDailyLimit }, {
+    'Set-Cookie': sessionCookieHeader(request, await signSession(cfg, id), SESSION_MAX_AGE_SEC),
+  });
+}
+
+async function handleMe(cfg, request) {
+  const user = await sessionUser(cfg, request);
+  if (!user) {
+    return json(200, { user: null, usage: null, freeDailyLimit: cfg.freeDailyLimit, requireLogin: cfg.requireLogin });
+  }
+  return json(200, {
+    user: publicUser(user),
+    usage: await getUsage(cfg, user.id),
+    freeDailyLimit: cfg.freeDailyLimit,
+    requireLogin: cfg.requireLogin,
+  });
+}
+
+function handleLogout(request) {
+  return json(200, { ok: true }, { 'Set-Cookie': sessionCookieHeader(request, '', 0) });
+}
+
+/* ---------------- مزامنة حالة المستخدم (حساب جوجل فقط) ---------------- */
+function sanitizeState(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const conversations = Array.isArray(input.conversations) ? input.conversations.slice(0, 200) : [];
+  const settings = (input.settings && typeof input.settings === 'object' && !Array.isArray(input.settings))
+    ? input.settings : {};
+  return {
+    conversations,
+    activeId: typeof input.activeId === 'string' ? input.activeId.slice(0, 100) : null,
+    memory: typeof input.memory === 'string' ? input.memory.slice(0, 8000) : '',
+    settings: {
+      assistantName: typeof settings.assistantName === 'string' ? settings.assistantName.slice(0, 60) : '',
+      persona: typeof settings.persona === 'string' ? settings.persona.slice(0, 4000) : '',
+      userName: typeof settings.userName === 'string' ? settings.userName.slice(0, 60) : '',
+      theme: settings.theme === 'dark' || settings.theme === 'light' ? settings.theme : '',
+    },
+  };
+}
+async function handleState(cfg, request) {
+  const user = await sessionUser(cfg, request);
+  if (!user) return json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول عشان المزامنة تشتغل.' });
+  if (request.method === 'GET') {
+    let state = null;
+    if (user.state_json) {
+      try { state = JSON.parse(user.state_json); } catch { state = null; }
+    }
+    return json(200, { state, updatedAt: user.state_updated_at || null });
+  }
+  if (request.method === 'PUT') {
+    const { data, error } = await readJson(request, MAX_STATE_BYTES);
+    if (error) return error;
+    const state = sanitizeState(data && data.state !== undefined ? data.state : data);
+    if (!state) return json(400, { error: 'حالة غير صالحة للمزامنة.' });
+    const stateJson = JSON.stringify(state);
+    if (new TextEncoder().encode(stateJson).byteLength > MAX_STATE_STORED_BYTES) {
+      return json(413, { error: 'دردشاتك المحفوظة كبرت جدًا. امسح دردشات قديمة وحاول تاني.' });
+    }
+    const updatedAt = new Date().toISOString();
+    await cfg.db.prepare('UPDATE users SET state_json = ?, state_updated_at = ? WHERE id = ?')
+      .bind(stateJson, updatedAt, user.id).run();
+    return json(200, { ok: true, updatedAt });
+  }
+  return json(405, { error: 'استخدم GET أو PUT.' });
+}
+
+/* ---------------- المحادثة ---------------- */
+function sanitizeMessages(input) {
+  if (!Array.isArray(input) || input.length === 0) return null;
+  const out = [];
+  for (const m of input.slice(-30)) {
+    if (!m || typeof m !== 'object') continue;
+    const role = ['system', 'user', 'assistant'].includes(m.role) ? m.role : null;
+    if (!role) continue;
+    if (typeof m.content === 'string') {
+      const text = m.content.slice(0, 20000).trim();
+      if (text) out.push({ role, content: text });
+    } else if (Array.isArray(m.content)) {
+      const parts = [];
+      for (const p of m.content.slice(0, 4)) {
+        if (p && p.type === 'text' && typeof p.text === 'string') {
+          parts.push({ type: 'text', text: p.text.slice(0, 20000) });
+        } else if (
+          p && p.type === 'image_url' && p.image_url &&
+          typeof p.image_url.url === 'string' &&
+          /^data:image\/(png|jpeg|webp|gif);base64,/.test(p.image_url.url) &&
+          p.image_url.url.length < 2.5 * 1024 * 1024
+        ) {
+          parts.push({ type: 'image_url', image_url: { url: p.image_url.url } });
+        }
+      }
+      if (parts.length) out.push({ role, content: parts });
+    }
+  }
+  return out.length ? out : null;
+}
+
+function demoReply(messages) {
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+  let lastText = '';
+  if (lastUser) {
+    lastText = typeof lastUser.content === 'string'
+      ? lastUser.content
+      : (lastUser.content.find((p) => p.type === 'text') || {}).text || '';
+  }
+  const preview = lastText ? `وصلتني رسالتك: «${lastText.slice(0, 120)}»` : 'وصلتني رسالتك.';
+  return [preview, '', 'أنا مش قادر أرد دلوقتي، حاول تاني بعد شوية.'].join('\n');
+}
+
+/* BYOK: مفتاح المستخدم الخاص، يُستخدم في هذا الطلب فقط ولا يُحفظ ولا يُسجَّل. */
+const BYOK_ALLOWED_HOSTS = new Set([
+  'generativelanguage.googleapis.com',
+  'api.openai.com',
+  'api.meta.ai',
+  'api.llama.com',
+  'openrouter.ai',
+]);
+function sanitizeByok(cfg, input) {
+  if (!input || typeof input !== 'object') return null;
+  const apiKey = typeof input.apiKey === 'string' ? input.apiKey.trim() : '';
+  if (!apiKey) return null;
+  if (apiKey.length < 10 || apiKey.length > 300 || /\s/.test(apiKey)) return { invalid: true };
+  let baseUrl = 'https://generativelanguage.googleapis.com/v1beta/openai';
+  if (typeof input.baseUrl === 'string' && input.baseUrl.trim()) {
+    try {
+      const u = new URL(input.baseUrl.trim());
+      if (u.protocol !== 'https:' || !BYOK_ALLOWED_HOSTS.has(u.hostname)) return { invalid: true };
+      baseUrl = (u.origin + u.pathname).replace(/\/+$/, '');
+    } catch { return { invalid: true }; }
+  }
+  let model = cfg.env.GEMINI_MODEL || cfg.env.AI_MODEL || 'gemini-2.5-flash';
+  if (typeof input.model === 'string' && input.model.trim()) {
+    if (!/^[\w.\-/:]{1,100}$/.test(input.model.trim())) return { invalid: true };
+    model = input.model.trim();
+  }
+  return { apiKey, baseUrl, model };
+}
+
+/* رسالة انتظار بلا أي أرقام إطلاقًا كما طلب صاحب التطبيق. */
+function waitPhrase() { return ' وحاول تاني.'; }
+
+/* سؤال الصانع يُجاب محليًا فورًا دون أي مزود ودون خصم من الحد اليومي. */
+function isCreatorQuestion(messages) {
+  const last = [...messages].reverse().find((m) => m.role === 'user');
+  if (!last) return false;
+  let text = '';
+  if (typeof last.content === 'string') text = last.content;
+  else if (Array.isArray(last.content)) {
+    text = last.content.filter((x) => x && x.type === 'text').map((x) => x.text).join(' ');
+  }
+  const t = text.toLowerCase()
+    .replace(/[ً-ٰٟ]/g, '')
+    .replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[؟?!.،,؛:«»"']/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t || t.length > 160) return false;
+  const arVerb = '(?:عمل|صنع|اخترع|طور|انشا|برمج|اسس|صمم)';
+  const arNoun = '(?:مخترع|صانع|مطور|مؤسس|منشئ|مالك|صاحب|مبرمج|مصمم)';
+  const patterns = [
+    new RegExp(`(?:من|مين) (?:هو |هي )?${arNoun}(?:ك| التطبيق| aimio| ايميو| البرنامج)?(?: |$)`),
+    new RegExp(`(?:من|مين) ${arVerb}(?:ك| التطبيق| aimio| ايميو| البرنامج)(?: |$)`),
+    new RegExp(`(?:من|مين) (?:اللي |يلي )?${arVerb}ك(?: |$)`),
+    /(?:من|مين) (?:يملك|يمتلك)(?:ك| التطبيق| aimio| ايميو)?(?: |$)/,
+    /(?:من|مين) (?:وراك|وراءك|خلفك)(?: |$)/,
+    /who (?:made|created|developed|invented|built|designed|founded|owns|programmed) (?:you|aimio|this app|the app)/,
+    /who(?:'s| is) (?:your|the) (?:creator|developer|maker|inventor|owner|founder|programmer|designer)/,
+    /your (?:creator|developer|maker|inventor|owner|founder)(?: |$)/,
+  ];
+  return patterns.some((re) => re.test(t));
+}
+
+/* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
+const providerCooldownUntil = new Map();
+function providerCoolingDown(id) {
+  const until = providerCooldownUntil.get(id) || 0;
+  if (until <= Date.now()) { providerCooldownUntil.delete(id); return 0; }
+  return Math.ceil((until - Date.now()) / 1000);
+}
+function coolDownProvider(id, status, retryAfterSec) {
+  let sec = Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec : null;
+  if (!sec) sec = status === 402 ? 600 : status === 429 ? 60 : (status >= 500 || !status) ? 30 : 600;
+  providerCooldownUntil.set(id, Date.now() + Math.min(sec, 86400) * 1000);
+}
+function parseRetryAfter(header) {
+  if (!header) return null;
+  const sec = Number(header);
+  if (Number.isFinite(sec) && sec > 0) return sec;
+  const when = Date.parse(header);
+  return Number.isFinite(when) && when > Date.now() ? Math.ceil((when - Date.now()) / 1000) : null;
+}
+
+/* ---------------- إيقاع المسار المجاني المحدود ----------------
+ * حدّهم: طلب واحد بفاصل 45 ثانية على الأقل لكل IP، والخادم كله IP
+ * واحد عندهم. الحجز في D1 حتى يُحترم الفاصل عبر كل الـisolates،
+ * ولا تجاوز للحدود ولا تدوير IPs/حسابات أبدًا. لو الانتظار أطول من
+ * سقف معقول نرجع «مشغول» بدل تعليق الطلب دقائق. */
+async function pacerReserve(cfg, name, maxWaitMs) {
+  if (!cfg.db) return { startAt: Date.now() };
+  const now = Date.now();
+  const row = await cfg.db.prepare(
+    'SELECT last_start, blocked_until FROM pacer WHERE name = ?').bind(name).first();
+  const nextFree = Math.max(now,
+    (row ? row.last_start || 0 : 0) + (row ? POLLINATIONS_INTERVAL_MS : 0),
+    row ? row.blocked_until || 0 : 0);
+  if (nextFree - now > maxWaitMs) {
+    throw Object.assign(new Error('queue_full'),
+      { status: 429, code: 'queue_full', retryAfterSec: Math.ceil((nextFree - now) / 1000) });
+  }
+  const reserved = await cfg.db.prepare(
+    `INSERT INTO pacer (name, last_start, blocked_until) VALUES (?, ?, 0)
+     ON CONFLICT(name) DO UPDATE SET
+       last_start = MAX(?, pacer.last_start + ${POLLINATIONS_INTERVAL_MS}, pacer.blocked_until)
+     RETURNING last_start`)
+    .bind(name, now, now).first();
+  const startAt = reserved ? reserved.last_start : now;
+  if (startAt > now) await sleep(Math.min(startAt - now, maxWaitMs + POLLINATIONS_INTERVAL_MS));
+  return { startAt };
+}
+async function pacerBlock(cfg, name, sec) {
+  if (!cfg.db || !Number.isFinite(sec) || sec <= 0) return;
+  try {
+    const until = Date.now() + Math.min(sec, 86400) * 1000;
+    await cfg.db.prepare(
+      `INSERT INTO pacer (name, last_start, blocked_until) VALUES (?, 0, ?)
+       ON CONFLICT(name) DO UPDATE SET blocked_until = MAX(pacer.blocked_until, excluded.blocked_until)`)
+      .bind(name, until).run();
+  } catch { /* تجاهل */ }
+}
+
+async function fetchProviderJson(url, options, timeoutMs, maxChars) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const upstream = await fetch(url, { ...options, signal: controller.signal });
+    const text = await upstream.text();
+    if (text.length > maxChars) {
+      throw Object.assign(new Error('response_too_large'), { status: 502 });
+    }
+    if (!upstream.ok) {
+      throw Object.assign(new Error('provider_http_' + upstream.status), {
+        status: upstream.status,
+        retryAfterSec: parseRetryAfter(upstream.headers.get('retry-after')),
+      });
+    }
+    try { return JSON.parse(text); }
+    catch { throw Object.assign(new Error('provider_bad_json'), { status: 502 }); }
+  } finally { clearTimeout(timer); }
+}
+async function fetchProviderBinary(url, options, timeoutMs, maxBytes) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const upstream = await fetch(url, { ...options, signal: controller.signal });
+    if (!upstream.ok) {
+      const retryAfterSec = parseRetryAfter(upstream.headers.get('retry-after'));
+      try { await upstream.arrayBuffer(); } catch { /* تجاهل */ }
+      throw Object.assign(new Error('provider_http_' + upstream.status),
+        { status: upstream.status, retryAfterSec });
+    }
+    const buf = await upstream.arrayBuffer();
+    if (buf.byteLength === 0 || buf.byteLength > maxBytes) {
+      throw Object.assign(new Error('response_too_large'), { status: 502 });
+    }
+    return {
+      buffer: buf,
+      mimeType: (upstream.headers.get('content-type') || '').split(';')[0].trim(),
+    };
+  } finally { clearTimeout(timer); }
+}
+function validBase64(s, maxChars) {
+  return typeof s === 'string' && s.length > 100 && s.length <= maxChars && /^[A-Za-z0-9+/=\s]+$/.test(s);
+}
+
+/* نص المسار المجاني المحدود كاحتياطي أخير للمحادثة (100 رد/يوم لكل IP،
+ * فاصل 45 ثانية). نرسل نسخة مختصرة بدون صور ونحترم الإيقاع وRetry-After. */
+async function pollinationsClassicChat(cfg, messages) {
+  const slim = [];
+  let total = 0;
+  for (const m of [...messages].reverse()) {
+    let text = '';
+    if (typeof m.content === 'string') text = m.content;
+    else if (Array.isArray(m.content)) {
+      text = m.content.filter((p) => p.type === 'text').map((p) => p.text).join('\n');
+      if (m.content.some((p) => p.type === 'image_url')) {
+        text += '\n[المستخدم أرفق صورة، لكن الوضع المجاني المحدود لا يرى الصور.]';
+      }
+    }
+    text = text.slice(0, m.role === 'system' ? 2000 : 4000).trim();
+    if (!text) continue;
+    if (total + text.length > 12000) break;
+    total += text.length;
+    slim.unshift({ role: m.role, content: text });
+    if (slim.length >= 12) break;
+  }
+  if (!slim.some((m) => m.role === 'user')) {
+    throw Object.assign(new Error('no_user_message'), { status: 400 });
+  }
+  await pacerReserve(cfg, 'classic-text', 50000);
+  try {
+    const res = await fetchProviderJson(
+      'https://text.pollinations.ai/openai',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: cfg.pollinationsTextModel, messages: slim }),
+      },
+      120000, 2 * 1024 * 1024,
+    );
+    const reply = res && res.choices && res.choices[0] && res.choices[0].message
+      ? res.choices[0].message.content : '';
+    if (!reply || !String(reply).trim()) {
+      throw Object.assign(new Error('provider_empty_reply'), { status: 502 });
+    }
+    return String(reply).trim();
+  } catch (e) {
+    if (e.status === 402 || e.status === 429) {
+      await pacerBlock(cfg, 'classic-text', e.retryAfterSec || 45);
+    }
+    throw e;
+  }
+}
+
+async function handleChat(cfg, request) {
+  const ip = clientIp(request);
+  if (await rateLimited(cfg, 'chat', ip, RATE_LIMIT)) {
+    return json(429, { error: 'طلبات كتير في وقت قصير. استنى لحظة وحاول تاني.' });
+  }
+  const user = await sessionUser(cfg, request);
+  const { data, error } = await readJson(request);
+  if (error) return error;
+  const sanitized = sanitizeMessages(data && data.messages);
+  if (!sanitized) {
+    return json(400, { error: 'طلب غير صالح: مفيش رسائل صالحة في messages.' });
+  }
+  // سؤال الصانع أولًا: فوري، قبل تسجيل الدخول والحد وأي مزود.
+  if (isCreatorQuestion(sanitized)) {
+    return json(200, {
+      reply: `أنا ${cfg.appName}، أنشأني وطوّرك ${cfg.creatorName}.`,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  if (cfg.requireLogin && !user) {
+    return json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.' });
+  }
+  const messages = [cfg.identity, ...sanitized];
+  const byok = sanitizeByok(cfg, data && data.byok);
+  if (byok && byok.invalid) {
+    return json(400, { error: 'مفتاحك الخاص غير صالح. راجع المفتاح في الإعدادات.' });
+  }
+  // الحد اليومي لكل حساب؛ BYOK لا يُحسب على حد صاحب التطبيق.
+  let consumedQuota = false;
+  if (user && !byok && cfg.db) {
+    const ok = await consumeUsage(cfg, user.id, 'count', cfg.freeDailyLimit);
+    if (!ok) {
+      return json(429, {
+        error: `وصلت لحد رسايلك النهاردة (${cfg.freeDailyLimit} رسالة). حدك بيتجدد بكرة.`,
+        usage: await getUsage(cfg, user.id),
+      });
+    }
+    consumedQuota = true;
+  }
+  const refund = async () => {
+    if (consumedQuota && user) {
+      consumedQuota = false;
+      await refundUsage(cfg, user.id, 'count');
+    }
+  };
+  const usageNow = async () => (user ? getUsage(cfg, user.id) : null);
+
+  const classicFallback = !byok && cfg.pollinationsEnabled;
+  if (!byok && !cfg.providers.length && !classicFallback) {
+    return json(200, { reply: demoReply(messages), demo: true, usage: await usageNow() });
+  }
+  const freeChain = cfg.providers.filter((pr) => !PAID_LAST_IDS.has(pr.id));
+  const paidChain = cfg.providers.filter((pr) => PAID_LAST_IDS.has(pr.id));
+  const attempts = byok
+    ? [{ id: 'byok', label: 'مفتاحك الخاص', apiKey: byok.apiKey, baseUrl: byok.baseUrl, model: byok.model }]
+    : [...freeChain, ...(classicFallback ? [{ id: 'pollinations-classic', classic: true }] : []), ...paidChain];
+
+  let lastStatus = 0;
+  let soonestCooldownSec = null;
+  const noteCooldown = (provider) => {
+    const wait = providerCoolingDown(provider.id);
+    if (wait > 0) {
+      soonestCooldownSec = soonestCooldownSec === null ? wait : Math.min(soonestCooldownSec, wait);
+      return true;
+    }
+    return false;
+  };
+  const attemptOne = async (provider, externalSignal) => {
+    if (provider.classic) {
+      try {
+        return await pollinationsClassicChat(cfg, messages);
+      } catch (e) {
+        console.error(`[chat] provider pollinations-classic failed: HTTP ${e.status || 'network'}`);
+        throw { status: e.status || 0, retryAfterSec: e.retryAfterSec, classic: true };
+      }
+    }
+    const controller = new AbortController();
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) controller.abort();
+      else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+    const timer = setTimeout(() => controller.abort(), cfg.providerTimeoutMs);
+    try {
+      const upstream = await fetch(`${provider.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${provider.apiKey}`,
+        },
+        body: JSON.stringify({ model: provider.model, messages, temperature: 0.7, max_tokens: 1200 }),
+        signal: controller.signal,
+      });
+      if (!upstream.ok) {
+        console.error(`[chat] provider ${provider.id} returned HTTP ${upstream.status}`);
+        const retryAfterSec = parseRetryAfter(upstream.headers.get('retry-after'));
+        try { await upstream.arrayBuffer(); } catch { /* تجاهل */ }
+        throw { status: upstream.status, retryAfterSec };
+      }
+      const res = await upstream.json().catch(() => null);
+      const reply = res && res.choices && res.choices[0] && res.choices[0].message
+        ? res.choices[0].message.content : '';
+      if (!reply || !String(reply).trim()) {
+        console.error(`[chat] provider ${provider.id} returned empty reply`);
+        throw { status: 502 };
+      }
+      return String(reply);
+    } catch (e) {
+      if (e && typeof e.status === 'number') throw e;
+      const cancelled = Boolean(externalSignal && externalSignal.aborted);
+      if (!cancelled) {
+        console.error(`[chat] provider ${provider.id} error:`, e.name === 'AbortError' ? 'timeout' : 'network');
+      }
+      throw { status: 0, cancelled };
+    } finally {
+      clearTimeout(timer);
+      if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  };
+  const onProviderFailure = (provider, e) => {
+    if (e && e.cancelled) return; // خاسر سباق أُلغي: لا cooldown ولا عقاب
+    lastStatus = (e && e.status) || 0;
+    if (provider.classic) {
+      if (lastStatus === 402 || lastStatus === 429) {
+        coolDownProvider(provider.id, lastStatus, e && e.retryAfterSec);
+      }
+      return;
+    }
+    coolDownProvider(provider.id, lastStatus, e && e.retryAfterSec);
+  };
+
+  // سباق متوازٍ بين أول مزودين مهيأين (الأسرع يفوز والباقي يُلغى)،
+  // مع احترام cooldown. البطيء الاحتياطي لا يدخل السباق.
+  const racedIds = new Set();
+  if (!byok) {
+    const racers = [];
+    for (const provider of attempts) {
+      if (provider.classic) continue;
+      if (noteCooldown(provider)) continue;
+      racers.push(provider);
+      if (racers.length === 2) break;
+    }
+    if (racers.length === 2) {
+      racers.forEach((pr) => racedIds.add(pr.id));
+      const controllers = racers.map(() => new AbortController());
+      try {
+        const reply = await Promise.any(racers.map((provider, i) =>
+          attemptOne(provider, controllers[i].signal).catch((e) => {
+            onProviderFailure(provider, e);
+            throw e;
+          })));
+        controllers.forEach((c) => c.abort());
+        return json(200, { reply, demo: false, usage: await usageNow() });
+      } catch {
+        controllers.forEach((c) => c.abort());
+        // فشل الاثنان: نكمل تتابع البقية بالأسفل
+      }
+    }
+  }
+
+  for (const provider of attempts) {
+    if (racedIds.has(provider.id)) continue;
+    if (!byok && noteCooldown(provider)) continue;
+    try {
+      const reply = await attemptOne(provider, null);
+      return json(200, {
+        reply, demo: false,
+        ...(provider.classic ? { freeClassic: true } : {}),
+        usage: await usageNow(),
+      });
+    } catch (e) {
+      if (byok) {
+        await refund();
+        const status = (e && e.status) || 0;
+        return json(502, {
+          error: status === 429
+            ? 'الخدمة مشغولة دلوقتي. حاول تاني بعد شوية.'
+            : status
+              ? 'تعذّر تنفيذ طلبك بمفتاحك الخاص. راجع مفتاحك في الإعدادات.'
+              : 'تعذّر تنفيذ طلبك بمفتاحك الخاص. حاول تاني بعد شوية.',
+          usage: await usageNow(),
+        });
+      }
+      onProviderFailure(provider, e);
+      continue;
+    }
+  }
+  await refund();
+  return json(502, {
+    error: (lastStatus === 402 || lastStatus === 429 || soonestCooldownSec !== null)
+      ? `أنا بجهّز ردك، استنى لحظة${waitPhrase()}`
+      : 'حصلت مشكلة. حاول تاني بعد شوية.',
+    usage: await usageNow(),
+  });
+}
+
+/* ---------------- إنشاء الصور والفيديو ----------------
+ * المستخدم يختار نوع الوسائط فقط؛ المزود والنموذج تلقائيان خلف
+ * الكواليس. لا وسائط وهمية، والحصة لا تُخصم عند فشل المزود. */
+async function parseMediaRequest(cfg, request, kind) {
+  const ip = clientIp(request);
+  if (await rateLimited(cfg, 'media', ip, MEDIA_RATE_LIMIT)) {
+    return { error: json(429, { error: 'طلبات وسائط كتير في وقت قصير. استنى لحظة وحاول تاني.' }) };
+  }
+  const user = await sessionUser(cfg, request);
+  if (cfg.requireLogin && !user) {
+    return { error: json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول عشان تنشئ صور أو فيديو.' }) };
+  }
+  const { data, error } = await readJson(request, 64 * 1024);
+  if (error) return { error };
+  const prompt = data && typeof data.prompt === 'string' ? data.prompt.trim() : '';
+  if (!prompt) {
+    return { error: json(400, { error: kind === 'image' ? 'اكتب وصف الصورة اللي عايزها الأول.' : 'اكتب وصف الفيديو اللي عايزه الأول.' }) };
+  }
+  if (prompt.length > MAX_MEDIA_PROMPT_CHARS) {
+    return { error: json(400, { error: `وصف الوسائط طويل جدًا. اختصره لأقل من ${MAX_MEDIA_PROMPT_CHARS} حرف.` }) };
+  }
+  const byok = sanitizeByok(cfg, data && data.byok);
+  if (byok && byok.invalid) {
+    return { error: json(400, { error: 'مفتاحك الخاص غير صالح. راجع المفتاح في الإعدادات.' }) };
+  }
+  if (byok && !byok.baseUrl.includes('generativelanguage.googleapis.com')) {
+    return { error: json(400, { error: 'مفتاحك الخاص مش مناسب لإنشاء الصور والفيديو. راجع مفتاحك في الإعدادات.' }) };
+  }
+  if (cfg.mediaOff) {
+    return { error: json(503, { error: 'إنشاء الصور والفيديو مش متاح دلوقتي.' }) };
+  }
+  const ready = kind === 'image'
+    ? (byok ? Boolean(cfg.geminiImageModel) : cfg.ownerImageReady)
+    : (byok ? Boolean(cfg.geminiVideoModel) : cfg.ownerVideoReady);
+  if (!ready) {
+    return { error: json(503, { error: kind === 'image' ? 'إنشاء الصور مش متاح دلوقتي.' : 'إنشاء الفيديو مش متاح دلوقتي.' }) };
+  }
+  return { ip, user, prompt, byok };
+}
+
+/* حجز حصة وسائط قبل نداء المزود، مع استرداد عند الفشل. */
+async function reserveMediaQuota(cfg, ctx, kind) {
+  const field = kind === 'image' ? 'images' : 'videos';
+  const limit = kind === 'image' ? cfg.imageDailyLimit : cfg.videoDailyLimit;
+  if (ctx.byok) return { ok: true, refund: async () => {} };
+  if (ctx.user && cfg.db) {
+    const ok = await consumeUsage(cfg, ctx.user.id, field, limit);
+    if (!ok) return { ok: false };
+    let refunded = false;
+    return {
+      ok: true,
+      refund: async () => {
+        if (refunded) return;
+        refunded = true;
+        await refundUsage(cfg, ctx.user.id, field);
+      },
+    };
+  }
+  const ok = await consumeGuestMedia(cfg, ctx.ip, field, limit);
+  if (!ok) return { ok: false };
+  let refunded = false;
+  return {
+    ok: true,
+    refund: async () => {
+      if (refunded) return;
+      refunded = true;
+      await refundGuestMedia(cfg, ctx.ip, field);
+    },
+  };
+}
+
+function mediaProviderError(e, kind, byok, usage) {
+  const status = e && e.status ? e.status : 0;
+  const label = kind === 'image' ? 'الصورة' : 'الفيديو';
+  let error;
+  if (e && (e.code === 'queue_full' || status === 402) && !byok) {
+    error = `أنا بجهّز ${label}، استنى لحظة${waitPhrase()}`;
+  } else if (status === 429) {
+    error = `أنا بجهّز ${label}، استنى لحظة وحاول تاني.`;
+  } else if (status === 402) {
+    error = `إنشاء ${label} مش متاح دلوقتي.`;
+  } else if (byok && (status === 400 || status === 401 || status === 403 || status === 404)) {
+    error = `تعذّر إنشاء ${label} بمفتاحك الخاص. راجع مفتاحك في الإعدادات.`;
+  } else if (status === 400 || status === 403) {
+    error = `تعذّر إنشاء ${label} من الوصف ده. جرّب وصف مختلف أو أبسط.`;
+  } else {
+    error = `حصلت مشكلة أثناء إنشاء ${label}. حاول تاني بعد شوية.`;
+  }
+  return json(502, { error, usage });
+}
+
+/* تخزين نتائج كبيرة مقسمة في D1 (صف D1 حدّه 2MB): كاش صور ووظائف فيديو. */
+const BLOB_CHUNK_CHARS = 900000;
+async function storeBlob(cfg, owner, data) {
+  if (!cfg.db) return;
+  const statements = [cfg.db.prepare('DELETE FROM blob_chunks WHERE owner = ?').bind(owner)];
+  for (let i = 0, idx = 0; i < data.length; i += BLOB_CHUNK_CHARS, idx++) {
+    statements.push(cfg.db.prepare(
+      'INSERT INTO blob_chunks (owner, idx, data) VALUES (?, ?, ?)')
+      .bind(owner, idx, data.slice(i, i + BLOB_CHUNK_CHARS)));
+  }
+  await cfg.db.batch(statements);
+}
+async function loadBlob(cfg, owner) {
+  if (!cfg.db) return null;
+  const { results } = await cfg.db.prepare(
+    'SELECT data FROM blob_chunks WHERE owner = ? ORDER BY idx').bind(owner).all();
+  if (!results || !results.length) return null;
+  return results.map((r) => r.data).join('');
+}
+async function deleteBlob(cfg, owner) {
+  if (!cfg.db) return;
+  try { await cfg.db.prepare('DELETE FROM blob_chunks WHERE owner = ?').bind(owner).run(); }
+  catch { /* تجاهل */ }
+}
+
+/* صورة المسار المجاني المحدود: حتى 768×768 بشعار صغير، بإيقاع 45 ثانية. */
+async function pollinationsClassicImage(cfg, prompt) {
+  await pacerReserve(cfg, 'classic-image', 50000);
+  const seed = Math.floor(Math.random() * 1000000000);
+  const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
+    `?width=768&height=768&seed=${seed}&safe=true`;
+  try {
+    const { buffer, mimeType } = await fetchProviderBinary(url, {}, 120000, 8 * 1024 * 1024);
+    if (!mimeType.startsWith('image/')) {
+      throw Object.assign(new Error('provider_no_image'), { status: 502 });
+    }
+    return { mimeType, data: bytesToBase64(buffer) };
+  } catch (e) {
+    if (e.status === 402 || e.status === 429) {
+      await pacerBlock(cfg, 'classic-image', e.retryAfterSec || 45);
+    }
+    throw e;
+  }
+}
+async function pollinationsGenImage(cfg, prompt) {
+  const model = cfg.pollinationsImageModel
+    ? `?model=${encodeURIComponent(cfg.pollinationsImageModel)}` : '';
+  const { buffer, mimeType } = await fetchProviderBinary(
+    'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) + model,
+    { headers: { Authorization: `Bearer ${cfg.pollinationsKey}` } },
+    180000, 12 * 1024 * 1024,
+  );
+  if (!mimeType.startsWith('image/')) {
+    throw Object.assign(new Error('provider_no_image'), { status: 502 });
+  }
+  return { mimeType, data: bytesToBase64(buffer) };
+}
+async function geminiImage(cfg, apiKey, prompt) {
+  const model = encodeURIComponent(cfg.geminiImageModel);
+  const res = await fetchProviderJson(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+      }),
+    },
+    120000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
+  );
+  const parts = (((res.candidates || [])[0] || {}).content || {}).parts || [];
+  for (const part of parts) {
+    const inline = part.inlineData || part.inline_data;
+    if (!inline) continue;
+    const mime = inline.mimeType || inline.mime_type;
+    if (typeof mime === 'string' && mime.startsWith('image/') &&
+        validBase64(inline.data, MAX_IMAGE_B64_CHARS)) {
+      return { mimeType: mime, data: inline.data.replace(/\s/g, '') };
+    }
+  }
+  throw Object.assign(new Error('provider_no_image'), { status: 502 });
+}
+async function openaiImage(cfg, apiKey, prompt) {
+  const res = await fetchProviderJson(
+    `${cfg.openaiBase}/images/generations`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ model: cfg.openaiImageModel, prompt, n: 1 }),
+    },
+    120000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
+  );
+  const b64 = res && Array.isArray(res.data) && res.data[0] ? res.data[0].b64_json : '';
+  if (!validBase64(b64, MAX_IMAGE_B64_CHARS)) {
+    throw Object.assign(new Error('provider_no_image'), { status: 502 });
+  }
+  return { mimeType: 'image/png', data: b64.replace(/\s/g, '') };
+}
+
+async function handleImage(cfg, request) {
+  const ctx = await parseMediaRequest(cfg, request, 'image');
+  if (ctx.error) return ctx.error;
+  const usageNow = async () => (ctx.user ? getUsage(cfg, ctx.user.id) : null);
+  // صورة مخزنة لنفس الوصف: ترجع فورًا بدون دور مجاني وبدون خصم حصة.
+  let cacheOwner = null;
+  if (!ctx.byok && cfg.pollinationsEnabled && cfg.db) {
+    cacheOwner = 'img:' + await sha256Hex(ctx.prompt.trim().toLowerCase());
+    try {
+      const meta = await cfg.db.prepare(
+        'SELECT mime, created_at FROM image_cache WHERE owner = ?').bind(cacheOwner).first();
+      if (meta && Date.now() - meta.created_at <= IMAGE_CACHE_TTL_MS) {
+        const data = await loadBlob(cfg, cacheOwner);
+        if (data) {
+          return json(200, {
+            image: { dataUrl: `data:${meta.mime};base64,${data}`, mimeType: meta.mime },
+            usage: await usageNow(),
+            cached: true,
+          });
+        }
+      }
+    } catch { /* الكاش اختياري */ }
+  }
+  const quota = await reserveMediaQuota(cfg, ctx, 'image');
+  if (!quota.ok) {
+    return json(429, {
+      error: `وصلت لحد صورك النهاردة (${cfg.imageDailyLimit} صورة). حدك بيتجدد بكرة.`,
+      usage: await usageNow(),
+    });
+  }
+  const genReady = cfg.pollinationsEnabled && Boolean(cfg.pollinationsKey);
+  const attempts = ctx.byok
+    ? [{ id: 'gemini-byok', run: () => geminiImage(cfg, ctx.byok.apiKey, ctx.prompt) }]
+    : [
+        ...(genReady ? [{ id: 'pollinations-gen', run: () => pollinationsGenImage(cfg, ctx.prompt) }] : []),
+        ...(cfg.pollinationsEnabled
+          ? [{ id: 'pollinations-classic', run: () => pollinationsClassicImage(cfg, ctx.prompt) }] : []),
+        ...(cfg.geminiKey && cfg.geminiImageModel
+          ? [{ id: 'gemini', run: () => geminiImage(cfg, cfg.geminiKey, ctx.prompt) }] : []),
+        ...(cfg.openaiKey && cfg.openaiImageModel
+          ? [{ id: 'openai', run: () => openaiImage(cfg, cfg.openaiKey, ctx.prompt) }] : []),
+      ];
+  let lastError = null;
+  for (const attempt of attempts) {
+    try {
+      const image = await attempt.run();
+      if (cacheOwner && attempt.id.startsWith('pollinations')) {
+        try {
+          await cfg.db.prepare(
+            `INSERT INTO image_cache (owner, mime, created_at) VALUES (?, ?, ?)
+             ON CONFLICT(owner) DO UPDATE SET mime = excluded.mime, created_at = excluded.created_at`)
+            .bind(cacheOwner, image.mimeType, Date.now()).run();
+          await storeBlob(cfg, cacheOwner, image.data);
+        } catch { /* الكاش اختياري */ }
+      }
+      return json(200, {
+        image: { dataUrl: `data:${image.mimeType};base64,${image.data}`, mimeType: image.mimeType },
+        usage: await usageNow(),
+        freeClassic: attempt.id === 'pollinations-classic',
+      });
+    } catch (e) {
+      console.error(`[image] provider ${attempt.id} failed: HTTP ${e.status || 'network'}`);
+      lastError = e;
+      const retryable = e.status === 402 || e.status === 429 || e.status >= 500 || !e.status;
+      if (!retryable || attempt === attempts[attempts.length - 1]) break;
+    }
+  }
+  await quota.refund();
+  return mediaProviderError(lastError, 'image', ctx.byok, await usageNow());
+}
+
+/* فيديو بمفتاح عبر وظيفة غير متزامنة رسمية: نبدأ الوظيفة ونحفظ رقمها
+ * في D1، وطلب الحالة يستطلع عند المزود حتى تجهز النتيجة. */
+async function pollinationsGenVideoStart(cfg, prompt) {
+  const params = new URLSearchParams({ duration: String(cfg.videoDurationSec) });
+  if (cfg.pollinationsVideoModel) params.set('model', cfg.pollinationsVideoModel);
+  const url = 'https://gen.pollinations.ai/video/' + encodeURIComponent(prompt) + '?' + params.toString();
+  const headers = { Authorization: `Bearer ${cfg.pollinationsKey}` };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60000);
+  let upstream;
+  try {
+    upstream = await fetch(url, { headers: { ...headers, Prefer: 'respond-async' }, signal: controller.signal });
+  } finally { clearTimeout(timer); }
+  if (upstream.status === 200) { // نتيجة مخزنة رجعت مباشرة
+    const buf = await upstream.arrayBuffer();
+    if (!buf.byteLength || buf.byteLength > 30 * 1024 * 1024) {
+      throw Object.assign(new Error('response_too_large'), { status: 502 });
+    }
+    return { done: { mimeType: 'video/mp4', data: bytesToBase64(buf) } };
+  }
+  if (upstream.status !== 202) {
+    const retryAfterSec = parseRetryAfter(upstream.headers.get('retry-after'));
+    try { await upstream.arrayBuffer(); } catch { /* تجاهل */ }
+    throw Object.assign(new Error('provider_http_' + upstream.status),
+      { status: upstream.status, retryAfterSec });
+  }
+  const job = await upstream.json().catch(() => ({}));
+  if (!job.id) throw Object.assign(new Error('provider_no_job'), { status: 502 });
+  return { providerJobId: String(job.id) };
+}
+async function pollinationsGenVideoStatus(cfg, providerJobId) {
+  const headers = { Authorization: `Bearer ${cfg.pollinationsKey}` };
+  const statusJson = await fetchProviderJson(
+    `https://gen.pollinations.ai/v1/jobs/${encodeURIComponent(providerJobId)}`,
+    { headers }, 30000, 1024 * 1024,
+  );
+  if (statusJson.status === 'failed') return { status: 'error' };
+  if (statusJson.status !== 'succeeded') return { status: 'pending' };
+  const { buffer, mimeType } = await fetchProviderBinary(
+    `https://gen.pollinations.ai/v1/jobs/${encodeURIComponent(providerJobId)}/result`,
+    { headers }, 120000, 30 * 1024 * 1024,
+  );
+  return {
+    status: 'done',
+    video: {
+      mimeType: mimeType.startsWith('video/') ? mimeType : 'video/mp4',
+      data: bytesToBase64(buffer),
+    },
+  };
+}
+/* فيديو قصير عبر Gemini (Interactions API). متزامن: الطلب نفسه ينتظر
+ * النتيجة ثم تُحفظ مقسمة في D1 ويرجع رقم وظيفة جاهزة للاستطلاع، لأن
+ * Workers لا يضمن إكمال عمل طويل بعد إرسال الرد. */
+async function geminiVideo(cfg, apiKey, prompt) {
+  const res = await fetchProviderJson(
+    'https://generativelanguage.googleapis.com/v1beta/interactions',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        model: cfg.geminiVideoModel,
+        input: prompt,
+        response_format: {
+          type: 'video',
+          duration: cfg.videoDurationSec + 's',
+          aspect_ratio: '16:9',
+          resolution: '720p',
+        },
+      }),
+    },
+    300000, MAX_VIDEO_B64_CHARS + 1024 * 1024,
+  );
+  const candidates = [];
+  if (res && res.output_video) candidates.push(res.output_video);
+  for (const step of (res && Array.isArray(res.steps) ? res.steps : [])) {
+    for (const item of (step && Array.isArray(step.content) ? step.content : [])) {
+      if (item && item.type === 'video') candidates.push(item);
+    }
+  }
+  for (const item of candidates) {
+    const mime = item.mime_type || item.mimeType || 'video/mp4';
+    if (typeof mime === 'string' && mime.startsWith('video/') &&
+        validBase64(item.data, MAX_VIDEO_B64_CHARS)) {
+      return { mimeType: mime, data: item.data.replace(/\s/g, '') };
+    }
+  }
+  throw Object.assign(new Error('provider_no_video'), { status: 502 });
+}
+
+function videoErrorMessage(status) {
+  return status === 429
+    ? 'إنشاء الفيديو مشغول دلوقتي. حاول تاني بعد شوية.'
+    : status === 402
+      ? 'إنشاء الفيديو مش متاح دلوقتي.'
+      : (status === 400 || status === 403)
+        ? 'تعذّر إنشاء الفيديو من الوصف ده. جرّب وصف مختلف أو أبسط.'
+        : 'حصلت مشكلة أثناء إنشاء الفيديو. حاول تاني بعد شوية.';
+}
+
+async function handleVideo(cfg, request) {
+  const ctx = await parseMediaRequest(cfg, request, 'video');
+  if (ctx.error) return ctx.error;
+  if (!cfg.db) return json(503, { error: 'إنشاء الفيديو مش متاح دلوقتي.' });
+  const quota = await reserveMediaQuota(cfg, ctx, 'video');
+  const usageNow = async () => (ctx.user ? getUsage(cfg, ctx.user.id) : null);
+  if (!quota.ok) {
+    return json(429, {
+      error: `وصلت لحد فيديوهاتك النهاردة (${cfg.videoDailyLimit} فيديو). حدك بيتجدد بكرة.`,
+      usage: await usageNow(),
+    });
+  }
+  const jobId = crypto.randomUUID();
+  const now = Date.now();
+  const genReady = cfg.pollinationsEnabled && Boolean(cfg.pollinationsKey);
+  const storeGeminiVideo = async (apiKey) => {
+    const video = await geminiVideo(cfg, apiKey, ctx.prompt);
+    await cfg.db.prepare(
+      `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
+       VALUES (?, ?, 'gemini', NULL, 'done', NULL, ?, ?)`)
+      .bind(jobId, ctx.user ? ctx.user.id : null, video.mimeType, now).run();
+    await storeBlob(cfg, 'vid:' + jobId, video.data);
+  };
+  try {
+    if (!ctx.byok && genReady) {
+      let started;
+      try {
+        started = await pollinationsGenVideoStart(cfg, ctx.prompt);
+      } catch (e) {
+        // عند رصيد/ازدحام المسار الأول جرّب Gemini إن كان مهيأ (نفس نسخة Node)
+        if ((e.status === 402 || e.status === 429 || e.status >= 500) &&
+            cfg.geminiKey && cfg.geminiVideoModel) {
+          await storeGeminiVideo(cfg.geminiKey);
+          return json(202, { jobId, status: 'pending', usage: await usageNow() });
+        }
+        throw e;
+      }
+      if (started.done) {
+        await cfg.db.prepare(
+          `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
+           VALUES (?, ?, 'pollinations', NULL, 'done', NULL, ?, ?)`)
+          .bind(jobId, ctx.user ? ctx.user.id : null, started.done.mimeType, now).run();
+        await storeBlob(cfg, 'vid:' + jobId, started.done.data);
+      } else {
+        await cfg.db.prepare(
+          `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
+           VALUES (?, ?, 'pollinations', ?, 'pending', NULL, NULL, ?)`)
+          .bind(jobId, ctx.user ? ctx.user.id : null, started.providerJobId, now).run();
+      }
+    } else {
+      await storeGeminiVideo(ctx.byok ? ctx.byok.apiKey : cfg.geminiKey);
+    }
+  } catch (e) {
+    console.error(`[video] provider failed: HTTP ${e.status || 'network'}`);
+    await quota.refund();
+    // نفس عقد الواجهة: وظيفة بحالة خطأ يستطلعها العميل، أو خطأ مباشر.
+    return json(202, {
+      jobId,
+      status: 'pending',
+      usage: await usageNow(),
+      // العميل يستطلع الحالة؛ نخزن الخطأ ليظهر له هناك بنفس الرسالة
+      ...(await (async () => {
+        try {
+          await cfg.db.prepare(
+            `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
+             VALUES (?, ?, 'none', NULL, 'error', ?, NULL, ?)`)
+            .bind(jobId, ctx.user ? ctx.user.id : null, videoErrorMessage(e.status || 0), now).run();
+        } catch { /* تجاهل */ }
+        return {};
+      })()),
+    });
+  }
+  return json(202, { jobId, status: 'pending', usage: await usageNow() });
+}
+
+async function handleVideoStatus(cfg, request, url) {
+  const user = await sessionUser(cfg, request);
+  if (cfg.requireLogin && !user) {
+    return json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول.' });
+  }
+  if (!cfg.db) return json(404, { error: 'طلب الفيديو ده مش موجود أو انتهى. اطلب الفيديو من جديد.' });
+  const id = url.searchParams.get('id') || '';
+  const job = await cfg.db.prepare(
+    'SELECT id, user_id, provider, provider_job_id, status, error, result_mime, created_at FROM video_jobs WHERE id = ?')
+    .bind(id).first();
+  if (!job || Date.now() - job.created_at > VIDEO_JOB_TTL_MS ||
+      (job.user_id && (!user || user.id !== job.user_id))) {
+    return json(404, { error: 'طلب الفيديو ده مش موجود أو انتهى. اطلب الفيديو من جديد.' });
+  }
+  const usage = user ? await getUsage(cfg, user.id) : null;
+  if (job.status === 'error') {
+    return json(200, { status: 'error', error: job.error, usage });
+  }
+  if (job.status === 'done') {
+    const data = await loadBlob(cfg, 'vid:' + job.id);
+    if (!data) {
+      return json(200, { status: 'error', error: 'طلب الفيديو ده مش موجود أو انتهى. اطلب الفيديو من جديد.', usage });
+    }
+    return json(200, {
+      status: 'done',
+      video: { dataUrl: `data:${job.result_mime || 'video/mp4'};base64,${data}`, mimeType: job.result_mime || 'video/mp4' },
+      usage,
+    });
+  }
+  // pending: نستطلع عند المزود الآن (لا عمل خلفي طويل في Workers)
+  if (job.provider === 'pollinations' && job.provider_job_id) {
+    try {
+      const result = await pollinationsGenVideoStatus(cfg, job.provider_job_id);
+      if (result.status === 'error') {
+        await cfg.db.prepare("UPDATE video_jobs SET status = 'error', error = ? WHERE id = ?")
+          .bind(videoErrorMessage(502), job.id).run();
+        if (job.user_id) await refundUsage(cfg, job.user_id, 'videos');
+        return json(200, { status: 'error', error: videoErrorMessage(502), usage });
+      }
+      if (result.status === 'done') {
+        await cfg.db.prepare("UPDATE video_jobs SET status = 'done', result_mime = ? WHERE id = ?")
+          .bind(result.video.mimeType, job.id).run();
+        await storeBlob(cfg, 'vid:' + job.id, result.video.data);
+        return json(200, {
+          status: 'done',
+          video: {
+            dataUrl: `data:${result.video.mimeType};base64,${result.video.data}`,
+            mimeType: result.video.mimeType,
+          },
+          usage,
+        });
+      }
+    } catch (e) {
+      console.error(`[video] status check failed: HTTP ${e.status || 'network'}`);
+      // خطأ مؤقت في الاستطلاع: نفضل pending والعميل يعيد المحاولة
+    }
+  }
+  return json(200, {
+    status: 'pending',
+    elapsedSec: Math.floor((Date.now() - job.created_at) / 1000),
+  });
+}
+
+/* ---------------- التوجيه ---------------- */
+function handleConfig(cfg) {
+  // إعدادات عامة فقط — Client ID عام بطبيعته، ولا مفتاح ولا سر جلسة.
+  return json(200, {
+    appName: cfg.appName,
+    demoMode: cfg.providers.length === 0 && !cfg.pollinationsEnabled,
+    freeClassicChat: cfg.pollinationsEnabled,
+    providersConfigured: cfg.providers.length > 0,
+    googleClientId: cfg.googleClientId || null,
+    requireLogin: cfg.requireLogin,
+    freeDailyLimit: cfg.freeDailyLimit,
+    byokEnabled: true,
+    media: {
+      enabled: cfg.mediaEnabled,
+      imageReady: cfg.ownerImageReady,
+      videoReady: cfg.ownerVideoReady,
+      imageDailyLimit: cfg.imageDailyLimit,
+      videoDailyLimit: cfg.videoDailyLimit,
+      videoDurationSec: cfg.videoDurationSec,
+      freeClassicImage: cfg.pollinationsEnabled && !cfg.pollinationsKey,
+    },
+  });
+}
+
+async function handleApi(cfg, request, url) {
+  const path = url.pathname;
+  const method = request.method;
+  if (path === '/api/config') {
+    if (method !== 'GET') return json(405, { error: 'استخدم GET.' });
+    return handleConfig(cfg);
+  }
+  if (path === '/api/auth/google') {
+    if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
+    return handleGoogleAuth(cfg, request);
+  }
+  if (path === '/api/auth/logout') {
+    if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
+    return handleLogout(request);
+  }
+  if (path === '/api/me') {
+    if (method !== 'GET') return json(405, { error: 'استخدم GET.' });
+    return handleMe(cfg, request);
+  }
+  if (path === '/api/state') return handleState(cfg, request);
+  if (path === '/api/chat') {
+    if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
+    return handleChat(cfg, request);
+  }
+  if (path === '/api/image') {
+    if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
+    return handleImage(cfg, request);
+  }
+  if (path === '/api/video') {
+    if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
+    return handleVideo(cfg, request);
+  }
+  if (path === '/api/video/status') {
+    if (method !== 'GET') return json(405, { error: 'استخدم GET.' });
+    return handleVideoStatus(cfg, request, url);
+  }
+  return json(404, { error: 'نقطة نهاية غير موجودة.' });
+}
+
+export default {
+  async fetch(request, env) {
+    const cfg = config(env || {});
+    const url = new URL(request.url);
+    try {
+      if (url.pathname.startsWith('/api/')) {
+        return await handleApi(cfg, request, url);
+      }
+      // الواجهة نفسها من public/ عبر Static Assets
+      if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {
+        return await env.ASSETS.fetch(request);
+      }
+      return new Response('الصفحة مش موجودة', {
+        status: 404,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      });
+    } catch (e) {
+      console.error('[worker] unhandled error:', e && e.message ? e.message : 'unknown');
+      if (url.pathname.startsWith('/api/')) {
+        return json(500, { error: 'حصلت مشكلة. حاول تاني بعد شوية.' });
+      }
+      return new Response('حصلت مشكلة. حاول تاني بعد شوية.', {
+        status: 500,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      });
+    }
+  },
+
+  /* تنظيف يومي (Cron في wrangler.toml): حدود قديمة ووظائف/كاش منتهية. */
+  async scheduled(event, env) {
+    const cfg = config(env || {});
+    if (!cfg.db) return;
+    const now = Date.now();
+    const oldWindow = Math.floor(now / 60000) - 24 * 60;
+    const statements = [
+      cfg.db.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(oldWindow),
+      cfg.db.prepare('DELETE FROM guest_usage WHERE date < ?').bind(todayKey(cfg)),
+      cfg.db.prepare('DELETE FROM video_jobs WHERE created_at < ?').bind(now - VIDEO_JOB_TTL_MS),
+      cfg.db.prepare('DELETE FROM image_cache WHERE created_at < ?').bind(now - IMAGE_CACHE_TTL_MS),
+    ];
+    try { await cfg.db.batch(statements); } catch { /* التنظيف لا يعطل شيئًا */ }
+    // أجزاء نتائج يتيمة لوظائف/كاش حُذفت
+    try {
+      await cfg.db.prepare(
+        `DELETE FROM blob_chunks
+         WHERE (owner LIKE 'vid:%' AND substr(owner, 5) NOT IN (SELECT id FROM video_jobs))
+            OR (owner LIKE 'img:%' AND owner NOT IN (SELECT owner FROM image_cache))`).run();
+    } catch { /* تجاهل */ }
+  },
+};
+
+// للاختبارات المحلية فقط
+export const __test = { isCreatorQuestion, sanitizeMessages, sanitizeState, config };
