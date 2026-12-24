@@ -57,12 +57,36 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 #playAhmed{border:1px solid rgba(56,189,248,.8);background:linear-gradient(135deg,rgba(14,165,233,.35),rgba(124,58,237,.35));color:#e0f2fe;border-radius:999px;padding:5px 14px;cursor:pointer;font-size:13px;font-family:inherit;margin-inline-start:auto}
 .voices-note{margin:8px 0 2px;color:#a5b4fc;font-size:12.5px;line-height:1.8}
 .voices-empty{color:#a5b4fc;font-size:13px;line-height:1.8;margin:6px 0}
+#menuBtn{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(56,189,248,.75);background:rgba(8,15,40,.72);color:#bae6fd;font-size:19px;cursor:pointer;flex:none}
+#drawer{position:fixed;inset:0;z-index:50;background:rgba(2,4,18,.72);backdrop-filter:blur(6px)}
+#drawer[hidden]{display:none!important}
+.drawer-card{position:absolute;top:0;bottom:0;right:0;width:min(400px,92vw);background:linear-gradient(180deg,#070b28,#04061a);border-inline-start:1px solid rgba(99,102,241,.45);box-shadow:-18px 0 50px rgba(37,99,235,.35);padding:16px;overflow-y:auto}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;color:#e0e7ff}
+.drawer-head b{font-size:17px}
+#drawerClose{width:38px;height:38px;border-radius:50%;border:1px solid rgba(56,189,248,.7);background:rgba(37,99,235,.18);color:#bae6fd;cursor:pointer;font-size:16px}
+.drawer-tabs{display:flex;gap:8px;margin:14px 0}
+.drawer-tabs button{flex:1;border:1.5px solid rgba(56,189,248,.6);background:rgba(8,15,40,.72);color:#bae6fd;border-radius:999px;padding:8px 4px;cursor:pointer;font-family:inherit;font-size:14px}
+.drawer-tabs button.on{background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff;border-color:#c4b5fd}
+.drawer-search{width:100%;box-sizing:border-box;background:rgba(10,15,42,.85);border:1.5px solid rgba(99,102,241,.6);border-radius:999px;color:#fff;padding:10px 16px;font-family:inherit;font-size:15px;outline:none;margin-bottom:10px}
+.drawer-date{width:100%;box-sizing:border-box;background:rgba(10,15,42,.85);border:1.5px solid rgba(99,102,241,.6);border-radius:999px;color:#bae6fd;padding:9px 16px;font-family:inherit;margin-bottom:10px;color-scheme:dark}
+.drawer-add{width:100%;border:0;border-radius:999px;padding:10px;background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff;font-family:inherit;font-size:15px;cursor:pointer;margin-bottom:12px;box-shadow:0 0 18px rgba(99,102,241,.6)}
+.drawer-row{display:flex;align-items:center;gap:8px;padding:10px 6px;border-bottom:1px solid rgba(99,102,241,.22);color:#e2e8f0}
+.drawer-row.on{background:rgba(37,99,235,.16);border-radius:14px}
+.drawer-main{flex:1;min-width:0;background:none;border:0;color:#e2e8f0;text-align:right;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:3px}
+.drawer-main b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer-main small{color:#94a3c8;font-size:12px}
+.drawer-del{background:none;border:0;cursor:pointer;font-size:15px;flex:none;padding:6px}
+.drawer-empty,.drawer-hi{color:#a5b4fc;font-size:13.5px;line-height:1.9}
+.task-label{flex-direction:row;align-items:center;flex-wrap:wrap;cursor:pointer}
+.task-label .done{text-decoration:line-through;color:#64748b}
+.project-box{border:1px solid rgba(99,102,241,.35);border-radius:18px;padding:6px 12px;margin-bottom:14px;background:rgba(5,8,28,.55)}
+.note-text{flex:1;min-width:0;font-size:14px;line-height:1.8}
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><img src="icon.png" alt=""><div><b>AIMIO AI</b><small>مساعدك الذكي</small></div></div>
-  <div class="top-actions"><button type="button" class="icon-btn" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة">✎</button></div>
+  <div class="top-actions"><button type="button" id="menuBtn" title="محادثاتي ومهامي ومشاريعي" aria-label="محادثاتي ومهامي ومشاريعي">☰</button><button type="button" class="icon-btn" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة">✎</button></div>
 </header>
 <div id="chat">
   <div class="welcome"><img src="icon.png" alt="">
@@ -72,6 +96,12 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
     <p class="sub">اسأل، اكتب، لخّص، أو استكشف أي فكرة... أنا هنا لخدمتك</p>
   </div>
 </div>
+<div id="drawer" hidden><div class="drawer-card">
+<div class="drawer-head"><b>محادثاتي ومهامي ومشاريعي</b><button type="button" id="drawerClose" aria-label="إغلاق">✕</button></div>
+<div class="drawer-tabs"><button type="button" data-tab="chats">💬 المحادثات</button><button type="button" data-tab="tasks">⏰ المهام</button><button type="button" data-tab="projects">📁 المشاريع</button></div>
+<div id="drawerBody"></div>
+<p class="drawer-empty">كل ده محفوظ على جهازك بس، ومحدش غيرك يقدر يشوفه.</p>
+</div></div>
 <div class="composer-wrap">
 <form id="f">
   <button type="button" id="plus" title="إرفاق صورة أو فيديو أو ملف" aria-label="إرفاق">+</button>
@@ -4207,9 +4237,203 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
 })();
 </script>
 <script>
+// ذاكرة AIMIO الدائمة على الجهاز — محادثات وتفضيلات ومهام ومشاريع، دون أي خادم.
+// تعمل في المتصفح (localStorage) وفي Node للاختبار (تخزين محقون).
+(function (global) {
+  'use strict';
+  var KEY = 'aimio-store-v1';
+  var MAX_CONVS = 100, MAX_MSGS = 500;
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function blank() {
+    return { profile: {}, conversations: [], activeId: null, tasks: [], projects: [] };
+  }
+  function memoryStorage() {
+    var m = {};
+    return {
+      getItem: function (k) { return k in m ? m[k] : null; },
+      setItem: function (k, v) { m[k] = String(v); },
+      removeItem: function (k) { delete m[k]; }
+    };
+  }
+
+  function createStore(storage) {
+    var store = storage || memoryStorage();
+    var state = blank();
+    try {
+      var raw = store.getItem(KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state.profile = parsed.profile || {};
+          state.conversations = Array.isArray(parsed.conversations) ? parsed.conversations : [];
+          state.activeId = parsed.activeId || null;
+          state.tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+          state.projects = Array.isArray(parsed.projects) ? parsed.projects : [];
+        }
+      }
+    } catch (e) { state = blank(); }
+
+    function save() {
+      try { store.setItem(KEY, JSON.stringify(state)); return true; }
+      catch (e) { return false; }
+    }
+    function conv(id) {
+      for (var i = 0; i < state.conversations.length; i++)
+        if (state.conversations[i].id === id) return state.conversations[i];
+      return null;
+    }
+
+    var api = {
+      state: state,
+      save: save,
+      // ---- الملف والتفضيلات ----
+      setProfile: function (patch) {
+        Object.keys(patch || {}).forEach(function (k) {
+          if (patch[k] === undefined || patch[k] === null || patch[k] === '') delete state.profile[k];
+          else state.profile[k] = patch[k];
+        });
+        save(); return state.profile;
+      },
+      profile: function () { return state.profile; },
+      // ---- المحادثات ----
+      newConversation: function () {
+        var c = { id: uid(), title: 'محادثة جديدة', created: Date.now(), updated: Date.now(), messages: [] };
+        state.conversations.unshift(c);
+        if (state.conversations.length > MAX_CONVS) state.conversations.length = MAX_CONVS;
+        state.activeId = c.id; save(); return c;
+      },
+      active: function () { return conv(state.activeId); },
+      setActive: function (id) { if (conv(id)) { state.activeId = id; save(); } return conv(state.activeId); },
+      addMessage: function (role, text) {
+        var c = conv(state.activeId) || api.newConversation();
+        c.messages.push({ role: role, text: String(text || ''), ts: Date.now() });
+        if (c.messages.length > MAX_MSGS) c.messages.splice(0, c.messages.length - MAX_MSGS);
+        if (role === 'me' && (c.title === 'محادثة جديدة' || !c.title))
+          c.title = String(text).slice(0, 48) || 'محادثة جديدة';
+        c.updated = Date.now();
+        state.conversations.sort(function (a, b) { return b.updated - a.updated; });
+        save(); return c;
+      },
+      listConversations: function (query) {
+        var q = (query || '').trim();
+        return state.conversations.filter(function (c) {
+          if (!q) return true;
+          if (c.title.indexOf(q) !== -1) return true;
+          return c.messages.some(function (m) { return m.text.indexOf(q) !== -1; });
+        });
+      },
+      deleteConversation: function (id) {
+        state.conversations = state.conversations.filter(function (c) { return c.id !== id; });
+        if (state.activeId === id) state.activeId = state.conversations.length ? state.conversations[0].id : null;
+        save();
+      },
+      renameConversation: function (id, title) {
+        var c = conv(id); if (c && title) { c.title = String(title).slice(0, 80); save(); } return c;
+      },
+      // ---- المهام والتذكيرات ----
+      addTask: function (text, due) {
+        var t = { id: uid(), text: String(text || '').trim(), due: due || null, done: false, reminded: false, created: Date.now() };
+        if (!t.text) return null;
+        state.tasks.unshift(t); save(); return t;
+      },
+      listTasks: function () {
+        return state.tasks.slice().sort(function (a, b) {
+          if (a.done !== b.done) return a.done ? 1 : -1;
+          return (a.due || Infinity) - (b.due || Infinity);
+        });
+      },
+      toggleTask: function (id) {
+        var t = state.tasks.filter(function (x) { return x.id === id; })[0];
+        if (t) { t.done = !t.done; save(); } return t;
+      },
+      deleteTask: function (id) {
+        state.tasks = state.tasks.filter(function (x) { return x.id !== id; }); save();
+      },
+      dueReminders: function (now) {
+        now = now || Date.now();
+        var due = state.tasks.filter(function (t) { return !t.done && !t.reminded && t.due && t.due <= now; });
+        due.forEach(function (t) { t.reminded = true; });
+        if (due.length) save();
+        return due;
+      },
+      // ---- المشاريع والملاحظات ----
+      addProject: function (name) {
+        name = String(name || '').trim(); if (!name) return null;
+        var p = { id: uid(), name: name.slice(0, 80), notes: [], created: Date.now() };
+        state.projects.unshift(p); save(); return p;
+      },
+      deleteProject: function (id) {
+        state.projects = state.projects.filter(function (p) { return p.id !== id; }); save();
+      },
+      addNote: function (projectId, text) {
+        var p = state.projects.filter(function (x) { return x.id === projectId; })[0];
+        if (!p || !String(text || '').trim()) return null;
+        var n = { id: uid(), text: String(text).trim(), ts: Date.now() };
+        p.notes.unshift(n); save(); return n;
+      },
+      deleteNote: function (projectId, noteId) {
+        var p = state.projects.filter(function (x) { return x.id === projectId; })[0];
+        if (p) { p.notes = p.notes.filter(function (n) { return n.id !== noteId; }); save(); }
+      },
+      listProjects: function () { return state.projects; }
+    };
+    return api;
+  }
+
+  var AR_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
+  function latinDigits(s) { return String(s).replace(/[٠-٩]/g, function (d) { return AR_DIGITS[d]; }); }
+
+  // فهم تذكير عربي/مصري: «فكرني أشرب مية بعد ساعة» / «ذكرني بالاجتماع بكرة الساعة 5»
+  function parseReminder(text, now) {
+    now = now || Date.now();
+    var t = latinDigits(String(text || ''));
+    var m = t.match(/(?:فكرني|ذكّرني|ذكرني|فكّرني)\s+(.+)/);
+    if (!m) return null;
+    var rest = m[1].trim(), due = null;
+    var rel = rest.match(/بعد\s+(\d+)\s*(دقيقة|دقائق|دقيقه|ساعة|ساعات|ساعه|يوم|أيام|ايام)/);
+    if (/بعد\s+(نص\s+)?ساعة|بعد\s+ساعه/.test(rest) && !rel) { due = now + 3600e3; }
+    else if (/بعد\s+نص\s+ساعة/.test(rest)) { due = now + 1800e3; }
+    else if (rel) {
+      var n = parseInt(rel[1], 10), unit = rel[2];
+      var ms = /دقيق/.test(unit) ? 60e3 : /ساع/.test(unit) ? 3600e3 : 86400e3;
+      due = now + n * ms;
+    }
+    var clock = rest.match(/الساعة\s+(\d{1,2})(?::(\d{2}))?\s*(صباحًا|صباحا|مساءً|مساء|بالليل|العصر|الضهر|الظهر)?/);
+    var tomorrow = /بكرة|بكره|غدًا|غدا/.test(rest);
+    if (clock) {
+      var d = new Date(now);
+      var h = parseInt(clock[1], 10), min = parseInt(clock[2] || '0', 10);
+      var period = clock[3] || '';
+      if (/مساء|بالليل|العصر/.test(period) && h < 12) h += 12;
+      if (/صباح/.test(period) && h === 12) h = 0;
+      d.setHours(h, min, 0, 0);
+      if (tomorrow || d.getTime() <= now) d.setDate(d.getDate() + 1);
+      due = d.getTime();
+    } else if (tomorrow && !due) {
+      var d2 = new Date(now); d2.setDate(d2.getDate() + 1); d2.setHours(9, 0, 0, 0);
+      due = d2.getTime();
+    }
+    var taskText = rest
+      .replace(/بعد\s+\d+\s*(دقيقة|دقائق|دقيقه|ساعة|ساعات|ساعه|يوم|أيام|ايام)/g, '')
+      .replace(/بعد\s+(نص\s+)?(ساعة|ساعه)/g, '')
+      .replace(/الساعة\s+\d{1,2}(:\d{2})?\s*(صباحًا|صباحا|مساءً|مساء|بالليل|العصر|الضهر|الظهر)?/g, '')
+      .replace(/بكرة|بكره|غدًا|غدا|النهاردة|النهارده|اليوم/g, '')
+      .replace(/\s+/g, ' ').trim().replace(/^[بإ]\s+/, '');
+    return { text: taskText || rest, due: due };
+  }
+
+  var api = { createStore: createStore, parseReminder: parseReminder, KEY: KEY };
+  global.AimioMemory = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
 const chat=document.getElementById('chat'),input=document.getElementById('in');
 let attachedText='';
 const session=AimioCore.createSession();
+const store=AimioMemory.createStore((()=>{try{return window.localStorage;}catch(e){return null;}})());
+['name','city','age','color','food','hobby'].forEach(k=>{if(store.profile()[k]!==undefined)session[k]=store.profile()[k];});
 let deepMode=false;
 try{deepMode=localStorage.getItem('aimio-deep')==='1';}catch(e){}
 const deepBtn=document.getElementById('deepBtn');
@@ -4226,25 +4450,73 @@ document.getElementById('file').onchange=async e=>{
     d.innerHTML=f.type.startsWith('image/')
       ? '<img src="'+url+'" style="width:100%;border-radius:14px">'
       : '<video src="'+url+'" controls style="width:100%;border-radius:14px"></video>';
-    add('ai','وصلني الملف وعرضته لك. تحليل محتوى الصور والفيديوهات لسه بيتبني في النواة المستقلة.');
+    const note='وصلني الملف وعرضته لك. تحليل محتوى الصور والفيديوهات لسه بيتبني في النواة المستقلة.';
+    add('ai',note); store.addMessage('ai',note);
     return;
   }
   attachedText=await f.text();
-  add('ai','وصلني النص «'+f.name+'». اكتب «لخص» وأنا ألخصه لك.');
+  const note='وصلني النص «'+f.name+'». اكتب «لخص» وأنا ألخصه لك.';
+  add('ai',note); store.addMessage('ai',note);
 };
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function add(cls,text,svg){
   document.querySelector('.welcome')?.remove();
   const d=document.createElement('div'); d.className='msg '+cls;
-  d.innerHTML=text.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  d.innerHTML=escHtml(text)
     .replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>'<pre>'+c+'</pre>')
     .replace(/https?:\/\/[^\s<]+/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>');
   if(svg) d.innerHTML+=svg;
   chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d;
 }
+const WELCOME='<div class="welcome"><img src="icon.png" alt=""><p class="hello">مرحبًا بك في</p><h1><span class="grad">AIMIO AI</span></h1><p class="ask">كيف يمكنني مساعدتك اليوم؟</p><p class="sub">اسأل، اكتب، لخّص، أو استكشف أي فكرة... أنا هنا لخدمتك</p></div>';
+function showConversation(c){
+  chat.innerHTML='';
+  if(!c||!c.messages.length){chat.innerHTML=WELCOME;return;}
+  c.messages.forEach(m=>add(m.role,m.text));
+}
+if(store.active()&&store.active().messages.length) showConversation(store.active());
+document.getElementById('newChat').onclick=()=>{store.newConversation();showConversation(null);renderDrawer();input.focus();};
+// ---- أوامر الذاكرة والمهام والمشاريع من الدردشة ----
+function fmtDue(ts){return ts?new Date(ts).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}):'من غير وقت محدد';}
+function memoryCommand(msg){
+  const rem=AimioMemory.parseReminder(msg);
+  if(rem){
+    store.addTask(rem.text,rem.due); renderDrawer();
+    if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});
+    return 'تمام، هفكرك: «'+rem.text+'» — '+fmtDue(rem.due)+'.';
+  }
+  if(/^(مهامي|قائمة مهامي|ايه مهامي|إيه مهامي)/.test(msg)){
+    const ts=store.listTasks().filter(t=>!t.done);
+    return ts.length?('مهامك:\n'+ts.map((t,i)=>(i+1)+'. '+t.text+' ('+fmtDue(t.due)+')').join('\n')):'ما عندكش مهام دلوقتي. قولي «فكرني ...» وأنا أضيفها.';
+  }
+  let m=msg.match(/^(?:مشروع جديد|اعمل مشروع|أنشئ مشروع)\s*[:：]?\s*(.+)/);
+  if(m){const p=store.addProject(m[1]);renderDrawer();return 'عملت مشروع «'+p.name+'». ضيف ملاحظاتك من قائمة ☰ أو قولي «ملاحظة في '+p.name+': ...».';}
+  m=msg.match(/^ملاحظة في\s+(.+?)[:：]\s*(.+)/);
+  if(m){
+    let p=store.listProjects().find(x=>x.name===m[1].trim())||store.addProject(m[1].trim());
+    store.addNote(p.id,m[2]);renderDrawer();
+    return 'حفظت الملاحظة في مشروع «'+p.name+'».';
+  }
+  if(/^(مشاريعي|قائمة مشاريعي)/.test(msg)){
+    const ps=store.listProjects();
+    return ps.length?('مشاريعك:\n'+ps.map((p,i)=>(i+1)+'. '+p.name+' ('+p.notes.length+' ملاحظة)').join('\n')):'ما عندكش مشاريع دلوقتي. قولي «مشروع جديد: ...».';
+  }
+  return null;
+}
+setInterval(()=>{
+  store.dueReminders().forEach(t=>{
+    const text='⏰ تذكير: '+t.text;
+    add('ai',text); store.addMessage('ai',text); AimioVoice.speakReply(text);
+    if('Notification' in window&&Notification.permission==='granted')new Notification('AIMIO AI',{body:t.text,icon:'icon.png'});
+    renderDrawer();
+  });
+},20000);
 document.getElementById('f').onsubmit=async e=>{
   e.preventDefault();
   const msg=input.value.trim(); if(!msg) return;
-  input.value=''; add('me',msg);
+  input.value=''; add('me',msg); store.addMessage('me',msg);
+  const mem=memoryCommand(msg);
+  if(mem){add('ai',mem);store.addMessage('ai',mem);AimioVoice.speakReply(mem);return;}
   const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';
   await new Promise(res=>setTimeout(res,350));
   let r=AimioCore.reply(msg,{session,text:attachedText});
@@ -4279,12 +4551,101 @@ document.getElementById('f').onsubmit=async e=>{
     }
   }
   wait.remove(); const bubble=add('ai',r.reply,r.svg);
+  store.addMessage('ai',r.reply);
+  const patch={};['name','city','age','color','food','hobby'].forEach(k=>{if(session[k]!==undefined)patch[k]=session[k];});
+  if(Object.keys(patch).length)store.setProfile(patch);
+  renderDrawer();
   AimioVoice.speakReply(r.reply);
   if(r.video) AimioVideoEngine.makeVideo(r.video,bubble);
 };
+// ---- درج المحادثات والمهام والمشاريع ----
+const drawer=document.getElementById('drawer'),drawerBody=document.getElementById('drawerBody');
+let drawerTab='chats';
+document.getElementById('menuBtn').onclick=()=>{drawer.hidden=!drawer.hidden;renderDrawer();};
+document.getElementById('drawerClose').onclick=()=>{drawer.hidden=true;};
+drawer.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{drawerTab=b.dataset.tab;renderDrawer();});
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function renderDrawer(){
+  drawer.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===drawerTab));
+  drawerBody.innerHTML='';
+  if(drawerTab==='chats'){
+    const prof=store.profile();
+    if(prof.name)drawerBody.appendChild(el('p','drawer-hi','أهلًا يا '+prof.name+' 👋 محادثاتك محفوظة على جهازك.'));
+    const search=el('input','drawer-search');search.placeholder='ابحث في محادثاتك...';search.type='search';
+    const list=el('div');
+    const paint=()=>{
+      list.innerHTML='';
+      const convs=store.listConversations(search.value);
+      if(!convs.length)list.appendChild(el('p','drawer-empty','لا توجد محادثات محفوظة بعد.'));
+      convs.forEach(c=>{
+        const row=el('div','drawer-row'+(store.active()&&store.active().id===c.id?' on':''));
+        const main=el('button','drawer-main');
+        main.appendChild(el('b','',c.title));
+        main.appendChild(el('small','',new Date(c.updated).toLocaleString('ar-EG',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})+' · '+c.messages.length+' رسالة'));
+        main.onclick=()=>{store.setActive(c.id);showConversation(c);drawer.hidden=true;};
+        const del=el('button','drawer-del','🗑');del.title='حذف المحادثة';
+        del.onclick=()=>{if(confirm('حذف المحادثة دي نهائيًا من جهازك؟')){store.deleteConversation(c.id);showConversation(store.active());paint();}};
+        row.appendChild(main);row.appendChild(del);list.appendChild(row);
+      });
+    };
+    search.oninput=paint;
+    const nb=el('button','drawer-add','✎ محادثة جديدة');
+    nb.onclick=()=>{store.newConversation();showConversation(null);drawer.hidden=true;input.focus();};
+    drawerBody.appendChild(search);drawerBody.appendChild(nb);drawerBody.appendChild(list);paint();
+  }else if(drawerTab==='tasks'){
+    const row=el('div','drawer-form');
+    const ti=el('input','drawer-search');ti.placeholder='مهمة جديدة...';
+    const di=el('input','drawer-date');di.type='datetime-local';
+    const ab=el('button','drawer-add','إضافة');
+    ab.onclick=()=>{if(!ti.value.trim())return;store.addTask(ti.value,di.value?new Date(di.value).getTime():null);renderDrawer();};
+    row.appendChild(ti);row.appendChild(di);row.appendChild(ab);drawerBody.appendChild(row);
+    drawerBody.appendChild(el('p','drawer-empty','أو اكتب في الدردشة: «فكرني أشرب مية بعد ساعة». التذكير بيوصلك وانت فاتح التطبيق.'));
+    const tasks=store.listTasks();
+    if(!tasks.length)drawerBody.appendChild(el('p','drawer-empty','لا توجد مهام بعد.'));
+    tasks.forEach(t=>{
+      const r=el('div','drawer-row');
+      const lab=el('label','drawer-main task-label');
+      const cb=el('input');cb.type='checkbox';cb.checked=t.done;
+      cb.onchange=()=>{store.toggleTask(t.id);renderDrawer();};
+      const sp=el('span',t.done?'done':'',t.text);
+      const sm=el('small','',fmtDue(t.due));
+      lab.appendChild(cb);lab.appendChild(sp);lab.appendChild(sm);
+      const del=el('button','drawer-del','🗑');del.title='حذف المهمة';
+      del.onclick=()=>{store.deleteTask(t.id);renderDrawer();};
+      r.appendChild(lab);r.appendChild(del);drawerBody.appendChild(r);
+    });
+  }else{
+    const row=el('div','drawer-form');
+    const pi=el('input','drawer-search');pi.placeholder='اسم مشروع جديد...';
+    const ab=el('button','drawer-add','إنشاء');
+    ab.onclick=()=>{if(!pi.value.trim())return;store.addProject(pi.value);renderDrawer();};
+    row.appendChild(pi);row.appendChild(ab);drawerBody.appendChild(row);
+    const ps=store.listProjects();
+    if(!ps.length)drawerBody.appendChild(el('p','drawer-empty','لا توجد مشاريع بعد.'));
+    ps.forEach(p=>{
+      const box=el('div','project-box');
+      const head=el('div','drawer-row');
+      head.appendChild(el('b','',p.name));
+      const del=el('button','drawer-del','🗑');del.title='حذف المشروع';
+      del.onclick=()=>{if(confirm('حذف مشروع «'+p.name+'» وملاحظاته؟')){store.deleteProject(p.id);renderDrawer();}};
+      head.appendChild(del);box.appendChild(head);
+      p.notes.forEach(n=>{
+        const nr=el('div','drawer-row');
+        nr.appendChild(el('span','note-text',n.text));
+        const nd=el('button','drawer-del','✕');nd.title='حذف الملاحظة';
+        nd.onclick=()=>{store.deleteNote(p.id,n.id);renderDrawer();};
+        nr.appendChild(nd);box.appendChild(nr);
+      });
+      const nrow=el('div','drawer-form');
+      const ni=el('input','drawer-search');ni.placeholder='ملاحظة جديدة...';
+      const nb=el('button','drawer-add','حفظ');
+      nb.onclick=()=>{if(!ni.value.trim())return;store.addNote(p.id,ni.value);renderDrawer();};
+      nrow.appendChild(ni);nrow.appendChild(nb);box.appendChild(nrow);
+      drawerBody.appendChild(box);
+    });
+  }
+}
 </script>
-<script>
-document.getElementById("newChat").addEventListener("click",function(){location.reload()});
-</script>
+
 </body>
 </html>
