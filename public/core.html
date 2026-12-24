@@ -116,7 +116,7 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 <p class="voices-note">صوت أحمد هو الصوت الأساسي لـAIMIO، والعينة دي صوته الحقيقي. لحد ما يجهز صوته المدرب، الردود الصوتية بتتنطق بأقرب صوت عربي على جهازك.</p>
 </div>
 </div>
-<input type="file" id="file" accept=".txt,.md,image/*,video/*" hidden>
+<input type="file" id="file" accept=".txt,.md,.pdf,.csv,.json,image/*,video/*" hidden>
 <script>
 // قاعدة معرفة مدمجة موثقة — كل معلومة لها مصدر مذكور، وتعمل محليًا دون أي اتصال.
 // ليست موسوعة كاملة؛ هي نواة معرفة تنمو مرحلة مرحلة، وإن لم تعرف تقول ذلك بدل الاختراع.
@@ -1367,6 +1367,682 @@ window.AIMIO_KB.push(...[
 });
 </script>
 <script>
+// وحدة الأدوات العملية في AIMIO Core — حسابات وأدوات نص وتواريخ تعمل محليًا.
+// تعمل في Node والمتصفح (UMD)، بلا أي مفاتيح أو اتصال خارجي إطلاقًا.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioTools = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function digits(s) {
+    return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+  }
+  function norm(s) {
+    return digits(s)
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+  function nums(raw) {
+    var m = digits(raw).match(/-?\d+(?:[.,]\d+)?/g);
+    return m ? m.map(function (x) { return parseFloat(x.replace(',', '.')); }) : [];
+  }
+  function fmt(v) {
+    if (!Number.isFinite(v)) return String(v);
+    var r = Math.round(v * 100) / 100;
+    return Number.isInteger(r) ? String(r) : String(r);
+  }
+  function afterColon(raw) {
+    var i = raw.search(/[:：]/);
+    return i >= 0 ? raw.slice(i + 1).trim() : '';
+  }
+
+  // ---------- مؤشر كتلة الجسم ----------
+  function bmi(raw, t) {
+    if (!has(t, ['مؤشر كتلة', 'كتلة الجسم', 'bmi'])) return null;
+    var ns = nums(raw).filter(function (n) { return n > 0; });
+    if (ns.length < 2) return 'اكتب وزنك بالكيلو وطولك بالسنتيمتر، زي: «مؤشر كتلة جسمي وزني 70 وطولي 175».';
+    var wM = digits(raw).match(/وزني\s*(\d+(?:[.,]\d+)?)/);
+    var hM = digits(raw).match(/طولي\s*(\d+(?:[.,]\d+)?)/);
+    var weight = wM ? parseFloat(wM[1].replace(',', '.')) : ns[0];
+    var height = hM ? parseFloat(hM[1].replace(',', '.')) : ns[1];
+    if (height > 3) height = height / 100; // سنتيمتر -> متر
+    if (weight < 20 || weight > 400 || height < 0.5 || height > 2.6)
+      return 'الأرقام دي مش منطقية للوزن والطول. جرّب زي: «وزني 70 وطولي 175».';
+    var v = weight / (height * height);
+    var cat = v < 18.5 ? 'أقل من الطبيعي' : v < 25 ? 'في النطاق الطبيعي' : v < 30 ? 'زيادة في الوزن' : 'سمنة';
+    return 'مؤشر كتلة جسمك = الوزن ÷ مربع الطول = ' + fmt(weight) + ' ÷ (' + fmt(height) + ' × ' + fmt(height) + ') = ' + fmt(v) + '\n' +
+      'التصنيف العام: ' + cat + ' (الطبيعي من 18.5 إلى 24.9).\n' +
+      'ده مؤشر عام للاسترشاد فقط، مش تشخيص طبي؛ لو عندك قلق صحي اسأل دكتور.';
+  }
+
+  // ---------- تقسيم فاتورة ----------
+  function splitBill(raw, t) {
+    if (!has(t, ['قسم فاتورة', 'تقسيم فاتورة', 'قسم الحساب', 'كل واحد يدفع'])) return null;
+    var ns = nums(raw);
+    if (ns.length < 2 || ns[1] < 1) return 'اكتب مبلغ الفاتورة وعدد الأشخاص، زي: «قسم فاتورة 300 على 4» وممكن تزود «بقشيش 10%».';
+    var total = ns[0], people = Math.round(ns[1]);
+    var tipM = digits(raw).match(/بقشيش\s*(\d+(?:[.,]\d+)?)\s*%?/);
+    var tipPct = tipM ? parseFloat(tipM[1].replace(',', '.')) : 0;
+    var tip = total * tipPct / 100;
+    var grand = total + tip;
+    var out = 'الفاتورة: ' + fmt(total) + (tipPct ? '\nالبقشيش (' + fmt(tipPct) + '%): ' + fmt(tip) + '\nالإجمالي: ' + fmt(grand) : '') +
+      '\nعدد الأشخاص: ' + people + '\nكل واحد يدفع: ' + fmt(grand) + ' ÷ ' + people + ' = ' + fmt(grand / people);
+    return out;
+  }
+
+  // ---------- قسط ----------
+  function installment(raw, t) {
+    if (!has(t, ['قسط', 'تقسيط'])) return null;
+    var ns = nums(raw);
+    if (ns.length < 2) return 'اكتب المبلغ وعدد الشهور، زي: «قسط 12000 على 12 شهر» وممكن تزود «بفايدة 10%».';
+    var amount = ns[0], months = Math.round(ns[1]);
+    if (amount <= 0 || months < 1 || months > 600) return 'اكتب مبلغًا وعدد شهور منطقيين، زي: «قسط 12000 على 12 شهر».';
+    var intM = digits(raw).match(/(?:فايدة|فائدة|فايده)\s*(\d+(?:[.,]\d+)?)\s*%?/);
+    var pct = intM ? parseFloat(intM[1].replace(',', '.')) : 0;
+    var total = amount * (1 + pct / 100);
+    return 'المبلغ: ' + fmt(amount) + (pct ? '\nالفايدة (' + fmt(pct) + '%): ' + fmt(total - amount) + '\nالإجمالي: ' + fmt(total) : '') +
+      '\nعدد الشهور: ' + months + '\nالقسط الشهري: ' + fmt(total) + ' ÷ ' + months + ' = ' + fmt(total / months);
+  }
+
+  // ---------- تواريخ ----------
+  function parseDate(s) {
+    var m = digits(s).match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (d.getFullYear() !== +m[1] || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) return null;
+    return d;
+  }
+  function allDates(raw) {
+    var out = [], re = /\d{4}[-/]\d{1,2}[-/]\d{1,2}/g, m;
+    var s = digits(raw);
+    while ((m = re.exec(s))) { var d = parseDate(m[0]); if (d) out.push(d); }
+    return out;
+  }
+  function fmtDate(d) {
+    return d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function dates(raw, t) {
+    if (has(t, ['التاريخ الهجري', 'هجري النهاردة', 'هجري اليوم'])) {
+      try {
+        var h = new Intl.DateTimeFormat('ar-EG-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' }).format(new Date());
+        return 'التاريخ الهجري النهارده: ' + h + '.\n(تقويم حسابي، وقد يختلف يومًا عن الرؤية الشرعية في بلدك.)';
+      } catch (e) { return 'مش قادر أحسب التاريخ الهجري على الجهاز ده.'; }
+    }
+    var ds = allDates(raw);
+    if (has(t, ['الفرق بين']) && ds.length >= 2) {
+      var diff = Math.round(Math.abs(ds[1] - ds[0]) / 86400000);
+      return 'الفرق بين ' + fmtDate(ds[0]) + ' و' + fmtDate(ds[1]) + ' = ' + diff + ' يوم' +
+        (diff >= 365 ? ' (حوالي ' + fmt(diff / 365.25) + ' سنة)' : diff >= 30 ? ' (حوالي ' + fmt(diff / 30.44) + ' شهر)' : '') + '.';
+    }
+    if (has(t, ['عمري', 'عمرى', 'اتولدت', 'مولود']) && ds.length >= 1) {
+      var now = new Date(), b = ds[0];
+      if (b > now) return 'تاريخ الميلاد ده في المستقبل، اتأكد منه.';
+      var years = now.getFullYear() - b.getFullYear();
+      var anniv = new Date(now.getFullYear(), b.getMonth(), b.getDate());
+      if (anniv > now) years--;
+      var days = Math.round((now - b) / 86400000);
+      var next = anniv > now ? anniv : new Date(now.getFullYear() + 1, b.getMonth(), b.getDate());
+      var toNext = Math.ceil((next - now) / 86400000);
+      return 'عمرك ' + years + ' سنة (اتولدت ' + fmtDate(b) + ').\nعشت لحد النهارده حوالي ' + days + ' يوم، وعيد ميلادك الجاي بعد ' + toNext + ' يوم.';
+    }
+    var rel = t.match(/(?:بعد|قبل)\s+(\d+)\s+(يوم|ايام|أيام|اسبوع|أسابيع|شهر|شهور|سنة|سنين)/);
+    if (rel && has(t, ['امتي', 'متي', 'هيبقى', 'هيكون', 'التاريخ', 'بعد', 'قبل'])) {
+      var n = +rel[1], unit = rel[2];
+      var d2 = new Date(); d2.setHours(0, 0, 0, 0);
+      var sign = t.indexOf('قبل') !== -1 && t.indexOf('قبل') < t.indexOf(rel[0]) + 2 ? -1 : 1;
+      if (unit === 'يوم' || unit === 'ايام' || unit === 'أيام') d2.setDate(d2.getDate() + sign * n);
+      else if (unit === 'اسبوع' || unit === 'أسابيع') d2.setDate(d2.getDate() + sign * n * 7);
+      else if (unit === 'شهر' || unit === 'شهور') d2.setMonth(d2.getMonth() + sign * n);
+      else d2.setFullYear(d2.getFullYear() + sign * n);
+      return (sign > 0 ? 'بعد ' : 'قبل ') + n + ' ' + unit + ' من النهارده:  ' + fmtDate(d2) + '.';
+    }
+    if (ds.length >= 1 && has(t, ['يوم ايه', 'يوم ما', 'يوافق يوم', 'ده يوم'])) {
+      return fmtDate(ds[0]) + '.';
+    }
+    return null;
+  }
+
+  // ---------- كلمة مرور قوية ----------
+  function password(raw, t) {
+    if (!has(t, ['كلمة مرور', 'كلمه مرور', 'باسورد', 'password'])) return null;
+    if (has(t, ['كود', 'برنامج', 'سكريبت'])) return null; // طلب كود يروح لقوالب الكود
+    if (!has(t, ['اعمل', 'انشئ', 'أنشئ', 'ولد', 'اصنع', 'عايز', 'اريد', 'جديدة', 'قوية'])) return null;
+    var ns = nums(raw);
+    var len = ns.length ? Math.round(ns[0]) : 16;
+    len = Math.max(8, Math.min(64, len));
+    var sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%^&*()-_=+'];
+    var all = sets.join('');
+    function rnd(max) {
+      var c = (typeof crypto !== 'undefined' && crypto.getRandomValues) ? crypto : null;
+      if (c) { var a = new Uint32Array(1); c.getRandomValues(a); return a[0] % max; }
+      return Math.floor(Math.random() * max);
+    }
+    var chars = sets.map(function (s) { return s[rnd(s.length)]; });
+    while (chars.length < len) chars.push(all[rnd(all.length)]);
+    for (var i = chars.length - 1; i > 0; i--) { var j = rnd(i + 1); var tmp = chars[i]; chars[i] = chars[j]; chars[j] = tmp; }
+    return 'كلمة مرور قوية (' + len + ' حرف):\n' + chars.join('') +
+      '\nاتولدت على جهازك دلوقتي ومش محفوظة عندي. احفظها في مكان آمن ومتشاركهاش مع حد.';
+  }
+
+  // ---------- أدوات نص ----------
+  function textTools(raw, t) {
+    if (has(t, ['عد كلمات', 'عدد كلمات', 'احسب كلمات', 'عد حروف'])) {
+      var text = afterColon(raw);
+      if (!text) return 'اكتب النص بعد نقطتين، زي: «عد كلمات النص ده: ...».';
+      var words = text.split(/\s+/).filter(Boolean).length;
+      var chars = text.length, noSpace = text.replace(/\s/g, '').length;
+      var sentences = (text.match(/[.!؟?。]+/g) || []).length;
+      var readMin = Math.max(1, Math.round(words / 180));
+      return 'الكلمات: ' + words + '\nالحروف (بالمسافات): ' + chars + '\nالحروف (من غير مسافات): ' + noSpace +
+        '\nالجمل: ' + sentences + '\nزمن القراءة التقريبي: ' + readMin + ' دقيقة.';
+    }
+    if (has(t, ['استخرج', 'طلع لي', 'طلعلي']) && has(t, ['ايميل', 'إيميل', 'روابط', 'لينكات', 'ارقام', 'أرقام', 'تليفون'])) {
+      var src = afterColon(raw) || raw;
+      var emails = src.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) || [];
+      var urls = src.match(/https?:\/\/[^\s<>"']+/g) || [];
+      var phones = (digits(src).match(/(?:\+?\d[\d\s-]{7,}\d)/g) || []).map(function (p) { return p.trim(); });
+      if (!emails.length && !urls.length && !phones.length) return 'ملقيتش إيميلات ولا روابط ولا أرقام تليفون في النص ده.';
+      var out = [];
+      if (emails.length) out.push('الإيميلات (' + emails.length + '):\n' + emails.join('\n'));
+      if (urls.length) out.push('الروابط (' + urls.length + '):\n' + urls.join('\n'));
+      if (phones.length) out.push('الأرقام (' + phones.length + '):\n' + phones.join('\n'));
+      return out.join('\n\n');
+    }
+    if (has(t, ['رتب القائمة', 'رتب القائمه', 'رتب لي', 'رتبلي']) || has(t, ['شيل التكرار', 'ازل التكرار', 'أزل التكرار', 'من غير تكرار'])) {
+      var list = afterColon(raw);
+      if (!list) return 'اكتب العناصر بعد نقطتين مفصولة بفواصل، زي: «رتب القائمة: موز، تفاح، برتقال».';
+      var items = list.split(/[،,\n؛;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (has(t, ['تكرار'])) {
+        var seen = {}, uniq = [];
+        items.forEach(function (x) { var k = norm(x); if (!seen[k]) { seen[k] = 1; uniq.push(x); } });
+        return 'من غير تكرار (' + uniq.length + ' من ' + items.length + '):\n' + uniq.join('، ');
+      }
+      var numeric = items.every(function (x) { return /^-?\d+(?:[.,]\d+)?$/.test(digits(x)); });
+      var sorted = items.slice().sort(function (a, b) {
+        return numeric ? parseFloat(digits(a)) - parseFloat(digits(b)) : a.localeCompare(b, 'ar');
+      });
+      return 'القائمة مرتبة (' + sorted.length + ' عنصر):\n' + sorted.map(function (x, i) { return (i + 1) + ') ' + x; }).join('\n');
+    }
+    return null;
+  }
+
+  // ---------- إحصائيات أرقام ----------
+  function stats(raw, t) {
+    if (!has(t, ['احصائيات الارقام', 'إحصائيات الأرقام', 'حلل الارقام', 'حلل الأرقام'])) return null;
+    var src = afterColon(raw) || raw;
+    var ns = nums(src);
+    if (ns.length < 2) return 'اكتب الأرقام مفصولة بفواصل، زي: «حلل الأرقام: 10، 20، 30، 40».';
+    var sorted = ns.slice().sort(function (a, b) { return a - b; });
+    var sum = ns.reduce(function (a, b) { return a + b; }, 0);
+    var mid = Math.floor(sorted.length / 2);
+    var median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    return 'عدد الأرقام: ' + ns.length + '\nالمجموع: ' + fmt(sum) + '\nالمتوسط: ' + fmt(sum / ns.length) +
+      '\nالوسيط: ' + fmt(median) + '\nأصغر قيمة: ' + fmt(sorted[0]) + '\nأكبر قيمة: ' + fmt(sorted[sorted.length - 1]) +
+      '\nالمدى: ' + fmt(sorted[sorted.length - 1] - sorted[0]);
+  }
+
+  // ---------- الرقم بالحروف العربية ----------
+  var ONES = ['صفر', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة',
+    'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+  var TENS = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+  var HUNDREDS = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
+  function under1000(n) {
+    var parts = [];
+    var h = Math.floor(n / 100), rest = n % 100;
+    if (h) parts.push(HUNDREDS[h]);
+    if (rest) {
+      if (rest < 20) parts.push(ONES[rest]);
+      else {
+        var u = rest % 10, tn = Math.floor(rest / 10);
+        parts.push(u ? ONES[u] + ' و' + TENS[tn] : TENS[tn]);
+      }
+    }
+    return parts.join(' و');
+  }
+  function numberWords(n) {
+    if (n === 0) return 'صفر';
+    var scales = [[1000000000, 'مليار', 'ملياران', 'مليارات'], [1000000, 'مليون', 'مليونان', 'ملايين'], [1000, 'ألف', 'ألفان', 'آلاف']];
+    var parts = [];
+    scales.forEach(function (sc) {
+      var q = Math.floor(n / sc[0]);
+      if (!q) return;
+      n = n % sc[0];
+      if (q === 1) parts.push(sc[1]);
+      else if (q === 2) parts.push(sc[2]);
+      else if (q >= 3 && q <= 10) parts.push(under1000(q) + ' ' + sc[3]);
+      else parts.push(under1000(q) + ' ' + sc[1]);
+    });
+    if (n) parts.push(under1000(n));
+    return parts.join(' و');
+  }
+  function wordsTool(raw, t) {
+    if (!has(t, ['بالحروف', 'بالكلمات']) || !has(t, ['اكتب', 'حول', 'حوّل', 'رقم'])) return null;
+    var ns = nums(raw);
+    if (!ns.length) return 'اكتب الرقم، زي: «اكتب 1234 بالحروف».';
+    var n = Math.round(Math.abs(ns[0]));
+    if (n > 999999999999) return 'أقدر أكتب بالحروف لحد 999 مليار.';
+    return fmt(n) + ' بالحروف: ' + (ns[0] < 0 ? 'سالب ' : '') + numberWords(n) + '.';
+  }
+
+  var TOOLS_LIST = 'أدواتي العملية دلوقتي (كلها بتشتغل على جهازك):\n' +
+    '• مؤشر كتلة الجسم: «وزني 70 وطولي 175، مؤشر كتلة جسمي كام؟»\n' +
+    '• تقسيم فاتورة: «قسم فاتورة 300 على 4 بقشيش 10%»\n' +
+    '• حساب قسط: «قسط 12000 على 12 شهر بفايدة 10%»\n' +
+    '• تواريخ: «عمري لو اتولدت 2000-01-15؟» • «الفرق بين 2026-01-01 و2026-12-24» • «بعد 30 يوم هيبقى امتى؟» • «التاريخ الهجري النهاردة»\n' +
+    '• كلمة مرور قوية: «اعمل كلمة مرور قوية 16»\n' +
+    '• نصوص: «عد كلمات النص ده: ...» • «استخرج الإيميلات والروابط من: ...» • «رتب القائمة: ...» • «شيل التكرار من: ...»\n' +
+    '• أرقام: «حلل الأرقام: 10، 20، 30» • «اكتب 1234 بالحروف»';
+
+  function detectToolRequest(rawIn) {
+    var raw = String(rawIn || '').trim();
+    if (!raw) return null;
+    var t = norm(raw);
+    if (has(t, ['ادواتك', 'أدواتك', 'الأدوات اللي عندك', 'الادوات اللي عندك'])) return TOOLS_LIST;
+    return bmi(raw, t) || splitBill(raw, t) || installment(raw, t) ||
+      password(raw, t) || textTools(raw, t) || stats(raw, t) ||
+      wordsTool(raw, t) || dates(raw, t) || null;
+  }
+
+  return { detectToolRequest: detectToolRequest, numberWords: numberWords, TOOLS_LIST: TOOLS_LIST };
+});
+</script>
+<script>
+// AIMIO Analyze — تحليل محلي: صور/ملفات PDF ونص، تلخيص أذكى، آلة علمية، محولات، تقويم.
+// بلا أي مفتاح أو اتصال خارجي. قراءة نص الصورة تتم فقط إن دعم الجهاز كاشف نص محلي.
+(function (global) {
+  'use strict';
+  const fmt = v => {
+    if (!Number.isFinite(v)) return String(v);
+    const r = Math.round(v * 1e6) / 1e6;
+    return Number.isInteger(r) ? String(r) : String(r);
+  };
+  const normLite = s => String(s || '')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[ً-ٰٟ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[؟?!.،,؛:«»"']/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+
+  // ---------- تحليل بكسلات صورة ----------
+  const COLOR_NAMES = [
+    ['أسود', 0, 0, 0], ['أبيض', 255, 255, 255], ['رمادي', 128, 128, 128],
+    ['أحمر', 220, 38, 38], ['برتقالي', 249, 115, 22], ['أصفر', 234, 179, 8],
+    ['أخضر', 34, 197, 94], ['سماوي', 56, 189, 248], ['أزرق', 37, 99, 235],
+    ['بنفسجي', 139, 92, 246], ['وردي', 236, 72, 153], ['بني', 120, 72, 40],
+    ['ذهبي', 217, 164, 65], ['بيج', 222, 200, 170], ['زيتي', 107, 124, 50],
+  ];
+  function colorName(r, g, b) {
+    let best = 'رمادي', bd = 1e18;
+    for (const [n, R, G, B] of COLOR_NAMES) {
+      const d = (r - R) ** 2 + (g - G) ** 2 + (b - B) ** 2;
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  }
+  function analyzePixels(data, width, height) {
+    const total = Math.floor(data.length / 4);
+    if (!total || !width || !height) return null;
+    const step = Math.max(1, Math.floor(total / 20000));
+    const buckets = new Map();
+    let n = 0, bright = 0, brightSq = 0, sat = 0, edges = 0, edgeN = 0;
+    let topBlue = 0, topN = 0, botGreen = 0, botN = 0, skin = 0;
+    let prevLum = null;
+    for (let p = 0; p < total; p += step) {
+      const i = p * 4, r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+      if (a !== undefined && a < 16) continue;
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      bright += lum; brightSq += lum * lum; sat += mx ? (mx - mn) / mx : 0; n++;
+      const key = colorName(r, g, b);
+      const bk = buckets.get(key) || { count: 0, r: 0, g: 0, b: 0 };
+      bk.count++; bk.r += r; bk.g += g; bk.b += b; buckets.set(key, bk);
+      const y = Math.floor(p / width) / height;
+      if (y < 0.3) { topN++; if (b > r + 25 && b > g + 8) topBlue++; }
+      if (y > 0.7) { botN++; if (g > r + 18 && g > b + 10) botGreen++; }
+      if (r > 95 && g > 40 && b > 20 && r > g && r > b && mx - mn > 15 && Math.abs(r - g) > 15) skin++;
+      if (prevLum !== null) { edgeN++; if (Math.abs(lum - prevLum) > 42) edges++; }
+      prevLum = lum;
+    }
+    if (!n) return null;
+    const avgBright = bright / n;
+    const contrast = Math.sqrt(Math.max(0, brightSq / n - avgBright * avgBright));
+    const avgSat = sat / n;
+    const colors = [...buckets.entries()]
+      .map(([name, v]) => ({ name, pct: Math.round(v.count / n * 1000) / 10,
+        hex: '#' + [v.r, v.g, v.b].map(x => Math.round(x / v.count).toString(16).padStart(2, '0')).join('') }))
+      .sort((a, b) => b.pct - a.pct).slice(0, 5);
+    const orient = width > height * 1.08 ? 'أفقية' : height > width * 1.08 ? 'رأسية' : 'مربعة تقريبًا';
+    const light = avgBright < 55 ? 'غامقة جدًا' : avgBright < 105 ? 'غامقة' : avgBright < 165 ? 'متوسطة الإضاءة' : avgBright < 215 ? 'فاتحة' : 'فاتحة جدًا';
+    const vivid = avgSat < 0.12 ? 'باهتة الألوان' : avgSat < 0.32 ? 'هادئة الألوان' : avgSat < 0.55 ? 'ملونة' : 'زاهية الألوان جدًا';
+    const detail = edgeN && edges / edgeN > 0.16 ? 'فيها تفاصيل وحواف كثيرة' : edgeN && edges / edgeN > 0.06 ? 'تفاصيلها متوسطة' : 'بسيطة وناعمة التفاصيل';
+    const hints = [];
+    if (topN && topBlue / topN > 0.45) hints.push('الجزء العلوي أزرق غالبًا، وده بيشبه السما أو البحر');
+    if (botN && botGreen / botN > 0.4) hints.push('الجزء السفلي أخضر غالبًا، وده بيشبه عشب أو طبيعة');
+    if (skin / n > 0.08) hints.push('فيها درجات لون بشرة ملحوظة، فممكن يكون فيها أشخاص');
+    const mp = Math.round(width * height / 1e5) / 10;
+    const text = [
+      `حللت الصورة محليًا: أبعادها ${width}×${height} بكسل (${mp} ميجابكسل)، وهي صورة ${orient}.`,
+      `الإضاءة: ${light} (متوسط سطوع ${fmt(Math.round(avgBright))} من 255)، والتباين ${contrast < 35 ? 'منخفض' : contrast < 70 ? 'متوسط' : 'عالٍ'}، وهي ${vivid} و${detail}.`,
+      'الألوان الغالبة: ' + colors.map(c => `${c.name} ${c.pct}% (${c.hex})`).join('، ') + '.',
+      ...(hints.length ? ['ملاحظات تقريبية: ' + hints.join('؛ ') + '.'] : []),
+      'ده تحليل ألوان وإضاءة من البكسلات نفسها، مش تعرف كامل على الأشياء أو الأشخاص.',
+    ].join('\n');
+    return { width, height, megapixels: mp, orientation: orient, brightness: Math.round(avgBright),
+      contrast: Math.round(contrast), saturation: Math.round(avgSat * 100) / 100, colors, hints, text };
+  }
+
+  async function ocrImage(bitmapOrCanvas) {
+    try {
+      if (typeof global.TextDetector === 'function') {
+        const det = new global.TextDetector();
+        const found = await det.detect(bitmapOrCanvas);
+        const lines = (found || []).map(x => x.rawValue).filter(Boolean);
+        if (lines.length) return { ok: true, text: lines.join('\n') };
+        return { ok: false, text: '', reason: 'الكاشف المحلي ما لقاش نص واضح في الصورة.' };
+      }
+    } catch (e) { /* رسالة صريحة تحت */ }
+    return { ok: false, text: '', reason: 'قراءة النص من الصور مش متاحة على الجهاز/المتصفح ده لسه، فحللت الألوان والإضاءة بس. لو بعت النص مكتوب أو ملف نصي ألخصه وأحلله فورًا.' };
+  }
+
+  // ---------- استخراج نص PDF ----------
+  function decodePdfString(s) {
+    return s.replace(/\\([nrtbf()\\])/g, (m, c) => ({ n: '\n', r: '', t: ' ', b: '', f: '', '(': '(', ')': ')', '\\': '\\' }[c]))
+      .replace(/\\([0-7]{1,3})/g, (m, o) => String.fromCharCode(parseInt(o, 8)));
+  }
+  function pdfTextFromContent(content) {
+    const out = [];
+    const re = /\((?:\\.|[^\\()])*\)\s*(?:Tj|'|")|\[(?:[^\]])*\]\s*TJ|<([0-9A-Fa-f\s]+)>\s*Tj/g;
+    let m;
+    while ((m = re.exec(content))) {
+      const chunk = m[0];
+      const strs = chunk.match(/\((?:\\.|[^\\()])*\)/g) || [];
+      if (strs.length) { out.push(strs.map(x => decodePdfString(x.slice(1, -1))).join('')); continue; }
+      if (m[1]) {
+        const hex = m[1].replace(/\s/g, '');
+        let s = '';
+        for (let i = 0; i + 1 < hex.length; i += 2) {
+          const code = parseInt(hex.slice(i, i + 2), 16);
+          if (code >= 32 && code < 127) s += String.fromCharCode(code);
+        }
+        if (s.trim()) out.push(s);
+      }
+    }
+    return out.join('\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function latin1(bytes) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return s;
+  }
+  async function extractPdfText(bytes) {
+    const raw = latin1(bytes);
+    if (!raw.startsWith('%PDF')) return { ok: false, text: '', reason: 'الملف ده مش PDF صالح.' };
+    const pages = (raw.match(/\/Type\s*\/Page[^s]/g) || []).length;
+    const texts = [];
+    const streamRe = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+    let m;
+    while ((m = streamRe.exec(raw))) {
+      const body = m[1];
+      let content = body;
+      if (!/(Tj|TJ|BT)/.test(body)) {
+        try {
+          const start = m.index + m[0].indexOf(body);
+          const comp = bytes.subarray(start, start + body.length);
+          let inflated = null;
+          if (typeof global.DecompressionStream === 'function' && typeof Response === 'function' && typeof Blob === 'function') {
+            const ds = new global.DecompressionStream('deflate');
+            const buf = await new Response(new Blob([comp]).stream().pipeThrough(ds)).arrayBuffer();
+            inflated = new Uint8Array(buf);
+          } else if (typeof require === 'function') {
+            inflated = require('zlib').inflateSync(Buffer.from(comp));
+          }
+          if (inflated) content = latin1(new Uint8Array(inflated));
+        } catch (e) { content = ''; }
+      }
+      const t = content ? pdfTextFromContent(content) : '';
+      if (t) texts.push(t);
+    }
+    const text = texts.join('\n\n').trim();
+    if (!text) return { ok: false, text: '', pages, reason: 'ما قدرتش أطلع نص من الـPDF ده محليًا؛ ممكن يكون صور ممسوحة ضوئيًا أو خطوطه مرسومة كأشكال. جرّب PDF فيه نص قابل للنسخ.' };
+    return { ok: true, text, pages };
+  }
+
+  // ---------- تلخيص أذكى + تحليل ملف نصي ----------
+  const STOP = new Set('في من الي علي عن ان ما لا لم لن هو هي كان كانت يكون تكون هذا هذه ذلك تلك مع عند بين غير كل ايضا ثم او قد لقد سوف يتم تم بعد قبل نحو ذات نفس خلال حول عليه عليها فيه فيها منه منها به بها له لها وهو وهي اما اذا لو حتى لكن بل بينما حيث كما كي لكي بسبب لدى'.split(' '));
+  function splitSentences(text) {
+    const m = String(text).replace(/\s+/g, ' ').match(/[^.!؟?。\n]+[.!؟?。]?/g);
+    return (m || []).map(s => s.trim()).filter(s => s.length > 12);
+  }
+  function keywords(text, limit = 8) {
+    const freq = new Map();
+    for (const w of normLite(text).split(' ')) {
+      if (w.length < 4 || STOP.has(w) || /^\d+$/.test(w)) continue;
+      freq.set(w, (freq.get(w) || 0) + 1);
+    }
+    return [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([w, c]) => ({ word: w, count: c }));
+  }
+  function summarizeSmart(text, mode = 'medium') {
+    const raw = String(text || '').trim();
+    if (!raw) return { summary: '', points: [], keywords: [], sentences: 0, words: 0, readingMinutes: 0 };
+    const sents = splitSentences(raw);
+    const words = raw.split(/\s+/).filter(Boolean).length;
+    const kw = keywords(raw, 10);
+    const kwScore = new Map(kw.map(k => [k.word, k.count]));
+    const want = mode === 'short' ? 2 : mode === 'long' ? 7 : 4;
+    const scored = sents.map((s, i) => {
+      const ws = normLite(s).split(' ');
+      let score = ws.reduce((a, w) => a + (kwScore.get(w) || 0), 0) / Math.sqrt(Math.max(8, s.length));
+      if (i === 0) score *= 1.5; else if (i === 1) score *= 1.2;
+      if (i === sents.length - 1) score *= 1.15;
+      if (/\d/.test(s)) score *= 1.25;
+      if (/(لذلك|النتيجه|الخلاصه|اهم|يجب|ينبغي|هدف|سبب|لان|بالتالي|في النهايه)/.test(normLite(s))) score *= 1.4;
+      if (s.length > 320) score *= 0.6;
+      return { s, i, score };
+    });
+    const picked = [...scored].sort((a, b) => b.score - a.score)
+      .slice(0, Math.min(want, sents.length)).sort((a, b) => a.i - b.i);
+    const points = [...scored].sort((a, b) => b.score - a.score)
+      .slice(0, Math.min(5, sents.length)).sort((a, b) => a.i - b.i).map(x => x.s);
+    return { summary: picked.map(x => x.s).join(' '), points, keywords: kw,
+      sentences: sents.length, words, readingMinutes: Math.max(1, Math.round(words / 180)) };
+  }
+  function analyzeText(name, text) {
+    const s = summarizeSmart(text, 'medium');
+    const lines = [
+      `حللت الملف «${name}»: ${s.words} كلمة، ${s.sentences} جملة، ووقت قراءته حوالي ${s.readingMinutes} دقيقة.`,
+      s.keywords.length ? 'أهم الكلمات: ' + s.keywords.slice(0, 6).map(k => k.word).join('، ') + '.' : '',
+      'الملخص:\n' + s.summary,
+      s.points.length > 1 ? 'أهم النقاط:\n' + s.points.map((p, i) => `${i + 1}. ${p}`).join('\n') : '',
+      'اكتب «لخص قصير» أو «لخص مفصل» لو عايز طول مختلف.',
+    ].filter(Boolean);
+    return { ...s, text: lines.join('\n\n') };
+  }
+
+  // ---------- آلة حاسبة علمية ----------
+  function scientific(exprRaw) {
+    let expr = String(exprRaw || '')
+      .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, ' pi ').replace(/√/g, ' sqrt ')
+      .replace(/\bباي\b/g, ' pi ').replace(/جذر/g, ' sqrt ');
+    const deg = /(بالدرجات|درجه|درجة|degrees?)/i.test(expr);
+    expr = expr.replace(/(بالدرجات|درجه|درجة|degrees?|بالراديان|radians?)/gi, ' ');
+    const fns = {
+      sin: x => Math.sin(deg ? x * Math.PI / 180 : x), cos: x => Math.cos(deg ? x * Math.PI / 180 : x),
+      tan: x => Math.tan(deg ? x * Math.PI / 180 : x),
+      asin: x => deg ? Math.asin(x) * 180 / Math.PI : Math.asin(x),
+      acos: x => deg ? Math.acos(x) * 180 / Math.PI : Math.acos(x),
+      atan: x => deg ? Math.atan(x) * 180 / Math.PI : Math.atan(x),
+      sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+      log: Math.log10, ln: Math.log, sqrt: Math.sqrt, cbrt: Math.cbrt,
+      abs: Math.abs, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil,
+    };
+    const tokens = expr.toLowerCase().match(/\d+\.?\d*|[a-z]+|\*\*|[+\-*/()^%!]/g);
+    if (!tokens || !tokens.some(t => /[a-z!^]/.test(t))) return null;
+    let i = 0;
+    const peek = () => tokens[i], next = () => tokens[i++];
+    function parseExpr() { let v = parseTerm(); while (peek() === '+' || peek() === '-') { const op = next(); const r = parseTerm(); v = op === '+' ? v + r : v - r; } return v; }
+    function parseTerm() {
+      let v = parsePow();
+      while (['*', '/', '%'].includes(peek()) || peek() === '(' || (peek() && /[a-z]/.test(peek()))) {
+        if (peek() === '(' || /[a-z]/.test(peek())) { v = v * parsePow(); continue; }
+        const op = next(); const r = parsePow();
+        v = op === '*' ? v * r : op === '/' ? v / r : v % r;
+      }
+      return v;
+    }
+    function parsePow() { let v = parseAtom(); if (peek() === '^' || peek() === '**') { next(); v = Math.pow(v, parsePow()); } return v; }
+    function fact(n) { if (n < 0 || !Number.isInteger(n) || n > 170) throw 0; let r = 1; for (let k = 2; k <= n; k++) r *= k; return r; }
+    function parseAtom() {
+      const tk = next();
+      if (tk === undefined) throw 0;
+      let v;
+      if (tk === '(') { v = parseExpr(); if (next() !== ')') throw 0; }
+      else if (tk === '-') v = -parseAtom();
+      else if (tk === '+') v = parseAtom();
+      else if (/^\d/.test(tk)) v = parseFloat(tk);
+      else if (tk === 'pi') v = Math.PI;
+      else if (tk === 'e') v = Math.E;
+      else if (fns[tk]) {
+        if (peek() === '(') { next(); const arg = parseExpr(); if (next() !== ')') throw 0; v = fns[tk](arg); }
+        else v = fns[tk](parseAtom());
+      } else throw 0;
+      while (peek() === '!') { next(); v = fact(v); }
+      return v;
+    }
+    try {
+      const v = parseExpr();
+      if (i !== tokens.length || !Number.isFinite(v)) return null;
+      return { value: v, degrees: deg };
+    } catch (e) { return null; }
+  }
+
+  // ---------- محول وحدات وعملات ----------
+  const UNITS = {
+    length: { 'مليمتر': .001, 'مم': .001, 'سنتيمتر': .01, 'سم': .01, 'متر': 1, 'كيلومتر': 1000, 'كم': 1000, 'ميل': 1609.344, 'ياردة': .9144, 'قدم': .3048, 'بوصة': .0254, 'انش': .0254 },
+    mass: { 'مليجرام': .001, 'جرام': 1, 'كيلوجرام': 1000, 'كجم': 1000, 'كيلو': 1000, 'طن': 1e6, 'رطل': 453.592, 'اوقية': 28.3495, 'أوقية': 28.3495 },
+    volume: { 'مليلتر': .001, 'مل': .001, 'لتر': 1, 'جالون': 3.78541, 'كوب': .236588 },
+    time: { 'ثانية': 1, 'ثواني': 1, 'دقيقة': 60, 'دقائق': 60, 'ساعة': 3600, 'ساعات': 3600, 'يوم': 86400, 'ايام': 86400, 'أيام': 86400, 'اسبوع': 604800, 'أسبوع': 604800, 'شهر': 2592000, 'سنة': 31536000, 'سنوات': 31536000 },
+    area: { 'متر مربع': 1, 'كيلومتر مربع': 1e6, 'فدان': 4200.83, 'هكتار': 10000, 'قيراط': 175.035 },
+    speed: { 'متر/ثانية': 1, 'كيلومتر/ساعة': 1 / 3.6, 'كم/ساعة': 1 / 3.6, 'ميل/ساعة': .44704 },
+    data: { 'بايت': 1, 'كيلوبايت': 1024, 'ميجابايت': 1048576, 'جيجابايت': 1073741824, 'تيرابايت': 1099511627776 },
+  };
+  const CURRENCY = { 'دولار': 1, 'جنيه مصري': 50, 'جنيه': 50, 'ريال سعودي': 3.75, 'ريال': 3.75, 'درهم اماراتي': 3.67, 'درهم': 3.67, 'يورو': .92, 'جنيه استرليني': .79, 'استرليني': .79, 'دينار كويتي': .31, 'دينار': .31, 'ليرة تركية': 34, 'ليرة': 34 };
+  function convert(value, fromRaw, toRaw) {
+    const from = normLite(fromRaw), to = normLite(toRaw);
+    const temp = {}; for (const [k, v] of Object.entries({ 'مئوية': 'c', 'سيلزيوس': 'c', 'فهرنهايت': 'f', 'كلفن': 'k' })) temp[normLite(k)] = v;
+    if (temp[from] && temp[to]) {
+      const c = temp[from] === 'c' ? value : temp[from] === 'f' ? (value - 32) * 5 / 9 : value - 273.15;
+      const out = temp[to] === 'c' ? c : temp[to] === 'f' ? c * 9 / 5 + 32 : c + 273.15;
+      return { value: out, note: '' };
+    }
+    const cur = {};
+    for (const [k, v] of Object.entries(CURRENCY)) cur[normLite(k)] = v;
+    if (cur[from] && cur[to]) {
+      return { value: value / cur[from] * cur[to],
+        note: 'تنبيه: ده سعر تقريبي ثابت محفوظ في التطبيق، مش سعر لحظي؛ راجع سعر الصرف الحالي قبل أي تعامل مالي.' };
+    }
+    for (const group of Object.values(UNITS)) {
+      const u = {};
+      for (const [k, v] of Object.entries(group)) u[normLite(k)] = v;
+      if (u[from] && u[to]) return { value: value * u[from] / u[to], note: '' };
+    }
+    return null;
+  }
+
+  // ---------- تقويم ----------
+  const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  function calendarMonth(year, month) {
+    const first = new Date(year, month - 1, 1);
+    const days = new Date(year, month, 0).getDate();
+    let out = `تقويم ${AR_MONTHS[month - 1]} ${year}:\nالسبت الأحد الاثنين الثلاثاء الأربعاء الخميس الجمعة\n`;
+    let cells = [];
+    const startCol = (first.getDay() + 1) % 7;
+    for (let i = 0; i < startCol; i++) cells.push('  ');
+    for (let d = 1; d <= days; d++) {
+      cells.push(String(d).padStart(2, ' '));
+      if (cells.length === 7) { out += cells.join('    ') + '\n'; cells = []; }
+    }
+    if (cells.length) out += cells.join('    ') + '\n';
+    return out.trim();
+  }
+  function dateInfo(y, m, d) {
+    const date = new Date(y, m - 1, d);
+    if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+    let hijri = '';
+    try { hijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' }).format(date); } catch (e) {}
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const diff = Math.round((date - today) / 86400000);
+    return { weekday: AR_DAYS[date.getDay()], hijri, diffDays: diff,
+      text: `${d} ${AR_MONTHS[m - 1]} ${y} يوافق يوم ${AR_DAYS[date.getDay()]}${hijri ? '، وبالهجري ' + hijri : ''}. ` +
+        (diff === 0 ? 'ده النهارده.' : diff > 0 ? `باقي عليه ${diff} يوم من النهارده.` : `عدى عليه ${-diff} يوم.`) };
+  }
+  function ageFrom(y, m, d, now = new Date()) {
+    let years = now.getFullYear() - y;
+    const passed = now.getMonth() + 1 > m || (now.getMonth() + 1 === m && now.getDate() >= d);
+    if (!passed) years--;
+    const birth = new Date(y, m - 1, d);
+    const totalDays = Math.floor((now - birth) / 86400000);
+    let next = new Date(now.getFullYear(), m - 1, d);
+    if (next <= now) next = new Date(now.getFullYear() + 1, m - 1, d);
+    return { years, totalDays, daysToBirthday: Math.ceil((next - now) / 86400000) };
+  }
+
+  function toolReply(raw) {
+    const t = normLite(raw);
+    let m;
+    m = t.match(/تقويم\s+(?:شهر\s+)?(\S+)\s+(\d{4})/) || t.match(/تقويم\s+(\d{1,2})[\/-](\d{4})/);
+    if (m) {
+      let month = AR_MONTHS.findIndex(x => normLite(x) === m[1]) + 1;
+      if (!month && /^\d+$/.test(m[1])) month = parseInt(m[1], 10);
+      const year = parseInt(m[2], 10);
+      if (month >= 1 && month <= 12) return calendarMonth(year, month);
+    }
+    if (/تقويم\s+(الشهر ده|هذا الشهر|الشهر الحالي)/.test(t) || t === 'التقويم') {
+      const d = new Date(); return calendarMonth(d.getFullYear(), d.getMonth() + 1);
+    }
+    m = t.match(/(?:يوم|تاريخ)\s+(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/) ||
+        t.match(/(\d{1,2})\s+(\S+)\s+(\d{4})\s+(?:يوم ايه|يوافق|يوم ما)/);
+    if (m) {
+      let month = /^\d+$/.test(m[2]) ? parseInt(m[2], 10) : AR_MONTHS.findIndex(x => normLite(x) === m[2]) + 1;
+      const info = dateInfo(parseInt(m[3], 10), month, parseInt(m[1], 10));
+      if (info) return info.text;
+    }
+    m = t.match(/(?:اتولدت|مولود|تاريخ ميلادي|ميلادي)\s*(?:في\s*)?(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+    if (m) {
+      const a = ageFrom(parseInt(m[3], 10), parseInt(m[2], 10), parseInt(m[1], 10));
+      return `عمرك ${a.years} سنة، عشت لحد دلوقتي حوالي ${a.totalDays} يوم، وعيد ميلادك الجاي بعد ${a.daysToBirthday} يوم.`;
+    }
+    m = t.match(/كم يوم بين\s+(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})\s+و\s*(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+    if (m) {
+      const a = new Date(+m[3], +m[2] - 1, +m[1]), b = new Date(+m[6], +m[5] - 1, +m[4]);
+      return `بين التاريخين ${Math.abs(Math.round((b - a) / 86400000))} يوم.`;
+    }
+    m = t.match(/(?:حول|convert)\s+(-?\d+(?:\.\d+)?)\s+(.+?)\s+(?:الي|الى|ل|to)\s+(.+)$/) ||
+        t.match(/(-?\d+(?:\.\d+)?)\s+(.+?)\s+(?:يساوي كم|كام|كم)\s+(.+)$/);
+    if (m) {
+      const c = convert(parseFloat(m[1]), m[2], m[3]);
+      if (c) return `${fmt(parseFloat(m[1]))} ${m[2].trim()} = ${fmt(c.value)} ${m[3].trim()}${c.note ? '\n' + c.note : ''}`;
+      return 'مش عارف الوحدتين دول أو مش من نفس النوع. جرّب زي: «حول 5 كيلومتر إلى ميل» أو «حول 100 دولار إلى جنيه».';
+    }
+    if (/(احسب|حساب|قيمه)/.test(t) || /\b(sin|cos|tan|log|ln|sqrt|asin|acos|atan)\b/.test(t)) {
+      const expr = t.replace(/^(احسب|حساب|قيمه)\s+/, '');
+      const s = scientific(expr);
+      if (s) return `${expr.trim()} = ${fmt(s.value)}${s.degrees ? ' (بالدرجات)' : ''}`;
+    }
+    return null;
+  }
+
+  const api = { analyzePixels, ocrImage, extractPdfText, summarizeSmart, analyzeText, keywords,
+    scientific, convert, calendarMonth, dateInfo, ageFrom, toolReply, colorName };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.AimioAnalyze = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
 // AIMIO Core — بحث حي بلا مفاتيح + تفكير منظم.
 // المصادر المعرفية فقط: ويكيبيديا العربية ثم الإنجليزية (Action API العام،
 // origin=* ليعمل من المتصفح)، وويكيداتا كبديل أخير عبر wbsearchentities.
@@ -1984,6 +2660,8 @@ window.AIMIO_KB.push(...[
 const KB = window.AIMIO_KB;
 const { planVideo } = window.AimioVideoPlan;
 const Writing = window.AimioWriting;
+const Tools = window.AimioTools;
+const Analyze = window.AimioAnalyze;
 
 const DIALECT = {
   'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -3061,10 +3739,13 @@ function replySingle(input, opts = {}) {
   if (!raw) return { reply: 'اكتب رسالتك وأنا أرد عليك.' };
 
   if (opts.text && has(t, ['لخص', 'تلخيص', 'ملخص'])) {
-    return { reply: 'الملخص:\n' + summarize(opts.text) };
+    const mode = has(t, ['قصير', 'مختصر']) ? 'short' : has(t, ['مفصل', 'طويل', 'بالتفصيل']) ? 'long' : 'medium';
+    const sm = Analyze.summarizeSmart(opts.text, mode);
+    return { reply: 'الملخص:\n' + sm.summary + (sm.keywords.length ? '\n\nأهم الكلمات: ' + sm.keywords.slice(0, 6).map(k => k.word).join('، ') : '') };
   }
   if (has(t, ['لخص', 'تلخيص']) && raw.length > 200) {
-    return { reply: 'الملخص:\n' + summarize(raw.replace(/^.*?[:：]/, '')) };
+    const mode = has(t, ['قصير', 'مختصر']) ? 'short' : has(t, ['مفصل', 'طويل', 'بالتفصيل']) ? 'long' : 'medium';
+    return { reply: 'الملخص:\n' + Analyze.summarizeSmart(raw.replace(/^.*?[:：]/, ''), mode).summary };
   }
   const plan = planVideo(raw);
   if (plan) {
@@ -3088,6 +3769,11 @@ function replySingle(input, opts = {}) {
     if (wr.kind === 'poem') return { reply: Writing.writePoem(wr.topic) };
   }
 
+  const ato = Analyze.toolReply(raw);
+  if (ato) return { reply: ato };
+  const tool = Tools.detectToolRequest(raw);
+  if (tool) return { reply: tool };
+
   if (has(t, ['من مخترعك', 'من صنعك', 'من عملك', 'من طورك', 'من انشاك', 'صاحبك من', 'من انت', 'اسمك ما', 'انت من', 'who made you', 'who created you'])) {
     return { reply: 'أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.' };
   }
@@ -3099,7 +3785,7 @@ function replySingle(input, opts = {}) {
   if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو، أنا في خدمتك دايمًا.' };
   if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة، أشوفك على خير.' };
   if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور أغنى بالتفاصيل، وأصنع فيديوهات متعددة المشاهد بترجمة وتعليق صوتي اختياري. ولسه بكبر مرحلة مرحلة.' };
+    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور أغنى بالتفاصيل، وأصنع فيديوهات متعددة المشاهد بترجمة وتعليق صوتي اختياري، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
   }
   if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
     const d = new Date();
@@ -3150,7 +3836,7 @@ function replySingle(input, opts = {}) {
 function reply(input, opts = {}) {
   const raw = String(input || '').trim();
   const t = norm(raw);
-  const isMedia = has(t, ['فيديو']) || raw.length > 220;
+  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw);
   if (!isMedia) {
     let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
     if (parts.length < 2) {
@@ -3166,7 +3852,7 @@ function reply(input, opts = {}) {
   return replySingle(raw, opts);
 }
 
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze };
 </script>
 <script>
 // محرك فيديو AIMIO في المتصفح — مشاهد متعددة متتابعة بترجمة على الشاشة
@@ -4444,19 +5130,46 @@ document.getElementById('voice').onchange=e=>{window.AIMIO_VOICE=e.target.checke
 document.getElementById('plus').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
-  if(f.type.startsWith('image/')||f.type.startsWith('video/')){
-    const url=URL.createObjectURL(f);
-    const d=add('me','');
-    d.innerHTML=f.type.startsWith('image/')
-      ? '<img src="'+url+'" style="width:100%;border-radius:14px">'
-      : '<video src="'+url+'" controls style="width:100%;border-radius:14px"></video>';
-    const note='وصلني الملف وعرضته لك. تحليل محتوى الصور والفيديوهات لسه بيتبني في النواة المستقلة.';
-    add('ai',note); store.addMessage('ai',note);
-    return;
+  const say=note=>{add('ai',note);store.addMessage('ai',note);AimioVoice.speakReply(note);};
+  try{
+    if(f.type.startsWith('image/')){
+      const url=URL.createObjectURL(f);
+      const d=add('me','');
+      d.innerHTML='<img src="'+url+'" style="width:100%;border-radius:14px">';
+      const bmp=await createImageBitmap(f);
+      const scale=Math.min(1,320/Math.max(bmp.width,bmp.height));
+      const cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(bmp.width*scale)); cv.height=Math.max(1,Math.round(bmp.height*scale));
+      const ctx=cv.getContext('2d'); ctx.drawImage(bmp,0,0,cv.width,cv.height);
+      const px=ctx.getImageData(0,0,cv.width,cv.height);
+      const an=AimioAnalyze.analyzePixels(px.data,bmp.width,bmp.height);
+      let note=an?an.text:'وصلتني الصورة وعرضتها لك، بس ما قدرتش أحلل بكسلاتها على الجهاز ده.';
+      const ocr=await AimioAnalyze.ocrImage(bmp);
+      if(ocr.ok){attachedText=ocr.text;note+='\n\nالنص اللي قريته من الصورة:\n'+ocr.text+'\n\nاكتب «لخص» لو عايز ملخصه.';}
+      else note+='\n'+ocr.reason;
+      say(note); return;
+    }
+    if(f.type.startsWith('video/')){
+      const url=URL.createObjectURL(f);
+      const d=add('me','');
+      d.innerHTML='<video src="'+url+'" controls style="width:100%;border-radius:14px"></video>';
+      say('وصلني الفيديو وعرضته لك. تحليل محتوى الفيديو نفسه لسه بيتبني، لكن أقدر أحلل صورة أو ملف نصي أو PDF دلوقتي.');
+      return;
+    }
+    if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+      const bytes=new Uint8Array(await f.arrayBuffer());
+      const res=await AimioAnalyze.extractPdfText(bytes);
+      if(res.ok){
+        attachedText=res.text;
+        say('قريت الـPDF «'+f.name+'»'+(res.pages?' ('+res.pages+' صفحة)':'')+' محليًا.\n\n'+AimioAnalyze.analyzeText(f.name,res.text).text);
+      }else say(res.reason);
+      return;
+    }
+    attachedText=await f.text();
+    say(AimioAnalyze.analyzeText(f.name,attachedText).text);
+  }catch(err){
+    say('وصلني الملف «'+f.name+'» بس حصلت مشكلة وأنا بحلله محليًا. جرّب ملف تاني أو صورة أوضح.');
   }
-  attachedText=await f.text();
-  const note='وصلني النص «'+f.name+'». اكتب «لخص» وأنا ألخصه لك.';
-  add('ai',note); store.addMessage('ai',note);
 };
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function add(cls,text,svg){
