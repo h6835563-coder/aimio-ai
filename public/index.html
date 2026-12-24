@@ -4759,11 +4759,20 @@ return 'إطار مزايا وعيوب «' + topic + '» — قيّم من وا�
 '⚖️ وبعدين: أنهي كفة أتقل عندك دلوقتي، وعلى المدى الطويل؟\n\n' +
 'لو تبعتلي النقط اللي تعرفها عن «' + topic + '» أرتبهالك وأوزنها معاك. مش هخترع مزايا وعيوب من عندي عشان ما أضللكش.';
 }
+function simpleStory(raw, t) {
+var wordsNum = { 'واحده':1,'واحد':1,'اتنين':2,'اثنين':2,'تلاته':3,'ثلاثه':3,'اربعه':4,'خمسه':5,'سته':6,'سبعه':7,'ثمانيه':8,'تسعه':9,'عشره':10 };
+function val(x){ return wordsNum[x] !== undefined ? wordsNum[x] : parseFloat(x); }
+var m = t.match(/(?:عندي|معايا|كان معايا)\s+(\d+(?:\.\d+)?|واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)[^.؟?]*?(?:اديت|اعطيت|اديته|اديتها|اخد مني|خد مني|نقص|ضاع مني|اكلت|شربت)\s+(?:(?!واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)[^\s]+\s+)?(\d+(?:\.\d+)?|واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)/);
+if (m) { var a=val(m[1]), b=val(m[2]); return 'نحسبها خطوة خطوة:\nكان معاك ' + fmt(a) + '، واديت/نقص ' + fmt(b) + '.\n' + fmt(a) + ' - ' + fmt(b) + ' = ' + fmt(a-b) + '\nيبقى معاك ' + fmt(a-b) + '.'; }
+m = t.match(/(?:عندي|معايا)\s+(\d+(?:\.\d+)?|واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)[^.؟?]*?(?:اشتريت|جبت|زودت|اخدت)\s+(?:(?!واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)[^\s]+\s+)?(\d+(?:\.\d+)?|واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)/);
+if (m) { var c=val(m[1]), d=val(m[2]); return 'نحسبها خطوة خطوة:\nكان معاك ' + fmt(c) + '، وزودت ' + fmt(d) + '.\n' + fmt(c) + ' + ' + fmt(d) + ' = ' + fmt(c+d) + '\nيبقى معاك ' + fmt(c+d) + '.'; }
+return null;
+}
 function detect(rawIn) {
 var raw = String(rawIn || '').trim();
 if (!raw) return null;
 var t = norm(raw);
-return sequence(raw, t) || twoEquations(raw, t) || gcdLcm(raw, t) ||
+return simpleStory(raw, t) || sequence(raw, t) || twoEquations(raw, t) || gcdLcm(raw, t) ||
 choose(raw, t) || probability(raw, t) || unitPrice(raw, t) ||
 ratioShare(raw, t) || workRate(raw, t) || speed(raw, t) ||
 discount(raw, t) || profit(raw, t) || budget(raw, t) ||
@@ -13858,7 +13867,7 @@ var MEANINGS = [
 { intent: 'happy', emotion: 'فرح', k: ['طاير من الفرحه', 'قلبي فرحان', 'احلى يوم', 'نجحت', 'كسبت', 'حققت هدفي', 'مبسوط اوي النهارده'] },
 { intent: 'mental_block', emotion: 'إجهاد ذهني', k: ['دماغي واقفه', 'دماغي مش شغاله', 'راسي هتفرقع', 'دماغي هتفرقع', 'مش عارف افكر', 'عقلي واقف', 'تفكيري مشوش', 'دماغي مليانه'] },
 { intent: 'sad', emotion: 'حزن', k: ['قلبي وجعني من الزعل', 'نفسي اعيط', 'عايز اعيط', 'هعيط', 'قلبي مكسور', 'زعلان اوي', 'حزين اوي', 'دموعي نازله'] },
-{ intent: 'self_doubt', emotion: 'شك في النفس', k: ['حاسس اني مش كفايه', 'انا مش كفايه', 'كل الناس احسن مني', 'انا اقل من غيري', 'خايف افشل', 'حاسس بالفشل', 'انا فاشل'] },
+{ intent: 'self_doubt', emotion: 'شك في النفس', k: ['حاسس اني مش كفايه', 'انا مش كفايه', 'كل الناس احسن مني', 'انا اقل من غيري', 'خايف افشل', 'حاسس بالفشل', 'انا فاشل', 'حاسس اني فاشل', 'حاسس اني فشلان', 'انا فشلان', 'حاسس اني ضعيف', 'انا مش نافع في حاجه', 'حاسس اني قليل'] },
 { intent: 'hopeless', emotion: 'يأس', k: ['مفيش فايده من المحاوله', 'مفيش فايده', 'مش هقدر اوصل', 'تعبت من المحاوله', 'خلاص استسلمت'] },
 { intent: 'procrastinate', emotion: 'تسويف', k: ['باجل كل حاجه', 'بأجل كل حاجة', 'باسوف', 'بماطل', 'مش قادر التزم', 'مش بعرف التزم', 'ببدا ومبكملش'] },
 { intent: 'focus', emotion: 'تشتت', k: ['تركيزي ضعيف', 'مش بعرف اركز', 'بنسي بسرعه', 'ذاكرتي ضعيفه', 'بتشتت بسرعه'] },
@@ -13892,7 +13901,7 @@ var CAUSES = [
 function analyze(raw, session) {
 var t = norm(raw);
 var a = { text: t, intent: null, emotion: null, tone: 'هادية', ambiguous: false, pronoun: false, negation: has(t, ['مش عايز', 'مش عاوز', 'لا مش', 'بلاش']), cause: null, effect: null };
-if (has(t, ['انت غبي', 'انت فاشل', 'مش نافع', 'زهقت منك', 'انت وحش', 'كلامك غلط', 'بتخرف']) || /!{2,}/.test(String(raw))) a.tone = 'غاضبة';
+if (has(t, ['انت غبي', 'انت فاشل', 'انت مش نافع', 'زهقت منك', 'انت وحش', 'كلامك غلط', 'بتخرف']) || /!{2,}/.test(String(raw))) a.tone = 'غاضبة';
 for (var i = 0; i < MEANINGS.length; i++) {
 if (has(t, MEANINGS[i].k)) { a.intent = MEANINGS[i].intent; a.emotion = MEANINGS[i].emotion; break; }
 }
@@ -13980,6 +13989,7 @@ if (negM[2] && has(negM[2], ['شرح', 'مختصر', 'ببساطه', 'الخلا
 if (session) { session.simple = true; session.style = 'short'; }
 return { reply: 'فهمتك حبيبي ♥️ مش صورة ولا تطويل، شرح بسيط ومختصر بس. قولي الموضوع وأنا أشرحه بصياغتي في سطور قليلة.' };
 }
+if (negM[2] && has(negM[2], ['صوره', 'فيديو'])) return null; 
 return { reply: 'فهمتك حبيبي ♥️ بلاش ' + negM[1] + '. قولي تحب إيه بدلها وأنا أعمله على طول.' };
 }
 var rpM = String(raw).match(/(?:قولها|اكتبها|صيغها|اعيد صياغه|إعادة صياغة|بصياغه تانيه|بطريقه تانيه|بكلام تاني)\s*[:：]?\s*(.+)$/);
@@ -17301,6 +17311,9 @@ const arabic = Arabic.detect(raw);
 if (arabic) return { reply: arabic };
 const history = History.detect(raw, session);
 if (history) return { reply: history };
+if (/^(هات مثال|اعطني مثال|اديني مثال|مثال|وايه كمان|ايه كمان|وايه ايضا|ايه ايضا|كمل|وبعدين)$/.test(t) && !(session && (session.lastKB || session.lastTopic))) {
+return { reply: 'مثال على إيه بالظبط حبيبي ♥️؟ قولي الموضوع بكلمة واحدة، وأنا أجيب لك مثال يقربه فورًا من غير تخمين.' };
+}
 const understand = Understand.detect(raw, session);
 if (understand) return understand;
 if (/^(اشرح|كلمني عن|يعني ما|ما هو|وضح)/.test(t) && Mind.conceptMatches(t).length >= 2) {
@@ -17316,7 +17329,7 @@ if (career) return { reply: career };
 const design = Design.detect(raw);
 if (design) return design;
 if (!has(t, ['اشرح', 'ازاي', 'يعني ما', 'سكربت', 'عناوين', 'وصف فيديو'])) {
-if (has(t, ['اعمل فيديو', 'اصنع فيديو', 'انشئ فيديو', 'عايز فيديو', 'عاوز فيديو', 'فيديو عن'])) {
+if (!has(t, ['مش عايز فيديو', 'مش عاوز فيديو', 'بلاش فيديو']) && has(t, ['اعمل فيديو', 'اصنع فيديو', 'انشئ فيديو', 'عايز فيديو', 'عاوز فيديو', 'فيديو عن'])) {
 const earlyPlan = planVideo(raw);
 if (earlyPlan) {
 if (session) session.lastMedia = { kind: 'video', prompt: earlyPlan.topic, seconds: earlyPlan.totalSeconds, title: earlyPlan.title };
@@ -17324,7 +17337,7 @@ const mins = earlyPlan.totalSeconds >= 60 ? `${fmt(Math.round(earlyPlan.totalSec
 return { reply: `جهزت سيناريو فيديو «${earlyPlan.title}»: ${earlyPlan.scenes.length} مشهد، المدة ${mins}.${earlyPlan.cappedFrom ? ` طلبت ${Math.round(earlyPlan.cappedFrom / 60)} دقيقة، والسيناريو الحالي أقصاه ساعة واحدة فعملته ساعة.` : ''} بيتصنع دلوقتي بمشاهد أغنى وهيظهر تحت وتقدر تنزّله MP4.`, video: earlyPlan };
 }
 }
-if (/^(ارسم|اعمل صوره|اصنع صوره|صوره|رسم|خلفيه)/.test(t) || has(t, ['ارسم لي', 'اعمل لي صوره'])) {
+if (!has(t, ['مش عايز صوره', 'مش عاوز صوره', 'بلاش صوره']) && (/^(ارسم|اعمل صوره|اصنع صوره|صوره|رسم|خلفيه)/.test(t) || has(t, ['ارسم لي', 'اعمل لي صوره', 'عايز صوره', 'عاوز صوره']))) {
 const earlyImg = svgImage(t);
 if (earlyImg) { if (session) session.lastMedia = { kind: 'image', prompt: raw }; return earlyImg; }
 }
