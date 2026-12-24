@@ -1,54 +1,75 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AIMIO AI</title><link rel="icon" href="icon.png">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AIMIO AI</title><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#fff;min-height:100dvh;display:flex;flex-direction:column;
-background:radial-gradient(900px 500px at 85% -10%,rgba(59,130,246,.35),transparent),radial-gradient(800px 500px at 10% 110%,rgba(139,92,246,.35),transparent),#04061a}
-header{display:flex;align-items:center;gap:12px;padding:16px 20px}
-header img{width:46px;height:46px;border-radius:14px;box-shadow:0 0 18px rgba(99,102,241,.8)}
-header b{font-size:22px}header small{display:block;color:#93c5fd}
-#chat{flex:1;overflow:auto;padding:10px 16px;max-width:820px;width:100%;margin:auto}
-.welcome{text-align:center;margin:6vh 0}.welcome img{width:150px;border-radius:34px;box-shadow:0 0 40px rgba(99,102,241,.7);animation:float 5.5s ease-in-out infinite}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-.welcome h1{margin:14px 0 4px}.welcome .grad{background:linear-gradient(90deg,#38bdf8,#a78bfa);-webkit-background-clip:text;color:transparent}
-.msg{margin:10px 0;padding:12px 16px;border-radius:18px;white-space:pre-wrap;line-height:1.8;max-width:88%}
-.me{background:linear-gradient(135deg,#2563eb,#7c3aed);margin-inline-start:auto}
-.ai{background:rgba(255,255,255,.06);border:1px solid rgba(99,102,241,.4)}
-.ai svg{width:100%;border-radius:14px;margin-top:8px}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:#fff;min-height:100vh;min-height:100svh;min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;position:relative;background:radial-gradient(900px 520px at 88% -12%,rgba(37,99,235,.42),transparent 62%),radial-gradient(820px 520px at 8% 112%,rgba(124,58,237,.38),transparent 62%),linear-gradient(180deg,#05071f 0%,#04061a 55%,#03040f 100%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;background:radial-gradient(2px 2px at 12% 18%,#bae6fd 50%,transparent 51%),radial-gradient(1.5px 1.5px at 82% 24%,#c4b5fd 50%,transparent 51%),radial-gradient(1.5px 1.5px at 64% 12%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 28% 72%,#7dd3fc 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 66%,#a78bfa 50%,transparent 51%),radial-gradient(ellipse 90% 34% at 50% 118%,transparent 58%,rgba(56,189,248,.20) 59%,transparent 61%),radial-gradient(ellipse 100% 38% at 50% 124%,transparent 58%,rgba(167,139,250,.16) 59%,transparent 61%)}
+header{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 18px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand img{width:44px;height:44px;border-radius:13px;box-shadow:0 0 20px rgba(56,189,248,.75);flex:none}
+.brand b{font-size:21px;letter-spacing:.4px;line-height:1.1}
+.brand small{display:block;color:#93c5fd;font-size:12.5px;margin-top:2px}
+.top-actions{margin-inline-start:auto;display:flex;gap:9px;direction:ltr}
+.icon-btn{width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(125,211,252,.75);background:rgba(15,23,52,.55);color:#dbeafe;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(56,189,248,.28)}
+#chat{position:relative;z-index:1;flex:1;min-height:0;overflow:auto;padding:8px 16px 18px;max-width:820px;width:100%;margin:0 auto;scrollbar-width:thin}
+.welcome{text-align:center;margin:4.5vh auto 2vh;max-width:560px}
+.welcome img{width:168px;height:168px;object-fit:cover;border-radius:38px;box-shadow:0 0 46px rgba(99,102,241,.78),0 0 90px rgba(56,189,248,.30);animation:float 5.5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.welcome .hello{margin:20px 0 0;font-size:21px;color:#e0e7ff}
+.welcome h1{margin:2px 0 8px;font-size:46px;line-height:1.15;letter-spacing:.5px}
+.welcome .grad{background:linear-gradient(90deg,#38bdf8,#818cf8,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.welcome .ask{margin:0;font-size:19px;color:#f1f5ff}
+.welcome .sub{margin:10px auto 0;color:#a5b4fc;font-size:14.5px;line-height:1.8;max-width:440px}
+.msg{margin:10px 0;padding:12px 16px;border-radius:18px;white-space:pre-wrap;line-height:1.8;max-width:88%;overflow-wrap:anywhere}
+.me{background:linear-gradient(135deg,#2563eb,#7c3aed);margin-inline-start:auto;box-shadow:0 6px 22px rgba(59,80,246,.32)}
+.ai{background:rgba(13,18,48,.66);border:1px solid rgba(99,102,241,.45);backdrop-filter:blur(8px)}
+.ai svg,.ai video,.ai img{max-width:100%;border-radius:14px;margin-top:8px}
+.ai svg{width:100%}
 pre{direction:ltr;text-align:left;background:#0b1026;padding:12px;border-radius:12px;overflow:auto}
-form{direction:ltr;display:flex;gap:10px;align-items:center;padding:14px 16px;max-width:820px;width:100%;margin:auto}
-#plus{width:52px;height:52px;border-radius:50%;border:2px solid #38bdf8;background:transparent;color:#fff;font-size:26px;cursor:pointer;flex:none}
-#box{flex:1;display:flex;background:rgba(255,255,255,.05);border:1px solid rgba(99,102,241,.6);border-radius:999px;padding:6px 18px}
-#in{direction:rtl;text-align:right;flex:1;min-width:0;background:none;border:0;color:#fff;font-size:17px;outline:none;padding:10px 0}
-#send{width:56px;height:56px;border-radius:50%;border:0;color:#fff;font-size:24px;cursor:pointer;flex:none;
-background:linear-gradient(135deg,#2563eb,#9333ea);box-shadow:0 0 22px rgba(99,102,241,.9)}
-.circle{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#7dd3fc,#2563eb);box-shadow:0 0 18px #38bdf8;animation:pulse 1.4s ease-in-out infinite}
-@keyframes pulse{0%,100%{transform:scale(.55)}50%{transform:scale(1.15)}}
-.note{text-align:center;color:#c4b5fd;font-size:13px;padding-bottom:12px}
-#mic{width:42px;height:42px;border-radius:50%;border:1px solid rgba(56,189,248,.7);background:rgba(37,99,235,.18);color:#7dd3fc;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;margin-inline-start:8px}
+.composer-wrap{position:relative;z-index:2;max-width:820px;width:100%;margin:auto auto 0;padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
+form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
+#plus{width:54px;height:54px;border-radius:50%;border:2px solid #38bdf8;background:rgba(8,15,40,.72);color:#fff;font-size:27px;cursor:pointer;flex:none;box-shadow:0 0 18px rgba(56,189,248,.55)}
+#box{flex:1;min-width:0;display:flex;align-items:center;background:rgba(10,15,42,.78);border:1.5px solid rgba(99,102,241,.72);border-radius:999px;padding:5px 8px 5px 18px;box-shadow:0 0 22px rgba(79,70,229,.30);backdrop-filter:blur(10px)}
+#in{direction:rtl;text-align:right;flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16.5px;outline:none;padding:11px 0;font-family:inherit}
+#in::placeholder{color:#94a3c8}
+#send{width:56px;height:56px;border-radius:50%;border:0;color:#fff;font-size:25px;font-weight:700;cursor:pointer;flex:none;background:linear-gradient(135deg,#0ea5e9,#2563eb 45%,#9333ea);box-shadow:0 0 26px rgba(99,102,241,.95)}
+.note{margin:9px auto 0;width:fit-content;max-width:100%;text-align:center;color:#c4b5fd;font-size:12.5px;line-height:1.7;background:rgba(5,8,28,.62);border:1px solid rgba(99,102,241,.28);border-radius:999px;padding:5px 14px}
+#mic{width:42px;height:42px;border-radius:50%;border:1px solid rgba(56,189,248,.7);background:rgba(37,99,235,.18);color:#7dd3fc;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;margin-left:8px}
 #mic.listening{background:linear-gradient(135deg,#dc2626,#9333ea);color:#fff;border-color:#fda4af;box-shadow:0 0 20px rgba(220,38,38,.85);animation:pulse 1.2s ease-in-out infinite}
-#stopVoice{border:1px solid rgba(253,164,175,.8);background:rgba(220,38,38,.2);color:#fecdd3;border-radius:999px;padding:4px 14px;cursor:pointer;font-size:13px}
-#voiceStatus{display:block;min-height:18px;color:#7dd3fc}
-
+#stopVoice{border:1px solid rgba(253,164,175,.8);background:rgba(220,38,38,.2);color:#fecdd3;border-radius:999px;padding:3px 12px;cursor:pointer;font-size:12.5px}
+#voiceStatus{display:block;min-height:0;color:#7dd3fc}
+#voiceStatus:not(:empty){min-height:18px}
+.circle{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#bae6fd,#38bdf8 45%,#2563eb);box-shadow:0 0 20px #38bdf8;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(.55)}50%{transform:scale(1.15)}}
+@media(max-width:560px){header{padding:12px 14px}.brand img{width:40px;height:40px}.brand b{font-size:19px}.welcome{margin-top:3vh}.welcome img{width:132px;height:132px;border-radius:32px}.welcome h1{font-size:38px}.welcome .hello{font-size:19px}.welcome .ask{font-size:17px}#plus{width:50px;height:50px}#send{width:52px;height:52px}.composer-wrap{padding-inline:10px}form{gap:8px}.msg{max-width:94%}}
+@media(prefers-reduced-motion:reduce){.welcome img{animation:none}.circle{animation-duration:2.6s}}
 </style>
 </head>
 <body>
-<header><img src="icon.png" alt=""><div><b>AIMIO AI</b><small>مساعدك الذكي</small></div></header>
+<header>
+  <div class="brand"><img src="icon.png" alt=""><div><b>AIMIO AI</b><small>مساعدك الذكي</small></div></div>
+  <div class="top-actions"><button type="button" class="icon-btn" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة">✎</button></div>
+</header>
 <div id="chat">
   <div class="welcome"><img src="icon.png" alt="">
-    <h1>مرحبًا بك في <span class="grad">AIMIO AI</span></h1>
-    <p>كيف يمكنني مساعدتك اليوم؟</p>
-    <p style="color:#93c5fd">اسأل، احسب، اطلب كود أو صورة أو فيديو طويل متعدد المشاهد.</p>
+    <p class="hello">مرحبًا بك في</p>
+    <h1><span class="grad">AIMIO AI</span></h1>
+    <p class="ask">كيف يمكنني مساعدتك اليوم؟</p>
+    <p class="sub">اسأل، اكتب، لخّص، أو استكشف أي فكرة... أنا هنا لخدمتك</p>
   </div>
 </div>
+<div class="composer-wrap">
 <form id="f">
-  <button type="button" id="plus" title="إرفاق نص للتلخيص">+</button>
-  <div id="box"><input id="in" placeholder="اكتب أو اتكلم..." autocomplete="off"><button type="button" id="mic" title="اتكلم مع AIMIO" aria-label="اتكلم مع AIMIO" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button></div>
-  <button id="send" title="إرسال">↑</button>
+  <button type="button" id="plus" title="إرفاق صورة أو فيديو أو ملف" aria-label="إرفاق">+</button>
+  <div id="box"><input id="in" placeholder="اكتب رسالتك هنا..." autocomplete="off"><button type="button" id="mic" title="اتكلم مع AIMIO" aria-label="اتكلم مع AIMIO" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button></div>
+  <button id="send" title="إرسال" aria-label="إرسال">↑</button>
 </form>
-<div class="note"><label style="cursor:pointer"><input type="checkbox" id="speakToggle" checked> رد صوتي</label> · <label style="cursor:pointer"><input type="checkbox" id="voice"> تعليق صوتي للفيديو</label> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span> · قد يخطئ AIMIO AI أحيانًا، يُرجى التحقق من المعلومات المهمة.</div>
+<div class="note"><label style="cursor:pointer"><input type="checkbox" id="speakToggle" checked> رد صوتي</label> · <label style="cursor:pointer"><input type="checkbox" id="voice"> تعليق صوتي للفيديو</label> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span>قد يخطئ AIMIO أحيانًا، تحقق من المعلومات المهمة.</div>
+</div>
 <input type="file" id="file" accept=".txt,.md,image/*,video/*" hidden>
 <script>
 // قاعدة معرفة مدمجة موثقة — كل معلومة لها مصدر مذكور، وتعمل محليًا دون أي اتصال.
@@ -1207,5 +1228,6 @@ document.getElementById('f').onsubmit=async e=>{
 };
 
 </script>
+<script>document.getElementById("newChat").addEventListener("click",function(){location.reload()});</script>
 </body>
 </html>
