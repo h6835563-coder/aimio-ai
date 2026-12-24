@@ -19,7 +19,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "aimio-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "b0c8ded3-030c-43c2-a34b-5e858bcff216"
 migrations_dir = "migrations"
 
 # تنظيف يومي للحدود القديمة والوظائف والكاش المنتهية
