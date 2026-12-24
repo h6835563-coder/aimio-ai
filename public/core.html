@@ -16839,6 +16839,230 @@ return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ, ERRORS: ERR
 <script>
 (function (root, factory) {
 if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioMusic = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function digits(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+}
+function norm(s) {
+return digits(s).replace(/[ً-ٰٟـ]/g, '')
+.replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+.replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+var NOTES = [
+['C', 'دو', 0], ['C#', 'دو دييز', 1], ['D', 'ري', 2], ['D#', 'ري دييز', 3],
+['E', 'مي', 4], ['F', 'فا', 5], ['F#', 'فا دييز', 6], ['G', 'صول', 7],
+['G#', 'صول دييز', 8], ['A', 'لا', 9], ['A#', 'لا دييز', 10], ['B', 'سي', 11]
+];
+var AR_TO_SEMI = { 'دو': 0, 'ري': 2, 'مي': 4, 'فا': 5, 'صول': 7, 'لا': 9, 'سي': 11 };
+var EN_TO_SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+function noteName(semi) {
+var n = NOTES[((semi % 12) + 12) % 12];
+return n[1] + ' (' + n[0] + ')';
+}
+function parseNote(text) {
+var t = ' ' + norm(text) + ' ';
+var m = t.match(/\s(دو|ري|مي|فا|صول|لا|سي)\s*(دييز|بيمول|#|b)?\s*(\d)?(?=\s|$)/);
+if (m) {
+var semi = AR_TO_SEMI[m[1]] + (m[2] === 'دييز' || m[2] === '#' ? 1 : m[2] === 'بيمول' || m[2] === 'b' ? -1 : 0);
+return { semi: ((semi % 12) + 12) % 12, octave: m[3] ? parseInt(m[3], 10) : null, raw: m[0].trim() };
+}
+m = String(text).match(/\b([A-Ga-g])(#|b)?(\d)?\b/);
+if (m) {
+var s2 = EN_TO_SEMI[m[1].toLowerCase()] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+return { semi: ((s2 % 12) + 12) % 12, octave: m[3] ? parseInt(m[3], 10) : null, raw: m[0] };
+}
+return null;
+}
+function frequency(semi, octave) {
+var midi = (octave + 1) * 12 + semi;
+return 440 * Math.pow(2, (midi - 69) / 12);
+}
+var SCALES = {
+'كبير': { name: 'السلم الكبير (ماجور)', steps: [0, 2, 4, 5, 7, 9, 11], feel: 'إحساسه مشرق ومبهج، وهو أساس أغلب الأغاني الغربية والعجم في الموسيقى العربية.' },
+'صغير': { name: 'السلم الصغير الطبيعي (مينور)', steps: [0, 2, 3, 5, 7, 8, 10], feel: 'إحساسه حزين ودرامي، ويقابل مقام النهاوند في الموسيقى العربية.' },
+'هارموني': { name: 'السلم الصغير الهارموني', steps: [0, 2, 3, 5, 7, 8, 11], feel: 'برفع الدرجة السابعة، فيعطي توترًا شرقيًا محببًا قريبًا من أجواء الحجاز.' },
+'بنتاتونيك': { name: 'السلم الخماسي (بنتاتونيك)', steps: [0, 2, 4, 7, 9], feel: 'خمس نغمات بس، صعب تغلط فيه، وهو سر ألحان الروك والبلوز والموسيقى الشعبية حول العالم.' },
+'حجاز': { name: 'مقام الحجاز', steps: [0, 1, 4, 5, 7, 8, 10], feel: 'مقام شرقي أصيل بإحساس مهيب وحزين، تسمعه في الأذان والابتهالات وأغاني كتير، ويميزه البعد الكبير بين درجته الثانية والثالثة.' },
+'كرد': { name: 'مقام الكرد', steps: [0, 1, 3, 5, 7, 8, 10], feel: 'مقام عاطفي هادئ وحالم، منتشر جدًا في الأغاني العربية الحديثة والرومانسية.' },
+'نهاوند': { name: 'مقام النهاوند', steps: [0, 2, 3, 5, 7, 9, 11], feel: 'مقام رومانسي رقيق قريب من السلم الصغير مع رفع الدرجة السادسة، محبوب في الأغاني العاطفية.' },
+'عجم': { name: 'مقام العجم', steps: [0, 2, 4, 5, 7, 9, 11], feel: 'هو السلم الكبير نفسه في الموسيقى العربية، إحساسه فرح ومشرق، ومنه أغاني الأطفال والأناشيد.' }
+};
+var CHORDS = {
+'كبير': { name: 'الكورد الكبير (Major)', steps: [0, 4, 7], feel: 'صوته مشرق ومستقر ومبهج.' },
+'صغير': { name: 'الكورد الصغير (Minor)', steps: [0, 3, 7], feel: 'صوته حزين وعاطفي، والفرق عن الكبير نصف تون واحد في النغمة الوسطى بس.' },
+'ناقص': { name: 'الكورد الناقص (Diminished)', steps: [0, 3, 6], feel: 'صوته متوتر وقلق، ويُستخدم للانتقال والتشويق.' },
+'زايد': { name: 'الكورد الزائد (Augmented)', steps: [0, 4, 8], feel: 'صوته حالم وغامض كأنه معلّق في الهواء.' },
+'سابع': { name: 'كورد السابعة المهيمنة (Dominant 7)', steps: [0, 4, 7, 10], feel: 'صوته عايز يتحل ويرجع للكورد الأساسي، وهو قلب البلوز والجاز.' },
+'كبير سابع': { name: 'كورد الكبيرة السابعة (Major 7)', steps: [0, 4, 7, 11], feel: 'صوته ناعم وحالم، نجم أغاني الجاز والبوب الهادئة.' },
+'صغير سابع': { name: 'كورد الصغيرة السابعة (Minor 7)', steps: [0, 3, 7, 10], feel: 'صوته دافئ وحزين بهدوء، منتشر في السول والآر أند بي.' }
+};
+var INTERVALS = ['أحادية (نفس النغمة)', 'ثانية صغيرة', 'ثانية كبيرة', 'ثالثة صغيرة', 'ثالثة كبيرة',
+'رابعة تامة', 'تريتون (رابعة زائدة)', 'خامسة تامة', 'سادسة صغيرة', 'سادسة كبيرة',
+'سابعة صغيرة', 'سابعة كبيرة', 'أوكتاف (جواب)'];
+var CONCEPTS = [
+['(^| )الايقاع( |$)|(^| )ايقاع( |$)', 'الإيقاع',
+'الإيقاع هو تنظيم الزمن في الموسيقى: نبض منتظم (سرعته BPM) تتوزع عليه النغمات والسكتات. الميزان بيحدد عدد النبضات في كل مازورة، زي 4/4 الشائع في البوب، و3/4 بتاع الفالس، وفي الموسيقى العربية إيقاعات زي الوحدة الكبيرة والمقسوم والبلدي.'],
+['(^| )اللحن( |$)|(^| )لحن( |$)|الميلودي', 'اللحن (الميلودي)',
+'اللحن هو الخط النغمي الأساسي اللي بتغنيه وتفتكره من الأغنية: تتابع نغمات مختلفة الطبقة والمدة. اللحن الحلو عادة بيتحرك بخطوات صغيرة مع قفزات محسوبة، وبيتكرر منه جزء يعلق في الودن اسمه الخطاف أو الهوك.'],
+['هارموني|توافق صوتي|يعني ايه هارموني', 'الهارموني',
+'الهارموني هو اجتماع نغمات في نفس الوقت بصورة مريحة للودن، وأساسه الكوردات. اللحن بيتحرك أفقيًا نغمة ورا نغمة، والهارموني عموديًا نغمات فوق بعض. جرب: «كورد دو كبير» و«كورد لا صغير».'],
+['مقام.*عربي|المقامات العربيه|يعني ايه مقام', 'المقامات العربية',
+'المقام في الموسيقى العربية سلم نغمي له شخصية وإحساس وطريقة سير لحني خاصة، وبعض درجاته ربع تون (نصف بيمول) زي الراست والبياتي. من المقامات: الحجاز المهيب، الكرد العاطفي، النهاوند الرومانسي، العجم المشرق، الراست الفخم، البياتي الشجي. جرب: «سلم حجاز من ري» و«مقام كرد من دو».'],
+['ربع تون|نصف بيمول|سيكا', 'ربع التون',
+'ربع التون نصف المسافة بين نغمتين متجاورتين في البيانو، وهو سر الطابع الشرقي في مقامات زي الراست والبياتي والسيكا. البيانو ما يقدرش يعزفه لأنه مقسم لأنصاف تون بس، لكن العود والكمان وصوت الإنسان يقدروا، وله علامة خاصة: نصف بيمول.'],
+['اوكتاف|الجواب والقرار|يعني ايه جواب', 'الأوكتاف (الجواب والقرار)',
+'الأوكتاف مسافة 12 نصف تون بين نغمة ونفس النغمة أعلى منها، وتردد الأعلى ضعف الأسفل بالضبط. في العربية النغمة المنخفضة اسمها القرار والعالية الجواب، زي دو القرار ودو الجواب. جرب: «تردد لا 4» و«تردد لا 5».'],
+['سرعه الموسيقي|تمبو|tempo|يعني ايه bpm', 'السرعة (Tempo وBPM)',
+'سرعة الموسيقى بتتقاس بالنبضة في الدقيقة BPM: حوالين 60 هادية زي نبض القلب وقت الراحة، و100-120 نشيطة زي أغلب البوب، وفوق 140 سريعة جدًا. جرب: «120 bpm يعني كام مللي ثانية للنبضة؟»'],
+['نغمه.*تردد|التردد.*نغمه|يعني ايه هرتز.*موسيقي', 'النغمة والتردد',
+'حدة النغمة بيحددها تردد اهتزازها بالهرتز: كل ما التردد زاد النغمة بقت أرفع. المرجع العالمي لا4 = 440 هرتز، وكل أوكتاف بيضاعف التردد. جرب: «تردد دو 4 كام هرتز؟»'],
+['كوردات.*اغنيه|تقدمه كوردات|progression', 'تقدّمة الكوردات',
+'أغلب الأغاني بتمشي على كوردات قليلة بتتكرر: أشهر تقدمة في البوب هي I–V–vi–IV، وفي دو الكبير: دو، صول، لا صغير، فا. والبلوز بيقوم على I–IV–V. تغيير الكورد بيغير إحساس نفس اللحن تمامًا. جرب: «كورد صول كبير» و«كورد فا كبير».']
+];
+var QUIZ = [
+{ q: 'نغمة لا4 (A4) ترددها كام هرتز؟', a: ['440', '٤٤٠'] },
+{ q: 'السلم الكبير إحساسه مشرق ولا حزين؟', a: ['مشرق', 'مبهج', 'فرح'] },
+{ q: 'مقام شرقي مهيب تسمعه في الابتهالات، اسمه ايه؟', a: ['حجاز', 'الحجاز'] },
+{ q: 'الكورد الصغير صوته حزين ولا مشرق؟', a: ['حزين', 'عاطفي'] },
+{ q: 'الأوكتاف فيه كام نصف تون؟', a: ['12', '١٢', 'اتناشر', 'اثنا عشر'] },
+{ q: 'ربع التون موجود في البيانو ولا في العود؟', a: ['عود', 'العود'] },
+{ q: 'BPM بتقيس ايه في الموسيقى؟', a: ['سرعه', 'السرعه', 'نبضه في الدقيقه', 'الايقاع'] },
+{ q: 'أول نغمة في سلم دو الكبير هي ايه؟', a: ['دو'] },
+{ q: 'المسافة من دو لصول اسمها خامسة ولا ثالثة؟', a: ['خامسه', 'الخامسه'] },
+{ q: 'مقام عاطفي هادئ منتشر في الأغاني الرومانسية الحديثة؟', a: ['كرد', 'الكرد', 'نهاوند'] }
+];
+function menu() {
+return '🎵 أدوات الموسيقى والمقامات عندي (محلية من عقلي):\n' +
+'• تردد نغمة: «تردد لا 4 كام هرتز؟» و«تردد دو 5»\n' +
+'• سلالم ومقامات: «سلم دو الكبير» و«سلم حجاز من ري» و«مقام كرد من دو» و«سلم لا الصغير»\n' +
+'• كوردات: «كورد دو كبير» و«كورد لا صغير سابع»\n' +
+'• مسافة بين نغمتين: «المسافة من دو لصول» ونقل نغمة: «انقل مي لفوق 3 أنصاف تون»\n' +
+'• إيقاع: «120 bpm يعني كام مللي ثانية للنبضة؟»\n' +
+'• مفاهيم: «يعني ايه مقام؟» و«يعني ايه ربع تون؟» واختبار: «اختبار موسيقى»';
+}
+function detect(raw, session) {
+var t = norm(raw);
+if (!t) return null;
+if (session && session.musicQuiz) {
+var quiz = session.musicQuiz;
+if (/^(الغاء|وقف|خلاص|انهاء|خروج)$/.test(t)) {
+session.musicQuiz = null;
+return 'تمام، وقفنا اختبار الموسيقى. نتيجتك لحد دلوقتي: ' + quiz.score + ' من ' + quiz.index + '.';
+}
+var current = QUIZ[quiz.index];
+var correct = current.a.some(function (x) { return t.indexOf(norm(x)) !== -1; });
+var feedback = correct ? '✅ صح! ' : '❌ مش صح. الإجابة: ' + current.a[0] + '. ';
+if (correct) quiz.score++;
+quiz.index++;
+if (quiz.index >= QUIZ.length) {
+var finalScore = quiz.score;
+session.musicQuiz = null;
+return feedback + '\n🏁 خلص الاختبار! نتيجتك: ' + finalScore + ' من ' + QUIZ.length +
+(finalScore >= 8 ? ' — ممتاز، ودن موسيقية حقيقية 🎵' : finalScore >= 5 ? ' — كويس، وكمل تدريب.' : ' — بداية طيبة، جرب تاني وهتتحسن.');
+}
+return feedback + '\nالسؤال ' + (quiz.index + 1) + ' من ' + QUIZ.length + ': ' + QUIZ[quiz.index].q;
+}
+if (/(اختبار موسيقي|اختبرني في الموسيقي|مسابقه موسيقي|اسئله موسيقي)/.test(t)) {
+if (session) session.musicQuiz = { index: 0, score: 0 };
+return '🎵 يلا بينا! اختبار موسيقى من ' + QUIZ.length + ' أسئلة، جاوب بكلمة أو كلمتين، وقول «إلغاء» لو عايز توقف.\nالسؤال 1 من ' + QUIZ.length + ': ' + QUIZ[0].q;
+}
+if (/^(ادوات الموسيقي|موسيقي|مساعد الموسيقي|نظريه الموسيقي|المقامات)$/.test(t)) return menu();
+if (t.split(' ').length > 40) return null;
+if (/(اعمل اغنيه|اصنع اغنيه|الف اغنيه|شغل اغنيه|شغل موسيقي|اعمل موسيقي|اعمل صوره|اصنع صوره|ارسم|اعمل فيديو|اصنع فيديو)/.test(t)) return null;
+var m;
+m = t.match(/تردد\s+(.+?)(?:\s+كام|\s+هرتز|\s*$)/);
+if (m && /(تردد)/.test(t)) {
+var pn = parseNote(m[1]);
+if (pn) {
+var oct = pn.octave === null ? 4 : pn.octave;
+var f = frequency(pn.semi, oct);
+return '🎵 تردد نغمة ' + noteName(pn.semi) + ' في الأوكتاف ' + oct + ' = ' +
+(Math.round(f * 100) / 100).toLocaleString('ar-EG') + ' هرتز.\n' +
+'الحساب: المرجع لا4 = 440 هرتز، وكل نصف تون بيضرب التردد في الجذر الثاني عشر لاثنين، وكل أوكتاف بيضاعفه.' +
+(pn.octave === null ? '\n(حسبتها على الأوكتاف الرابع، ولو عايز أوكتاف تاني قول رقمه: «تردد ' + NOTES[pn.semi][1] + ' 5»)' : '');
+}
+}
+m = t.match(/(\d+(?:\.\d+)?)\s*(?:bpm|نبضه في الدقيقه)/);
+if (m) {
+var bpm = parseFloat(m[1]);
+if (bpm >= 20 && bpm <= 300) {
+var beatMs = 60000 / bpm;
+return '🥁 سرعة ' + bpm.toLocaleString('ar-EG') + ' BPM معناها:\n' +
+'• كل نبضة مدتها ' + Math.round(beatMs).toLocaleString('ar-EG') + ' مللي ثانية (' +
+(Math.round(beatMs / 10) / 100).toLocaleString('ar-EG') + ' ثانية)\n' +
+'• المازورة 4/4 مدتها ' + (Math.round(beatMs * 4 / 10) / 100).toLocaleString('ar-EG') + ' ثانية\n' +
+'• النبضة المضاعفة (ثُمن) ' + Math.round(beatMs / 2).toLocaleString('ar-EG') + ' مللي ثانية، مفيدة لضبط الإيكو والتأخير.\n' +
+(bpm < 70 ? 'دي سرعة هادية تناسب الأغاني البطيئة والابتهالات.' :
+bpm <= 125 ? 'دي سرعة نشيطة تناسب أغلب أغاني البوب والمقسوم.' : 'دي سرعة عالية تناسب الرقص والأغاني الحماسية.');
+}
+}
+m = t.match(/(?:المسافه|مسافه|البعد)\s+(?:من|بين)\s+(.+?)\s+(?:ل|الي|و)\s*(.+)$/);
+if (m) {
+var n1 = parseNote(m[1]), n2 = parseNote(m[2]);
+if (n1 && n2) {
+var diff = ((n2.semi - n1.semi) % 12 + 12) % 12;
+return '🎼 المسافة من ' + noteName(n1.semi) + ' إلى ' + noteName(n2.semi) + ' صعودًا = ' +
+diff.toLocaleString('ar-EG') + ' نصف تون، واسمها: ' + INTERVALS[diff] + '.' +
+(diff === 7 ? '\nالخامسة التامة من أريح المسافات على الودن، وهي أساس كوردات الباور في الروك.' :
+diff === 6 ? '\nالتريتون مسافة متوترة وغامضة، كانت بتتسمى قديمًا «شيطان الموسيقى».' : '');
+}
+}
+m = t.match(/(?:انقل|حرك|ارفع|نزل)\s+(?:نغمه\s+)?(.+?)\s+(لفوق|لتحت|اعلى|اسفل)?\s*(\d+)\s*(?:انصاف تون|نصف تون|سيميتون)/);
+if (m) {
+var base = parseNote(m[1]);
+if (base) {
+var steps = parseInt(m[3], 10) * (m[2] === 'لتحت' || m[2] === 'اسفل' ? -1 : 1);
+return '🎵 نقل ' + noteName(base.semi) + ' بمقدار ' + Math.abs(steps).toLocaleString('ar-EG') +
+' نصف تون ' + (steps >= 0 ? 'لفوق' : 'لتحت') + ' = ' + noteName(base.semi + steps) + '.';
+}
+}
+m = t.match(/(?:سلم|مقام)\s+(.+)$/);
+if (m && /(سلم|مقام)/.test(t)) {
+var rest = m[1];
+var kind = null;
+for (var k in SCALES) { if (rest.indexOf(k) !== -1) { kind = k; break; } }
+if (kind) {
+var rootText = rest.replace(kind, ' ').replace(/من|الكبير|الصغير|الطبيعي/g, ' ');
+var root = parseNote(rootText) || parseNote(rest);
+if (root) {
+var sc = SCALES[kind];
+var seq = sc.steps.map(function (s) { return noteName(root.semi + s); });
+seq.push(noteName(root.semi) + ' (الجواب)');
+return '🎼 ' + sc.name + ' من ' + noteName(root.semi) + ':\n' + seq.join(' ← ') + '\n' + sc.feel;
+}
+}
+}
+m = t.match(/كورد\s+(.+)$/);
+if (m) {
+var crest = m[1];
+var ckind = null;
+var order = ['كبير سابع', 'صغير سابع', 'كبير', 'صغير', 'ناقص', 'زايد', 'سابع'];
+for (var i = 0; i < order.length; i++) { if (crest.indexOf(order[i]) !== -1) { ckind = order[i]; break; } }
+var croot = parseNote(crest.replace(ckind || '', ' ')) || parseNote(crest);
+if (croot) {
+var ch = CHORDS[ckind || 'كبير'];
+var cseq = ch.steps.map(function (s) { return noteName(croot.semi + s); });
+return '🎹 ' + ch.name + ' على ' + noteName(croot.semi) + ' نغماته:\n' + cseq.join(' + ') + '\n' + ch.feel;
+}
+}
+for (var i2 = 0; i2 < CONCEPTS.length; i2++) {
+var c = CONCEPTS[i2];
+if (new RegExp(c[0]).test(t) && /(يعني|ايه|ما هو|ما هي|اشرح|وضح|معنى|مفهوم|كلمني عن)/.test(t)) {
+return '🎵 ' + c[1] + ':\n' + c[2];
+}
+}
+return null;
+}
+return { detect: detect, menu: menu, NOTES: NOTES, SCALES: SCALES, CHORDS: CHORDS, QUIZ: QUIZ, frequency: frequency, parseNote: parseNote };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
 else root.AimioLive = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -17541,6 +17765,7 @@ const Human3 = window.AimioHuman3;
 const Economy = window.AimioEconomy;
 const Human5 = window.AimioHuman5;
 const Coding = window.AimioCoding;
+const Music = window.AimioMusic;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB).concat(Spell.vocabularyFromTexts((Mind.CONCEPTS||[]).flatMap(x=>[x.title].concat(x.keys||[])))).concat(Spell.vocabularyFromTexts((Understand.MEANINGS||[]).flatMap(m=>m.phrases||[])));
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -19302,6 +19527,8 @@ return null;
 if (occasion) return { reply: occasion };
 const coding = Coding.detect(raw, session);
 if (coding) return { reply: coding };
+const music = Music.detect(raw, session);
+if (music) return { reply: music };
 const economy = Economy.detect(raw, session);
 if (economy) return { reply: economy };
 const human = (() => {
