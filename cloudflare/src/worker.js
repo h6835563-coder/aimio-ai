@@ -127,6 +127,8 @@ function config(env) {
   const geminiKey = String(env.GEMINI_API_KEY || '').trim();
   const geminiImageModel = String(env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image').trim();
   const geminiVideoModel = String(env.GEMINI_VIDEO_MODEL || 'gemini-omni-1.2-flash').trim();
+  const geminiTtsModel = String(env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts').trim();
+  const geminiTtsVoice = String(env.GEMINI_TTS_VOICE || 'Charon').trim();
   const openaiKey = String(env.OPENAI_API_KEY || '').trim();
   const openaiImageModel = String(env.OPENAI_IMAGE_MODEL || 'gpt-image-1').trim();
   const ownerImageReady = Boolean(pollinationsEnabled ||
@@ -169,6 +171,8 @@ function config(env) {
     geminiKey,
     geminiImageModel,
     geminiVideoModel,
+    geminiTtsModel,
+    geminiTtsVoice,
     openaiKey,
     openaiImageModel,
     openaiBase: String(env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
@@ -1437,6 +1441,153 @@ async function geminiVideo(cfg, apiKey, prompt) {
   throw Object.assign(new Error('provider_no_video'), { status: 502 });
 }
 
+/* فيديو بصوت دائمًا: نطلب الصوت صراحة من خدمة الفيديو، وإن رجع صامتًا
+ * نولّد تعليقًا عربيًا عبر خدمة نت ونرجعه مع الفيديو لتشغيل متزامن. */
+function cleanVideoTopic(prompt) {
+  let t = String(prompt || '').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^(اعمل|اصنع|أنشئ|انشئ|ولّد|ولد|عايز|عاوز|أريد|اريد)\s+(لي\s+)?(فيديو|مقطع)\s*(عن|لـ|ل)?\s*/i, '');
+  t = t.split(' — ')[0].replace(/^(عن|لـ|ل)\s+/, '').trim();
+  return (t || 'المشهد اللي طلبته').slice(0, 140);
+}
+function videoNarrationText(prompt) {
+  const raw = String(prompt || '');
+  const quoted = raw.match(/[«"“]([^»"”]{3,220})[»"”]/);
+  if (quoted && /(قول|يقول|تقول|تعليق|صوت|حوار)/.test(raw)) return quoted[1].trim();
+  return 'أهلًا بيك حبيبي، ده فيديو عن ' + cleanVideoTopic(raw) + '. استمتع بالمشهد.';
+}
+function videoPromptWithAudio(prompt, narration) {
+  return String(prompt || '').trim() +
+    '\n\nIMPORTANT AUDIO REQUIREMENT: This video must NOT be silent. Include clear audible Arabic voiceover/dialogue and natural ambient sound throughout. ' +
+    'The Arabic narration should say exactly: "' + narration + '" ' +
+    'Use a warm natural adult male Arabic voice, clearly audible over the scene. Do not return a silent video.';
+}
+function pcmToWavBase64(pcmBase64, sampleRate) {
+  const bin = atob(String(pcmBase64).replace(/\s/g, ''));
+  const pcm = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) pcm[i] = bin.charCodeAt(i);
+  if (pcm.length >= 4 && String.fromCharCode(...pcm.slice(0, 4)) === 'RIFF') {
+    return { mimeType: 'audio/wav', data: bytesToBase64(pcm.buffer) };
+  }
+  const rate = sampleRate || 24000;
+  const wav = new Uint8Array(44 + pcm.length);
+  const view = new DataView(wav.buffer);
+  const write = (off, text) => { for (let i = 0; i < text.length; i++) wav[off + i] = text.charCodeAt(i); };
+  write(0, 'RIFF'); view.setUint32(4, 36 + pcm.length, true); write(8, 'WAVE');
+  write(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  write(36, 'data'); view.setUint32(40, pcm.length, true); wav.set(pcm, 44);
+  return { mimeType: 'audio/wav', data: bytesToBase64(wav.buffer) };
+}
+async function geminiTts(cfg, apiKey, text) {
+  const models = [...new Set([cfg.geminiTtsModel, 'gemini-2.5-flash-preview-tts',
+    'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-lite-tts'].filter(Boolean))];
+  let lastError = null;
+  for (const model of models) {
+    try {
+      const res = await fetchProviderJson(
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
+          encodeURIComponent(model) + ':generateContent',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text:
+              'اقرأ النص العربي التالي بصوت رجل بالغ طبيعي ودافئ وواضح، باللهجة المصرية، دون إضافة أي كلمة: ' + text }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                languageCode: 'ar-EG',
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.geminiTtsVoice || 'Charon' } },
+              },
+            },
+          }),
+        }, 90000, 16 * 1024 * 1024);
+      for (const cand of (res.candidates || [])) {
+        for (const part of ((cand.content && cand.content.parts) || [])) {
+          const inline = part.inlineData || part.inline_data;
+          if (inline && validBase64(inline.data, 16 * 1024 * 1024)) {
+            const mime = inline.mimeType || inline.mime_type || '';
+            const rateMatch = String(mime).match(/rate=(\d+)/);
+            if (/pcm|L16/i.test(mime) || !mime) {
+              return pcmToWavBase64(inline.data, rateMatch ? Number(rateMatch[1]) : 24000);
+            }
+            return { mimeType: mime.startsWith('audio/') ? mime : 'audio/wav',
+              data: inline.data.replace(/\s/g, '') };
+          }
+        }
+      }
+      throw Object.assign(new Error('provider_no_audio'), { status: 502 });
+    } catch (e) { lastError = e; }
+  }
+  throw lastError || Object.assign(new Error('provider_no_audio'), { status: 502 });
+}
+async function pollinationsTts(cfg, text) {
+  if (cfg.pollinationsKey) {
+    const { buffer, mimeType } = await fetchProviderBinary(
+      'https://gen.pollinations.ai/v1/audio/speech',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + cfg.pollinationsKey },
+        body: JSON.stringify({ model: 'tts-1', voice: 'onyx', input: text,
+          response_format: 'mp3' }),
+      }, 90000, 12 * 1024 * 1024);
+    return { mimeType: mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg',
+      data: bytesToBase64(buffer) };
+  }
+  if (!cfg.pollinationsEnabled) throw Object.assign(new Error('tts_unavailable'), { status: 503 });
+  const url = 'https://text.pollinations.ai/' + encodeURIComponent(text) +
+    '?model=openai-audio&voice=onyx';
+  const { buffer, mimeType } = await fetchProviderBinary(url, {}, 90000, 12 * 1024 * 1024);
+  return { mimeType: mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg',
+    data: bytesToBase64(buffer) };
+}
+async function generateNarrationAudio(cfg, apiKey, text) {
+  const attempts = [];
+  if (apiKey) attempts.push(() => geminiTts(cfg, apiKey, text));
+  else if (cfg.geminiKey) attempts.push(() => geminiTts(cfg, cfg.geminiKey, text));
+  attempts.push(() => pollinationsTts(cfg, text));
+  let lastError = null;
+  for (const run of attempts) {
+    try { return await run(); } catch (e) { lastError = e; }
+  }
+  throw lastError || Object.assign(new Error('tts_unavailable'), { status: 503 });
+}
+async function saveVideoMeta(cfg, jobId, prompt, narration) {
+  try { await storeBlob(cfg, 'vidmeta:' + jobId,
+    JSON.stringify({ prompt, narration })); } catch { /* اختياري */ }
+}
+async function loadVideoMeta(cfg, jobId) {
+  try {
+    const raw = await loadBlob(cfg, 'vidmeta:' + jobId);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+async function ensureVideoAudio(cfg, jobId, prompt, narration, apiKey) {
+  const existing = await loadBlob(cfg, 'vidaudio:' + jobId).catch(() => null);
+  if (existing) {
+    try { return JSON.parse(existing); } catch { /* أعد التوليد */ }
+  }
+  const text = narration || videoNarrationText(prompt);
+  const audio = await generateNarrationAudio(cfg, apiKey, text);
+  const saved = { mimeType: audio.mimeType, data: audio.data, narration: text };
+  await storeBlob(cfg, 'vidaudio:' + jobId, JSON.stringify(saved));
+  return saved;
+}
+function videoDonePayload(job, data, audio, usage) {
+  return {
+    status: 'done',
+    video: { dataUrl: 'data:' + (job.result_mime || 'video/mp4') + ';base64,' + data,
+      mimeType: job.result_mime || 'video/mp4' },
+    audio: audio ? { dataUrl: 'data:' + audio.mimeType + ';base64,' + audio.data,
+      mimeType: audio.mimeType, narration: audio.narration } : null,
+    hasAudio: Boolean(audio),
+    ...(audio ? {} : { audioError: 'الفيديو جاهز، بس تعذّر توليد الصوت دلوقتي حبيبي ♥️' }),
+    usage,
+  };
+}
+
 function videoErrorMessage(status) {
   return status === 429
     ? 'إنشاء الفيديو مشغول دلوقتي. حاول تاني بعد شوية.'
@@ -1461,20 +1612,24 @@ async function handleVideo(cfg, request) {
   }
   const jobId = crypto.randomUUID();
   const now = Date.now();
+  const narration = videoNarrationText(ctx.prompt);
+  const audioPrompt = videoPromptWithAudio(ctx.prompt, narration);
+  await saveVideoMeta(cfg, jobId, ctx.prompt, narration);
   const genReady = cfg.pollinationsEnabled && Boolean(cfg.pollinationsKey);
   const storeGeminiVideo = async (apiKey) => {
-    const video = await geminiVideo(cfg, apiKey, ctx.prompt);
+    const video = await geminiVideo(cfg, apiKey, audioPrompt);
     await cfg.db.prepare(
       `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
        VALUES (?, ?, 'gemini', NULL, 'done', NULL, ?, ?)`)
       .bind(jobId, ctx.user ? ctx.user.id : null, video.mimeType, now).run();
     await storeBlob(cfg, 'vid:' + jobId, video.data);
+    await ensureVideoAudio(cfg, jobId, ctx.prompt, narration, apiKey).catch(() => null);
   };
   try {
     if (!ctx.byok && genReady) {
       let started;
       try {
-        started = await pollinationsGenVideoStart(cfg, ctx.prompt);
+        started = await pollinationsGenVideoStart(cfg, audioPrompt);
       } catch (e) {
         // عند رصيد/ازدحام المسار الأول جرّب Gemini إن كان مهيأ (نفس نسخة Node)
         if ((e.status === 402 || e.status === 429 || e.status >= 500) &&
@@ -1545,11 +1700,10 @@ async function handleVideoStatus(cfg, request, url) {
     if (!data) {
       return json(200, { status: 'error', error: 'طلب الفيديو ده مش موجود أو انتهى. اطلب الفيديو من جديد.', usage });
     }
-    return json(200, {
-      status: 'done',
-      video: { dataUrl: `data:${job.result_mime || 'video/mp4'};base64,${data}`, mimeType: job.result_mime || 'video/mp4' },
-      usage,
-    });
+    const meta = await loadVideoMeta(cfg, job.id);
+    const audio = await ensureVideoAudio(cfg, job.id,
+      meta ? meta.prompt : 'فيديو AIMIO', meta ? meta.narration : null, null).catch(() => null);
+    return json(200, videoDonePayload(job, data, audio, usage));
   }
   // pending: نستطلع عند المزود الآن (لا عمل خلفي طويل في Workers)
   if (job.provider === 'pollinations' && job.provider_job_id) {
@@ -1565,14 +1719,11 @@ async function handleVideoStatus(cfg, request, url) {
         await cfg.db.prepare("UPDATE video_jobs SET status = 'done', result_mime = ? WHERE id = ?")
           .bind(result.video.mimeType, job.id).run();
         await storeBlob(cfg, 'vid:' + job.id, result.video.data);
-        return json(200, {
-          status: 'done',
-          video: {
-            dataUrl: `data:${result.video.mimeType};base64,${result.video.data}`,
-            mimeType: result.video.mimeType,
-          },
-          usage,
-        });
+        const meta = await loadVideoMeta(cfg, job.id);
+        const audio = await ensureVideoAudio(cfg, job.id,
+          meta ? meta.prompt : 'فيديو AIMIO', meta ? meta.narration : null, null).catch(() => null);
+        return json(200, videoDonePayload(
+          { ...job, result_mime: result.video.mimeType }, result.video.data, audio, usage));
       }
     } catch (e) {
       console.error(`[video] status check failed: HTTP ${e.status || 'network'}`);
@@ -1693,11 +1844,13 @@ export default {
     try {
       await cfg.db.prepare(
         `DELETE FROM blob_chunks
-         WHERE (owner LIKE 'vid:%' AND substr(owner, 5) NOT IN (SELECT id FROM video_jobs))
+         WHERE ((owner LIKE 'vid:%' AND substr(owner, 5) NOT IN (SELECT id FROM video_jobs))
+            OR (owner LIKE 'vidaudio:%' AND substr(owner, 10) NOT IN (SELECT id FROM video_jobs))
+            OR (owner LIKE 'vidmeta:%' AND substr(owner, 9) NOT IN (SELECT id FROM video_jobs)))
             OR (owner LIKE 'img:%' AND owner NOT IN (SELECT owner FROM image_cache))`).run();
     } catch { /* تجاهل */ }
   },
 };
 
 // للاختبارات المحلية فقط
-export const __test = { isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders };
+export const __test = { isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64 };
