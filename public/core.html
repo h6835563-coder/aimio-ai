@@ -11193,6 +11193,7 @@ var nw = norm(w);
 return nw.indexOf(' ') !== -1 ? (' ' + t + ' ').indexOf(' ' + nw + ' ') !== -1 : !!toks[nw];
 });
 }
+if (/^(هات|اديني|اعطني) (مثال|امثله)/.test(t)) return 'example';
 var first = t.split(' ')[0];
 var lead = { 'لخص': 'summary', 'ملخص': 'summary', 'انواع': 'types', 'اقسام': 'types', 'اثر': 'effect', 'تاثير': 'effect', 'عيوب': 'cons', 'اضرار': 'cons', 'اسباب': 'why', 'مثال': 'example', 'امثله': 'example' };
 if (lead[first]) return lead[first];
@@ -11789,6 +11790,7 @@ if (kk.toks.length && kk.toks.every(function (w) { return tToks.indexOf(w) !== -
 if (best) { var pos = 999;
 for (var pi = 0; pi < tToks.length; pi++) {
 if (tToks[pi] !== bestToks[0]) continue;
+if (bestToks.length === 1 && tToks[pi + 1] === 'شمسي') continue;
 var near = bestToks.every(function (w) { return tToks.slice(pi, pi + bestToks.length + 1).indexOf(w) !== -1; });
 if (near) { pos = pi; break; }
 }
