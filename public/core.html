@@ -191,6 +191,7 @@ header{position:relative;z-index:30}
 .msg.search-hit{outline:2px solid rgba(56,189,248,.9);outline-offset:2px}
 body.chat-locked #capsule{opacity:.55}
 #splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(700px 420px at 85% -10%,rgba(37,99,235,.35),transparent 62%),linear-gradient(180deg,#05071f,#04061a 60%,#03040f);animation:splashOut .6s ease 1.15s forwards;pointer-events:none}#splash img{width:132px;height:132px;border-radius:32px;box-shadow:0 0 44px rgba(99,102,241,.8),0 0 90px rgba(56,189,248,.35);animation:float 2.4s ease-in-out infinite}#splash b{font-size:30px;letter-spacing:.5px;background:linear-gradient(90deg,#38bdf8,#818cf8,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}#splash small{color:#93c5fd;font-size:14px}@keyframes splashOut{to{opacity:0;visibility:hidden}}
+.account-card{border:1px solid rgba(99,102,241,.45);background:rgba(8,15,40,.72);border-radius:18px;padding:12px;margin-bottom:12px;color:#e0e7ff}.account-card b{font-size:15px}.account-card p{color:#a5b4fc;font-size:13px;line-height:1.8;margin:6px 0}.account-user{display:flex;align-items:center;gap:10px}.account-user img{width:38px;height:38px;border-radius:50%}.account-btn{width:100%;border:1px solid rgba(56,189,248,.7);background:rgba(37,99,235,.2);color:#e0f2fe;border-radius:999px;padding:10px;font-family:inherit;cursor:pointer}.media-out{width:100%;border-radius:14px;margin-top:10px}.media-dl{display:inline-block;margin-top:8px;color:#7dd3fc}
 </style>
 </head>
 <body>
@@ -224,9 +225,9 @@ body.chat-locked #capsule{opacity:.55}
 </div>
 <div id="drawer" hidden><div class="drawer-card">
 <div class="drawer-head"><b>محادثاتي ومهامي ومشاريعي</b><button type="button" id="drawerClose" aria-label="إغلاق">✕</button></div>
-<div class="drawer-tabs"><button type="button" data-tab="chats">💬 المحادثات</button><button type="button" data-tab="tasks">⏰ المهام</button><button type="button" data-tab="projects">📁 المشاريع</button></div>
+<div class="account-card" id="accountCard"><b>حسابك ودردشاتك</b><p id="accountText">سجّل دخولك بجوجل عشان دردشاتك تتحفظ على حسابك وتلاقيها لما تسجل تاني.</p><div id="googleBtn"></div><div id="accountUser"></div></div><div class="drawer-tabs"><button type="button" data-tab="chats">💬 المحادثات</button><button type="button" data-tab="tasks">⏰ المهام</button><button type="button" data-tab="projects">📁 المشاريع</button></div>
 <div id="drawerBody"></div>
-<p class="drawer-empty">كل ده محفوظ على جهازك بس، ومحدش غيرك يقدر يشوفه.</p>
+<p class="drawer-empty">دردشاتك خاصة بيك: على جهازك، ولو سجلت دخول تتحفظ على حسابك وحدك.</p>
 </div></div>
 
 <div id="voiceScreen" hidden role="dialog" aria-modal="true" aria-label="محادثة صوتية مع AIMIO">
@@ -21826,7 +21827,18 @@ deleteNote: function (projectId, noteId) {
 var p = state.projects.filter(function (x) { return x.id === projectId; })[0];
 if (p) { p.notes = p.notes.filter(function (n) { return n.id !== noteId; }); save(); }
 },
-listProjects: function () { return state.projects; }
+listProjects: function () { return state.projects; },
+exportState: function () { return JSON.parse(JSON.stringify(state)); },
+importState: function (next) {
+if (!next || typeof next !== 'object') return false;
+state.profile = next.profile || {};
+state.conversations = Array.isArray(next.conversations) ? next.conversations : [];
+state.activeId = next.activeId || (state.conversations[0] && state.conversations[0].id) || null;
+state.tasks = Array.isArray(next.tasks) ? next.tasks : [];
+state.projects = Array.isArray(next.projects) ? next.projects : [];
+state.files = Array.isArray(next.files) ? next.files : [];
+save(); return true;
+}
 };
 return api;
 }
@@ -22040,7 +22052,8 @@ say('وصلني الملف «'+f.name+'» بس حصلت مشكلة وأنا بح
 }
 };
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
-function add(cls,text,svg){
+function cleanReplyText(t){return String(t||'').replace(/```[a-zA-Z0-9_-]*\n?/g,'').replace(/```/g,'').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'$1: $2').replace(/\*\*\*([^*]+)\*\*\*/g,'$1').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*\n]+)\*/g,'$1').replace(/__([^_]+)__/g,'$1').replace(/`([^`\n]+)`/g,'$1').replace(/^\s{0,3}#{1,6}\s+/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/^\s*>\s?/gm,'').replace(/\*{2,}/g,'').replace(/#{2,}/g,'').replace(/\n{3,}/g,'\n\n').trim();}
+function add(cls,text,svg){if(cls==='ai')text=cleanReplyText(text);
 document.querySelector('.welcome')?.remove();
 const d=document.createElement('div'); d.className='msg '+cls;
 const blocks=[];
@@ -22112,9 +22125,28 @@ if(!res.ok)return null;
 const data=await res.json().catch(()=>null);
 let reply=data&&typeof data.reply==='string'?data.reply.trim():'';
 if(!reply||data.demo)return null;
-reply=reply.replace(/استنى\s*\d+\s*(ثانية|ثواني|دقيقة|دقايق)/g,'استنى لحظة');
+reply=reply.replace(/أحمد\s+حمو|احمد\s+حمو/g,'أحمد مصطفى').replace(/استنى\s*\d+\s*(ثانية|ثواني|دقيقة|دقايق)/g,'استنى لحظة');if(/(أنشأني|انشأني|طوّرني|طورني|صاحبي|مالكي)\s+(هو\s+)?(?!أحمد مصطفى|احمد مصطفى)[\u0600-\u06FFA-Za-z]/.test(reply))reply='أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.';
 return reply;
 }catch(e){return null;}
+}
+async function aimioMedia(kind,prompt,bubble){
+try{
+const res=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+const data=await res.json().catch(()=>null);
+if(kind==='image'){
+if(!res.ok||!data||!data.image||!data.image.dataUrl)throw new Error((data&&data.error)||'تعذّر إنشاء الصورة دلوقتي حبيبي ♥️ حاول تاني.');
+bubble.innerHTML='دي صورتك حبيبي ♥️<img class="media-out" alt="صورة AIMIO" src="'+data.image.dataUrl+'"><a class="media-dl" download="aimio-image" href="'+data.image.dataUrl+'">تنزيل الصورة</a>';return 'دي صورتك حبيبي ♥️';
+}
+if(!res.ok||!data||!data.jobId)throw new Error((data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي حبيبي ♥️ حاول تاني.');
+for(let i=0;i<90;i++){
+await new Promise(r=>setTimeout(r,4000));
+const sr=await fetch('/api/video/status?id='+encodeURIComponent(data.jobId));
+const sd=await sr.json().catch(()=>null);
+if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){bubble.innerHTML='ده فيديوك حبيبي ♥️<video class="media-out" controls playsinline src="'+sd.video.dataUrl+'"></video><a class="media-dl" download="aimio-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>';return 'ده فيديوك حبيبي ♥️';}
+if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر إنشاء الفيديو دلوقتي حبيبي ♥️ حاول تاني.');
+}
+throw new Error('الفيديو لسه بيتصنع حبيبي ♥️ جرّب تاني بعد شوية.');
+}catch(e){bubble.textContent=e.message||'تعذّر إنشاء الوسائط دلوقتي حبيبي ♥️';return bubble.textContent;}
 }
 document.getElementById('f').onsubmit=async e=>{
 e.preventDefault();
@@ -22124,6 +22156,12 @@ const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';
 const deep=deepMode||/فكّر بعمق|فكر بعمق|تفكير عميق|حلّل بعمق|حلل بعمق/.test(msg);
 let local={}; try{local=AimioCore.reply(msg,{session,text:attachedText})||{};}catch(err){local={};}
 let extra='';
+if(local.svg||local.video){
+const kind=local.video?'video':'image';
+const prompt=(local.video&&local.video.title)?(msg+' — '+local.video.title):msg;
+const doneText=await aimioMedia(kind,prompt,wait);
+store.addMessage('ai',doneText);renderDrawer();AimioVoice.speakReply(doneText);return;
+}
 const mem=memoryCommand(msg);
 if(mem)extra='تم تنفيذ طلب المستخدم داخل التطبيق: '+mem+' أكّد له باختصار ودفء.';
 try{
@@ -22136,13 +22174,12 @@ const apiReply=await aimioApiReply(msg,deep,extra);
 let r;
 if(apiReply){r={reply:apiReply,svg:local.svg,video:local.video,app:local.app,action:local.action,format:local.format,voiceProfile:local.voiceProfile};}
 else{r={reply:'معلش حبيبي ♥️ النت مش متاح دلوقتي، جرّب تاني لما يرجع.'};}
-wait.remove(); if(r.voiceProfile&&window.AimioVoice&&AimioVoice.setVoiceProfile)AimioVoice.setVoiceProfile(r.voiceProfile); const bubble=add('ai',r.reply,r.svg);
+wait.remove(); if(r.voiceProfile&&window.AimioVoice&&AimioVoice.setVoiceProfile)AimioVoice.setVoiceProfile(r.voiceProfile); const bubble=add('ai',r.reply);
 store.addMessage('ai',r.reply);
 const patch={};['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(session[k]!==undefined)patch[k]=session[k];});
 if(Object.keys(patch).length)store.setProfile(patch);
 renderDrawer();
 AimioVoice.speakReply(r.reply);
-if(r.video) AimioVideoEngine.makeVideo(r.video,bubble);
 if(r.app==='editor'&&window.AimioFiles) AimioFiles.openEditor();
 else if(r.app&&window.AimioApps) AimioApps.open(r.app);
 if(r.action==='export'&&window.AimioFiles){
@@ -22303,6 +22340,47 @@ store.deleteConversation(c.id);showConversation(store.active());renderDrawer();t
 }
 }
 topMenu.addEventListener('click',e=>{const b=e.target.closest('[data-top]');if(b)topAction(b.dataset.top);});
+let aimioUser=null,lastSynced='';
+async function syncState(force){
+if(!aimioUser)return;
+try{const payload=JSON.stringify({state:store.exportState()});
+if(!force&&payload===lastSynced)return;
+const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:payload});
+if(r.ok)lastSynced=payload;}catch(e){}
+}
+async function loadAccountState(){
+try{const r=await fetch('/api/state');if(!r.ok)return;const d=await r.json();
+if(d&&d.state&&d.state.conversations&&d.state.conversations.length){store.importState(d.state);showConversation(store.active());renderDrawer();lastSynced=JSON.stringify({state:store.exportState()});}
+else await syncState(true);}catch(e){}
+}
+function paintAccount(){
+const txt=document.getElementById('accountText'),box=document.getElementById('accountUser'),gb=document.getElementById('googleBtn');
+if(aimioUser){gb.innerHTML='';txt.textContent='دردشاتك بتتحفظ على حسابك، وهتلاقيها لما تسجل دخول تاني.';
+box.innerHTML='<div class="account-user">'+(aimioUser.picture?'<img alt="" src="'+aimioUser.picture+'">':'')+'<div><b></b><p></p></div></div><button class="account-btn" id="logoutBtn" type="button">تسجيل الخروج</button>';
+box.querySelector('b').textContent=aimioUser.name||'حسابي';box.querySelector('p').textContent=aimioUser.email||'';
+document.getElementById('logoutBtn').onclick=async()=>{await syncState(true);await fetch('/api/auth/logout',{method:'POST'}).catch(()=>{});aimioUser=null;lastSynced='';paintAccount();toast('سجلت خروجك حبيبي ♥️ دردشاتك محفوظة على حسابك.');};}
+else{box.innerHTML='';txt.textContent='سجّل دخولك بجوجل عشان دردشاتك تتحفظ على حسابك وتلاقيها لما تسجل تاني.';}
+}
+async function initAccount(){
+try{
+const cfg=await (await fetch('/api/config')).json().catch(()=>null);
+const me=await (await fetch('/api/me')).json().catch(()=>null);
+aimioUser=me&&me.user?me.user:null;paintAccount();
+if(aimioUser)await loadAccountState();
+if(!aimioUser&&cfg&&cfg.googleClientId){
+const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+sc.onload=()=>{try{google.accounts.id.initialize({client_id:cfg.googleClientId,callback:async resp=>{
+const r=await fetch('/api/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:resp.credential})});
+const d=await r.json().catch(()=>null);
+if(r.ok&&d&&d.user){aimioUser=d.user;paintAccount();await loadAccountState();toast('أهلًا بيك حبيبي ♥️ دردشاتك دلوقتي على حسابك.');}
+else toast('مقدرتش أكمل تسجيل الدخول، جرّب تاني حبيبي ♥️');
+}});
+google.accounts.id.renderButton(document.getElementById('googleBtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'ar'});}catch(e){}};
+document.head.appendChild(sc);
+}}catch(e){}
+}
+initAccount();setInterval(()=>syncState(false),4000);
+window.addEventListener('pagehide',()=>syncState(true));window.addEventListener('beforeunload-disabled',()=>{if(aimioUser){try{navigator.sendBeacon('/api/state',new Blob([JSON.stringify({state:store.exportState()})],{type:'application/json'}));}catch(e){}}});
 applyLock();
 </script>
 
