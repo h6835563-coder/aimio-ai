@@ -2459,6 +2459,653 @@ return {norm:norm,COMMON:COMMON,editDistance:editDistance,vocabularyFromKB:vocab
 });
 </script>
 <script>
+// وحدة أدوات الدراسة والبيانات في AIMIO Core — اختبارات وبطاقات مراجعة،
+// رسم بياني SVG، جداول من CSV، خرائط ذهنية نصية، وخطط مذاكرة.
+// تعمل في Node والمتصفح (UMD)، بلا أي مفاتيح أو مكتبات أو اتصال خارجي إطلاقًا.
+// الأسئلة تُولَّد من نص يلصقه المستخدم أو من قاعدة المعرفة الموثقة فقط،
+// وإن لم تجد مصدرًا تصرّح بذلك بدل اختراع أسئلة.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioStudy = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function digits(s) {
+    return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+  }
+  function norm(s) {
+    return digits(s)
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+  function fmt(v) {
+    if (!Number.isFinite(v)) return String(v);
+    var r = Math.round(v * 100) / 100;
+    return Number.isInteger(r) ? String(r) : String(r);
+  }
+  function escXml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  // مولّد حتمي: نفس الطلب = نفس النتيجة دائمًا (لا عشوائية تتغير كل مرة)
+  function rng(seedText) {
+    var seed = 2166136261, s = String(seedText || '');
+    for (var i = 0; i < s.length; i++) seed = Math.imul(seed ^ s.charCodeAt(i), 16777619);
+    var state = seed >>> 0;
+    return function () {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+  }
+  function shuffle(arr, rand) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1)), tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  // ---------- استخراج الجمل والكلمات المفتاحية ----------
+  var STOP = {};
+  ('في من الي على عن ان أن إن ما لا لم لن هو هي كان كانت يكون تكون هذا هذه ذلك تلك ' +
+   'الذي التي مع بين عند لدى بعد قبل عند عندما حيث كما لكن بل أو ثم قد لقد كل أي ' +
+   'غير اكثر أكثر اقل أقل جدا أيضا ايضا نفس ذات نحو دون خلال عبر ضد لدى لديه فيها ' +
+   'عليه عليها منه منها به بها له لها فيه وقد وهو وهي فهو فهي التي الذي يتم تم يكون ' +
+   'ذو ذات أصبح اصبح ظل بات ليس ليست مازال ما زال حول لدى نحو قرابة حوالي تقريبا ' +
+   'نحو مثل مثلا اي أي يعني مثلا خاصة عموما غالبا احيانا أحيانا دائما ابدا أبدا')
+    .split(' ').forEach(function (w) { STOP[norm(w)] = true; });
+
+  function sentencesOf(text) {
+    return String(text || '')
+      .replace(/\s+/g, ' ')
+      .split(/(?<=[.؟!؛])\s+|\n+/)
+      .map(function (s) { return s.replace(/^[•\-*]\s*/, '').replace(/[؛;]+$/, '').trim(); })
+      .filter(function (s) { return s.split(' ').length >= 5 && s.length >= 25; });
+  }
+  function tokensOf(sentence) {
+    return sentence.match(/[^\s،؛:.؟?!«»"()\[\]{}]+/g) || [];
+  }
+  function isNumberToken(w) { return /^-?\d+(?:[.,]\d+)?%?$/.test(digits(w)); }
+  function keywordCandidates(sentence) {
+    return tokensOf(sentence).filter(function (w) {
+      var n = norm(w);
+      if (STOP[n]) return false;
+      if (isNumberToken(w)) return true;
+      return n.length >= 4 && /[ء-يa-zA-Z]/.test(w);
+    });
+  }
+  // كلمة مفتاحية واحدة من الجملة: الأطول غالبًا، والأرقام لها وزن لأنها حقائق قابلة للسؤال
+  function pickKeyword(sentence, usedNorm, preferWord) {
+    var cands = keywordCandidates(sentence).filter(function (w) { return !usedNorm[norm(w)]; });
+    if (preferWord && cands.some(function (w) { return !isNumberToken(w); }))
+      cands = cands.filter(function (w) { return !isNumberToken(w); });
+    if (!cands.length) cands = keywordCandidates(sentence);
+    if (!cands.length) return null;
+    var scored = cands.map(function (w, i) {
+      var score = norm(w).length + (isNumberToken(w) ? 3 : 0);
+      // تجنّب أول كلمة وآخر كلمة إن أمكن، حتى لا يكون الفراغ في طرف الجملة
+      var toks = tokensOf(sentence);
+      if (w === toks[0] || w === toks[toks.length - 1]) score -= 2;
+      return { w: w, score: score, i: i };
+    }).sort(function (a, b) { return b.score - a.score || a.i - b.i; });
+    return scored[0].w;
+  }
+  function blankOut(sentence, word) {
+    var i = sentence.indexOf(word);
+    if (i < 0) return sentence;
+    return sentence.slice(0, i) + '____' + sentence.slice(i + word.length);
+  }
+  function numberDistractors(word) {
+    var v = parseFloat(digits(word).replace(',', '.').replace('%', ''));
+    if (!Number.isFinite(v) || v === 0) return [];
+    var pct = /%$/.test(word) ? '%' : '';
+    var vals = [v * 2, v / 2, v * 10, v + Math.max(1, Math.round(v * 0.1)), v * 1.5];
+    var out = [];
+    vals.forEach(function (x) {
+      var s = fmt(Math.round(x * 100) / 100) + pct;
+      if (norm(s) !== norm(word) && out.indexOf(s) === -1) out.push(s);
+    });
+    return out;
+  }
+  var FALLBACK_WORDS = ['الشمس', 'الماء', 'الأرض', 'الهواء', 'النبات', 'الحرارة', 'الطاقة', 'الضوء', 'الرياح', 'البحر'];
+  function distractorsFor(answer, pool, rand) {
+    var seen = {}; seen[norm(answer)] = true;
+    var out = [];
+    function take(list) {
+      list.forEach(function (w) {
+        if (out.length >= 3) return;
+        var n = norm(w);
+        if (!seen[n] && w) { seen[n] = true; out.push(w); }
+      });
+    }
+    if (isNumberToken(answer)) take(numberDistractors(answer));
+    // بدائل مشابهة: نفس النوع (رقم/كلمة) وطول قريب من الإجابة
+    var similar = pool.filter(function (w) { return isNumberToken(w) === isNumberToken(answer); })
+      .sort(function (a, b) {
+        return Math.abs(norm(a).length - norm(answer).length) -
+               Math.abs(norm(b).length - norm(answer).length);
+      });
+    take(shuffle(similar.slice(0, 8), rand));
+    take(shuffle(pool, rand));
+    take(shuffle(FALLBACK_WORDS, rand));
+    return out.slice(0, 3);
+  }
+
+  // ---------- مصادر الأسئلة: نص ملصق أو موضوع من قاعدة المعرفة ----------
+  function pastedText(raw) {
+    var i = raw.search(/[:：]/);
+    if (i < 0) return '';
+    var rest = raw.slice(i + 1).trim();
+    return rest.length >= 60 ? rest : '';
+  }
+  function topicOf(raw, t) {
+    var m = raw.match(/(?:عن|حول|في موضوع|على)\s+(.+)$/);
+    if (!m) return '';
+    var topic = m[1].replace(/[؟?!.]+$/, '').trim();
+    // قصّ أي عدد أسئلة مذكور بعد الموضوع مثل «عن الماء 5 أسئلة»
+    topic = topic.replace(/\s*\d+\s*(?:أسئلة|اسئلة|سؤال).*$/, '').trim();
+    return topic.length <= 60 ? topic : '';
+  }
+  function kbSentences(topic, ctx) {
+    if (!ctx || !ctx.KB || !ctx.searchKB) return null;
+    var coreNorm = ctx.norm || norm;
+    var item = ctx.searchKB(coreNorm(topic));
+    if (!item) return null;
+    var sentences = sentencesOf(item.a + ' ' + (item.more || ''));
+    var source = item.s;
+    // جمل إضافية من معلومات مرتبطة بالموضوع نفسه داخل القاعدة
+    var core = norm(topic).replace(/^ال/, '');
+    if (core.length >= 3) {
+      var related = ctx.KB.filter(function (it) {
+        if (it === item) return false;
+        // مطابقة كلمة كاملة (بعد حذف «ال») حتى لا تطابق «ماء» داخل «السماء»
+        return norm((it.k || []).join(' ') + ' ' + it.a).split(/[^ء-يa-z0-9]+/)
+          .some(function (w) { return w.replace(/^ال/, '') === core; });
+      }).slice(0, 5);
+      related.forEach(function (it) { sentences = sentences.concat(sentencesOf(it.a)); });
+    }
+    // إزالة تكرار الجمل
+    var seen = {}, uniq = [];
+    sentences.forEach(function (s) { if (!seen[s]) { seen[s] = true; uniq.push(s); } });
+    return { sentences: uniq, source: source, item: item };
+  }
+  function resolveSource(raw, t, ctx, kindLabel) {
+    var text = pastedText(raw);
+    if (text) {
+      var sents = sentencesOf(text);
+      if (sents.length) return { sentences: sents, source: 'النص اللي لصقته', fromText: true };
+      return { error: 'النص قصير أو مش مقسم جمل كاملة. الصق فقرة أطول (3 جمل على الأقل) بعد النقطتين، زي: «' + kindLabel + ' من النص ده: ...».' };
+    }
+    var topic = topicOf(raw, t);
+    if (topic) {
+      var kb = kbSentences(topic, ctx);
+      if (kb && kb.sentences.length) { kb.topic = topic; return kb; }
+      return { error: 'مش لاقي معلومة موثقة عن «' + topic + '» في قاعدة معرفتي، ومش هخترع أسئلة من عندي. الصق نص الدرس بعد نقطتين وأعملك منه ' + kindLabel + ' فورًا، زي: «' + kindLabel + ' من النص ده: ...».' };
+    }
+    return { error: 'قولي الموضوع أو الصق النص، زي: «' + kindLabel + ' عن الجاذبية» أو «' + kindLabel + ' من النص ده: ...».' };
+  }
+  function requestedCount(raw, fallback) {
+    var m = digits(raw).match(/(\d+)\s*(?:أسئلة|اسئلة|سؤال|بطاقة|بطاقات)/) ||
+            digits(raw).match(/(?:اختبار|امتحان|كويز)\s*(?:من\s*)?(\d+)/);
+    if (!m) return fallback;
+    return Math.max(1, Math.min(15, parseInt(m[1], 10)));
+  }
+
+  // ---------- 1) اختبار اختيار من متعدد + بطاقات مراجعة ----------
+  var LETTERS = ['أ', 'ب', 'ج', 'د'];
+  function buildQuestions(sentences, count, seedText) {
+    var rand = rng(seedText);
+    var pool = [];
+    sentences.forEach(function (s) { pool = pool.concat(keywordCandidates(s)); });
+    var used = {}, questions = [];
+    var ordered = sentences.slice();
+    for (var i = 0; i < ordered.length && questions.length < count; i++) {
+      var kw = pickKeyword(ordered[i], used);
+      if (!kw) continue;
+      used[norm(kw)] = true;
+      var opts = shuffle([kw].concat(distractorsFor(kw, pool, rand)), rand);
+      questions.push({
+        sentence: ordered[i], answer: kw, options: opts,
+        correctIndex: opts.indexOf(kw), blanked: blankOut(ordered[i], kw)
+      });
+    }
+    return questions;
+  }
+  function quiz(raw, t, ctx) {
+    if (!has(t, ['اختبار', 'امتحان', 'كويز', 'quiz', 'أسئلة', 'اسئلة'])) return null;
+    // «أسئلة» وحدها قد تكون سؤالًا عاديًا؛ نشترط صيغة طلب واضحة
+    if (!has(t, ['اختبار', 'امتحان', 'كويز', 'quiz']) &&
+        !/(اعمل|اعملي|هات|اديني|عايز|اريد|أسئلة عن|اسئلة عن|أسئلة من|اسئلة من)/.test(raw)) return null;
+    var src = resolveSource(raw, t, ctx, 'اختبار');
+    if (src.error) return { reply: src.error };
+    var count = requestedCount(raw, 5);
+    var qs = buildQuestions(src.sentences, count, raw);
+    if (!qs.length) return { reply: 'مش قادر أطلع أسئلة من المصدر ده؛ جرّب نصًا أطول بجمل كاملة.' };
+    var lines = ['📝 اختبار اختيار من متعدد' + (src.topic ? ' عن «' + src.topic + '»' : '') +
+      ' (' + qs.length + ' سؤال) — اختر الكلمة الناقصة:'];
+    qs.forEach(function (q, i) {
+      lines.push('', (i + 1) + ') أكمل: ' + q.blanked);
+      q.options.forEach(function (o, j) { lines.push('   ' + LETTERS[j] + ') ' + o); });
+    });
+    lines.push('', '———', '🔑 مفتاح الإجابات: ' +
+      qs.map(function (q, i) { return (i + 1) + ') ' + LETTERS[q.correctIndex] + ' (' + q.answer + ')'; }).join(' • '));
+    if (qs.length < count)
+      lines.push('عملت ' + qs.length + ' سؤال بس لأن ده كل اللي يطلع من ' +
+        (src.fromText ? 'النص اللي لصقته' : 'المعلومات الموثقة المتاحة عن الموضوع') + '.');
+    lines.push('(المصدر: ' + src.source + ')');
+    return { reply: lines.join('\n') };
+  }
+  function flashcards(raw, t, ctx) {
+    if (!has(t, ['بطاقات', 'بطاقة مراجعة', 'فلاش كارد', 'flashcard'])) return null;
+    var src = resolveSource(raw, t, ctx, 'بطاقات');
+    if (src.error) return { reply: src.error };
+    var count = requestedCount(raw, 6);
+    var qs = buildQuestions(src.sentences, count, raw);
+    if (!qs.length) return { reply: 'مش قادر أطلع بطاقات من المصدر ده؛ جرّب نصًا أطول بجمل كاملة.' };
+    var lines = ['🃏 بطاقات مراجعة' + (src.topic ? ' عن «' + src.topic + '»' : '') +
+      ' (' + qs.length + ' بطاقة) — غطِّ الإجابة وحاول تفتكرها الأول:'];
+    qs.forEach(function (q, i) {
+      lines.push('', 'بطاقة ' + (i + 1) + ' — السؤال: أكمل: ' + q.blanked,
+        '   الإجابة: ' + q.answer);
+    });
+    lines.push('', '(المصدر: ' + src.source + ')');
+    return { reply: lines.join('\n') };
+  }
+
+  // ---------- 2) رسم بياني SVG من أرقام ----------
+  function parseChartData(raw) {
+    var i = raw.search(/[:：]/);
+    var data = i >= 0 ? raw.slice(i + 1) : raw.replace(/^.*?(?:بياني|chart|أعمدة|اعمدة)/i, '');
+    var segments = digits(data).split(/[،؛\n|]+|,\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var items = [];
+    segments.forEach(function (seg) {
+      var m = seg.match(/^(.+?)[\s:=]+(-?\d+(?:\.\d+)?)\s*$/) ||
+              seg.match(/^(-?\d+(?:\.\d+)?)[\s:=]+(.+)$/);
+      if (m) {
+        var labelFirst = isNaN(parseFloat(m[1])) || /[^\d.\-]/.test(m[1].trim());
+        var label = (labelFirst ? m[1] : m[2]).replace(/^(?:و|ثم)\s+/, '').trim();
+        var value = parseFloat(labelFirst ? m[2] : m[1]);
+        if (label && Number.isFinite(value) && label.length <= 40) items.push({ label: label, value: value });
+        return;
+      }
+      var n = seg.match(/^-?\d+(?:\.\d+)?$/);
+      if (n) items.push({ label: 'عنصر ' + (items.length + 1), value: parseFloat(seg) });
+    });
+    return items;
+  }
+  var BAR_COLORS = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f472b6', '#22d3ee',
+    '#a78bfa', '#4ade80', '#fb923c', '#60a5fa', '#e879f9', '#2dd4bf'];
+  function chartSvg(items, title) {
+    var W = 800, H = 500, padL = 70, padR = 30, padT = 70, padB = 80;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var max = Math.max.apply(null, items.map(function (x) { return x.value; }).concat([0]));
+    var min = Math.min.apply(null, items.map(function (x) { return x.value; }).concat([0]));
+    if (max === min) max = min + 1;
+    var y = function (v) { return padT + plotH - (v - min) / (max - min) * plotH; };
+    var slot = plotW / items.length, barW = Math.min(90, slot * 0.62);
+    var parts = [];
+    parts.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H +
+      '" width="100%" role="img" font-family="sans-serif">');
+    parts.push('<rect width="' + W + '" height="' + H + '" rx="18" fill="#0b1226"/>');
+    parts.push('<text x="' + (W / 2) + '" y="42" text-anchor="middle" font-size="26" font-weight="bold" fill="#e2e8f0">' +
+      escXml(title) + '</text>');
+    // خطوط شبكة وقيم المحور
+    for (var g = 0; g <= 4; g++) {
+      var gv = min + (max - min) * g / 4, gy = y(gv);
+      parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) +
+        '" stroke="#1e293b" stroke-width="1"/>');
+      parts.push('<text x="' + (padL - 10) + '" y="' + (gy + 5).toFixed(1) +
+        '" text-anchor="end" font-size="15" fill="#94a3b8">' + escXml(fmt(Math.round(gv * 100) / 100)) + '</text>');
+    }
+    var zeroY = y(0);
+    parts.push('<line x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + zeroY.toFixed(1) +
+      '" stroke="#475569" stroke-width="2"/>');
+    items.forEach(function (it, idx) {
+      var cx = padL + slot * idx + slot / 2;
+      var top = y(Math.max(it.value, 0)), bottom = y(Math.min(it.value, 0));
+      var color = BAR_COLORS[idx % BAR_COLORS.length];
+      parts.push('<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + barW.toFixed(1) +
+        '" height="' + Math.max(2, bottom - top).toFixed(1) + '" rx="6" fill="' + color + '"/>');
+      var valY = it.value >= 0 ? top - 10 : bottom + 24;
+      parts.push('<text x="' + cx.toFixed(1) + '" y="' + valY.toFixed(1) +
+        '" text-anchor="middle" font-size="18" font-weight="bold" fill="#f1f5f9">' + escXml(fmt(it.value)) + '</text>');
+      var label = it.label.length > 16 ? it.label.slice(0, 15) + '…' : it.label;
+      parts.push('<text x="' + cx.toFixed(1) + '" y="' + (H - padB + 30) +
+        '" text-anchor="middle" font-size="17" fill="#cbd5e1">' + escXml(label) + '</text>');
+    });
+    parts.push('</svg>');
+    return parts.join('');
+  }
+  function chart(raw, t) {
+    if (!has(t, ['رسم بياني', 'ارسم بياني', 'بياني', 'chart', 'رسم أعمدة', 'رسم اعمدة'])) return null;
+    var items = parseChartData(raw);
+    if (items.length < 2)
+      return { reply: 'اكتب الأسماء والأرقام بعد نقطتين، زي: «ارسم بياني: أحمد 10، سارة 25، عمر 15» أو أرقام بس: «ارسم بياني: 10، 25، 15».' };
+    var truncated = items.length > 12;
+    if (truncated) items = items.slice(0, 12);
+    var titleM = raw.match(/بياني\s*(?:ل|عن)?\s*([^:：\d]{2,40})[:：]/);
+    var title = titleM ? titleM[1].trim() : 'رسم بياني';
+    var values = items.map(function (x) { return x.value; });
+    var sum = values.reduce(function (a, b) { return a + b; }, 0);
+    var hi = items.reduce(function (a, b) { return b.value > a.value ? b : a; });
+    var lo = items.reduce(function (a, b) { return b.value < a.value ? b : a; });
+    var reply = '📊 ده الرسم البياني (' + items.length + ' قيمة):\n' +
+      'الأعلى: ' + hi.label + ' (' + fmt(hi.value) + ') • الأقل: ' + lo.label + ' (' + fmt(lo.value) + ')' +
+      '\nالمجموع: ' + fmt(sum) + ' • المتوسط: ' + fmt(sum / items.length) +
+      (truncated ? '\nعرضت أول 12 قيمة بس عشان الرسم يبقى واضح.' : '');
+    return { reply: reply, svg: chartSvg(items, title) };
+  }
+
+  // ---------- 3) جدول من CSV / سطور مفصولة بفواصل ----------
+  function table(raw, t) {
+    if (!has(t, ['جدول', 'table', 'csv'])) return null;
+    if (has(t, ['مذاكرة', 'مذاكره'])) return null; // جدول مذاكرة = خطة، تتولاها studyPlan
+    var i = raw.search(/[:：]/);
+    var data = i >= 0 ? raw.slice(i + 1).trim() : '';
+    if (!data && raw.indexOf('\n') !== -1) data = raw.split('\n').slice(1).join('\n').trim();
+    if (!data)
+      return { reply: 'اكتب البيانات بعد نقطتين، كل صف في سطر أو بينهم «/»، والأعمدة مفصولة بفواصل، زي:\n«اعمل جدول: الاسم، العمر / أحمد، 20 / سارة، 25»' };
+    var rows = data.split(/\n+|\s*\/\s*|\s*؛\s*/).map(function (r) { return r.trim(); }).filter(Boolean)
+      .map(function (r) {
+        return r.split(/\t+|\s*[،,|]\s*/).map(function (c) { return c.trim(); });
+      })
+      .filter(function (r) { return r.some(function (c) { return c; }); });
+    if (!rows.length || rows.every(function (r) { return r.length < 2; }))
+      return { reply: 'مش شايف أعمدة مفصولة بفواصل. جرّب: «اعمل جدول: الاسم، العمر / أحمد، 20 / سارة، 25»' };
+    var cols = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+    var cell = function (c) { return String(c || '').replace(/\|/g, '\\|') || '—'; };
+    var lines = ['📋 الجدول (' + (rows.length - 1) + ' صف بيانات، ' + cols + ' عمود):', ''];
+    lines.push('| ' + rows[0].concat(new Array(cols).fill('')).slice(0, cols).map(cell).join(' | ') + ' |');
+    lines.push('|' + new Array(cols).fill(' --- ').join('|') + '|');
+    rows.slice(1).forEach(function (r) {
+      lines.push('| ' + r.concat(new Array(cols).fill('')).slice(0, cols).map(cell).join(' | ') + ' |');
+    });
+    return { reply: lines.join('\n') };
+  }
+
+  // ---------- 4) خريطة ذهنية نصية ----------
+  function mindMap(raw, t, ctx) {
+    if (!has(t, ['خريطة ذهنية', 'خريطه ذهنيه', 'mind map', 'mindmap'])) return null;
+    var text = pastedText(raw);
+    var topic = text ? '' : topicOf(raw, t);
+    var sentences = null, source = '';
+    if (text) { sentences = sentencesOf(text); source = 'النص اللي لصقته'; }
+    else if (topic) {
+      var kb = kbSentences(topic, ctx);
+      if (kb) { sentences = kb.sentences; source = kb.source; }
+    }
+    if (!topic && !text)
+      return { reply: 'قولي الموضوع أو الصق نص، زي: «خريطة ذهنية عن الماء» أو «خريطة ذهنية من النص ده: ...».' };
+    var title = topic || 'النص';
+    if (!sentences || !sentences.length) {
+      return { reply: '🧠 خريطة ذهنية — ' + title + '\n' +
+        'مش لاقي معلومة موثقة عن الموضوع ده في قاعدة معرفتي، فده هيكل عام تملاه من درسك:\n' +
+        title + '\n' +
+        '├── التعريف: ما هو؟\n├── الأهمية: ليه مهم؟\n├── الأنواع / الأجزاء\n' +
+        '├── أمثلة من الحياة\n└── فوائد / استخدامات\n' +
+        'الصق نص الدرس بعد نقطتين وأعملك خريطة من محتواه فعليًا.' };
+    }
+    // الفروع: كلمة مفتاحية من كل جملة، وتحتها الجملة نفسها مختصرة
+    var used = {}, branches = [];
+    sentences.forEach(function (s) {
+      if (branches.length >= 7) return;
+      var kw = pickKeyword(s, used, true);
+      if (!kw) return;
+      used[norm(kw)] = true;
+      branches.push({ kw: kw, detail: s.length > 110 ? s.slice(0, 107) + '…' : s });
+    });
+    var lines = ['🧠 خريطة ذهنية — ' + title, '', title];
+    branches.forEach(function (b, idx) {
+      var last = idx === branches.length - 1;
+      lines.push((last ? '└── ' : '├── ') + b.kw);
+      lines.push((last ? '    └── ' : '│   └── ') + b.detail);
+    });
+    lines.push('', '(المصدر: ' + source + ')');
+    return { reply: lines.join('\n') };
+  }
+
+  // ---------- 5) خطة مذاكرة ----------
+  var SUBJECTS = [
+    { keys: ['رياضيات', 'حساب', 'جبر', 'هندسة'], name: 'الرياضيات',
+      topics: ['الأساسيات والقوانين', 'حل أمثلة محلولة خطوة بخطوة', 'تدريبات متدرجة الصعوبة', 'مسائل كلامية وتطبيقات', 'أخطاء شائعة وتصحيحها'] },
+    { keys: ['فيزياء'], name: 'الفيزياء',
+      topics: ['المفاهيم والقوانين الأساسية', 'وحدات القياس والتحويلات', 'مسائل حسابية متدرجة', 'رسوم وتجارب وتفسيرها', 'مسائل مركبة من امتحانات سابقة'] },
+    { keys: ['كيمياء'], name: 'الكيمياء',
+      topics: ['الرموز والصيغ الكيميائية', 'المعادلات ووزنها', 'الحسابات الكيميائية', 'الجدول الدوري والخواص', 'تجارب وأسئلة تفسير'] },
+    { keys: ['احياء', 'أحياء', 'علوم'], name: 'الأحياء/العلوم',
+      topics: ['المصطلحات والتعريفات', 'الرسوم التوضيحية وتسميتها', 'وظائف الأعضاء والعمليات', 'مقارنات بين المفاهيم المتشابهة', 'أسئلة علل وفسر'] },
+    { keys: ['عربي', 'لغة عربية', 'نحو'], name: 'اللغة العربية',
+      topics: ['النحو: القواعد الأساسية', 'إعراب جمل متنوعة', 'النصوص والفهم والاستنتاج', 'البلاغة والأدب', 'تعبير وإملاء'] },
+    { keys: ['انجليزي', 'إنجليزي', 'english'], name: 'اللغة الإنجليزية',
+      topics: ['كلمات جديدة في جمل', 'قواعد: الأزمنة', 'قراءة وفهم مقالات قصيرة', 'استماع ونطق', 'كتابة فقرات قصيرة'] },
+    { keys: ['تاريخ'], name: 'التاريخ',
+      topics: ['خط زمني للأحداث الكبرى', 'الشخصيات وأدوارها', 'أسباب ونتائج كل حدث', 'خرائط ومواقع', 'أسئلة بم تفسر وما النتائج'] },
+    { keys: ['جغرافيا'], name: 'الجغرافيا',
+      topics: ['المفاهيم والمصطلحات', 'الخرائط والمواقع', 'الظواهر الطبيعية وأسبابها', 'السكان والأنشطة الاقتصادية', 'مقارنات بين المناطق'] },
+    { keys: ['تفسير', 'فقه', 'حديث', 'قران', 'قرآن', 'شرعي'], name: 'المواد الشرعية',
+      topics: ['قراءة الدرس وفهم المعنى العام', 'المفردات والأحكام الأساسية', 'الأدلة من القرآن والسنة', 'تطبيقات وأمثلة عملية', 'أسئلة الدرس وحلها'] },
+    { keys: ['برمجة', 'كمبيوتر', 'حاسب'], name: 'البرمجة/الحاسب',
+      topics: ['المفاهيم الأساسية', 'كتابة أكواد صغيرة وتجربتها', 'حل مشكلات بخطوات', 'مشروع صغير يجمع ما تعلمته', 'مراجعة الأخطاء وإصلاحها'] }
+  ];
+  var DAY_WORDS = { 'يومين': 2, 'ثلاثة': 3, 'تلاتة': 3, 'أربعة': 4, 'اربعة': 4, 'خمسة': 5,
+    'ستة': 6, 'سبعة': 7, 'ثمانية': 8, 'تمنية': 8, 'تسعة': 9, 'عشرة': 10, 'اسبوع': 7,
+    'أسبوع': 7, 'اسبوعين': 14, 'أسبوعين': 14, 'شهر': 30 };
+  function studyPlan(raw, t) {
+    if (!has(t, ['خطة مذاكرة', 'خطه مذاكره', 'جدول مذاكرة', 'جدول مذاكره', 'خطة دراسة', 'plan مذاكرة']))
+      return null;
+    var d = digits(raw);
+    var days = null;
+    var m = d.match(/(\d+)\s*(?:يوم|أيام|ايام)/) || d.match(/(?:في|خلال|لمدة)\s*(\d+)/);
+    if (m) days = parseInt(m[1], 10);
+    if (!days) {
+      for (var w in DAY_WORDS) if (t.indexOf(norm(w)) !== -1) { days = DAY_WORDS[w]; break; }
+    }
+    var weeks = d.match(/(\d+)\s*(?:أسابيع|اسابيع)/);
+    if (weeks) days = parseInt(weeks[1], 10) * 7;
+    if (!days) days = 7;
+    days = Math.max(1, Math.min(60, days));
+
+    var subject = null;
+    SUBJECTS.forEach(function (s) {
+      if (!subject && s.keys.some(function (k) { return t.indexOf(norm(k)) !== -1; })) subject = s;
+    });
+    var subjectName = subject ? subject.name : null;
+    if (!subjectName) {
+      var sm = raw.match(/(?:مذاكرة|دراسة)\s+([^\dفيخلال]+?)(?:\s+في|\s+خلال|\s*$)/);
+      subjectName = sm && sm[1].trim() ? sm[1].trim() : 'المادة';
+    }
+    var topics = subject ? subject.topics :
+      ['فهم الدرس وقراءة ملخصه', 'تدوين النقاط الأساسية بأسلوبك', 'حل أسئلة وتدريبات', 'ربط الدرس بأمثلة من الحياة', 'تصحيح الأخطاء وإعادة حلها'];
+
+    var lines = ['🗓️ خطة مذاكرة ' + subjectName + ' في ' + days + (days === 1 ? ' يوم' : ' أيام') +
+      ' — كل يوم 3 جلسات تركيز (25 دقيقة مذاكرة + 5 راحة):', '',
+      '| اليوم | التركيز | مهام اليوم | مراجعة سريعة |',
+      '| --- | --- | --- | --- |'];
+    var learnDays = Math.max(1, Math.round(days * 0.65));
+    for (var day = 1; day <= days; day++) {
+      var focus, tasks, review;
+      if (day === days && days >= 3) {
+        focus = 'اختبار شامل';
+        tasks = 'حل امتحان كامل بوقت محدد + تصحيحه وفهم كل غلطة';
+        review = 'مراجعة خفيفة لأهم القوانين والنقاط';
+      } else if (day > learnDays) {
+        focus = 'مراجعة وتثبيت';
+        tasks = 'حل أسئلة من كل الدروس مخلوطة + إعادة حل اللي غلطت فيه';
+        review = 'بطاقات مراجعة لأهم التعريفات';
+      } else {
+        focus = topics[(day - 1) % topics.length];
+        tasks = 'جلسة فهم + جلسة حل تدريبات + تلخيص في 5 سطور';
+        review = day === 1 ? '—' : 'أسئلة سريعة على يوم ' + (day - 1) + ' قبل ما تبدأ';
+      }
+      lines.push('| ' + day + ' | ' + focus + ' | ' + tasks + ' | ' + review + ' |');
+    }
+    lines.push('', 'نصايح تفرق فعلًا: نام كويس قبل يوم الاختبار، ابدأ بالصعب وانت فايق، ' +
+      'وكل ما تخلص يوم علّم عليه. الخطة قالب ذكي حسب المادة والمدة — عدّل ترتيب الدروس حسب منهجك الفعلي.');
+    return { reply: lines.join('\n') };
+  }
+
+  // ---------- التوجيه ----------
+  function isStudyRequest(rawIn) {
+    var raw = String(rawIn || '').trim();
+    if (!raw) return false;
+    var t = norm(raw);
+    return has(t, ['اختبار', 'امتحان', 'كويز', 'بطاقات', 'رسم بياني', 'بياني', 'خريطة ذهنية',
+      'خطة مذاكرة', 'جدول مذاكرة', 'خطة دراسة']) ||
+      (has(t, ['جدول', 'csv']) && /[:：\n]/.test(raw)) ||
+      (has(t, ['أسئلة', 'اسئلة']) && /(اعمل|هات|اديني|عايز|أسئلة عن|اسئلة عن)/.test(raw));
+  }
+  function detectStudyRequest(rawIn, ctx) {
+    var raw = String(rawIn || '').trim();
+    if (!raw) return null;
+    var t = norm(raw);
+    // «اكتب كود رسم بياني» طلب كود لا رسم فعلي — نتركه لقوالب الأكواد
+    var head = raw.slice(0, Math.max(0, raw.search(/[:：]/)) || 60);
+    if (/(كود|code)/i.test(head)) return null;
+    // الترتيب مهم: الخطة قبل الجدول («جدول مذاكرة»)، والبطاقات قبل الاختبار
+    return studyPlan(raw, t) || chart(raw, t) || table(raw, t) ||
+      mindMap(raw, t, ctx) || flashcards(raw, t, ctx) || quiz(raw, t, ctx) || null;
+  }
+
+  return {
+    detectStudyRequest: detectStudyRequest,
+    isStudyRequest: isStudyRequest,
+    buildQuestions: buildQuestions,
+    parseChartData: parseChartData,
+    chartSvg: chartSvg,
+    sentencesOf: sentencesOf
+  };
+});
+</script>
+<script>
+// AIMIO Learn — تعليم تفاعلي ومساعد كتابة وبرمجة أوسع، محلي بالكامل بلا مفاتيح.
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.AimioLearn=factory();})(typeof self!=='undefined'?self:this,function(){
+'use strict';
+function norm(s){return String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[ً-ٰٟـ]/g,'').replace(/[إأآا]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();}
+function has(t,a){return a.some(w=>t.indexOf(norm(w))!==-1);}
+const LESSONS=[
+{keys:['الكسور','كسر'],title:'الكسور',body:'الكسر يعني جزءًا من كلٍّ مقسوم لأجزاء متساوية. الرقم اللي فوق اسمه البسط (أخدنا كام جزء)، واللي تحت المقام (قسمنا الكل على كام جزء).\nمثال: بيتزا مقسومة 4 أجزاء وأكلت جزءًا واحدًا = ١⁄٤.\nلجمع كسرين بنفس المقام: نجمع البسطين بس. ١⁄٤ + ٢⁄٤ = ٣⁄٤.',quiz:[{q:'بيتزا مقسومة 8 أجزاء وأكلت 3، كتبتها كسر إزاي؟',a:['3/8','٣/٨','3 على 8'],why:'البسط 3 أجزاء أكلتها، والمقام 8 أجزاء الكل.'},{q:'١⁄٥ + ٢⁄٥ يساوي كام؟',a:['3/5','٣/٥'],why:'المقام ثابت ونجمع البسطين: 1+2=3.'},{q:'أيهما أكبر: ١⁄٢ ولا ١⁄٤؟',a:['1/2','١/٢','النص','النصف'],why:'نصف البيتزا أكبر من ربعها.'}]},
+{keys:['البناء الضوئي','التمثيل الضوئي'],title:'البناء الضوئي',body:'النبات بيصنع أكله بنفسه: بياخد ضوء الشمس ومية من الجذور وثاني أكسيد الكربون من الهواء، وينتج سكرًا (غذاء) وأكسجين نتنفسه.\nالمعادلة ببساطة: ضوء + مية + ثاني أكسيد كربون ← غذاء + أكسجين.\nالمادة الخضراء في الورقة اسمها الكلوروفيل وهي اللي بتمتص الضوء.',quiz:[{q:'إيه الغاز اللي بيطلعه النبات في البناء الضوئي؟',a:['الاكسجين','الأكسجين','اكسجين'],why:'النبات يطلق الأكسجين.'},{q:'المادة الخضراء في الورقة اسمها إيه؟',a:['الكلوروفيل','كلوروفيل'],why:'الكلوروفيل يمتص ضوء الشمس.'},{q:'النبات بياخد ثاني أكسيد الكربون منين؟',a:['الهواء','الجو'],why:'يمتصه من الهواء عبر الورقة.'}]},
+{keys:['الجاذبيه','الجاذبية'],title:'الجاذبية',body:'الجاذبية قوة شدّ بين الأجسام. الأرض كبيرة جدًا فبتشدنا لتحت، عشان كده بنقع على الأرض مش بنطير.\nكل ما الجسم يكبر، شدّه يزيد. والقمر أصغر من الأرض فجاذبيته أضعف، والمشي عليه زي النط البطيء.',quiz:[{q:'ليه بنقع لتحت مش بنطير؟',a:['الجاذبيه','جاذبيه الارض','الأرض بتشدنا','الارض بتشدنا'],why:'جاذبية الأرض تشدنا نحوها.'},{q:'جاذبية القمر أقوى ولا أضعف من الأرض؟',a:['اضعف','أضعف'],why:'القمر أصغر فشده أضعف.'}]},
+{keys:['دوره الماء','دورة الماء','دوره المياه'],title:'دورة الماء',body:'المية بتتحرك في دورة ما بتخلصش:\n1) التبخر: الشمس تسخن مية البحر فتطلع بخار.\n2) التكاثف: البخار يبرد فوق ويعمل سحاب.\n3) الهطول: المطر ينزل.\n4) التجمع: المية تتجمع في أنهار وبحار، وتبدأ الدورة من جديد.',quiz:[{q:'أول خطوة في دورة الماء اسمها إيه؟',a:['التبخر','تبخر'],why:'الشمس تبخر الماء أولًا.'},{q:'السحاب بيتكون في خطوة إيه؟',a:['التكاثف','تكاثف'],why:'البخار يتكاثف ليكوّن السحاب.'}]},
+{keys:['الكهرباء','الدائره الكهربيه','الدائرة الكهربية'],title:'الكهرباء والدائرة الكهربية',body:'الدائرة الكهربية طريق مقفول تمشي فيه الكهرباء. محتاجة: مصدر (بطارية)، سلك موصل، وحمل زي لمبة، ومفتاح يفتح ويقفل.\nلو الطريق اتقطع في أي حتة، اللمبة تطفي. المواد اللي توصل الكهرباء اسمها موصلات (نحاس)، واللي ما توصلش عوازل (بلاستيك).',quiz:[{q:'إيه اللي بيحصل لو قطعنا السلك؟',a:['اللمبه تطفي','تطفي','تنطفئ','تتوقف'],why:'الدائرة انفتحت فتوقفت الكهرباء.'},{q:'النحاس موصل ولا عازل؟',a:['موصل'],why:'النحاس يوصل الكهرباء جيدًا.'}]},
+{keys:['الفاعل','المفعول به','النحو','الاعراب'],title:'الفاعل والمفعول به',body:'في الجملة الفعلية: الفعل + الفاعل (مين عمل؟) + المفعول به (عمل إيه/في مين؟).\nمثال: كتبَ الطالبُ الدرسَ. كتب=فعل، الطالب=فاعل مرفوع بالضمة، الدرس=مفعول به منصوب بالفتحة.\nاسأل نفسك: مين اللي كتب؟ الطالب. كتب إيه؟ الدرس.',quiz:[{q:'في جملة «شرب الولد اللبن» مين الفاعل؟',a:['الولد'],why:'الولد هو من شرب.'},{q:'وفي نفس الجملة، إيه المفعول به؟',a:['اللبن'],why:'اللبن هو ما شُرب.'},{q:'الفاعل بيكون مرفوع ولا منصوب؟',a:['مرفوع'],why:'الفاعل دائمًا مرفوع.'}]},
+{keys:['المضارع البسيط','present simple','الانجليزي'],title:'المضارع البسيط في الإنجليزية',body:'بنستخدمه للعادات والحقائق: I play football every day.\nمع he/she/it نزود s للفعل: She plays tennis.\nالنفي: I do not play / He does not play (وبعد does الفعل يرجع من غير s).',quiz:[{q:'أكمل: She ___ (play) tennis.',a:['plays'],why:'مع she نزود s.'},{q:'أكمل: They ___ (not like) tea.',a:['do not like',"don't like",'dont like'],why:'مع they نستخدم do not.'}]},
+{keys:['الزوايا','زاويه','الزاوية'],title:'الزوايا',body:'الزاوية فتحة بين خطين طالعين من نقطة واحدة.\nقائمة = 90 درجة (ركن الكتاب)، حادة أقل من 90، منفرجة أكبر من 90 وأقل من 180، ومستقيمة = 180 درجة (خط مستقيم).',quiz:[{q:'الزاوية القائمة كام درجة؟',a:['90','٩٠'],why:'القائمة 90 درجة.'},{q:'زاوية 45 درجة حادة ولا منفرجة؟',a:['حاده','حادة'],why:'أقل من 90 فهي حادة.'}]},
+{keys:['المتغيرات','المتغير','variables'],title:'المتغيرات في البرمجة',body:'المتغير صندوق له اسم بنخزن فيه قيمة ونقدر نغيرها.\nفي بايثون: name = "أحمد" وبعدين print(name) تطبع أحمد.\nوفي جافاسكريبت: let age = 20; وبعدين age = 21;\nاختار اسم يوصف المحتوى، زي totalPrice بدل x.',quiz:[{q:'في بايثون، إزاي نخزن اسم أحمد في متغير name؟',a:['name = "أحمد"',"name = 'أحمد'",'name="أحمد"'],why:'الاسم ثم = ثم القيمة بين علامتي تنصيص.'},{q:'المتغير يقدر تتغير قيمته ولا ثابت؟',a:['تتغير','يقدر','نعم','اه','أيوه'],why:'قيمة المتغير قابلة للتغيير.'}]},
+{keys:['جدول الضرب','الضرب'],title:'جدول الضرب',body:'الضرب جمع متكرر: 3×4 يعني 4+4+4 = 12.\nحيلة: الضرب في 5 نص الضرب في 10. 6×5 = نص 60 = 30.\nوالضرب في 9: الناتج أرقامه مجموعها 9، زي 7×9=63 و6+3=9.',quiz:[{q:'7 × 8 يساوي كام؟',a:['56','٥٦'],why:'7×8=56.'},{q:'9 × 6 يساوي كام؟',a:['54','٥٤'],why:'9×6=54 ومجموع رقميه 9.'},{q:'12 × 5 يساوي كام؟',a:['60','٦٠'],why:'نص 120 هو 60.'}]},
+{keys:['القلب','الدوره الدمويه'],title:'القلب والدورة الدموية',body:'القلب عضلة بحجم قبضة الإيد بتضخ الدم لكل الجسم.\nالدم ياخد أكسجين من الرئتين ويوصله للأعضاء، ويرجع شايل ثاني أكسيد الكربون للرئتين عشان نطلعه في الزفير.\nنبض القلب عند الراحة حوالي 60-100 مرة في الدقيقة.',quiz:[{q:'الدم بياخد الأكسجين منين؟',a:['الرئتين','الرئه','الرئة'],why:'من الرئتين أثناء الشهيق.'},{q:'إيه العضلة اللي بتضخ الدم؟',a:['القلب'],why:'القلب هو المضخة.'}]}
+];
+function lessonList(){return 'دروسي التفاعلية الجاهزة:\n'+LESSONS.map((l,i)=>(i+1)+'. '+l.title).join('\n')+'\nقول «علمني الكسور» مثلًا، وبعد الشرح هسألك أسئلة قصيرة وأصحح لك.';}
+function startLesson(lesson,session){
+ if(session)session.lesson={title:lesson.title,idx:0,score:0,quiz:lesson.quiz};
+ const q=lesson.quiz[0];
+ return '📚 درس: '+lesson.title+'\n\n'+lesson.body+'\n\n✏️ سؤال 1 من '+lesson.quiz.length+': '+q.q+'\n(جاوب، أو قول «وقف الدرس» للإنهاء)';
+}
+function answerLesson(raw,session){
+ const L=session&&session.lesson; if(!L)return null; const t=norm(raw);
+ if(has(t,['وقف الدرس','انهي الدرس','خلاص كفايه','الغي الدرس'])){const s=L.score,total=L.idx;session.lesson=null;return 'تمام، وقفنا درس '+L.title+'. نتيجتك لحد دلوقتي '+s+' من '+total+'. قول «علمني» واسم الدرس نكمل في أي وقت.';}
+ const item=L.quiz[L.idx]; if(!item){session.lesson=null;return null;}
+ const ok=item.a.some(a=>{const na=norm(a);return t===na||t.indexOf(na)!==-1;});
+ if(ok)L.score++; L.idx++;
+ let head=ok?'✅ صح! ':'❌ مش بالظبط. '+item.why+' ';
+ if(L.idx>=L.quiz.length){const s=L.score,total=L.quiz.length;session.lesson=null;
+  const msg=s===total?'ممتاز، فهمت الدرس تمامًا 🎉':s>=Math.ceil(total/2)?'كويس جدًا، قربت تتقنه.':'ولا يهمك، راجع الشرح وجرّب تاني.';
+  return head+'\n\n🏁 خلص درس '+L.title+'. نتيجتك: '+s+' من '+total+'. '+msg+'\nقول «دروسك ايه؟» تشوف دروس تانية.';}
+ return head+'\n\n✏️ سؤال '+(L.idx+1)+' من '+L.quiz.length+': '+L.quiz[L.idx].q;
+}
+function topicAfter(raw,words){let s=String(raw);words.forEach(w=>{s=s.replace(new RegExp(w,'i'),'');});return s.replace(/[:：،,]/g,' ').replace(/\s+/g,' ').trim();}
+function writingAssistant(raw){
+ const t=norm(raw);
+ if(has(t,['سيره ذاتيه','cv','resume'])){
+   const name=(raw.match(/(?:اسمي|انا)\s+([^\d،,]{2,40})/)||[])[1];
+   const job=(raw.match(/(?:وظيفه|شغل|مهنه|ك)\s*[:：]?\s*([^\d،,]{2,40})/)||[])[1];
+   return '📄 سيرة ذاتية جاهزة للتعبئة:\n\nالاسم: '+(name?name.trim():'[اسمك]')+'\nالمسمى الوظيفي: '+(job?job.trim():'[وظيفتك]')+'\nرقم الهاتف: [ ] | البريد: [ ] | المدينة: [ ]\n\nنبذة: [سطرين عن خبرتك وأقوى مهاراتك]\nالخبرة: [الوظيفة — الشركة — من/إلى — أهم إنجاز برقم]\nالتعليم: [المؤهل — الجهة — سنة التخرج]\nالمهارات: [مهارة 1، مهارة 2، مهارة 3]\nاللغات: العربية، الإنجليزية [المستوى]\n\nابعتلي اسمك ووظيفتك وخبرتك في رسالة واحدة وأنا أملأها لك بصياغة احترافية.';}
+ if(has(t,['منشور','بوست','post','سوشيال'])){
+   const topic=topicAfter(raw,['اكتب','اعمل','منشور','بوست','عن','لفيسبوك','لانستجرام'])||'موضوعك';
+   return '📱 منشور جاهز عن «'+topic+'»:\n\nعارف إيه أجمل حاجة في '+topic+'؟ إنها بتفرق فعلًا في يومك من أول مرة تجربها ✨\nجرّب بنفسك وقولنا رأيك في التعليقات 👇\n\n#'+topic.replace(/\s+/g,'_')+' #مصر #جديد\n\nعايزه أطول ولا أقصر، ولا بنبرة رسمية؟';}
+ if(has(t,['اعتذار','اسف','آسف']))return '✉️ رسالة اعتذار:\n\nأهلًا [الاسم]،\nأنا آسف جدًا على [اللي حصل]، وحقك عليّا. ماكانش قصدي أسبب لك أي إزعاج، و[هصلح الموضوع بـ...].\nأتمنى تقبل اعتذاري، وأنا موجود في أي وقت تحتاجني.\n\nمع خالص تقديري،\n[اسمك]';
+ if(has(t,['شكر','متشكر']))return '✉️ رسالة شكر:\n\nأهلًا [الاسم]،\nحبيت أشكرك من قلبي على [المساعدة/الدعم]. وقفتك فرقت معايا فعلًا، ومش هنسى جميلك.\nربنا يخليك، وأنا في خدمتك في أي وقت.\n\n[اسمك]';
+ if(has(t,['تهنئه','مبروك','عيد ميلاد']))return '🎉 رسالة تهنئة:\n\nألف مبروك يا [الاسم]! 🎊\nفرحت لك من قلبي، وربنا يتمم لك على خير ويبارك لك في اللي جاي. تستاهل كل خير.\n\n[اسمك]';
+ if(has(t,['ايميل رسمي','بريد رسمي','خطاب رسمي','رساله رسميه','طلب اجازه','طلب إجازة'])){
+   const topic=topicAfter(raw,['اكتب','اعمل','ايميل رسمي','بريد رسمي','خطاب رسمي','رساله رسميه','عن'])||'[الموضوع]';
+   return '✉️ بريد رسمي جاهز:\n\nالموضوع: '+topic+'\n\nالسيد/ة [الاسم] المحترم/ة،\nتحية طيبة وبعد،\nأكتب إليكم بخصوص '+topic+'، وأرجو التفضل بـ[طلبك بوضوح].\nأشكر لكم حسن تعاونكم، وأتطلع إلى ردكم الكريم.\n\nمع خالص التقدير،\n[اسمك]\n[المسمى الوظيفي] | [رقم الهاتف]';}
+ if(has(t,['رساله واتساب','رساله ل','اكتب رساله','ابعت رساله'])){
+   const topic=topicAfter(raw,['اكتب','رساله واتساب','رساله','ل','عن'])||'[الموضوع]';
+   return '💬 رسالة جاهزة:\n\nأهلًا [الاسم]، إزيك؟\nكنت عايز أكلمك بخصوص '+topic+'. يناسبك نتكلم إمتى؟\nشكرًا ليك مقدمًا 🙏';}
+ if(has(t,['اعلان منتج','وصف منتج','تسويق'])) {
+   const topic=topicAfter(raw,['اكتب','اعلان منتج','وصف منتج','اعلان','عن'])||'[المنتج]';
+   return '🛍️ إعلان منتج:\n\n🔥 '+topic+' وصل!\nجودة تستاهلها وسعر يناسبك، وتوصيل لحد باب البيت والدفع عند الاستلام.\nاطلب دلوقتي قبل ما الكمية تخلص 📩';}
+ return null;
+}
+const CODE_TEMPLATES=[
+{keys:['ترتيب','sort','فرز'],lang:'js',code:'// ترتيب أرقام تصاعديًا وتنازليًا\nconst nums = [5, 2, 9, 1, 7];\nconsole.log([...nums].sort((a, b) => a - b)); // تصاعدي\nconsole.log([...nums].sort((a, b) => b - a)); // تنازلي',explain:'sort بتقارن كل رقمين، و(a-b) بيخلي الأصغر ييجي الأول.'},
+{keys:['بحث خطي','بحث في قائمه','linear search'],lang:'python',code:'# بحث خطي: نمشي على العناصر واحد واحد\ndef find(items, target):\n    for i, x in enumerate(items):\n        if x == target:\n            return i\n    return -1\n\nprint(find([10, 20, 30], 20))  # 1',explain:'بنقارن كل عنصر بالهدف ونرجع مكانه، أو -1 لو مش موجود.'},
+{keys:['جلب بيانات','fetch','api'],lang:'js',code:'// جلب بيانات من رابط وعرضها\nasync function loadData(url) {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error("خطأ: " + res.status);\n  return res.json();\n}\nloadData("https://example.com/data.json")\n  .then(data => console.log(data))\n  .catch(err => console.error(err));',explain:'fetch بيطلب البيانات، وawait بيستنى الرد، وjson بيحول الرد لبيانات نقدر نستخدمها.'},
+{keys:['حفظ محلي','localstorage','تخزين'],lang:'js',code:'// حفظ واسترجاع من متصفح المستخدم\nlocalStorage.setItem("name", "أحمد");\nconst name = localStorage.getItem("name");\nconsole.log(name); // أحمد\n// لحفظ كائن: localStorage.setItem("user", JSON.stringify({name:"أحمد"}))',explain:'localStorage بيحفظ نصوص على جهاز المستخدم حتى بعد قفل الصفحة.'},
+{keys:['تحقق من نموذج','validation','فاليديشن'],lang:'js',code:'function validate(email, password) {\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return "بريد غير صحيح";\n  if (password.length < 8) return "كلمة المرور قصيرة";\n  return "تمام ✅";\n}\nconsole.log(validate("a@b.com", "12345678"));',explain:'بنفحص شكل البريد بتعبير منتظم وطول كلمة المرور قبل الإرسال.'},
+{keys:['مضروب','factorial'],lang:'python',code:'# المضروب بالتكرار الذاتي\ndef factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\nprint(factorial(5))  # 120',explain:'الدالة بتنادي نفسها برقم أصغر لحد ما توصل ل1.'},
+{keys:['قراءه csv','ملف csv','csv'],lang:'python',code:'import csv\nwith open("data.csv", encoding="utf-8") as f:\n    for row in csv.DictReader(f):\n        print(row)',explain:'DictReader بيحول كل سطر لقاموس بأسماء الأعمدة.'},
+{keys:['خادم بسيط','سيرفر','server'],lang:'js',code:'// خادم Node بسيط بلا مكتبات\nconst http = require("http");\nhttp.createServer((req, res) => {\n  res.writeHead(200, {"Content-Type": "text/html; charset=utf-8"});\n  res.end("<h1>أهلًا من AIMIO</h1>");\n}).listen(3000, () => console.log("http://localhost:3000"));',explain:'createServer بيستقبل الطلبات ويرد عليها، وlisten بيفتح منفذ 3000.'},
+{keys:['جدول ضرب برمجه','جدول الضرب كود'],lang:'python',code:'for i in range(1, 11):\n    print(i, "× 7 =", i * 7)',explain:'حلقة for بتكرر من 1 ل10 وتطبع الناتج.'},
+{keys:['ازاله التكرار','شيل التكرار','unique'],lang:'js',code:'const items = [1, 2, 2, 3, 3, 4];\nconst unique = [...new Set(items)];\nconsole.log(unique); // [1, 2, 3, 4]',explain:'Set بيحتفظ بكل قيمة مرة واحدة، ونحوله لمصفوفة تاني.'}
+];
+function explainCode(raw){
+ const codeText=String(raw).replace(/```[a-z]*|```/g,'').trim();
+ const lines=codeText.split('\n').map(s=>s.trim()).filter(Boolean);
+ if(lines.length<1)return null;
+ let lang='غير مؤكدة';
+ if(/def |print\(|import /.test(codeText))lang='بايثون';
+ else if(/function|const |let |console\.log|=>/.test(codeText))lang='جافاسكريبت';
+ else if(/<html|<div|<button/.test(codeText))lang='HTML';
+ else if(/\{[^}]*\}/.test(codeText)&&/color|background/.test(codeText))lang='CSS';
+ const notes=[];
+ lines.slice(0,12).forEach((ln,i)=>{
+   let note=null;
+   if(/^(const|let|var)\s+(\w+)\s*=/.test(ln))note='تعريف متغير وتخزين قيمة فيه';
+   else if(/^(\w+)\s*=/.test(ln)&&lang==='بايثون')note='تخزين قيمة في متغير';
+   else if(/function\s+(\w+)|def\s+(\w+)/.test(ln))note='تعريف دالة، كتلة كود بتتنفذ لما نناديها';
+   else if(/for\s*\(|for\s+\w+\s+in/.test(ln))note='حلقة تكرار بتنفذ اللي جواها مرات متعددة';
+   else if(/while/.test(ln))note='حلقة بتفضل شغالة طول ما الشرط صح';
+   else if(/if\s*\(|if\s+.*:/.test(ln))note='شرط: الكود اللي بعده بيتنفذ بس لو الشرط اتحقق';
+   else if(/return/.test(ln))note='إرجاع قيمة من الدالة لمن ناداها';
+   else if(/console\.log|print\(/.test(ln))note='طباعة قيمة عشان نشوفها';
+   else if(/fetch\(/.test(ln))note='طلب بيانات من رابط على الإنترنت';
+   else if(/addEventListener|onclick/.test(ln))note='ربط حدث زي الضغط على زر بفعل معين';
+   else if(/import |require\(/.test(ln))note='استيراد مكتبة جاهزة لاستخدام أدواتها';
+   if(note)notes.push((i+1)+'. `'+ln.slice(0,60)+'` ← '+note);
+ });
+ return '🧩 شرح الكود (اللغة: '+lang+'):\n\n'+(notes.length?notes.join('\n'):'الكود قصير، وده معناه العام من سطوره.')+'\n\nعايز أعدّل عليه ولا أكتبه بلغة تانية؟';
+}
+function programming(raw){
+ const t=norm(raw);
+ if(has(t,['اشرح الكود','شرح الكود','الكود ده بيعمل','فسر الكود'])){
+   const after=String(raw).split(/[:：]/).slice(1).join(':').trim();
+   if(after.length>5)return explainCode(after);
+   return 'ابعت الكود بعد نقطتين، زي:\nاشرح الكود: const x = 5; console.log(x * 2);';}
+ if(has(t,['كود','برنامج','داله','سكربت','اكتب لي'])){
+   for(const tpl of CODE_TEMPLATES){if(has(t,tpl.keys))return '```'+tpl.lang+'\n'+tpl.code+'\n```\n💡 الشرح: '+tpl.explain;}
+ }
+ return null;
+}
+function detect(raw,session){
+ const t=norm(raw);
+ if(session&&session.lesson){const a=answerLesson(raw,session);if(a)return a;}
+ if(has(t,['دروسك','الدروس','علمني ايه','قائمه الدروس']))return lessonList();
+ if(has(t,['علمني','درس','اشرح لي درس','عايز اتعلم','عاوز اتعلم'])){
+   for(const l of LESSONS)if(has(t,l.keys))return startLesson(l,session);
+   if(has(t,['علمني','درس']))return lessonList()+'\nلو الدرس اللي عايزه مش موجود قول اسمه وأبحث لك عنه بمصدر موثوق.';
+ }
+ const w=writingAssistant(raw); if(w)return w;
+ const p=programming(raw); if(p)return p;
+ return null;
+}
+return{detect,LESSONS,lessonList,startLesson,answerLesson,writingAssistant,programming,explainCode};
+});
+</script>
+<script>
 // AIMIO Core — بحث حي بلا مفاتيح + تفكير منظم.
 // المصادر المعرفية فقط بلا مفاتيح: ويكيبيديا العربية/الإنجليزية، ثم مكتبة مفتوحة
 // وأرشيف الإنترنت وCrossref للأبحاث، وويكيداتا كبديل أخير.
@@ -3137,6 +3784,8 @@ const Writing = window.AimioWriting;
 const Tools = window.AimioTools;
 const Analyze = window.AimioAnalyze;
 const Spell = window.AimioSpell;
+const Study = window.AimioStudy;
+const Learn = window.AimioLearn;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB);
 
 const DIALECT = {
@@ -3439,6 +4088,7 @@ const COLORS = { 'ازرق': '#2563eb', 'احمر': '#ef4444', 'اخضر': '#22c
 function svgImage(t) {
   t = norm(t);
   if (!has(t, ['صوره', 'ارسم', 'رسم', 'image', 'draw'])) return null;
+  if (has(t, ['بياني', 'chart'])) return null; // الرسم البياني من الأرقام تتولاه وحدة الدراسة
 
   // --- بذرة حتمية من نص الوصف: نفس الوصف = نفس الصورة، ووصف مختلف = تنويع مختلف ---
   let seed = 2166136261;
@@ -4498,6 +5148,8 @@ function replySingle(input, opts = {}) {
     const mode = has(t, ['قصير', 'مختصر']) ? 'short' : has(t, ['مفصل', 'طويل', 'بالتفصيل']) ? 'long' : 'medium';
     return { reply: 'الملخص:\n' + Analyze.summarizeSmart(raw.replace(/^.*?[:：]/, ''), mode).summary };
   }
+  const learn = Learn.detect(raw, session);
+  if (learn) return { reply: learn };
   const plan = planVideo(raw);
   if (plan) {
     const mins = plan.totalSeconds >= 60
@@ -4524,6 +5176,8 @@ function replySingle(input, opts = {}) {
   if (ato) return { reply: ato };
   const tool = Tools.detectToolRequest(raw);
   if (tool) return { reply: tool };
+  const study = Study.detectStudyRequest(raw, { KB, searchKB, norm });
+  if (study) return study; // { reply } أو { reply, svg } للرسم البياني
 
   if (has(t, ['من مخترعك', 'من صنعك', 'من عملك', 'من طورك', 'من انشاك', 'صاحبك من', 'من انت', 'اسمك ما', 'انت من', 'who made you', 'who created you'])) {
     return { reply: 'أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.' };
@@ -4536,7 +5190,7 @@ function replySingle(input, opts = {}) {
   if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو، أنا في خدمتك دايمًا.' };
   if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة، أشوفك على خير.' };
   if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
+    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
   }
   if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
     const d = new Date();
@@ -4595,7 +5249,7 @@ function replySingle(input, opts = {}) {
 function reply(input, opts = {}) {
   const raw = String(input || '').trim();
   const t = norm(raw);
-  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw);
+  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw);
   if (!isMedia) {
     let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
     if (parts.length < 2) {
@@ -4611,7 +5265,7 @@ function reply(input, opts = {}) {
   return replySingle(raw, opts);
 }
 
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, followUpQuestions };
 </script>
 <script>
 // محرك فيديو AIMIO في المتصفح — مشاهد متتابعة بكاميرا وانتقالات وشخصيات
