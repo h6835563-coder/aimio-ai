@@ -1,7 +1,7 @@
 'use strict';
 /* Service Worker أساسي: يخزّن هيكل التطبيق للعمل دون اتصال، ولا يخزّن ردود الـ API أبدًا. */
-const CACHE = 'aimio-ai-v12';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'avatar.webp', 'avatar-laptop.webp', 'bg.webp', 'privacy.html', 'terms.html'];
+const CACHE = 'aimio-ai-v13';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'bg.webp', 'privacy.html', 'terms.html'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

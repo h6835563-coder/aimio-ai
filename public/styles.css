@@ -3,8 +3,8 @@
    أعلى وأسفل الشاشة، نجوم خفيفة، زجاج داكن بحدود نيون. RTL.
    الداكن هو الأساسي والافتراضي، والفاتح نسخة متناسقة منه. */
 :root{
-  --bg:#04061a; --bg-2:#070b2a; --sidebar:rgba(8,11,38,.82);
-  --surface:rgba(13,18,54,.72); --surface-2:rgba(20,27,78,.66);
+  --bg:#04061a; --bg-2:#070b2a; --sidebar:rgba(8,11,38,.52);
+  --surface:rgba(13,18,54,.38); --surface-2:rgba(20,27,78,.42);
   --hover:rgba(56,89,255,.18); --text:#ffffff; --muted:#a9b6e8;
   --border:rgba(64,156,255,.38); --border-soft:rgba(96,120,255,.22);
   --accent:#22b8ff; --accent-2:#c026ff; --accent-hover:#4cc9ff; --on-accent:#ffffff;
@@ -16,8 +16,8 @@
   --wave-opacity:1; --glass-blur:14px;
 }
 html[data-theme="light"]{
-  --bg:#dfe8ff; --bg-2:#eef2ff; --sidebar:rgba(226,234,255,.88);
-  --surface:rgba(255,255,255,.72); --surface-2:rgba(214,226,255,.7);
+  --bg:#dfe8ff; --bg-2:#eef2ff; --sidebar:rgba(226,234,255,.58);
+  --surface:rgba(255,255,255,.42); --surface-2:rgba(214,226,255,.46);
   --hover:rgba(59,107,255,.14); --text:#0a1030; --muted:#44508a;
   --border:rgba(0,120,255,.42); --border-soft:rgba(59,107,255,.25);
   --accent:#0077ff; --accent-2:#a020f0; --accent-hover:#3391ff;
@@ -76,7 +76,6 @@ svg{width:20px;height:20px;flex:0 0 auto}
   backdrop-filter:blur(var(--glass-blur));z-index:30}
 .side-head{display:flex;align-items:center;justify-content:space-between;padding:2px 6px 6px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.12rem;letter-spacing:.2px}
-.brand img{border-radius:50%}
 .primary-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
   background:var(--grad);color:var(--on-accent);border:0;border-radius:999px;
   padding:11px 16px;font-weight:700;box-shadow:0 0 18px rgba(0,150,255,.45);
@@ -122,9 +121,8 @@ svg{width:20px;height:20px;flex:0 0 auto}
 #main{flex:1;min-width:0;display:flex;flex-direction:column;background:transparent}
 #topbar{display:flex;align-items:center;gap:8px;padding:10px 14px;
   border-bottom:1px solid var(--border-soft);
-  background:color-mix(in srgb,var(--bg) 55%,transparent);
+  background:color-mix(in srgb,var(--bg) 24%,transparent);
   backdrop-filter:blur(var(--glass-blur));position:sticky;top:0;z-index:20}
-.top-logo{border-radius:50%}
 .top-brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .top-brand-text{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .top-brand-name{font-weight:800;font-size:1.02rem;letter-spacing:.2px;
@@ -156,7 +154,8 @@ html[data-theme="dark"] #themeBtn .icon-moon{display:none}
   border:1px solid var(--border-soft);backdrop-filter:blur(8px);
   padding:11px 17px;border-radius:20px;border-start-start-radius:8px;
   box-shadow:0 0 16px rgba(0,140,255,.22)}
-.msg.assistant{align-self:stretch;padding:2px 4px}
+.msg.assistant{align-self:stretch;padding:14px 17px;background:rgba(4,6,26,.34);border:1px solid var(--border-soft);border-radius:18px;backdrop-filter:blur(7px);text-shadow:0 1px 7px rgba(0,0,18,.72)}
+html[data-theme="light"] .msg.assistant{background:rgba(255,255,255,.38);text-shadow:0 1px 6px rgba(255,255,255,.75)}
 .msg.error{align-self:stretch;background:var(--warn-bg);color:var(--warn-text);
   border:1px solid var(--warn-border);border-radius:14px;padding:12px 16px}
 .msg img,.msg video{max-width:min(100%,520px);border-radius:16px;display:block;margin-bottom:10px;
@@ -171,23 +170,23 @@ html[data-theme="dark"] #themeBtn .icon-moon{display:none}
   border-radius:999px;padding:4px 13px;font-size:.84rem;color:var(--muted);text-decoration:none;
   display:inline-block;transition:background .15s ease,color .15s ease,border-color .15s ease}
 .msg-actions button:hover,.msg-actions a:hover{background:var(--hover);color:var(--text);border-color:var(--border)}
-.typing{display:inline-flex;gap:6px;padding:10px 4px}
-.typing i{width:8px;height:8px;border-radius:50%;background:var(--accent);
+.typing{display:inline-flex;align-items:center;padding:14px 17px}
+.typing-dots{display:inline-flex;gap:6px;align-items:center}
+.typing-dots i{width:8px;height:8px;border-radius:50%;background:var(--accent);
   box-shadow:0 0 8px rgba(0,190,255,.8);animation:blink 1.2s infinite}
-.typing i:nth-child(2){animation-delay:.2s;background:#7c5cff}
-.typing i:nth-child(3){animation-delay:.4s;background:var(--accent-2)}
+.typing-dots i:nth-child(2){animation-delay:.2s;background:#7c5cff}
+.typing-dots i:nth-child(3){animation-delay:.4s;background:var(--accent-2)}
 @keyframes blink{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 
-/* شاشة الترحيب: أفاتار كبير متوهج في المنتصف */
-#welcome{text-align:center;padding:5vh 20px 16px;max-width:720px;margin:0 auto;width:100%;
+/* شاشة الترحيب فوق الخلفية النيون الظاهرة */
+#welcome{text-align:center;padding:12vh 20px 16px;max-width:720px;margin:0 auto;width:100%;
   overflow-y:auto;animation:msg-in .35s ease both}
-.welcome-logo{display:flex;justify-content:center}
-#welcome h1{margin:22px 0 0;font-size:clamp(1.7rem,4.5vw,2.4rem);font-weight:800;line-height:1.4;
+#welcome h1{margin:0;font-size:clamp(1.7rem,4.5vw,2.4rem);font-weight:800;line-height:1.4;
   text-shadow:0 0 22px rgba(0,180,255,.55)}
 .welcome-sub{margin:2px 0 0;font-size:clamp(1.7rem,4.5vw,2.4rem);font-weight:800;line-height:1.4;
   background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 0 14px rgba(120,80,255,.55))}
-.welcome-note{color:var(--muted);margin:14px 0 0;line-height:1.85;font-size:1.02rem}
+.welcome-note{color:#dbe7ff;margin:14px auto 0;line-height:1.85;font-size:1.02rem;max-width:620px;text-shadow:0 2px 10px rgba(0,0,18,.9),0 0 18px rgba(0,80,255,.45)}
 #suggestions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:32px;text-align:start}
 .suggest-card{display:flex;gap:13px;align-items:flex-start;padding:17px;border-radius:18px;
   background:var(--surface);border:1px solid var(--border-soft);text-align:start;
@@ -315,36 +314,13 @@ dialog input:focus,dialog textarea:focus{outline:none;border-color:var(--accent)
     transition-duration:.01ms !important;scroll-behavior:auto !important}
 }
 
-/* أفاتار AIMIO الحي: المخ النيوني المتوهج */
-.avatar{border-radius:50%;object-fit:cover;flex:0 0 auto;
-  box-shadow:0 0 0 2px rgba(0,190,255,.55),0 0 22px rgba(0,160,255,.65),0 0 44px rgba(176,38,255,.4);
-  animation:avatar-float 4.5s ease-in-out infinite}
-@keyframes avatar-float{0%,100%{transform:translateY(0) scale(1);
-  box-shadow:0 0 0 2px rgba(0,190,255,.5),0 0 18px rgba(0,160,255,.55),0 0 36px rgba(176,38,255,.35)}
-  50%{transform:translateY(-4px) scale(1.04);
-  box-shadow:0 0 0 2px rgba(120,220,255,.85),0 0 30px rgba(0,200,255,.85),0 0 60px rgba(200,60,255,.55)}}
-.avatar-welcome{width:152px;height:152px;border-radius:50%}
-@media (max-width:760px){.avatar-welcome{width:128px;height:128px}}
-.msg.assistant{position:relative;padding-inline-start:50px}
-.msg-avatar{position:absolute;inset-inline-start:0;top:0;width:36px;height:36px}
-.msg.assistant .msg-avatar{margin:0;border:0}
-.typing{align-items:center}
-/* أثناء الرد: نبض بطيء هادئ بنفس سرعة الحركة العادية، دون اهتزاز أو دوران أو قفز */
-body.avatar-typing .avatar-top,body.avatar-typing .avatar-side,
-.avatar-typing{animation:avatar-typing 4.5s ease-in-out infinite}
-@keyframes avatar-typing{0%,100%{transform:translateY(0) scale(1);
-  box-shadow:0 0 0 2px rgba(0,190,255,.5),0 0 18px rgba(0,160,255,.55),0 0 36px rgba(176,38,255,.35)}
-  50%{transform:translateY(-3px) scale(1.03);
-  box-shadow:0 0 0 2px rgba(120,220,255,.8),0 0 28px rgba(0,200,255,.8),0 0 54px rgba(200,60,255,.5)}}
-@media (prefers-reduced-motion:reduce){.avatar,body.avatar-typing .avatar{animation:none}}
-
-/* خلفية من صورة المستخدم المرجعية نفسها، بطبقة تعتيم للقراءة */
+/* خلفية من صورة المستخدم المرجعية نفسها، ظاهرة بوضوح مع تعتيم خفيف جدًا */
 body{background:
-  linear-gradient(180deg,rgba(4,6,26,.45),rgba(4,6,26,.72) 55%,rgba(4,6,26,.88)),
+  linear-gradient(180deg,rgba(4,6,26,.05),rgba(4,6,26,.13) 55%,rgba(4,6,26,.24)),
   url("bg.webp") center top/cover no-repeat fixed,
   linear-gradient(180deg,var(--bg-2),var(--bg))}
 html[data-theme="light"] body{background:
-  linear-gradient(180deg,rgba(223,232,255,.55),rgba(223,232,255,.8)),
+  linear-gradient(180deg,rgba(223,232,255,.14),rgba(223,232,255,.30)),
   url("bg.webp") center top/cover no-repeat fixed,
   linear-gradient(180deg,var(--bg-2),var(--bg))}
 .msg-text{overflow-wrap:anywhere}
@@ -357,9 +333,11 @@ html[data-theme="light"] .msg-text strong{color:var(--text)}
   border-radius:6px;padding:0 .35em;font-size:.92em}
 .hint{text-align:center;font-size:.78rem}
 
-/* عقل AIMIO على اللاب توب: ترحيب وكتابة هادئة بطيئة */
-.avatar-laptop{width:200px;height:200px;border-radius:28px;object-fit:cover}
-@media (max-width:760px){.avatar-laptop{width:168px;height:168px}}
-.avatar-laptop-sm{border-radius:12px;object-fit:cover}
 
 .guest-note{opacity:.85;font-size:.82rem}
+
+/* قراءة واضحة فوق الخلفية الظاهرة دون إخفائها */
+.brand,.top-brand-name,#chatTitle,.chat-item,.side-foot,.legal,.hint{text-shadow:0 1px 8px rgba(0,0,18,.78)}
+html[data-theme="light"] .brand,html[data-theme="light"] .top-brand-name,html[data-theme="light"] #chatTitle,html[data-theme="light"] .chat-item,html[data-theme="light"] .side-foot,html[data-theme="light"] .legal,html[data-theme="light"] .hint{text-shadow:0 1px 7px rgba(255,255,255,.82)}
+.suggest-card{text-shadow:0 1px 7px rgba(0,0,18,.72)}
+html[data-theme="light"] .suggest-card{text-shadow:0 1px 6px rgba(255,255,255,.78)}
