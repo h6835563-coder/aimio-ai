@@ -1,180 +1,992 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AIMIO AI</title>
-<meta name="description" content="AIMIO AI — مساعد ذكاء اصطناعي عربي: محادثة، ذاكرة، إنشاء صور وفيديو، وصوت.">
-<meta name="theme-color" content="#04061a">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.png" type="image/png" sizes="512x512">
-<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-<link rel="stylesheet" href="styles.css?v=19">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIMIO AI</title><link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#fff;min-height:100dvh;display:flex;flex-direction:column;
+background:radial-gradient(900px 500px at 85% -10%,rgba(59,130,246,.35),transparent),radial-gradient(800px 500px at 10% 110%,rgba(139,92,246,.35),transparent),#04061a}
+header{display:flex;align-items:center;gap:12px;padding:16px 20px}
+header img{width:46px;height:46px;border-radius:14px;box-shadow:0 0 18px rgba(99,102,241,.8)}
+header b{font-size:22px}header small{display:block;color:#93c5fd}
+#chat{flex:1;overflow:auto;padding:10px 16px;max-width:820px;width:100%;margin:auto}
+.welcome{text-align:center;margin:6vh 0}.welcome img{width:150px;border-radius:34px;box-shadow:0 0 40px rgba(99,102,241,.7);animation:float 5.5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.welcome h1{margin:14px 0 4px}.welcome .grad{background:linear-gradient(90deg,#38bdf8,#a78bfa);-webkit-background-clip:text;color:transparent}
+.msg{margin:10px 0;padding:12px 16px;border-radius:18px;white-space:pre-wrap;line-height:1.8;max-width:88%}
+.me{background:linear-gradient(135deg,#2563eb,#7c3aed);margin-inline-start:auto}
+.ai{background:rgba(255,255,255,.06);border:1px solid rgba(99,102,241,.4)}
+.ai svg{width:100%;border-radius:14px;margin-top:8px}
+pre{direction:ltr;text-align:left;background:#0b1026;padding:12px;border-radius:12px;overflow:auto}
+form{direction:ltr;display:flex;gap:10px;align-items:center;padding:14px 16px;max-width:820px;width:100%;margin:auto}
+#plus{width:52px;height:52px;border-radius:50%;border:2px solid #38bdf8;background:transparent;color:#fff;font-size:26px;cursor:pointer;flex:none}
+#box{flex:1;display:flex;background:rgba(255,255,255,.05);border:1px solid rgba(99,102,241,.6);border-radius:999px;padding:6px 18px}
+#in{direction:rtl;text-align:right;flex:1;min-width:0;background:none;border:0;color:#fff;font-size:17px;outline:none;padding:10px 0}
+#send{width:56px;height:56px;border-radius:50%;border:0;color:#fff;font-size:24px;cursor:pointer;flex:none;
+background:linear-gradient(135deg,#2563eb,#9333ea);box-shadow:0 0 22px rgba(99,102,241,.9)}
+.circle{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#7dd3fc,#2563eb);box-shadow:0 0 18px #38bdf8;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(.55)}50%{transform:scale(1.15)}}
+.note{text-align:center;color:#c4b5fd;font-size:13px;padding-bottom:12px}
+</style>
 </head>
 <body>
-<div id="app">
-  <aside id="sidebar" aria-label="المحادثات">
-    <div class="side-head">
-      <div class="brand"><span id="brandName">AIMIO AI</span></div>
-      <button id="closeSidebar" class="icon-btn only-mobile" aria-label="إغلاق القائمة">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-    </div>
-    <button id="newChatBtn" class="primary-btn">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      محادثة جديدة
-    </button>
-    <div class="search-wrap">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input id="searchInput" type="search" placeholder="ابحث في المحادثات…" aria-label="ابحث في المحادثات">
-    </div>
-    <nav id="chatList" aria-label="قائمة المحادثات"></nav>
-    <div class="side-foot">
-      <div id="authBox">
-        <div id="googleBtn"></div>
-        <p id="authNote" class="muted">جارٍ التحقق من تسجيل الدخول…</p>
-        <div id="userBox" hidden>
-          <img id="userPic" alt="" width="36" height="36">
-          <span id="userName"></span>
-          <button id="logoutBtn" class="ghost-btn small">خروج</button>
-        </div>
-        <p id="usageBox" class="muted"></p>
-      </div>
-      <div class="side-actions">
-      <button id="themeBtn" class="ghost-btn" aria-label="الوضع الليلي / النهاري" title="الوضع الليلي / النهاري" aria-label="الوضع الليلي / النهاري">
-        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
-        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-      </button>
-        <button id="memoryBtn" class="ghost-btn">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5 5 0 0 1 5 5c1.7.6 3 2.2 3 4.2 0 1.2-.5 2.3-1.3 3.1.2.5.3 1 .3 1.7a4 4 0 0 1-4 4h-3V3zM12 3a5 5 0 0 0-5 5C5.3 8.6 4 10.2 4 12.2c0 1.2.5 2.3 1.3 3.1-.2.5-.3 1-.3 1.7a4 4 0 0 0 4 4h3V3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-          الذاكرة
-        </button>
-        <button id="settingsBtn" class="ghost-btn">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          الإعدادات
-        </button>
-      </div>
-      <div class="legal"><a href="privacy.html">الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a></div>
-    </div>
-  </aside>
-  <div id="scrim" hidden></div>
-
-  <main id="main">
-    <header id="topbar">
-      <div class="top-brand">
-        <img class="top-brand-icon" src="icon-192.png" alt="" width="44" height="44">
-        <div class="top-brand-text">
-          <span class="top-brand-name">AIMIO <span class="brand-ai">AI</span></span>
-          <span id="chatTitle">مساعدك الذكي</span>
-        </div>
-      </div>
-      <button id="openSidebar" class="icon-btn top-circle" aria-label="فتح القائمة" title="القائمة">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-      <button id="newChatTopBtn" class="icon-btn top-circle" aria-label="محادثة جديدة" title="محادثة جديدة">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-      </button>
-    </header>
-
-    <div id="demoBanner" hidden></div>
-    <div id="freeBanner" hidden></div>
-
-    <section id="messages" aria-live="polite"></section>
-
-    <section id="welcome">
-      <img class="welcome-icon" src="icon.png" alt="AIMIO AI" width="168" height="168">
-      <h1 id="welcomeTitle">مرحبًا بك في</h1>
-      <p class="welcome-brand">AIMIO AI</p>
-      <p class="welcome-sub">كيف يمكنني مساعدتك اليوم؟</p>
-      <p class="welcome-line">اسأل، اكتب، لخّص، أو استكشف أي فكرة... أنا هنا لخدمتك</p>
-    </section>
-
-    <div id="attachPreview" hidden>
-      <img id="attachImg" alt="الصورة المرفقة" hidden>
-      <video id="attachVideo" controls playsinline preload="metadata" hidden></video>
-      <span id="attachLabel" class="muted">صورة مرفقة بالرسالة</span>
-      <button id="removeAttach" class="icon-btn" aria-label="إزالة المرفق">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-    </div>
-
-    <div id="modeChip" hidden>
-      <span id="modeChipLabel"></span>
-      <button type="button" id="modeChipCancel" aria-label="إلغاء الوضع">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      </button>
-      <span id="modeHint" class="muted"></span>
-    </div>
-
-    <form id="composer">
-      <button type="submit" id="sendBtn" aria-label="إرسال">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <div class="input-capsule">
-      <textarea id="input" rows="1" placeholder="اكتب رسالتك هنا..." aria-label="رسالتك"></textarea>
-      <button type="button" id="micBtn" class="icon-btn" title="إدخال صوتي" aria-label="إدخال صوتي">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-      </button>
-      </div>
-      <input id="imageInput" type="file" accept="image/*" hidden>
-      <input id="videoInput" type="file" accept="video/*" hidden>
-      <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
-      <input id="fileInput" type="file" hidden>
-      <div class="plus-wrap">
-        <button type="button" id="plusBtn" class="icon-btn" aria-label="إضافة" aria-haspopup="menu" aria-expanded="false" title="إضافة">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        </button>
-        <div id="plusMenu" role="menu" hidden>
-          <button type="button" class="plus-item" data-action="create-image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5.5-5 4 3.5L17 13l3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>إنشاء صورة</button>
-          <button type="button" class="plus-item" data-action="create-video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M10.5 9.5v5l4.5-2.5z" fill="currentColor"/></svg>إنشاء فيديو</button>
-          <button type="button" class="plus-item" data-action="add-image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M12 16v-6M9 13l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>إضافة صورة من الجهاز</button>
-          <button type="button" class="plus-item" data-action="add-video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>إضافة فيديو من الجهاز</button>
-          <button type="button" class="plus-item" data-action="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>الكاميرا</button>
-          <button type="button" class="plus-item" data-action="attach-file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5l-8.2 8.2a5 5 0 0 1-7-7L13 5.5a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>إرفاق ملف</button>
-        </div>
-      </div>
-    </form>
-    <p id="guestNote" class="hint guest-note">سجّل دخولك عشان دردشاتك تتحفظ عندك</p>
-    <p class="hint">قد يخطئ AIMIO AI أحيانًا، يُرجى التحقق من المعلومات المهمة.</p>
-  </main>
+<header><img src="icon.png" alt=""><div><b>AIMIO AI</b><small>مساعدك الذكي</small></div></header>
+<div id="chat">
+  <div class="welcome"><img src="icon.png" alt="">
+    <h1>مرحبًا بك في <span class="grad">AIMIO AI</span></h1>
+    <p>كيف يمكنني مساعدتك اليوم؟</p>
+    <p style="color:#93c5fd">اسأل، احسب، اطلب كود أو صورة أو فيديو طويل متعدد المشاهد.</p>
+  </div>
 </div>
+<form id="f">
+  <button type="button" id="plus" title="إرفاق نص للتلخيص">+</button>
+  <div id="box"><input id="in" placeholder="اكتب رسالتك هنا..." autocomplete="off"></div>
+  <button id="send" title="إرسال">↑</button>
+</form>
+<div class="note"><label style="cursor:pointer"><input type="checkbox" id="voice"> تعليق صوتي للفيديو</label> · قد يخطئ AIMIO AI أحيانًا، يُرجى التحقق من المعلومات المهمة.</div>
+<input type="file" id="file" accept=".txt,.md,image/*,video/*" hidden>
+<script>
+// قاعدة معرفة مدمجة موثقة — كل معلومة لها مصدر مذكور، وتعمل محليًا دون أي اتصال.
+// ليست موسوعة كاملة؛ هي نواة معرفة تنمو مرحلة مرحلة، وإن لم تعرف تقول ذلك بدل الاختراع.
+// الحقول: k كلمات مفتاحية، a الإجابة، s المصدر، more تفاصيل إضافية عند سؤال «وإيه كمان؟»
+window.AIMIO_KB = [
+  // ---------- جغرافيا ومصر ----------
+  { k: ['عاصمه مصر'], a: 'عاصمة مصر هي القاهرة.', s: 'الهيئة العامة للاستعلامات المصرية', more: 'القاهرة أكبر مدن مصر، ويمر بها نهر النيل، وبها أقدم جامعة إسلامية هي الأزهر الشريف الذي تأسس سنة 970م.' },
+  { k: ['نهر النيل', 'طول النيل'], a: 'نهر النيل من أطول أنهار العالم، طوله حوالي 6,650 كيلومترًا، ويمر بعشر دول أفريقية ويصب في البحر المتوسط عند مصر.', s: 'موسوعات جغرافية عامة', more: 'يتكون النيل من النيل الأبيض والنيل الأزرق اللذين يلتقيان عند الخرطوم، والسد العالي بأسوان ينظم مياهه ويولد الكهرباء.' },
+  { k: ['الاهرامات', 'هرم خوفو'], a: 'أهرامات الجيزة بناها المصريون القدماء قبل أكثر من 4,500 سنة، وأكبرها هرم خوفو بارتفاع أصلي حوالي 146 مترًا.', s: 'وزارة السياحة والآثار المصرية', more: 'ظل هرم خوفو أطول بناء صنعه الإنسان لأكثر من 3,800 سنة، وبجواره هرما خفرع ومنقرع وأبو الهول.' },
+  { k: ['قناه السويس'], a: 'قناة السويس ممر مائي في مصر يربط البحر المتوسط بالبحر الأحمر، افتُتحت سنة 1869 وطولها حوالي 193 كيلومترًا.', s: 'هيئة قناة السويس', more: 'القناة تختصر رحلة السفن بين أوروبا وآسيا بدل الدوران حول أفريقيا، وهي من أهم مصادر دخل مصر.' },
+  { k: ['عدد قارات العالم', 'القارات السبع', 'كام قاره'], a: 'قارات العالم سبع: أفريقيا، آسيا، أوروبا، أمريكا الشمالية، أمريكا الجنوبية، أوقيانوسيا، والقارة القطبية الجنوبية.', s: 'جغرافيا عامة', more: 'أكبر القارات مساحة وسكانًا هي آسيا، وأكبر دولة فيها هي روسيا مساحة والصين والهند سكانًا.' },
+  { k: ['اكبر محيط', 'المحيط الهادي'], a: 'أكبر محيطات العالم هو المحيط الهادئ، ويغطي حوالي ثلث سطح الأرض.', s: 'الإدارة الوطنية الأمريكية للمحيطات والغلاف الجوي (NOAA)', more: 'في المحيط الهادئ تقع أعمق نقطة في المحيطات: خندق ماريانا بعمق يقارب 11 كيلومترًا.' },
+  { k: ['اعلى قمه', 'قمه افرست', 'جبل افرست'], a: 'أعلى قمة جبل في العالم هي قمة إفرست في جبال الهيمالايا، بارتفاع حوالي 8,849 مترًا فوق سطح البحر.', s: 'المسح الجيولوجي الأمريكي (USGS)', more: 'تقع إفرست على حدود نيبال والصين، وتزداد ارتفاعًا ببطء بسبب حركة الصفائح الأرضية.' },
+  { k: ['اكبر صحراء', 'الصحراء الكبرى'], a: 'الصحراء الكبرى في شمال أفريقيا هي أكبر صحراء حارة في العالم، مساحتها حوالي 9 ملايين كيلومتر مربع.', s: 'موسوعات جغرافية عامة', more: 'الصحراء القطبية الجنوبية أكبر منها لكنها صحراء جليدية، لذلك تُوصف الكبرى بأنها أكبر صحراء حارة.' },
+  { k: ['عاصمه فرنسا'], a: 'عاصمة فرنسا هي باريس.', s: 'جغرافيا عامة', more: 'باريس مشهورة ببرج إيفل الذي اكتمل بناؤه سنة 1889.' },
+  { k: ['عاصمه اليابان'], a: 'عاصمة اليابان هي طوكيو.', s: 'جغرافيا عامة', more: 'طوكيو من أكبر مدن العالم سكانًا، واليابان أرخبيل من آلاف الجزر.' },
+  { k: ['عاصمه السعوديه'], a: 'عاصمة المملكة العربية السعودية هي الرياض.', s: 'جغرافيا عامة', more: 'تقع الرياض في وسط شبه الجزيرة العربية، ومكة المكرمة والمدينة المنورة في غربها.' },
+  { k: ['اكبر دوله في العالم', 'اكبر دوله مساحه'], a: 'أكبر دولة في العالم مساحة هي روسيا، بمساحة حوالي 17 مليون كيلومتر مربع.', s: 'جغرافيا عامة', more: 'تمتد روسيا عبر قارتين: أوروبا وآسيا، وعاصمتها موسكو.' },
+  { k: ['عدد سكان العالم', 'سكان العالم كام'], a: 'عدد سكان العالم تجاوز 8 مليارات نسمة منذ سنة 2022.', s: 'الأمم المتحدة', more: 'الهند أصبحت أكثر دول العالم سكانًا متجاوزة الصين منذ سنة 2023 تقريبًا.' },
 
-<dialog id="settingsDialog">
-  <form method="dialog" id="settingsForm">
-    <h2>الإعدادات</h2>
-    <label>اسم المساعد<input id="setAssistantName" type="text" maxlength="40" placeholder="AIMIO AI"></label>
-    <label>اسمك<input id="setUserName" type="text" maxlength="40" placeholder="اسمك (اختياري)"></label>
-    <label>شخصية المساعد وتعليماته
-      <textarea id="setPersona" rows="4" maxlength="2000" placeholder="مثال: اتكلم بالمصري، كن مختصر ومباشر، وساعدني في شغل الفيديوهات."></textarea>
-    </label>
-    <hr>
-    <h3>استخدم مفتاحك الخاص (اختياري)</h3>
-    <p class="muted">لو عندك مفتاح خاص بيك، الصقه هنا وهيتحسب الاستخدام على حسابك انت بدل حدودك اليومية في المحادثة وإنشاء الصور والفيديو. المفتاح بيتحفظ في متصفحك فقط، ومش بيتحفظ على خادم التطبيق ولا في حسابك المتزامن، لكنه بيمر عبر خادم التطبيق لحظة إرسال الطلب عشان يتنفذ طلبك. متشاركش مفتاحك مع حد.</p>
-    <label>مفتاحك الخاص<input id="setByokKey" type="password" autocomplete="off" placeholder="الصق مفتاحك هنا (اختياري)"></label>
-    <button type="button" id="deleteByok" class="ghost-btn">حذف مفتاحي من المتصفح</button>
-    <div class="dialog-actions">
-      <button value="cancel" class="ghost-btn">إلغاء</button>
-      <button id="saveSettings" value="save" class="primary-btn">حفظ</button>
-    </div>
-  </form>
-</dialog>
+  // ---------- علوم ----------
+  { k: ['اكبر كوكب'], a: 'أكبر كوكب في المجموعة الشمسية هو المشتري، وحجمه يسع أكثر من 1,300 كرة أرضية.', s: 'وكالة ناسا — حقائق الكواكب', more: 'البقعة الحمراء العظيمة على المشتري عاصفة عملاقة أكبر من الأرض ومستمرة منذ قرون.' },
+  { k: ['اقرب كوكب للشمس', 'اصغر كوكب'], a: 'أقرب كوكب إلى الشمس وأصغر كواكب المجموعة الشمسية هو عطارد.', s: 'وكالة ناسا — حقائق الكواكب', more: 'رغم قربه من الشمس، سطح عطارد شديد البرودة ليلًا لأنه بلا غلاف جوي تقريبًا.' },
+  { k: ['الكوكب الاحمر', 'كوكب المريخ'], a: 'الكوكب الأحمر هو المريخ، ولونه بسبب أكسيد الحديد (الصدأ) على سطحه.', s: 'وكالة ناسا', more: 'على المريخ أكبر بركان معروف في المجموعة الشمسية: أوليمبوس مونس، وترسل إليه وكالات الفضاء روبوتات لاستكشافه.' },
+  { k: ['سرعه الضوء'], a: 'سرعة الضوء في الفراغ حوالي 299,792 كيلومترًا في الثانية، وهي أقصى سرعة معروفة في الكون.', s: 'المكتب الدولي للأوزان والمقاييس (تعريف المتر)', more: 'ضوء الشمس يستغرق حوالي 8 دقائق و20 ثانية ليصل إلى الأرض.' },
+  { k: ['المسافه بين الارض والشمس', 'بعد الشمس'], a: 'المسافة بين الأرض والشمس حوالي 150 مليون كيلومتر، وتسمى الوحدة الفلكية.', s: 'وكالة ناسا', more: 'تتغير المسافة قليلًا خلال السنة لأن مدار الأرض إهليجي وليس دائرة كاملة.' },
+  { k: ['القمر يدور حول الارض', 'دوره القمر', 'اطوار القمر'], a: 'يدور القمر حول الأرض في حوالي 27.3 يوم، وتتغير أطواره (هلال، بدر، محاق) خلال الشهر القمري حوالي 29.5 يوم.', s: 'وكالة ناسا', more: 'نرى دائمًا نفس وجه القمر لأن دورانه حول نفسه يستغرق نفس مدة دورانه حول الأرض.' },
+  { k: ['صيغه الماء', 'تركيب الماء', 'الماء يتكون من'], a: 'الصيغة الكيميائية للماء هي H2O: ذرتا هيدروجين وذرة أكسجين.', s: 'كيمياء عامة موثقة', more: 'الماء يغطي حوالي 71% من سطح الأرض، وأغلبه ماء مالح في المحيطات.' },
+  { k: ['التمثيل الضوئي', 'البناء الضوئي'], a: 'التمثيل الضوئي عملية تصنع بها النباتات غذاءها من ضوء الشمس والماء وثاني أكسيد الكربون، وتطلق الأكسجين.', s: 'علم الأحياء العام', more: 'بدون التمثيل الضوئي لما وُجد الأكسجين الذي نتنفسه في الغلاف الجوي بهذه النسبة.' },
+  { k: ['الجاذبيه'], a: 'الجاذبية قوة تجاذب بين الأجسام ذات الكتلة؛ على الأرض تسارعها حوالي 9.8 متر/ثانية².', s: 'فيزياء عامة (قانون نيوتن للجاذبية)', more: 'وصف نيوتن الجاذبية رياضيًا، ثم فسّرها أينشتاين في النسبية العامة كانحناء في نسيج الزمكان.' },
+  { k: ['غاز التنفس', 'غاز الاكسجين', 'الاكسجين في الهواء'], a: 'الأكسجين يشكل حوالي 21% من الهواء، وهو الغاز الذي يحتاجه الإنسان والحيوان للتنفس.', s: 'علوم عامة', more: 'أغلب الهواء نيتروجين بنسبة حوالي 78%، والباقي غازات أخرى بنسب صغيرة.' },
+  { k: ['درجه غليان الماء', 'الماء يغلي'], a: 'يغلي الماء عند 100 درجة مئوية عند مستوى سطح البحر، ويتجمد عند صفر درجة مئوية.', s: 'فيزياء عامة', more: 'على الجبال العالية يغلي الماء عند درجة أقل لأن الضغط الجوي أقل.' },
+  { k: ['عدد عظام الانسان', 'عظام جسم الانسان'], a: 'عدد عظام الإنسان البالغ 206 عظمة.', s: 'علم التشريح العام', more: 'يولد الإنسان بحوالي 300 عظمة تلتحم مع النمو، وأصغر عظمة في الأذن الوسطى.' },
+  { k: ['قلب الانسان', 'نبض القلب'], a: 'قلب الإنسان عضلة تضخ الدم، وينبض عادة بين 60 و100 نبضة في الدقيقة وقت الراحة.', s: 'منظمة الصحة العالمية — معلومات صحية عامة', more: 'القلب يضخ حوالي 7,500 لتر من الدم يوميًا في المتوسط.' },
+  { k: ['الحمض النووي', 'dna'], a: 'الحمض النووي DNA هو الجزيء الذي يحمل المعلومات الوراثية في الخلايا، وشكله حلزون مزدوج.', s: 'علم الأحياء الجزيئي العام', more: 'اكتُشف شكل الحلزون المزدوج سنة 1953، ويحمل الإنسان حوالي 20 ألف جين.' },
+  { k: ['الزلازل', 'سبب الزلزال'], a: 'تحدث الزلازل غالبًا عندما تتحرك الصفائح الصخرية تحت سطح الأرض فجأة فتطلق طاقة على شكل موجات.', s: 'المسح الجيولوجي الأمريكي (USGS)', more: 'تُقاس قوة الزلازل بمقياس العزم الزلزالي، وأقوى زلزال مسجل كان في تشيلي سنة 1960 بقوة 9.5.' },
+  { k: ['البراكين', 'سبب البركان'], a: 'البركان فتحة في قشرة الأرض تخرج منها الحمم والغازات من باطن الأرض عند ثورانه.', s: 'المسح الجيولوجي الأمريكي (USGS)', more: 'أغلب البراكين تقع على حدود الصفائح الأرضية، مثل حلقة النار حول المحيط الهادئ.' },
+  { k: ['تغير المناخ', 'الاحتباس الحراري'], a: 'تغير المناخ هو ارتفاع حرارة الأرض بسبب غازات الاحتباس الحراري الناتجة أساسًا عن حرق الوقود الأحفوري.', s: 'الهيئة الحكومية الدولية المعنية بتغير المناخ (IPCC)', more: 'من آثاره: موجات حر أشد، وذوبان جليد، وارتفاع مستوى البحر، واضطراب الأمطار.' },
+  { k: ['عدد ايام السنه', 'ايام السنه'], a: 'السنة العادية 365 يومًا، والسنة الكبيسة 366 يومًا وتأتي كل 4 سنوات غالبًا.', s: 'التقويم الميلادي', more: 'سبب السنة الكبيسة أن دوران الأرض حول الشمس يستغرق حوالي 365.25 يوم.' },
 
-<dialog id="memoryDialog">
-  <form method="dialog" id="memoryForm">
-    <h2>الذاكرة الشخصية</h2>
-    <p class="muted">اكتب ملاحظات تحب المساعد يفتكرها دايمًا (سطر لكل ملاحظة). بتتخزن على جهازك، وتتزامن مع حسابك لو مسجل دخول، وبتتبعت كسياق مع كل محادثة.</p>
-    <textarea id="memoryText" rows="8" maxlength="4000" placeholder="مثال:&#10;أنا بشتغل على فيديوهات يوتيوب&#10;بحب الردود بالمصري وباختصار"></textarea>
-    <div class="dialog-actions">
-      <button value="cancel" class="ghost-btn">إلغاء</button>
-      <button id="saveMemory" value="save" class="primary-btn">حفظ الذاكرة</button>
-    </div>
-  </form>
-</dialog>
+  // ---------- تاريخ ----------
+  { k: ['من اخترع الكهرباء', 'مخترع الكهرباء'], a: 'الكهرباء ظاهرة طبيعية لم يخترعها شخص واحد؛ من أبرز من درسوها وطوّروا تطبيقاتها: بنجامين فرانكلين، مايكل فاراداي، توماس إديسون، ونيكولا تسلا.', s: 'تاريخ العلوم العام', more: 'فاراداي اكتشف الحث الكهرومغناطيسي أساس المولدات، وإديسون طوّر المصباح العملي وشبكات الإضاءة.' },
+  { k: ['الحرب العالميه الثانيه', 'الحرب العالميه التانيه'], a: 'الحرب العالمية الثانية استمرت من 1939 إلى 1945، وانتهت بهزيمة ألمانيا النازية واليابان.', s: 'تاريخ عام موثق', more: 'بعدها تأسست الأمم المتحدة سنة 1945 للحفاظ على السلام العالمي.' },
+  { k: ['اول انسان على القمر', 'الهبوط على القمر'], a: 'أول إنسان مشى على القمر هو نيل أرمسترونغ في 20 يوليو 1969 ضمن مهمة أبولو 11 الأمريكية.', s: 'وكالة ناسا', more: 'رافقه باز ألدرين على السطح، وبقي مايكل كولينز في المركبة المدارية.' },
+  { k: ['ابن سينا'], a: 'ابن سينا (980–1037م) عالم وطبيب وفيلسوف مسلم، وكتابه «القانون في الطب» ظل مرجعًا في أوروبا قرونًا.', s: 'تاريخ العلوم الإسلامية', more: 'لُقّب بالشيخ الرئيس، وله مؤلفات في الطب والفلسفة والرياضيات والفلك.' },
+  { k: ['الخوارزمي'], a: 'محمد بن موسى الخوارزمي عالم رياضيات مسلم من القرن التاسع، ومن اسمه جاءت كلمة «خوارزمية»، وأسس علم الجبر.', s: 'تاريخ الرياضيات', more: 'كتابه «المختصر في حساب الجبر والمقابلة» هو أصل تسمية علم الجبر.' },
+  { k: ['صلاح الدين الايوبي'], a: 'صلاح الدين الأيوبي قائد مسلم استرد القدس سنة 1187م بعد معركة حطين، وأسس الدولة الأيوبية.', s: 'تاريخ إسلامي عام', more: 'اشتهر بالعدل والرحمة حتى مع خصومه، ووحّد مصر والشام.' },
+  { k: ['الطباعه', 'مخترع الطباعه'], a: 'طوّر يوهانس غوتنبرغ الطباعة بالأحرف المتحركة في ألمانيا حوالي سنة 1440، فانتشرت الكتب بسرعة غير مسبوقة.', s: 'تاريخ عام', more: 'الطباعة بالحفر على الخشب كانت معروفة في الصين قبل ذلك بقرون.' },
+  { k: ['الانترنت تاريخ', 'من اخترع الانترنت', 'نشاه الانترنت'], a: 'بدأ الإنترنت مشروعًا بحثيًا أمريكيًا (أربانت) أواخر الستينيات، واخترع تيم بيرنرز-لي الشبكة العنكبوتية (الويب) سنة 1989.', s: 'تاريخ التقنية العام', more: 'أول موقع ويب في التاريخ أنشأه بيرنرز-لي في مختبر سيرن بسويسرا سنة 1991.' },
 
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="app.js?v=19"></script>
+  // ---------- دين ----------
+  { k: ['اركان الاسلام'], a: 'أركان الإسلام خمسة: الشهادتان، إقام الصلاة، إيتاء الزكاة، صوم رمضان، وحج البيت لمن استطاع إليه سبيلًا.', s: 'حديث نبوي متفق عليه', more: 'قال النبي ﷺ: «بُني الإسلام على خمس» وذكرها، وهو حديث في صحيحي البخاري ومسلم.' },
+  { k: ['عدد سور القران', 'سور القران كام'], a: 'عدد سور القرآن الكريم 114 سورة، أطولها سورة البقرة وأقصرها سورة الكوثر.', s: 'المصحف الشريف', more: 'أول سورة نزلت هي العلق (اقرأ)، وأول سورة في المصحف هي الفاتحة وتسمى أم الكتاب.' },
+  { k: ['شهر رمضان', 'صيام رمضان'], a: 'رمضان هو الشهر التاسع في التقويم الهجري، يصوم فيه المسلمون من الفجر إلى المغرب، وفيه ليلة القدر.', s: 'القرآن الكريم والسنة النبوية', more: 'نزل القرآن في شهر رمضان، وليلة القدر خير من ألف شهر.' },
+  { k: ['الصلاوات الخمس', 'عدد الصلوات', 'الصلوات الخمس'], a: 'الصلوات المفروضة خمس في اليوم والليلة: الفجر، الظهر، العصر، المغرب، العشاء.', s: 'السنة النبوية', more: 'فُرضت الصلوات الخمس ليلة الإسراء والمعراج.' },
+  { k: ['من هو محمد', 'النبي محمد', 'سيدنا محمد'], a: 'محمد ﷺ هو خاتم الأنبياء والمرسلين، وُلد في مكة سنة 570م تقريبًا، وبُعث بالقرآن الكريم، وتوفي في المدينة المنورة سنة 632م.', s: 'السيرة النبوية', more: 'هاجر النبي ﷺ من مكة إلى المدينة سنة 622م، ومنها بدأ التقويم الهجري.' },
+  { k: ['الازهر الشريف', 'الجامع الازهر'], a: 'الجامع الأزهر في القاهرة تأسس سنة 970م، وهو من أقدم الجامعات في العالم ومركز عالمي للعلوم الإسلامية.', s: 'الأزهر الشريف', more: 'يدرس في الأزهر طلاب من أكثر من مئة دولة حول العالم.' },
+
+  // ---------- تقنية ----------
+  { k: ['الذكاء الاصطناعي'], a: 'الذكاء الاصطناعي فرع من علوم الحاسوب يبني أنظمة تؤدي مهام تحتاج عادة ذكاءً بشريًا مثل فهم اللغة والتعلم من البيانات والرؤية.', s: 'تعريف أكاديمي عام', more: 'التعلم العميق بالشبكات العصبية هو المحرك الأساسي لقفزات الذكاء الاصطناعي الحديثة في اللغة والصور.' },
+  { k: ['تعلم الاله', 'التعلم الالي', 'machine learning'], a: 'تعلم الآلة طريقة تجعل الحاسوب يتعلم الأنماط من البيانات بدل برمجته بقواعد ثابتة لكل حالة.', s: 'علوم حاسوب عامة', more: 'من أنواعه: التعلم الموجه ببيانات مصنفة، وغير الموجه لاكتشاف الأنماط، والمعزز بالمكافآت.' },
+  { k: ['ما هو الكمبيوتر', 'الحاسوب يعمل ازاي', 'يعني ايه كمبيوتر'], a: 'الحاسوب جهاز إلكتروني يعالج البيانات وفق تعليمات مبرمجة: يستقبل مدخلات، يعالجها بالمعالج والذاكرة، ويخرج نتائج.', s: 'علوم حاسوب عامة', more: 'قلب الحاسوب هو المعالج CPU، والذاكرة RAM للعمل المؤقت، والتخزين لحفظ الملفات.' },
+  { k: ['لغه بايثون', 'بايثون لغه'], a: 'بايثون لغة برمجة سهلة القراءة، مشهورة في الذكاء الاصطناعي وتحليل البيانات وتطوير الويب والأتمتة.', s: 'توثيق لغة بايثون الرسمي', more: 'أنشأها غيدو فان روسوم ونُشرت أول مرة سنة 1991.' },
+  { k: ['لغه جافا سكريبت', 'جافاسكريبت'], a: 'جافا سكريبت لغة برمجة الويب الأساسية، تعمل في المتصفح لجعل الصفحات تفاعلية، وتعمل أيضًا على الخوادم.', s: 'توثيق MDN لشبكة موزيلا', more: 'ظهرت سنة 1995، ولا علاقة لها بلغة جافا رغم تشابه الاسم.' },
+  { k: ['البلوك تشين', 'العملات الرقميه', 'بيتكوين'], a: 'البلوك تشين سجل رقمي موزع يصعب تعديله، وتقوم عليه عملات رقمية مثل البيتكوين التي ظهرت سنة 2009.', s: 'تقنية عامة', more: 'البيتكوين عملة رقمية لا تصدرها حكومة، وعددها الأقصى 21 مليون عملة.' },
+  { k: ['امن المعلومات', 'حمايه الحسابات', 'كلمه سر قويه'], a: 'لحماية حساباتك: كلمة سر طويلة ومختلفة لكل حساب، تفعيل التحقق بخطوتين، وعدم الضغط على روابط مشبوهة.', s: 'إرشادات أمن سيبراني عامة', more: 'أخطر الهجمات هي التصيد: رسائل تنتحل صفة بنك أو شركة لتسرق بياناتك، فتأكد دائمًا من المرسل.' },
+  { k: ['الحوسبه السحابيه', 'يعني ايه سحابه'], a: 'الحوسبة السحابية هي استخدام خوادم وخدمات عبر الإنترنت بدل امتلاك أجهزة خاصة، مثل تخزين الملفات وتشغيل التطبيقات عن بُعد.', s: 'تقنية عامة', more: 'من أمثلتها: البريد الإلكتروني، وتخزين الصور على الإنترنت، ومواقع الويب المستضافة.' },
+  { k: ['شبكات الجيل الخامس', '5g'], a: 'الجيل الخامس 5G تقنية اتصالات لاسلكية أسرع بكثير من الجيل الرابع، بزمن تأخير أقل وسعة أكبر للأجهزة.', s: 'الاتحاد الدولي للاتصالات', more: 'سرعاته النظرية تصل لعدة جيجابت في الثانية في الظروف المثالية.' },
+
+  // ---------- صحة وحياة ----------
+  { k: ['فوائد شرب الماء', 'اشرب ماء قد ايه', 'كم لتر ماء'], a: 'يحتاج جسم الإنسان الماء لكل وظائفه؛ الاحتياج اليومي التقريبي للبالغ حوالي 2–3 لترات من السوائل والأطعمة معًا، ويختلف بالحر والنشاط.', s: 'منظمة الصحة العالمية — إرشادات عامة', more: 'العطش ولون البول الفاتح مؤشران عمليان على كفاية الترطيب عند الأصحاء.' },
+  { k: ['فوائد النوم', 'انام كام ساعه', 'ساعات النوم'], a: 'يحتاج البالغ عادة من 7 إلى 9 ساعات نوم يوميًا لصحة الجسم والتركيز والذاكرة.', s: 'مؤسسات طب النوم العالمية — إرشادات عامة', more: 'النوم المنتظم في مواعيد ثابتة وتقليل الشاشات قبل النوم يحسّنان جودته.' },
+  { k: ['فوائد الرياضه', 'التمرين اليومي'], a: 'توصي منظمة الصحة العالمية البالغين بـ150 دقيقة على الأقل أسبوعيًا من النشاط البدني المعتدل مثل المشي السريع.', s: 'منظمة الصحة العالمية', more: 'الرياضة تقلل خطر أمراض القلب والسكري وتحسّن المزاج والنوم.' },
+];
+
+</script>
+<script>
+// مخطط فيديو AIMIO Core — يحوّل وصفًا أو قصة إلى سيناريو مشاهد متتابعة.
+// يعمل في Node والمتصفح (UMD)، بلا أي API أو اتصال خارجي.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioVideoPlan = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  function norm(s) {
+    return String(s || '')
+      .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/[ً-ٰٟ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  const has = (t, arr) => arr.some(w => t.includes(norm(w)));
+  const COLORS = { 'ازرق': '#2563eb', 'احمر': '#ef4444', 'اخضر': '#22c55e', 'اصفر': '#eab308', 'بنفسجي': '#8b5cf6', 'وردي': '#ec4899', 'برتقالي': '#f97316', 'سماوي': '#38bdf8', 'دهبي': '#f59e0b', 'ذهبي': '#f59e0b' };
+
+  const TYPE_WORDS = [
+    ['sea', ['بحر', 'موج', 'شاطئ', 'سفينه', 'مركب', 'سمك', 'غوص', 'محيط']],
+    ['city', ['مدينه', 'شارع', 'عمارات', 'سوق', 'عربيات', 'سيارات', 'زحمه', 'مباني']],
+    ['forest', ['غابه', 'شجر', 'اشجار', 'نهر صغير', 'عصافير', 'طبيعه', 'حديقه', 'ريف', 'قريه']],
+    ['moon', ['قمر', 'ليل', 'هلال']],
+    ['space', ['فضاء', 'كوكب', 'نجوم', 'مجره', 'صاروخ', 'رائد فضاء', 'كون']],
+    ['sun', ['شمس', 'غروب', 'شروق', 'صبح']],
+    ['mountain', ['جبل', 'جبال', 'قمه', 'ثلج']],
+    ['sky', ['سماء', 'سحاب', 'طياره', 'طائره', 'طيور', 'مطر']],
+    ['heart', ['قلب', 'حب']],
+  ];
+  const TYPE_TITLES = { sea: 'على شاطئ البحر', sky: 'في السماء الواسعة', city: 'في قلب المدينة', forest: 'وسط الغابة الخضراء', space: 'رحلة في الفضاء', moon: 'تحت ضوء القمر', sun: 'مع شروق الشمس', mountain: 'فوق قمم الجبال', heart: 'من القلب', orb: 'عالم AIMIO' };
+  const CYCLE = ['sea', 'sky', 'city', 'forest', 'space', 'sun', 'mountain', 'moon'];
+
+  function sceneType(text, fallbackIdx) {
+    const t = norm(text);
+    for (const [type, words] of TYPE_WORDS) if (has(t, words)) return type;
+    return CYCLE[fallbackIdx % CYCLE.length];
+  }
+
+  function parseDuration(t) {
+    let m;
+    if (has(t, ['نص ساعه', 'نصف ساعه'])) return 1800;
+    if ((m = t.match(/(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)/))) return Math.round(parseFloat(m[1]) * 3600);
+    if (/(^|\s)ساعه(\s|$)/.test(t)) return 3600;
+    if (has(t, ['دقيقتين'])) return 120;
+    if ((m = t.match(/(\d+(?:\.\d+)?)\s*(?:دقيقه|دقائق|دقايق)/))) return Math.round(parseFloat(m[1]) * 60);
+    if (/(^|\s)دقيقه(\s|$)/.test(t)) return 60;
+    if ((m = t.match(/(\d+(?:\.\d+)?)\s*(?:ثانيه|ثواني|ثوان)/))) return Math.round(parseFloat(m[1]));
+    if (has(t, ['طويل جدا', 'طويل'])) return 180;
+    if (has(t, ['قصير'])) return 10;
+    return null;
+  }
+
+  // جمل سردية جاهزة لكل نوع مشهد — تُستخدم عند غياب قصة مكتوبة من المستخدم.
+  const NARRATION = {
+    sea: ['أمواج البحر تتحرك بهدوء، وكل موجة تحكي حكاية جديدة.', 'نسيم البحر يملأ المكان، والشمس تلمع فوق سطح الماء.', 'هنا يبدأ الهدوء الحقيقي، حيث لا صوت يعلو فوق صوت الموج.'],
+    sky: ['السحاب يمر ببطء في سماء واسعة لا تنتهي.', 'من هنا تبدو الدنيا أصغر، والأحلام أقرب.', 'طيور تعبر السماء في رحلتها الطويلة نحو الأفق.'],
+    city: ['أضواء المدينة تشتعل، وكل نافذة تخفي قصة.', 'المدينة لا تنام، وحركتها لا تتوقف أبدًا.', 'بين الشوارع والمباني تولد فرص جديدة كل يوم.'],
+    forest: ['أشجار الغابة تهمس مع الريح، والطبيعة تتنفس.', 'ضوء الشمس يتسلل بين الأغصان في لوحة خضراء.', 'هنا الحياة بسيطة، وكل شيء في مكانه الصحيح.'],
+    space: ['بين النجوم والمجرات، الكون أكبر مما نتخيل.', 'كل نجمة شمس بعيدة، وكل كوكب عالم جديد.', 'رحلتنا في الفضاء تذكّرنا كم نحن صغار، وكم أحلامنا كبيرة.'],
+    moon: ['القمر يضيء الليل بهدوء، والنجوم تراقب من بعيد.', 'في سكون الليل تولد أجمل الأفكار.', 'ضوء القمر يرسم طريقًا فضيًا على الأرض.'],
+    sun: ['الشمس تشرق من جديد، ويوم جديد يبدأ بالأمل.', 'دفء الشمس يوقظ الحياة في كل مكان.', 'مع كل شروق فرصة جديدة لا تتكرر.'],
+    mountain: ['قمم الجبال تلامس السحاب في عظمة وصمت.', 'الطريق إلى القمة صعب، لكن المنظر يستحق.', 'من الأعلى تبدو المشاكل أصغر بكثير.'],
+    heart: ['بعض الحكايات تبدأ من القلب، وتصل إلى القلب.', 'المشاعر الصادقة هي أقوى لغة في العالم.', 'حين يتكلم القلب، تصمت كل الكلمات.'],
+    orb: ['في عالم AIMIO تبدأ الحكاية من فكرة صغيرة.', 'الخيال لا حدود له، وكل مشهد بداية جديدة.', 'هذه لحظة من عالم يُبنى بالذكاء والإبداع.'],
+  };
+
+  function cleanTopic(raw, t) {
+    let topic = raw
+      .replace(/^(?:اعمل|انشئ|اصنع|ولّد|ولد|صمم|عايز|عاوز|اريد|أريد)?\s*(?:لي)?\s*فيديو\s*/i, '')
+      .replace(/\d+(?:\.\d+)?\s*(?:دقيقة|دقائق|دقايق|ثانية|ثواني|ساعة|ساعات)/g, '')
+      .replace(/(?:نص|نصف)?\s*ساعة|دقيقتين|دقيقة/g, '').trim()
+      .replace(/^(?:طويل(?:\s+جدا)?\s*)?(?:عن|حول|في)?\s*/i, '')
+      .replace(/بتعليق صوتي|مع تعليق صوتي|بصوت/g, '').replace(/\s+/g, ' ').trim();
+    if (!topic || norm(topic).length < 2) topic = 'رحلة AIMIO';
+    return topic.slice(0, 80);
+  }
+
+  function splitStory(raw) {
+    // قصة مكتوبة بعد «قصة:» أو نص طويل من جمل متعددة
+    let text = raw;
+    const m = raw.match(/(?:قصه|قصة|النص|السيناريو)\s*[:：]\s*(.+)$/s);
+    if (m) text = m[1];
+    else if (raw.length < 90) return null;
+    const sentences = (text.match(/[^.!؟?\n]+[.!؟?]?/g) || [])
+      .map(s => s.trim()).filter(s => s.length > 8);
+    return sentences.length >= 2 ? sentences : null;
+  }
+
+  function planVideo(rawInput) {
+    const raw = String(rawInput || '').trim();
+    const t = norm(raw);
+    if (!has(t, ['فيديو', 'video', 'انيميشن'])) return null;
+    if (!has(t, ['اعمل', 'انشئ', 'اصنع', 'ولد', 'صمم', 'عايز', 'عاوز', 'اريد', 'فيديو'])) return null;
+
+    let color = '#6366f1';
+    for (const [name, hex] of Object.entries(COLORS)) if (t.includes(norm(name))) { color = hex; break; }
+
+    const titleMatch = raw.match(/[«"](.+?)[»"]/) || raw.match(/(?:مكتوب فيه|نصه|عنوانه)\s+(.+)$/);
+    const story = splitStory(raw);
+    const topic = cleanTopic(raw, t);
+    const title = titleMatch ? titleMatch[1].trim().slice(0, 60)
+      : (story ? 'قصة AIMIO' : topic);
+
+    let total = parseDuration(t);
+    if (!total) total = story ? Math.max(24, story.length * 6) : 30;
+    total = Math.max(5, Math.min(3600, total)); // سيناريو حتى ساعة؛ التصدير الفعلي له حدود عملية تُشرح للمستخدم
+
+    // مدة المشهد: قصير للفيديوهات القصيرة، أطول كلما طال الفيديو، بحد أقصى 120 مشهدًا
+    let sceneSec = total <= 60 ? 6 : total <= 300 ? 8 : total <= 900 ? 12 : 30;
+    let count = Math.ceil(total / sceneSec);
+    if (count > 120) { count = 120; sceneSec = total / count; }
+    if (story && count < story.length) count = Math.min(120, story.length);
+
+    const scenes = [];
+    for (let i = 0; i < count; i++) {
+      let narration, type;
+      if (story && i < story.length) {
+        narration = story[i];
+        type = sceneType(narration, i);
+      } else if (story) {
+        type = CYCLE[i % CYCLE.length];
+        const bank = NARRATION[type];
+        narration = bank[i % bank.length];
+      } else if (i === 0) {
+        type = sceneType(topic, 0);
+        narration = `أهلًا بكم في ${title}. هذه رحلة قصيرة نكتشف فيها عالمًا جديدًا.`;
+      } else if (i === count - 1 && count > 2) {
+        type = sceneType(topic, i);
+        narration = `وهكذا تنتهي رحلتنا في ${title}، على أمل أن نلتقي في حكاية جديدة.`;
+      } else {
+        type = i % 3 === 2 ? ['sky', 'sun', 'moon', 'orb'][Math.floor(i / 3) % 4] : sceneType(topic, i);
+        const bank = NARRATION[type];
+        narration = bank[Math.floor(i / 3) % bank.length];
+        if (i % 3 === 1) narration = `وفي ${title}، ${narration.charAt(0).toLowerCase()}${narration.slice(1)}`;
+      }
+      scenes.push({
+        type,
+        title: i === 0 ? title : TYPE_TITLES[type],
+        subtitle: narration,
+        narration,
+        seconds: Math.round((total / count) * 10) / 10,
+        color,
+      });
+    }
+    // ضبط مجموع المدد على الإجمالي تمامًا
+    const sum = scenes.reduce((a, s) => a + s.seconds, 0);
+    scenes[scenes.length - 1].seconds = Math.max(1, Math.round((scenes[scenes.length - 1].seconds + (total - sum)) * 10) / 10);
+
+    return {
+      title, topic, totalSeconds: total, color, scenes,
+      voice: has(t, ['تعليق صوتي', 'بصوت', 'نطق', 'يقرا', 'يقرأ']),
+    };
+  }
+
+  return { planVideo, parseDuration, sceneType, TYPE_TITLES, norm };
+});
+
+</script>
+<script>
+// AIMIO Core — محرك مستقل تمامًا: لا API خارجي، لا مكتبات، لا اتصال بالشبكة.
+// فهم عربي/مصري بقواعد، ذاكرة جلسة، أسئلة مركبة، رياضيات بخطوات،
+// قوالب كود، تلخيص استخراجي، صور SVG إجرائية، وسيناريو فيديو متعدد المشاهد.
+const KB = window.AIMIO_KB;
+const { planVideo } = window.AimioVideoPlan;
+
+const DIALECT = {
+  'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
+  'فين': 'اين', 'كام': 'كم', 'عايز': 'اريد', 'عاوز': 'اريد', 'عايزه': 'اريد',
+  'دلوقتي': 'الان', 'عشان': 'لان', 'كده': 'هكذا', 'اوي': 'جدا', 'برضه': 'ايضا',
+  'لسه': 'ما زال', 'بقي': 'اصبح', 'كمان': 'ايضا', 'مين': 'من', 'ازيك': 'كيف حالك',
+  'عامل': 'كيف', 'اخبارك': 'حالك', 'اهلا': 'مرحبا', 'هلا': 'مرحبا',
+};
+function norm(s) {
+  let t = String(s || '')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[ً-ٰٟ]/g, '')
+    .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[؟?!.،,؛:«»"']/g, ' ')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
+  t = t.split(' ').map(w => DIALECT[w] || w).join(' ');
+  return t;
+}
+const has = (t, arr) => arr.some(w => t.includes(norm(w)));
+const num = s => { const v = parseFloat(String(s).replace(',', '.')); return Number.isFinite(v) ? v : null; };
+const fmt = v => Number.isInteger(v) ? String(v) : String(Math.round(v * 1e6) / 1e6);
+const digits = s => String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+
+// ---------- رياضيات ----------
+function evalExpr(expr) {
+  const tokens = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/\^/g, '**')
+    .match(/\d+\.?\d*|\*\*|[+\-*/()]/g);
+  if (!tokens || tokens.join('').length < expr.replace(/\s/g, '').length - 2) return null;
+  let i = 0;
+  const peek = () => tokens[i], next = () => tokens[i++];
+  function parseExpr() { let v = parseTerm(); while (peek() === '+' || peek() === '-') { const op = next(); const r = parseTerm(); v = op === '+' ? v + r : v - r; } return v; }
+  function parseTerm() { let v = parsePow(); while (peek() === '*' || peek() === '/') { const op = next(); const r = parsePow(); v = op === '*' ? v * r : v / r; } return v; }
+  function parsePow() { let v = parseAtom(); if (peek() === '**') { next(); v = Math.pow(v, parsePow()); } return v; }
+  function parseAtom() {
+    const tk = next();
+    if (tk === '(') { const v = parseExpr(); if (next() !== ')') throw 0; return v; }
+    if (tk === '-') return -parseAtom();
+    const v = parseFloat(tk); if (!Number.isFinite(v)) throw 0; return v;
+  }
+  try { const v = parseExpr(); return i === tokens.length && Number.isFinite(v) ? v : null; }
+  catch { return null; }
+}
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+
+function math(t, rawIn) {
+  const raw = digits(rawIn).replace(/²/g, '^2').replace(/³/g, '^3');
+  let m;
+  // معادلة تربيعية ax^2+bx+c=0 (المتغير x أو س)
+  const quadSrc = raw.replace(/\s/g, '').replace(/س/g, 'x');
+  m = quadSrc.match(/(-?\d*\.?\d*)x\^2([+-]\d*\.?\d*)?x?([+-]\d+\.?\d*)?=0/i);
+  if (m && quadSrc.includes('x^2')) {
+    const a = m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : num(m[1]);
+    const b = !m[2] ? 0 : m[2] === '+' ? 1 : m[2] === '-' ? -1 : num(m[2]);
+    const c = m[3] ? num(m[3]) : 0;
+    if (a === 0) return null;
+    const disc = b * b - 4 * a * c;
+    let out = `المعادلة: ${fmt(a)}x² ${b >= 0 ? '+' : '-'} ${fmt(Math.abs(b))}x ${c >= 0 ? '+' : '-'} ${fmt(Math.abs(c))} = 0\nالمميز Δ = ب² - 4أج = ${fmt(b)}² - 4×${fmt(a)}×${fmt(c)} = ${fmt(disc)}`;
+    if (disc < 0) return out + '\nالمميز سالب، فلا توجد حلول حقيقية.';
+    const r1 = (-b + Math.sqrt(disc)) / (2 * a), r2 = (-b - Math.sqrt(disc)) / (2 * a);
+    return out + (disc === 0
+      ? `\nحل واحد مكرر: x = ${fmt(r1)}`
+      : `\nx = (-ب ± √Δ) ÷ 2أ\nالحلان: x = ${fmt(r1)} أو x = ${fmt(r2)}`);
+  }
+  // معادلة خطية ax + b = c
+  m = quadSrc.match(/(-?\d*\.?\d*)x([+-]\d+\.?\d*)?=(-?\d+\.?\d*)/i);
+  if (m && /x/.test(quadSrc) && !quadSrc.includes('^')) {
+    let a = m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : num(m[1]);
+    const b = m[2] ? num(m[2]) : 0, c = num(m[3]);
+    if (a === 0) return 'المعادلة دي مفيهاش x فعليًا، راجعها تاني.';
+    const x = (c - b) / a;
+    return `نحل المعادلة خطوة خطوة:\n1) ننقل ${fmt(b)} للطرف التاني: ${fmt(a)}x = ${fmt(c)} - (${fmt(b)}) = ${fmt(c - b)}\n2) نقسم على ${fmt(a)}: x = ${fmt(c - b)} ÷ ${fmt(a)}\nالنتيجة: x = ${fmt(x)}`;
+  }
+  // مضروب / عاملي
+  m = t.match(/(?:مضروب|عاملي)\s*(\d+)/) || raw.match(/(\d+)\s*!/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    if (n > 170) return 'الرقم كبير جدًا على الحساب المباشر.';
+    let f = 1; for (let i = 2; i <= n; i++) f *= i;
+    return `${n}! = ${Array.from({ length: n }, (_, i) => i + 1).join(' × ')} = ${fmt(f)}`;
+  }
+  // خصم / زيادة بالنسبة
+  m = t.match(/خصم\s*(\d+\.?\d*)\s*(?:%|في الميه)?.*?(?:علي|من|سعره?)\s*(\d+\.?\d*)/);
+  if (m) { const p = num(m[1]), v = num(m[2]), d = v * p / 100; return `الخصم = ${fmt(v)} × ${fmt(p)}% = ${fmt(d)}\nالسعر بعد الخصم = ${fmt(v)} - ${fmt(d)} = ${fmt(v - d)}`; }
+  m = t.match(/(?:زياده|زود|اضف)\s*(\d+\.?\d*)\s*(?:%|في الميه).*?(?:علي|الي)\s*(\d+\.?\d*)/);
+  if (m) { const p = num(m[1]), v = num(m[2]), d = v * p / 100; return `الزيادة = ${fmt(v)} × ${fmt(p)}% = ${fmt(d)}\nالناتج = ${fmt(v)} + ${fmt(d)} = ${fmt(v + d)}`; }
+  // نسبة مئوية
+  m = t.match(/(\d+\.?\d*)\s*(?:%|في الميه|بالمائه|بالمية).*?(?:من|في)\s*(\d+\.?\d*)/);
+  if (m) { const p = num(m[1]), v = num(m[2]); return `${fmt(p)}% من ${fmt(v)} = ${fmt(v)} × ${fmt(p)} ÷ 100 = ${fmt(v * p / 100)}`; }
+  // تحويل وحدات
+  const UNITS = [
+    [/كيلومتر|كيلو متر|كم\b/, 'متر', 1000], [/متر/, 'سنتيمتر', 100],
+    [/كيلو ?جرام|كيلو\b/, 'جرام', 1000], [/لتر/, 'ملليلتر', 1000],
+    [/ساعه|ساعات/, 'دقيقة', 60], [/دقيقه|دقائق/, 'ثانية', 60],
+    [/يوم|ايام/, 'ساعة', 24], [/اسبوع|اسابيع/, 'يوم', 7],
+    [/ميل/, 'كيلومتر', 1.60934], [/قدم/, 'سنتيمتر', 30.48],
+  ];
+  if (has(t, ['حول', 'يساوي كم', 'فيها كم', 'كم'])) {
+    m = t.match(/(\d+\.?\d*)\s*([^\d]+)/);
+    if (m) {
+      const v = num(m[1]), rest = m[2];
+      for (const [re, to, factor] of UNITS) {
+        if (re.test(rest) && (rest.includes(norm(to)) || has(t, ['حول', 'فيها']))) {
+          return `${fmt(v)} × ${fmt(factor)} = ${fmt(v * factor)} ${to}`;
+        }
+      }
+    }
+    m = t.match(/(\d+\.?\d*)\s*درجه?\s*(?:مئويه|سيليزيوس).*?(?:فهرنهايت)/);
+    if (m) { const c = num(m[1]); return `${fmt(c)}° مئوية = ${fmt(c)} × 9/5 + 32 = ${fmt(c * 9 / 5 + 32)}° فهرنهايت`; }
+  }
+  // محيطات وأحجام وفيثاغورس
+  m = t.match(/محيط (?:الدايره|دايره).*?(\d+\.?\d*)/);
+  if (m) { const r = num(m[1]); return `محيط الدائرة = 2 × π × نق = 2 × 3.1416 × ${fmt(r)} = ${fmt(2 * Math.PI * r)} وحدة تقريبًا.`; }
+  m = t.match(/محيط (?:المستطيل|مستطيل).*?(\d+\.?\d*)\D+(\d+\.?\d*)/);
+  if (m) { const a = num(m[1]), b = num(m[2]); return `محيط المستطيل = 2 × (الطول + العرض) = 2 × (${fmt(a)} + ${fmt(b)}) = ${fmt(2 * (a + b))} وحدة.`; }
+  m = t.match(/حجم (?:المكعب|مكعب).*?(\d+\.?\d*)/);
+  if (m) { const a = num(m[1]); return `حجم المكعب = الضلع³ = ${fmt(a)}³ = ${fmt(a ** 3)} وحدة مكعبة.`; }
+  m = t.match(/حجم (?:الكره|كره).*?(\d+\.?\d*)/);
+  if (m) { const r = num(m[1]); return `حجم الكرة = 4/3 × π × نق³ = 4/3 × 3.1416 × ${fmt(r)}³ = ${fmt(4 / 3 * Math.PI * r ** 3)} وحدة مكعبة تقريبًا.`; }
+  m = t.match(/حجم (?:الاسطوانه|اسطوانه).*?(\d+\.?\d*)\D+(\d+\.?\d*)/);
+  if (m) { const r = num(m[1]), h = num(m[2]); return `حجم الأسطوانة = π × نق² × الارتفاع = 3.1416 × ${fmt(r)}² × ${fmt(h)} = ${fmt(Math.PI * r * r * h)} وحدة مكعبة تقريبًا.`; }
+  if (has(t, ['فيثاغورس', 'الوتر'])) {
+    const ns = (raw.match(/\d+\.?\d*/g) || []).map(num);
+    if (ns.length >= 2) return `بنظرية فيثاغورس: الوتر = √( ${fmt(ns[0])}² + ${fmt(ns[1])}² ) = √${fmt(ns[0] ** 2 + ns[1] ** 2)} = ${fmt(Math.hypot(ns[0], ns[1]))}`;
+  }
+  // مساحات
+  m = t.match(/مساحه (?:الدايره|دايره).*?(\d+\.?\d*)/);
+  if (m) { const r = num(m[1]); return `مساحة الدائرة = π × نق² = 3.1416 × ${fmt(r)}² = ${fmt(Math.PI * r * r)} وحدة مربعة تقريبًا.`; }
+  m = t.match(/مساحه (?:المستطيل|مستطيل).*?(\d+\.?\d*)\D+(\d+\.?\d*)/);
+  if (m) { const a = num(m[1]), b = num(m[2]); return `مساحة المستطيل = الطول × العرض = ${fmt(a)} × ${fmt(b)} = ${fmt(a * b)} وحدة مربعة.`; }
+  m = t.match(/مساحه (?:المربع|مربع).*?(\d+\.?\d*)/);
+  if (m) { const a = num(m[1]); return `مساحة المربع = الضلع × نفسه = ${fmt(a)} × ${fmt(a)} = ${fmt(a * a)} وحدة مربعة.`; }
+  m = t.match(/مساحه (?:المثلث|مثلث).*?(\d+\.?\d*)\D+(\d+\.?\d*)/);
+  if (m) { const a = num(m[1]), b = num(m[2]); return `مساحة المثلث = ½ × القاعدة × الارتفاع = 0.5 × ${fmt(a)} × ${fmt(b)} = ${fmt(a * b / 2)} وحدة مربعة.`; }
+  // جذور وقوى
+  m = t.match(/جذر تكعيبي\s*(\d+\.?\d*)/);
+  if (m) { const v = num(m[1]); return `الجذر التكعيبي لـ ${fmt(v)} = ${fmt(Math.cbrt(v))}`; }
+  m = t.match(/جذر\s*(\d+\.?\d*)/);
+  if (m) { const v = num(m[1]); return `الجذر التربيعي لـ ${fmt(v)} = ${fmt(Math.sqrt(v))}`; }
+  m = t.match(/(\d+\.?\d*)\s*(?:اس|قوه)\s*(\d+\.?\d*)/);
+  if (m) { const a = num(m[1]), b = num(m[2]); return `${fmt(a)} أس ${fmt(b)} = ${fmt(Math.pow(a, b))}`; }
+  // قاسم مشترك / مضاعف / عدد أولي
+  if (has(t, ['قاسم مشترك', 'عامل مشترك'])) {
+    const ns = (raw.match(/\d+/g) || []).map(Number);
+    if (ns.length >= 2) return `أكبر قاسم مشترك بين ${ns[0]} و${ns[1]} هو ${gcd(ns[0], ns[1])}.`;
+  }
+  if (has(t, ['مضاعف مشترك'])) {
+    const ns = (raw.match(/\d+/g) || []).map(Number);
+    if (ns.length >= 2) return `أصغر مضاعف مشترك بين ${ns[0]} و${ns[1]} هو ${ns[0] * ns[1] / gcd(ns[0], ns[1])}.`;
+  }
+  m = t.match(/(?:هل|العدد)\s*(\d+)\s*(?:عدد\s*)?اولي/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    let prime = n > 1;
+    for (let i = 2; i * i <= n && prime; i++) if (n % i === 0) prime = false;
+    return prime ? `نعم، ${n} عدد أولي لأنه لا يقبل القسمة إلا على نفسه وعلى 1.` : `لا، ${n} ليس عددًا أوليًا.`;
+  }
+  // جمع كسور
+  m = raw.match(/(\d+)\s*\/\s*(\d+)\s*\+\s*(\d+)\s*\/\s*(\d+)/);
+  if (m) {
+    const [a, b, c, d] = m.slice(1).map(Number);
+    const n = a * d + c * b, den = b * d, g = gcd(n, den);
+    return `${a}/${b} + ${c}/${d} = ${n}/${den}${g > 1 ? ` = ${n / g}/${den / g}` : ''} = ${fmt(n / den)}`;
+  }
+  // سرعة / مسافة / زمن
+  m = t.match(/سرعه.*?(\d+\.?\d*)\s*(?:كيلومتر|كم).*?(\d+\.?\d*)\s*(?:ساعه|ساعات)/);
+  if (m) { const d = num(m[1]), h = num(m[2]); return `السرعة = المسافة ÷ الزمن = ${fmt(d)} ÷ ${fmt(h)} = ${fmt(d / h)} كم/ساعة.`; }
+  // متوسط ووسيط ومجموع
+  if (has(t, ['متوسط', 'المعدل', 'وسيط'])) {
+    const ns = (raw.match(/\d+\.?\d*/g) || []).map(num).filter(v => v !== null);
+    if (ns.length >= 2) {
+      const s = ns.reduce((a, b) => a + b, 0);
+      const sorted = [...ns].sort((a, b) => a - b);
+      const med = sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+      return `المجموع = ${ns.map(fmt).join(' + ')} = ${fmt(s)}\nالمتوسط = ${fmt(s)} ÷ ${ns.length} = ${fmt(s / ns.length)}\nالوسيط = ${fmt(med)}`;
+    }
+  }
+  // تعبير حسابي
+  const expr = raw.replace(/[^\d+\-*/().×÷^ ]/g, ' ').trim();
+  if (/\d/.test(expr) && /[+\-*/×÷^]/.test(expr)) {
+    const v = evalExpr(expr);
+    if (v !== null) return `${expr.replace(/\s+/g, ' ')} = ${fmt(v)}`;
+  }
+  // كلمات حسابية مصرية
+  m = t.match(/(\d+\.?\d*)\s*(زائد|جمع|\+)\s*(\d+\.?\d*)/);
+  if (m) return `${m[1]} + ${m[3]} = ${fmt(num(m[1]) + num(m[3]))}`;
+  m = t.match(/(\d+\.?\d*)\s*(ناقص|طرح|-)\s*(\d+\.?\d*)/);
+  if (m) return `${m[1]} - ${m[3]} = ${fmt(num(m[1]) - num(m[3]))}`;
+  m = t.match(/(\d+\.?\d*)\s*(في|ضرب|×)\s*(\d+\.?\d*)/);
+  if (m && has(t, ['احسب', 'كم', 'يساوي', 'ناتج'])) return `${m[1]} × ${m[3]} = ${fmt(num(m[1]) * num(m[3]))}`;
+  return null;
+}
+
+// ---------- كود من قوالب ذكية ----------
+function code(t) {
+  if (!has(t, ['كود', 'برنامج', 'اكتب', 'اعمل', 'انشئ', 'صفحه', 'داله', 'زر', 'لعبه', 'سكربت', 'تطبيق'])) return null;
+  const lang = has(t, ['بايثون', 'python']) ? 'python'
+    : has(t, ['جافا سكريبت', 'javascript', 'js']) ? 'js'
+    : has(t, ['css', 'تنسيق']) ? 'css' : 'html';
+  if (has(t, ['اله حاسبه', 'حاسبه'])) {
+    return lang === 'python'
+      ? '```python\n# آلة حاسبة بسيطة\ndef calc(a, op, b):\n    if op == "+": return a + b\n    if op == "-": return a - b\n    if op == "*": return a * b\n    if op == "/": return a / b if b != 0 else "لا يمكن القسمة على صفر"\n    return "عملية غير معروفة"\n\nprint(calc(10, "+", 5))  # 15\n```'
+      : '```html\n<input id="a" type="number"> <select id="op"><option>+</option><option>-</option><option>*</option><option>/</option></select> <input id="b" type="number">\n<button onclick="calc()">احسب</button> <span id="r"></span>\n<script>\nfunction calc(){\n  const a=+document.getElementById("a").value, b=+document.getElementById("b").value, op=document.getElementById("op").value;\n  const v = op==="+"?a+b : op==="-"?a-b : op==="*"?a*b : (b!==0?a/b:"لا يمكن القسمة على صفر");\n  document.getElementById("r").textContent = "= " + v;\n}\n<\/script>\n```';
+  }
+  if (has(t, ['مهام', 'todo', 'قائمه مهام'])) {
+    return '```html\n<input id="t" placeholder="مهمة جديدة"> <button onclick="add()">أضف</button>\n<ul id="list"></ul>\n<script>\nfunction add(){\n  const v=document.getElementById("t").value.trim(); if(!v) return;\n  const li=document.createElement("li"); li.textContent=v;\n  li.onclick=()=>li.style.textDecoration="line-through";\n  document.getElementById("list").appendChild(li);\n  document.getElementById("t").value="";\n}\n<\/script>\n```\nاضغط على أي مهمة لشطبها عند إنجازها.';
+  }
+  if (has(t, ['حجر ورقه مقص', 'حجر ورقة مقص'])) {
+    return '```js\nconst choices = ["حجر", "ورقة", "مقص"];\nfunction play(me) {\n  const pc = choices[Math.floor(Math.random() * 3)];\n  if (me === pc) return "تعادل! الكمبيوتر اختار " + pc;\n  const win = (me==="حجر"&&pc==="مقص")||(me==="ورقة"&&pc==="حجر")||(me==="مقص"&&pc==="ورقة");\n  return (win ? "كسبت 🎉" : "خسرت") + " — الكمبيوتر اختار " + pc;\n}\nconsole.log(play("حجر"));\n```';
+  }
+  if (has(t, ['لعبه', 'تخمين'])) {
+    return lang === 'python'
+      ? '```python\nimport random\nsecret = random.randint(1, 100)\nwhile True:\n    guess = int(input("خمّن رقمًا من 1 إلى 100: "))\n    if guess == secret:\n        print("صح! كسبت 🎉"); break\n    print("أكبر" if guess < secret else "أصغر")\n```'
+      : '```js\nconst secret = Math.floor(Math.random() * 100) + 1;\nlet guess;\nwhile (guess !== secret) {\n  guess = Number(prompt("خمّن رقمًا من 1 إلى 100"));\n  alert(guess === secret ? "صح! كسبت 🎉" : guess < secret ? "أكبر" : "أصغر");\n}\n```';
+  }
+  if (has(t, ['عداد', 'counter'])) {
+    return '```html\n<h1 id="n">0</h1>\n<button onclick="n++;show()">+ زوّد</button>\n<button onclick="n--;show()">- قلّل</button>\n<script>\nlet n = 0;\nfunction show(){ document.getElementById("n").textContent = n; }\n<\/script>\n```';
+  }
+  if (has(t, ['ساعه رقميه', 'ساعه', 'وقت مباشر'])) {
+    return '```html\n<h1 id="clock"></h1>\n<script>\nfunction tick(){\n  document.getElementById("clock").textContent =\n    new Date().toLocaleTimeString("ar-EG");\n}\ntick(); setInterval(tick, 1000);\n<\/script>\n```';
+  }
+  if (has(t, ['كلمه مرور', 'كلمات مرور', 'باسورد'])) {
+    return lang === 'python'
+      ? '```python\nimport random, string\nchars = string.ascii_letters + string.digits + "!@#$%"\npassword = "".join(random.choice(chars) for _ in range(16))\nprint(password)\n```'
+      : '```js\nfunction makePassword(len = 16) {\n  const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%";\n  let out = "";\n  for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];\n  return out;\n}\nconsole.log(makePassword());\n```';
+  }
+  if (has(t, ['فيبوناتشي', 'fibonacci'])) {
+    return lang === 'js'
+      ? '```js\nfunction fib(n) {\n  const seq = [0, 1];\n  for (let i = 2; i < n; i++) seq.push(seq[i-1] + seq[i-2]);\n  return seq.slice(0, n);\n}\nconsole.log(fib(10)); // 0,1,1,2,3,5,8,13,21,34\n```'
+      : '```python\ndef fib(n):\n    seq = [0, 1]\n    for i in range(2, n):\n        seq.append(seq[i-1] + seq[i-2])\n    return seq[:n]\n\nprint(fib(10))  # 0,1,1,2,3,5,8,13,21,34\n```';
+  }
+  if (has(t, ['عكس نص', 'اعكس الكلمه', 'قلب النص'])) {
+    return lang === 'python'
+      ? '```python\ntext = input("اكتب النص: ")\nprint(text[::-1])\n```'
+      : '```js\nfunction reverseText(s) {\n  return s.split("").reverse().join("");\n}\nconsole.log(reverseText("AIMIO")); // OIMIA\n```';
+  }
+  if (has(t, ['عد كلمات', 'عدد الكلمات'])) {
+    return lang === 'python'
+      ? '```python\ntext = input("اكتب النص: ")\nwords = text.split()\nprint("عدد الكلمات:", len(words))\n```'
+      : '```js\nfunction countWords(s) {\n  return s.trim().split(/\\s+/).filter(Boolean).length;\n}\nconsole.log(countWords("أهلا بيك في AIMIO")); // 4\n```';
+  }
+  if (has(t, ['عدد اولي', 'الاعداد الاوليه']) && lang === 'python') {
+    return '```python\ndef is_prime(n):\n    if n < 2: return False\n    for i in range(2, int(n ** 0.5) + 1):\n        if n % i == 0: return False\n    return True\n\nprint([n for n in range(2, 50) if is_prime(n)])\n```';
+  }
+  if (has(t, ['قراءه ملف', 'اقرا ملف', 'ملف نصي']) && lang === 'python') {
+    return '```python\n# قراءة ملف نصي وطباعة سطوره مرقمة\nwith open("data.txt", encoding="utf-8") as f:\n    for i, line in enumerate(f, 1):\n        print(i, line.strip())\n```';
+  }
+  if (has(t, ['تسجيل دخول', 'نموذج دخول', 'فورم'])) {
+    return '```html\n<form onsubmit="event.preventDefault();alert(\'أهلًا بيك!\')">\n  <input type="email" placeholder="البريد الإلكتروني" required><br><br>\n  <input type="password" placeholder="كلمة المرور" required><br><br>\n  <button>تسجيل الدخول</button>\n</form>\n<style>\ninput,button{padding:12px;border-radius:12px;border:1px solid #6366f1;font-size:16px}\nbutton{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;cursor:pointer}\n</style>\n```';
+  }
+  if (has(t, ['شريط تنقل', 'قائمه علويه', 'navbar', 'نافبار'])) {
+    return '```html\n<nav class="bar">\n  <b>AIMIO AI</b>\n  <a href="#">الرئيسية</a><a href="#">الخدمات</a><a href="#">تواصل معنا</a>\n</nav>\n<style>\n.bar{display:flex;gap:22px;align-items:center;background:#0b1026;color:#fff;\n  padding:14px 22px;border-bottom:1px solid #6366f1}\n.bar a{color:#93c5fd;text-decoration:none}\n.bar a:hover{color:#fff}\n</style>\n```';
+  }
+  if (has(t, ['بطاقه منتج', 'كارت منتج', 'بطاقه'])) {
+    return '```html\n<div class="card">\n  <h3>اسم المنتج</h3>\n  <p>وصف قصير للمنتج ومميزاته.</p>\n  <b class="price">199 جنيه</b>\n  <button>اشتري الآن</button>\n</div>\n<style>\n.card{width:260px;background:#0b1026;color:#fff;border:1px solid #6366f1;\n  border-radius:20px;padding:22px;box-shadow:0 0 24px rgba(99,102,241,.35)}\n.price{color:#38bdf8;font-size:22px}\n.card button{display:block;margin-top:14px;width:100%;padding:12px;border:0;\n  border-radius:999px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;cursor:pointer}\n</style>\n```';
+  }
+  if (has(t, ['عد تنازلي', 'مؤقت', 'تايمر'])) {
+    return '```html\n<h1 id="t">10</h1>\n<script>\nlet s = 10;\nconst timer = setInterval(() => {\n  s--;\n  document.getElementById("t").textContent = s > 0 ? s : "خلص الوقت! ⏰";\n  if (s <= 0) clearInterval(timer);\n}, 1000);\n<\/script>\n```';
+  }
+  if (has(t, ['رسم بياني', 'تشارت', 'اعمده بيانيه'])) {
+    return '```html\n<canvas id="c" width="420" height="260"></canvas>\n<script>\nconst data = [40, 90, 65, 130, 80];\nconst ctx = document.getElementById("c").getContext("2d");\ndata.forEach((v, i) => {\n  ctx.fillStyle = "#6366f1";\n  ctx.fillRect(30 + i * 78, 240 - v * 1.6, 52, v * 1.6);\n  ctx.fillStyle = "#fff";\n  ctx.fillText(v, 48 + i * 78, 232 - v * 1.6);\n});\n<\/script>\n```';
+  }
+  if (has(t, ['زر', 'button'])) {
+    return '```html\n<button class="neon">اضغط هنا</button>\n<style>\n.neon{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border:0;\n  padding:12px 28px;border-radius:999px;font-size:18px;cursor:pointer;\n  box-shadow:0 0 18px rgba(99,102,241,.7)}\n.neon:hover{transform:scale(1.05)}\n</style>\n```';
+  }
+  if (lang === 'python') {
+    return '```python\n# برنامج بايثون بسيط\nname = input("اسمك إيه؟ ")\nprint(f"أهلًا بيك يا {name} في AIMIO")\n\nfor i in range(1, 6):\n    print(i, i * i)\n```\nقولي عايز البرنامج يعمل إيه بالظبط (آلة حاسبة، لعبة، فيبوناتشي...) وأنا أظبطه لك.';
+  }
+  if (lang === 'js') {
+    return '```js\n// دالة تجمع قائمة أرقام وترجع المتوسط\nfunction average(nums) {\n  const sum = nums.reduce((a, b) => a + b, 0);\n  return sum / nums.length;\n}\nconsole.log(average([10, 20, 30])); // 20\n```';
+  }
+  if (lang === 'css') {
+    return '```css\nbody{background:#04061a;color:#fff;font-family:sans-serif;text-align:center}\n.card{background:rgba(255,255,255,.06);border:1px solid rgba(99,102,241,.5);\n  border-radius:20px;padding:24px;box-shadow:0 0 24px rgba(99,102,241,.35)}\n```';
+  }
+  return '```html\n<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><title>صفحتي</title>\n<style>body{background:#04061a;color:#fff;font-family:sans-serif;text-align:center;padding:40px}\nh1{background:linear-gradient(90deg,#38bdf8,#a78bfa);-webkit-background-clip:text;color:transparent}</style></head>\n<body>\n  <h1>أهلًا بيك في صفحتي</h1>\n  <p>دي صفحة بداية، قولي عايز تضيف فيها إيه.</p>\n</body>\n</html>\n```';
+}
+
+// ---------- تلخيص استخراجي ----------
+function summarize(text, maxSentences = 3) {
+  const sentences = String(text).replace(/\s+/g, ' ').match(/[^.!؟?。]+[.!؟?。]?/g) || [];
+  const clean = sentences.map(s => s.trim()).filter(s => s.length > 15);
+  if (clean.length <= maxSentences) return clean.join(' ');
+  const freq = {};
+  norm(text).split(' ').forEach(w => { if (w.length > 3) freq[w] = (freq[w] || 0) + 1; });
+  const scored = clean.map((s, i) => ({
+    s, i, score: norm(s).split(' ').reduce((a, w) => a + (freq[w] || 0), 0) / Math.sqrt(s.length)
+  })).sort((a, b) => b.score - a.score).slice(0, maxSentences).sort((a, b) => a.i - b.i);
+  return scored.map(x => x.s).join(' ');
+}
+
+// ---------- صور SVG إجرائية ----------
+const COLORS = { 'ازرق': '#2563eb', 'احمر': '#ef4444', 'اخضر': '#22c55e', 'اصفر': '#eab308', 'بنفسجي': '#8b5cf6', 'وردي': '#ec4899', 'برتقالي': '#f97316', 'اسود': '#111827', 'ابيض': '#f8fafc', 'سماوي': '#38bdf8', 'دهبي': '#f59e0b', 'ذهبي': '#f59e0b' };
+function svgImage(t) {
+  if (!has(t, ['صوره', 'ارسم', 'رسم', 'image', 'draw'])) return null;
+  let main = '#6366f1';
+  for (const [name, hex] of Object.entries(COLORS)) if (t.includes(norm(name))) { main = hex; break; }
+  const stars = Array.from({ length: 40 }, (_, i) =>
+    `<circle cx="${(i * 97) % 800}" cy="${(i * 57) % 300}" r="${1 + (i % 3)}" fill="#fff" opacity="${0.4 + (i % 5) / 10}"/>`).join('');
+  let scene = '';
+  if (has(t, ['بحر', 'شاطئ', 'موج'])) {
+    scene = `<rect y="320" width="800" height="180" fill="#0ea5e9"/><path d="M0 340 Q100 310 200 340 T400 340 T600 340 T800 340 V500 H0Z" fill="#0284c7" opacity=".7"/><circle cx="650" cy="110" r="55" fill="#fde68a"/>`;
+  } else if (has(t, ['مدينه', 'عمارات'])) {
+    scene = Array.from({ length: 8 }, (_, i) => {
+      const h = 140 + (i * 53) % 200, x = i * 100 + 8;
+      let win = '';
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++)
+        if ((i + r + c) % 3) win += `<rect x="${x + 12 + c * 26}" y="${500 - h + 18 + r * 30}" width="14" height="16" fill="#fde68a" opacity=".9"/>`;
+      return `<rect x="${x}" y="${500 - h}" width="84" height="${h}" fill="#1e293b"/>${win}`;
+    }).join('') + `<circle cx="700" cy="80" r="38" fill="#fef9c3"/>`;
+  } else if (has(t, ['غابه', 'شجره', 'اشجار'])) {
+    scene = `<rect y="440" width="800" height="60" fill="#14532d"/>` + Array.from({ length: 6 }, (_, i) => {
+      const x = 70 + i * 130, h = 150 + (i * 47) % 110;
+      return `<rect x="${x - 8}" y="${500 - h}" width="16" height="${h - 40}" fill="#92400e"/><circle cx="${x}" cy="${470 - h}" r="${52 + (i % 3) * 12}" fill="${main === '#6366f1' ? '#22c55e' : main}" opacity=".92"/>`;
+    }).join('');
+  } else if (has(t, ['فضاء', 'كوكب', 'مجره'])) {
+    scene = `${stars}<circle cx="400" cy="250" r="110" fill="${main}"/><ellipse cx="400" cy="250" rx="215" ry="52" fill="none" stroke="#a78bfa" stroke-width="7" transform="rotate(-14 400 250)"/><circle cx="150" cy="120" r="26" fill="#38bdf8"/><circle cx="660" cy="360" r="18" fill="#f472b6"/>`;
+  } else if (has(t, ['جبل', 'جبال'])) {
+    scene = `<polygon points="0,500 260,180 520,500" fill="#334155"/><polygon points="300,500 560,140 800,500" fill="#1e293b"/><polygon points="560,140 510,220 610,220" fill="#f8fafc"/><circle cx="140" cy="100" r="45" fill="#fde68a"/>`;
+  } else if (has(t, ['قمر', 'ليل', 'نجوم'])) {
+    scene = `${stars}<circle cx="620" cy="120" r="60" fill="#fef9c3"/><circle cx="595" cy="105" r="52" fill="#04061a"/>`;
+  } else if (has(t, ['شمس', 'غروب', 'شروق'])) {
+    scene = `<circle cx="400" cy="300" r="90" fill="#fb923c"/><rect y="380" width="800" height="120" fill="#1e1b4b"/>`;
+  } else if (has(t, ['قلب'])) {
+    scene = `<path d="M400 420 C200 300 180 140 300 110 C370 95 400 150 400 180 C400 150 430 95 500 110 C620 140 600 300 400 420Z" fill="${main === '#6366f1' ? '#ef4444' : main}"/>`;
+  } else if (has(t, ['مربع'])) {
+    scene = `<rect x="250" y="120" width="300" height="300" rx="24" fill="${main}"/>`;
+  } else if (has(t, ['مثلث'])) {
+    scene = `<polygon points="400,90 650,430 150,430" fill="${main}"/>`;
+  } else if (has(t, ['نجمه'])) {
+    scene = `<polygon points="400,60 460,240 650,240 500,350 555,540 400,430 245,540 300,350 150,240 340,240" fill="${main === '#6366f1' ? '#facc15' : main}" transform="scale(.85) translate(70,-10)"/>`;
+  } else {
+    scene = `${stars}<circle cx="400" cy="250" r="120" fill="${main}"/><ellipse cx="400" cy="250" rx="210" ry="55" fill="none" stroke="#a78bfa" stroke-width="6" transform="rotate(-15 400 250)"/>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#04061a"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient></defs><rect width="800" height="500" fill="url(#bg)"/>${scene}</svg>`;
+  return { svg, reply: 'دي صورتك، اتولدت محليًا من وصفك من غير أي اتصال خارجي. لو عايز لون أو شكل تاني قولي.' };
+}
+
+// ---------- بحث قاعدة المعرفة (مطابقة كاملة أو جزئية ذكية) ----------
+const STOP = new Set(['ما', 'من', 'في', 'الي', 'على', 'عن', 'هو', 'هي', 'كم', 'كيف', 'لماذا', 'متى', 'اين', 'هل', 'الذي', 'التي', 'مع', 'بين']);
+function searchKB(t) {
+  let best = null, bestScore = 0;
+  const words = new Set(t.split(' '));
+  for (const item of KB) {
+    for (const k of item.k) {
+      const nk = norm(k);
+      let score = 0;
+      if (t.includes(nk)) score = nk.length + 20;
+      else {
+        const kw = nk.split(' ').filter(w => w.length > 2 && !STOP.has(w));
+        const hit = kw.filter(w => words.has(w) || t.includes(w)).length;
+        if (kw.length >= 2 && hit >= 2 && hit / kw.length >= 0.6) score = hit * 6;
+      }
+      if (score > bestScore) { bestScore = score; best = item; }
+    }
+  }
+  return bestScore > 0 ? best : null;
+}
+
+// ---------- ذاكرة الجلسة ----------
+function createSession() {
+  return { name: null, color: null, lastKB: null, lastResult: null, turns: 0 };
+}
+function sessionReply(t, raw, session) {
+  if (!session) return null;
+  let m = raw.match(/(?:اسمي|انا اسمي|أنا اسمي)\s+([^\s؟?!.،,]+)/);
+  if (m && !has(t, ['ما اسمي', 'اسمي ما', 'اسمك']) && !['ايه','إيه','ما','مين'].includes(m[1])) {
+    session.name = m[1];
+    return { reply: `أهلًا بيك يا ${session.name}، حفظت اسمك عندي طول الجلسة دي.` };
+  }
+  m = t.match(/(?:لوني المفضل|بحب اللون|احب اللون)\s+(\S+)/);
+  if (m && !['ما','ايه','من'].includes(m[1])) {
+    session.color = m[1];
+    return { reply: `تمام، لونك المفضل هو ${session.color}، حفظته عندي.` };
+  }
+  if (has(t, ['ما اسمي', 'اسمي ما', 'فاكر اسمي'])) {
+    return { reply: session.name ? `اسمك ${session.name}، أنا فاكر.` : 'لسه ما قولتليش اسمك، قولي «اسمي ...» وأنا أحفظه.' };
+  }
+  if (has(t, ['لوني المفضل ما', 'ما لوني'])) {
+    return { reply: session.color ? `لونك المفضل هو ${session.color}.` : 'لسه ما قولتليش لونك المفضل.' };
+  }
+  if (has(t, ['وايضا', 'ايضا', 'كمل', 'وبعدين', 'تفاصيل اكتر', 'اشرح اكتر', 'قول اكتر']) && t.split(' ').length <= 5 && session.lastKB) {
+    const item = session.lastKB;
+    return { reply: item.more ? `${item.more}\n(المصدر: ${item.s})` : 'دي كل التفاصيل اللي عندي عن الموضوع ده دلوقتي.' };
+  }
+  // متابعة حسابية على آخر ناتج
+  if (session.lastResult !== null && session.lastResult !== undefined) {
+    m = t.match(/(?:اضرب الناتج|اضربه|ضرب الناتج).*?(\d+\.?\d*)/);
+    if (m) { const v = session.lastResult * num(m[1]); session.lastResult = v; return { reply: `الناتج الجديد = ${fmt(v)}` }; }
+    m = t.match(/(?:اقسم الناتج|اقسمه).*?(\d+\.?\d*)/);
+    if (m && num(m[1]) !== 0) { const v = session.lastResult / num(m[1]); session.lastResult = v; return { reply: `الناتج الجديد = ${fmt(v)}` }; }
+    m = t.match(/(?:زود عليه|زود الناتج|اضف عليه).*?(\d+\.?\d*)/);
+    if (m) { const v = session.lastResult + num(m[1]); session.lastResult = v; return { reply: `الناتج الجديد = ${fmt(v)}` }; }
+    m = t.match(/(?:نقص منه|اطرح منه).*?(\d+\.?\d*)/);
+    if (m) { const v = session.lastResult - num(m[1]); session.lastResult = v; return { reply: `الناتج الجديد = ${fmt(v)}` }; }
+  }
+  return null;
+}
+function rememberResult(replyText, session) {
+  if (!session) return;
+  const m = String(replyText).match(/=\s*(-?\d+(?:\.\d+)?)\s*(?:وحدة|كم|جنيه|متر|دقيقة|ثانية|ساعة|يوم|جرام|ملليلتر|سنتيمتر|كيلومتر)?\.?\s*$/m);
+  if (m) session.lastResult = parseFloat(m[1]);
+}
+
+// ---------- المحرك ----------
+function replySingle(input, opts = {}) {
+  const raw = String(input || '').trim();
+  const t = norm(raw);
+  const session = opts.session || null;
+  if (session) session.turns++;
+  if (!raw) return { reply: 'اكتب رسالتك وأنا أرد عليك.' };
+
+  if (opts.text && has(t, ['لخص', 'تلخيص', 'ملخص'])) {
+    return { reply: 'الملخص:\n' + summarize(opts.text) };
+  }
+  if (has(t, ['لخص', 'تلخيص']) && raw.length > 200) {
+    return { reply: 'الملخص:\n' + summarize(raw.replace(/^.*?[:：]/, '')) };
+  }
+  const plan = planVideo(raw);
+  if (plan) {
+    const mins = plan.totalSeconds >= 60
+      ? `${fmt(Math.round(plan.totalSeconds / 60 * 10) / 10)} دقيقة`
+      : `${plan.totalSeconds} ثانية`;
+    return {
+      reply: `جهزت سيناريو فيديو «${plan.title}»: ${plan.scenes.length} مشهد، المدة ${mins}. بيتصنع دلوقتي وهيظهر تحت وتقدر تنزّله.`,
+      video: plan,
+    };
+  }
+  const img = svgImage(t);
+  if (img) return img;
+
+  if (has(t, ['من مخترعك', 'من صنعك', 'من عملك', 'من طورك', 'من انشاك', 'صاحبك من', 'من انت', 'اسمك ما', 'انت من', 'who made you', 'who created you'])) {
+    return { reply: 'أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.' };
+  }
+  if (has(t, ['السلام عليكم', 'سلام عليكم'])) return { reply: 'وعليكم السلام ورحمة الله وبركاته، أهلًا بيك. إزاي أقدر أساعدك؟' };
+  if (/^(مرحبا|هاي|صباح الخير|مساء الخير|كيف حالك|كيف حال|حالك)/.test(t)) {
+    const name = session && session.name ? ` يا ${session.name}` : '';
+    return { reply: `أهلًا بيك${name}! أنا AIMIO. اسألني، أو اطلب حساب أو كود أو صورة أو فيديو.` };
+  }
+  if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو، أنا في خدمتك دايمًا.' };
+  if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة، أشوفك على خير.' };
+  if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
+    return { reply: 'أقدر دلوقتي: أرد على أسئلة عامة موثقة المصدر من قاعدة معرفتي، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أولد صور، وأصنع فيديوهات متعددة المشاهد بترجمة وتعليق صوتي اختياري. ولسه بكبر مرحلة مرحلة.' };
+  }
+  if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
+    const d = new Date();
+    return { reply: `النهارده ${d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} والساعة ${d.toLocaleTimeString('ar-EG')}.` };
+  }
+  const sess = sessionReply(t, raw, session);
+  if (sess) return sess;
+  const m = math(t, raw);
+  if (m) { rememberResult(m, session); return { reply: m }; }
+  const c = code(t);
+  if (c) return { reply: c };
+  const item = searchKB(t);
+  if (item) {
+    if (session) session.lastKB = item;
+    return { reply: `${item.a}\n(المصدر: ${item.s})` };
+  }
+  return { reply: 'لسه بتعلم ومش عارف إجابة السؤال ده من قاعدة معرفتي، ومش هخترع إجابة. جرّب تسألني في العلوم أو التاريخ أو الجغرافيا أو الدين أو التقنية، أو اطلب حساب أو كود أو صورة أو فيديو — وكل ما قاعدة معرفتي تكبر هجاوب على أكتر.' };
+}
+
+// أسئلة مركبة: «سؤال؟ وسؤال تاني؟» أو «... وكمان ...» تُجاب كلها مرقمة
+function reply(input, opts = {}) {
+  const raw = String(input || '').trim();
+  const t = norm(raw);
+  const isMedia = has(t, ['فيديو']) || raw.length > 220;
+  if (!isMedia) {
+    let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
+    if (parts.length < 2) {
+      parts = raw.split(/\s+(?:وكمان|وبرضه|وبعدين|وأيضا|وايضا)\s+/).map(s => s.trim()).filter(s => s.length > 3);
+    }
+    if (parts.length >= 2 && parts.length <= 5) {
+      const outs = parts.map(p => replySingle(p, opts));
+      if (outs.every(o => !o.video && !o.svg)) {
+        return { reply: outs.map((o, i) => `${i + 1}) ${o.reply}`).join('\n\n') };
+      }
+    }
+  }
+  return replySingle(raw, opts);
+}
+
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB };
+
+</script>
+<script>
+// محرك فيديو AIMIO في المتصفح — مشاهد متعددة متتابعة بترجمة على الشاشة
+// وتعليق صوتي اختياري (speechSynthesis)، وتصدير MP4 من الخادم المحلي إن أمكن،
+// وإلا MediaRecorder (MP4 إن دعمه المتصفح، وإلا WebM). بلا أي API خارجي.
+(function () {
+  'use strict';
+  function drawScene(ctx, W, H, scene, t, progress, fade) {
+    const palettes = {
+      sea: ['#0a1e46', '#1e5aa0'], sky: ['#183c8c', '#78b4f0'], city: ['#080a28', '#321e5a'],
+      forest: ['#0a3228', '#286e46'], space: ['#020210', '#180a3c'], moon: ['#04061a', '#1e1b4b'],
+      sun: ['#3c1e5a', '#f0823c'], mountain: ['#101e46', '#5a78b4'], heart: ['#1e0628', '#6e1446'],
+      orb: ['#04061a', '#1e1b4b'],
+    };
+    const [top, bottom] = palettes[scene.type] || palettes.orb;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, top); g.addColorStop(1, bottom);
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = fade;
+    if (['space', 'moon', 'city', 'orb', 'heart'].includes(scene.type)) {
+      for (let i = 0; i < 90; i++) {
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + 0.6 * Math.abs(Math.sin(t * 1.6 + i))) + ')';
+        ctx.beginPath(); ctx.arc((i * 97) % W, (i * 57) % (H * 0.72), 1 + (i % 3) * 0.7, 0, 7); ctx.fill();
+      }
+    }
+    const cx = W / 2, cy = H / 2 - 26, pulse = 1 + Math.sin(t * 2.4) * 0.05;
+    ctx.save(); ctx.shadowBlur = 42; ctx.shadowColor = scene.color || '#6366f1';
+    if (scene.type === 'sea') {
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.24, 40, 0, 7); ctx.fill();
+      ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 14) ctx.lineTo(x, H * 0.66 + Math.sin(x / 46 + t * 2.2) * 10);
+      ctx.lineTo(W, H); ctx.fill();
+    } else if (scene.type === 'sky') {
+      ctx.fillStyle = '#fef0aa'; ctx.beginPath(); ctx.arc(W * 0.82, H * 0.2, 38, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      for (let i = 0; i < 6; i++) {
+        const clx = ((i * 173 + t * (10 + i * 3)) % (W + 240)) - 120, cly = H * (0.12 + (i % 3) * 0.13);
+        ctx.beginPath(); ctx.ellipse(clx, cly, 72, 24, 0, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(clx + 40, cly - 14, 48, 20, 0, 0, 7); ctx.fill();
+      }
+      ctx.shadowBlur = 0; ctx.fillStyle = '#22783c'; ctx.fillRect(0, H * 0.86, W, H * 0.14);
+    } else if (scene.type === 'city') {
+      ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(W * 0.86, H * 0.16, 27, 0, 7); ctx.fill();
+      ctx.shadowBlur = 0;
+      let x = -8, i = 0;
+      while (x < W) {
+        const w = 58 + ((i * 53) % 56), h = H * (0.34 + ((i * 37) % 42) / 100);
+        ctx.fillStyle = '#161c34'; ctx.fillRect(x, H - h, w, h);
+        for (let wy = 16; wy < h - 18; wy += 24) for (let wx = 9; wx < w - 14; wx += 19) {
+          if ((i + wy + wx) % 3) { ctx.fillStyle = 'rgba(253,224,130,.92)'; ctx.fillRect(x + wx, H - h + wy, 10, 13); }
+        }
+        x += w + 7; i++;
+      }
+    } else if (scene.type === 'forest') {
+      ctx.shadowBlur = 0; ctx.fillStyle = '#14532d'; ctx.fillRect(0, H * 0.84, W, H * 0.16);
+      for (let i = 0; i < 8; i++) {
+        const x = (i + 0.5) * W / 8, h = H * (0.36 + (i % 3) * 0.09), sway = Math.sin(t * 1.2 + i) * 3;
+        ctx.fillStyle = '#92400e'; ctx.fillRect(x - 6, H * 0.84 - h * 0.5, 12, h * 0.52);
+        ctx.fillStyle = i % 2 ? '#22c55e' : '#16a34a';
+        ctx.beginPath(); ctx.arc(x + sway, H * 0.84 - h, 46 + (i % 3) * 10, 0, 7); ctx.fill();
+      }
+    } else if (scene.type === 'space') {
+      const og = ctx.createRadialGradient(cx - 28, cy - 28, 8, cx, cy, 92 * pulse);
+      og.addColorStop(0, '#bae6fd'); og.addColorStop(0.55, scene.color || '#6366f1'); og.addColorStop(1, '#4c1d95');
+      ctx.fillStyle = og; ctx.beginPath(); ctx.arc(cx, cy, 82 * pulse, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(196,181,253,.95)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 158, 40, -0.24 + Math.sin(t) * 0.04, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(W * 0.15, H * 0.24, 21, 0, 7); ctx.fill();
+    } else if (scene.type === 'moon') {
+      ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(cx, cy, 68 * pulse, 0, 7); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = top; ctx.beginPath(); ctx.arc(cx - 31, cy - 17, 57 * pulse, 0, 7); ctx.fill();
+    } else if (scene.type === 'sun') {
+      ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.arc(cx, cy + 52 + Math.sin(t) * 7, 72 * pulse, 0, 7); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0, H * 0.78, W, H * 0.22);
+    } else if (scene.type === 'mountain') {
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(W * 0.36, H * 0.3); ctx.lineTo(W * 0.72, H); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(W * 0.36, H); ctx.lineTo(W * 0.72, H * 0.2); ctx.lineTo(W, H); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.moveTo(W * 0.65, H * 0.33); ctx.lineTo(W * 0.72, H * 0.2); ctx.lineTo(W * 0.79, H * 0.33); ctx.fill();
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(W * 0.15, H * 0.18, 33, 0, 7); ctx.fill();
+    } else if (scene.type === 'heart') {
+      ctx.fillStyle = '#e11d63'; ctx.translate(cx, cy); ctx.scale(pulse, pulse);
+      ctx.beginPath(); ctx.moveTo(0, 92); ctx.bezierCurveTo(-145, 8, -116, -102, -53, -102);
+      ctx.bezierCurveTo(-14, -102, 0, -68, 0, -43); ctx.bezierCurveTo(0, -68, 14, -102, 53, -102);
+      ctx.bezierCurveTo(116, -102, 145, 8, 0, 92); ctx.fill();
+    } else {
+      const og = ctx.createRadialGradient(cx - 30, cy - 30, 9, cx, cy, 96 * pulse);
+      og.addColorStop(0, '#bae6fd'); og.addColorStop(0.55, scene.color || '#6366f1'); og.addColorStop(1, '#4c1d95');
+      ctx.fillStyle = og; ctx.beginPath(); ctx.arc(cx, cy, 86 * pulse, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(167,139,250,.95)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 152, 40, -0.27 + Math.sin(t) * 0.05, 0, 7); ctx.stroke();
+    }
+    ctx.restore();
+    // عنوان المشهد + ترجمة
+    ctx.globalAlpha = fade; ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 34px system-ui,sans-serif';
+    ctx.shadowBlur = 14; ctx.shadowColor = scene.color || '#6366f1';
+    ctx.fillText(scene.title || '', cx, 52);
+    ctx.shadowBlur = 0;
+    const words = String(scene.subtitle || '').split(/\s+/);
+    const lines = []; let line = '';
+    for (const w of words) {
+      if ((line + ' ' + w).trim().length > 46 && line) { lines.push(line); line = w; }
+      else line = (line + ' ' + w).trim();
+    }
+    if (line) lines.push(line);
+    ctx.font = '25px system-ui,sans-serif';
+    const shown = lines.slice(0, 3);
+    const boxH = shown.length * 36 + 18;
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.beginPath(); ctx.roundRect(46, H - boxH - 22, W - 92, boxH, 14); ctx.fill();
+    ctx.fillStyle = '#fff';
+    shown.forEach((l, i) => ctx.fillText(l, cx, H - boxH + 14 + (i + 1) * 36 - 22));
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, H - 5, W * Math.min(1, progress), 5);
+    ctx.globalAlpha = 1;
+  }
+
+  function speak(text) {
+    if (!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ar-EG'; u.rate = 0.96;
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('ar'));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }
+
+
+  async function exportViaRecorder(plan, voiceOn) {
+    const W = 854, H = 480, canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const stream = canvas.captureStream(30);
+    const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+      .find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+    if (!mime) throw new Error('المتصفح لا يدعم تصدير الفيديو');
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
+    const chunks = []; rec.ondataavailable = e => chunks.push(e.data);
+    const done = new Promise(r => rec.onstop = r);
+    const total = plan.scenes.reduce((a, s) => a + s.seconds, 0);
+    rec.start();
+    let elapsed = 0;
+    for (const scene of plan.scenes) {
+      if (voiceOn) speak(scene.narration || scene.subtitle);
+      const start = performance.now();
+      await new Promise(resolve => {
+        (function frame(now) {
+          const local = (now - start) / 1000;
+          const fade = Math.min(1, local / 0.4, Math.max(0, (scene.seconds - local) / 0.4));
+          drawScene(ctx, W, H, scene, elapsed + local, (elapsed + local) / total, fade);
+          if (local < scene.seconds) requestAnimationFrame(frame); else resolve();
+        })(start);
+      });
+      elapsed += scene.seconds;
+    }
+    rec.stop(); await done;
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    return {
+      url: URL.createObjectURL(new Blob(chunks, { type: mime })), ext,
+      note: ext === 'mp4' ? 'MP4 من المتصفح' : 'WebM (متصفحك لا يدعم MP4 مباشرة)',
+    };
+  }
+
+  async function makeVideo(plan, bubble) {
+    const note = document.createElement('div');
+    note.innerHTML = '<div class="circle"></div><div style="color:#93c5fd;margin-top:6px">بصنع الفيديو: ' +
+      plan.scenes.length + ' مشهد...</div>';
+    bubble.appendChild(note);
+    const voiceOn = plan.voice || window.AIMIO_VOICE;
+    let result = null;
+    try { result = await exportViaRecorder(plan, voiceOn); }
+    catch (e) { note.textContent = 'تعذر تصدير الفيديو في المتصفح ده.'; return; }
+    note.innerHTML = '<video src="' + result.url + '" controls autoplay muted loop playsinline style="width:100%;border-radius:14px;margin-top:8px"></video>' +
+      '<a href="' + result.url + '" download="aimio-video.' + result.ext + '" style="color:#7dd3fc">تنزيل الفيديو (' + result.note + ')</a>';
+  }
+
+  window.AimioVideoEngine = { makeVideo, drawScene };
+})();
+
+</script>
+<script>
+const chat=document.getElementById('chat'),input=document.getElementById('in');
+let attachedText='';
+const session=AimioCore.createSession();
+document.getElementById('voice').onchange=e=>{window.AIMIO_VOICE=e.target.checked;};
+document.getElementById('plus').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  if(f.type.startsWith('image/')||f.type.startsWith('video/')){
+    const url=URL.createObjectURL(f);
+    const d=add('me','');
+    d.innerHTML=f.type.startsWith('image/')
+      ? '<img src="'+url+'" style="width:100%;border-radius:14px">'
+      : '<video src="'+url+'" controls style="width:100%;border-radius:14px"></video>';
+    add('ai','وصلني الملف وعرضته لك. تحليل محتوى الصور والفيديوهات لسه بيتبني في النواة المستقلة.');
+    return;
+  }
+  attachedText=await f.text();
+  add('ai','وصلني النص «'+f.name+'». اكتب «لخص» وأنا ألخصه لك.');
+};
+function add(cls,text,svg){
+  document.querySelector('.welcome')?.remove();
+  const d=document.createElement('div'); d.className='msg '+cls;
+  d.innerHTML=text.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>'<pre>'+c+'</pre>');
+  if(svg) d.innerHTML+=svg;
+  chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d;
+}
+document.getElementById('f').onsubmit=async e=>{
+  e.preventDefault();
+  const msg=input.value.trim(); if(!msg) return;
+  input.value=''; add('me',msg);
+  const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';
+  await new Promise(res=>setTimeout(res,350));
+  const r=AimioCore.reply(msg,{session,text:attachedText});
+  wait.remove(); const bubble=add('ai',r.reply,r.svg);
+  if(r.video) AimioVideoEngine.makeVideo(r.video,bubble);
+};
+
+</script>
 </body>
 </html>
