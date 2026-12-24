@@ -3217,6 +3217,591 @@ return{detect,LESSONS,lessonList,startLesson,answerLesson,writingAssistant,progr
 });
 </script>
 <script>
+// وحدة الصفحات الصغيرة والمساعدات اليومية في AIMIO Core.
+// صفحات داخل التطبيق تُفتح من الدردشة: آلة حاسبة، ملاحظات، مؤقت، رسم.
+// وخطط يومية/دراسية، ومساعد سفر، ووصفات. تعمل في Node والمتصفح (UMD)،
+// بلا أي مفاتيح أو مكتبات أو اتصال خارجي. البيانات محلية على الجهاز فقط.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioApps = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function digits(s) {
+    return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+  }
+  function norm(s) {
+    return digits(s)
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[؟?!.،,؛:«»"']/g, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+  function fmt(v) {
+    if (!Number.isFinite(v)) return String(v);
+    var r = Math.round(v * 1e6) / 1e6;
+    return Number.isInteger(r) ? String(r) : String(r);
+  }
+  function numIn(t, re, def) { var m = t.match(re); return m ? parseFloat(m[1]) : def; }
+
+  // ---------- آلة حاسبة آمنة (بدون eval) ----------
+  function calcEval(expr) {
+    var src = digits(expr).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+      .replace(/,/g, '.').replace(/\s+/g, '');
+    if (!src || !/^[0-9.+\-*/()^%]+$/.test(src)) return null;
+    var tokens = src.match(/\d+\.?\d*|\.\d+|[+\-*/()^%]/g);
+    if (!tokens || tokens.join('') !== src) return null;
+    var i = 0;
+    function peek() { return tokens[i]; }
+    function next() { return tokens[i++]; }
+    function parseExpr() {
+      var v = parseTerm();
+      while (peek() === '+' || peek() === '-') { var op = next(); var r = parseTerm(); v = op === '+' ? v + r : v - r; }
+      return v;
+    }
+    function parseTerm() {
+      var v = parsePow();
+      while (peek() === '*' || peek() === '/' || peek() === '%') {
+        var op = next(); var r = parsePow();
+        if ((op === '/' || op === '%') && r === 0) throw new Error('div0');
+        v = op === '*' ? v * r : op === '/' ? v / r : v % r;
+      }
+      return v;
+    }
+    function parsePow() {
+      var v = parseAtom();
+      if (peek() === '^') { next(); v = Math.pow(v, parsePow()); }
+      return v;
+    }
+    function parseAtom() {
+      var tk = next();
+      if (tk === '(') { var v = parseExpr(); if (next() !== ')') throw new Error('paren'); return v; }
+      if (tk === '-') return -parseAtom();
+      if (tk === '+') return parseAtom();
+      var n = parseFloat(tk);
+      if (!Number.isFinite(n)) throw new Error('num');
+      return n;
+    }
+    try {
+      var v = parseExpr();
+      return (i === tokens.length && Number.isFinite(v)) ? v : null;
+    } catch (e) { return null; }
+  }
+
+  // ---------- خطط يومية ودراسية ----------
+  var DAY_NAMES = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+  function dailyPlan(raw) {
+    var t = norm(raw);
+    var wake = numIn(t, /(?:اصحي|اصحى|استيقظ|صحيان)\D{0,12}(\d{1,2})/, 7);
+    if (wake < 3 || wake > 12) wake = 7;
+    var focus = '';
+    var m = String(raw).match(/(?:تركيزي|هدفي|عايز أنجز|عايز انجز|أهم حاجة|اهم حاجه)\s*[:：]?\s*([^.،؟?]+)/);
+    if (m) focus = m[1].trim();
+    function hr(h) {
+      var hh = ((h % 24) + 24) % 24;
+      var label = hh === 0 ? '12 منتصف الليل' : hh === 12 ? '12 ظهرًا'
+        : hh < 12 ? hh + ' صباحًا' : (hh - 12) + ' مساءً';
+      return label;
+    }
+    var lines = [
+      '🗓️ خطتك اليومية (صحيان ' + hr(wake) + ')' + (focus ? ' — تركيز اليوم: ' + focus : ''),
+      '• ' + hr(wake) + ' – ' + hr(wake + 1) + ': صحيان، مية، فطار، وترتيب سريع لليوم (اكتب أهم 3 مهام).',
+      '• ' + hr(wake + 1) + ' – ' + hr(wake + 3) + ': جلسة تركيز عميق 1 (أصعب مهمة الأول، موبايل بعيد، راحة 10 دقائق في النص).',
+      '• ' + hr(wake + 3) + ' – ' + hr(wake + 5) + ': شغل/دراسة أخف + رد على الرسائل المهمة.',
+      '• ' + hr(wake + 5) + ' – ' + hr(wake + 6) + ': غدا وراحة حقيقية بعيد عن الشاشات.',
+      '• ' + hr(wake + 6) + ' – ' + hr(wake + 8) + ': جلسة تركيز 2 (إنهاء اللي بدأته، مش بدء جديد).',
+      '• ' + hr(wake + 8) + ' – ' + hr(wake + 9) + ': رياضة أو مشي 30–45 دقيقة.',
+      '• ' + hr(wake + 9) + ' – ' + hr(wake + 11) + ': وقت عيلة/أصحاب وهواية بتحبها.',
+      '• ' + hr(wake + 11) + ' – ' + hr(wake + 12) + ': مراجعة اليوم في سطرين + تجهيز بكرة، وبعدها نوم.',
+      'قاعدة ذهبية: لو اليوم اتلخبط، كمّل من أقرب نقطة وما تلغيش اليوم كله. تحب أظبطها على مواعيد شغلك أو دراستك؟ قولي مواعيدك.',
+    ];
+    return lines.join('\n');
+  }
+  function weeklyStudyPlan(raw) {
+    var t = norm(raw);
+    var hours = numIn(t, /(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات|ساعة)/, 2);
+    if (hours < 0.5) hours = 0.5; if (hours > 10) hours = 10;
+    var subjects = [];
+    var m = String(raw).match(/(?:مواد|المواد|مذاكرة|دراسة)\s*[:：]\s*([^.؟?]+)/);
+    if (m) subjects = m[1].split(/[،,و]/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 7);
+    if (!subjects.length) {
+      var known = ['رياضيات', 'فيزياء', 'كيمياء', 'أحياء', 'عربي', 'إنجليزي', 'تاريخ', 'جغرافيا', 'فقه', 'تفسير', 'حديث', 'توحيد', 'نحو', 'برمجة'];
+      subjects = known.filter(function (s) { return t.indexOf(norm(s)) !== -1; });
+    }
+    if (!subjects.length) subjects = ['المادة الأصعب', 'المادة الثانية', 'مراجعة عامة'];
+    var lines = ['📚 خطة دراسية أسبوعية — ' + fmt(hours) + ' ساعة يوميًا، بتقنية بومودورو (25 دقيقة تركيز + 5 راحة):'];
+    for (var d = 0; d < 7; d++) {
+      if (d === 6) { lines.push('• ' + DAY_NAMES[d] + ': راحة أو مراجعة خفيفة بس (بطاقات وأخطاء الأسبوع).'); continue; }
+      var a = subjects[d % subjects.length];
+      var b = subjects[(d + 1) % subjects.length];
+      var main = Math.max(1, Math.round(hours * 0.65 * 2) / 2);
+      var rest = Math.max(0.5, hours - main);
+      lines.push('• ' + DAY_NAMES[d] + ': ' + a + ' (' + fmt(main) + ' ساعة: فهم + تدريبات) ثم ' + b + ' (' + fmt(rest) + ' ساعة: مراجعة وحل أسئلة).');
+    }
+    lines.push('آخر كل يوم: 5 دقائق اكتب فيها اللي اتعلمته واللي لسه صعب، وابدأ بيه بكرة. لو قلتلي المواد والامتحان امتى أظبطها أدق.');
+    return lines.join('\n');
+  }
+
+  // ---------- مساعد سفر ----------
+  var DESTINATIONS = [
+    { name: 'القاهرة', keys: ['القاهرة', 'قاهرة', 'cairo'], best: 'من أكتوبر لأبريل (الجو ألطف)', sights: ['الأهرامات والمتحف المصري الكبير', 'المتحف المصري بالتحرير', 'قلعة صلاح الدين والجامع الأزهر', 'خان الخليلي والحسين', 'برج القاهرة وكورنيش النيل', 'حي مصر القديمة والكنيسة المعلقة'], food: 'كشري أبو طارق، فول وطعمية، وحمام محشي', tip: 'ابدأ يومك بدري عشان الزحمة والحر، وخلي معاك كاش صغير.' },
+    { name: 'الإسكندرية', keys: ['اسكندرية', 'الإسكندرية', 'alexandria'], best: 'من مايو لسبتمبر للبحر، والشتا للهدوء', sights: ['مكتبة الإسكندرية', 'قلعة قايتباي', 'كورنيش البحر وكوبري ستانلي', 'المنتزه وحدائق قصر المنتزه', 'المسرح الروماني وعمود السواري', 'سوق الشمرلي وبحري'], food: 'سمك وجمبري في بحري، وكبدة إسكندراني، وجيلاطي عزة', tip: 'البحر الصبح بدري أروق، والكورنيش أحلى وقت الغروب.' },
+    { name: 'الأقصر وأسوان', keys: ['الأقصر', 'اقصر', 'أسوان', 'اسوان', 'luxor', 'aswan'], best: 'من نوفمبر لفبراير', sights: ['معبد الكرنك والأقصر', 'وادي الملوك ومقبرة توت عنخ آمون', 'معبد حتشبسوت', 'رحلة نيلية بين الأقصر وأسوان', 'معبد فيلة والسد العالي', 'القرية النوبية في أسوان'], food: 'طواجن صعيدي، وسمك نيلي، وشاي نوبي', tip: 'المعابد بدري جدًا قبل الشمس، وقبعة ومية دايمًا معاك.' },
+    { name: 'الغردقة وشرم الشيخ', keys: ['الغردقة', 'غردقة', 'شرم', 'hurghada', 'sharm'], best: 'طول السنة، وأفضلها الربيع والخريف', sights: ['سنوركلينج وغوص في الشعاب المرجانية', 'رحلة بحرية لجزيرة الجفتون أو تيران', 'سفاري صحرا وعشا بدوي', 'محمية رأس محمد (شرم)', 'الممشى السياحي والسوق القديم', 'أكوابارك أو رحلة غواصة زجاجية'], food: 'سي فود طازة على البحر', tip: 'احجز الرحلات البحرية من مكان موثوق وقارن الأسعار قبل ما تدفع.' },
+    { name: 'دبي', keys: ['دبي', 'dubai'], best: 'من نوفمبر لمارس', sights: ['برج خليفة ونافورة دبي', 'دبي مول والأكواريوم', 'سفاري صحرا', 'دبي القديمة وخور دبي والأسواق', 'نخلة جميرا وأتلانتس', 'حديقة المعجزة وإطار دبي'], food: 'مشاوي وشاورما، وتجربة مطاعم عالمية في دبي مول', tip: 'المترو يوفر كتير، واحجز برج خليفة أونلاين بدري.' },
+    { name: 'مكة والمدينة', keys: ['مكة', 'مكه', 'المدينة المنورة', 'مدينة منورة', 'عمرة', 'makkah', 'madinah'], best: 'بعيد عن مواسم الذروة لو عايز هدوء', sights: ['العمرة والطواف والسعي', 'الصلاة في المسجد النبوي وزيارة الروضة (بحجز)', 'جبل النور وغار حراء', 'مسجد قباء وجبل أحد', 'مقبرة البقيع', 'متاحف الحرمين'], food: 'تمر المدينة، والبيك، ومطاعم حوالين الحرم', tip: 'احجز تصريح العمرة والروضة من التطبيقات الرسمية بدري، وخلي حذاء مريح للمشي الكتير.' },
+    { name: 'إسطنبول', keys: ['اسطنبول', 'إسطنبول', 'istanbul'], best: 'الربيع والخريف', sights: ['آيا صوفيا والجامع الأزرق', 'قصر توبكابي والبازار الكبير', 'رحلة بحرية في البوسفور', 'برج غلطة وشارع الاستقلال', 'جزر الأميرات', 'حي بلاط الملون'], food: 'كباب تركي، بقلاوة، وسميت وفطار تركي', tip: 'بطاقة إسطنبول للمواصلات توفر وقت وفلوس.' },
+    { name: 'باريس', keys: ['باريس', 'paris'], best: 'من أبريل ليونيو ومن سبتمبر لأكتوبر', sights: ['برج إيفل', 'متحف اللوفر', 'كاتدرائية نوتردام وحي مونمارتر', 'قوس النصر والشانزليزيه', 'رحلة نهر السين', 'قصر فرساي'], food: 'كرواسون ومخبوزات فرنسية', tip: 'احجز التذاكر أونلاين قبلها بأسابيع، وخلي بالك من النشالين في الزحمة.' },
+    { name: 'لندن', keys: ['لندن', 'london'], best: 'من مايو لسبتمبر', sights: ['بيج بن والبرلمان', 'عين لندن', 'المتحف البريطاني (مجاني)', 'قصر باكنجهام', 'برج لندن وجسر البرج', 'هايد بارك وأسواق كامدن'], food: 'سمك وبطاطس، وشاي بعد الظهر', tip: 'المتاحف الكبيرة مجانية، والمترو أسرع وسيلة تنقل.' },
+    { name: 'طوكيو', keys: ['طوكيو', 'tokyo', 'اليابان'], best: 'الربيع (الساكورا) والخريف', sights: ['برج طوكيو وسكاي تري', 'معبد سينسوجي في أساكوسا', 'شيبويا وشينجوكو', 'أكيهابارا للإلكترونيات والأنمي', 'حدائق أوينو', 'رحلة يوم لجبل فوجي'], food: 'رامن وسوشي وأكل الشوارع الياباني', tip: 'بطاقة مواصلات IC وإنترنت محمول هيسهلوا عليك كل حاجة.' },
+  ];
+  function findDestination(t) {
+    for (var i = 0; i < DESTINATIONS.length; i++) {
+      if (has(t, DESTINATIONS[i].keys)) return DESTINATIONS[i];
+    }
+    return null;
+  }
+  function travelPlan(raw) {
+    var t = norm(raw);
+    var dest = findDestination(t);
+    if (!dest) {
+      return 'أقدر أعملك خطة سفر لأي مدينة من اللي أعرفها كويس: ' +
+        DESTINATIONS.map(function (d) { return d.name; }).join('، ') +
+        '.\nاكتب زي: «خطة سفر للقاهرة 3 أيام ميزانية 5000 جنيه» وأنا أرتب لك الأيام والمصاريف وشنطة السفر.';
+    }
+    var days = Math.round(numIn(t, /(\d+)\s*(?:يوم|ايام|أيام|ليلة|ليالي)/, 3));
+    if (days < 1) days = 1; if (days > 14) days = 14;
+    var budget = numIn(t, /(?:ميزانيه|ميزانية|بميزانية|معايا|معي)\D{0,10}(\d[\d,]*)/, 0);
+    var lines = ['✈️ خطة سفر ' + dest.name + ' — ' + days + (days === 1 ? ' يوم' : ' أيام'),
+      'أفضل وقت: ' + dest.best + '.'];
+    for (var d = 0; d < days; d++) {
+      var s1 = dest.sights[(d * 2) % dest.sights.length];
+      var s2 = dest.sights[(d * 2 + 1) % dest.sights.length];
+      lines.push('اليوم ' + (d + 1) + ': الصبح ' + s1 + '، وبعد الضهر ' + s2 + '، وبالليل جولة أكل وراحة.');
+    }
+    lines.push('أكل لازم تجربه: ' + dest.food + '.');
+    if (budget > 0) {
+      lines.push('تقسيم ميزانية ' + fmt(budget) + ' تقريبًا: سكن ' + fmt(budget * 0.4) +
+        '، أكل ' + fmt(budget * 0.25) + '، مواصلات وتذاكر ' + fmt(budget * 0.25) +
+        '، واحتياطي للطوارئ ' + fmt(budget * 0.1) + '. دي تقديرات تقريبية، الأسعار بتتغير حسب الموسم والحجز بدري يوفر كتير.');
+    }
+    lines.push('شنطة السفر: بطاقة/جواز سفر، شاحن وباور بانك، حذاء مشي مريح، أدوية أساسية، نسخة من الحجوزات على الموبايل، وكاش صغير.');
+    lines.push('نصيحة: ' + dest.tip);
+    return lines.join('\n');
+  }
+
+  // ---------- وصفات ----------
+  var RECIPES = [
+    { name: 'كشري مصري', keys: ['كشري'], time: '60 دقيقة', serves: 4, ing: [['عدس بجبة', 1, 'كوب'], ['أرز', 1, 'كوب'], ['مكرونة صغيرة', 1, 'كوب'], ['شعيرية', 0.5, 'كوب'], ['حمص مسلوق', 1, 'كوب'], ['بصل', 3, 'حبة كبيرة'], ['طماطم للصلصة', 4, 'حبة'], ['ثوم', 6, 'فص'], ['خل', 3, 'ملعقة كبيرة'], ['كمون وكزبرة ناشفة وشطة', 1, 'ملعقة صغيرة من كل']], steps: ['اسلق العدس نص سلقة، وبعدين كمل تسويته مع الأرز والشعيرية المحمرة في حلة واحدة.', 'اسلق المكرونة لوحدها وصفّيها.', 'حمّر البصل شرايح في زيت غزير لحد ما يبقى دهبي ومقرمش، واحتفظ بزيته.', 'الصلصة: شوّح ثوم في شوية من زيت البصل، ضيف عصير الطماطم والملح والكمون وسيبها تتسبك.', 'الدقة: ثوم مهروس + خل + مية + كمون + ملح، والشطة اختيارية بزيت سخن.', 'قدّم طبقات: أرز وعدس، مكرونة، حمص، صلصة، دقة، وبصل محمر على الوش.'] },
+    { name: 'ملوخية بالفراخ', keys: ['ملوخية', 'ملوخيه'], time: '45 دقيقة', serves: 4, ing: [['ملوخية خضرا مفرومة', 500, 'جرام'], ['فرخة مقطعة', 1, 'فرخة'], ['ثوم', 8, 'فص'], ['كزبرة ناشفة', 1, 'ملعقة كبيرة'], ['سمنة أو زبدة', 2, 'ملعقة كبيرة'], ['بصل', 1, 'حبة']], steps: ['اسلق الفراخ مع بصل وحبهان وورق لورا، واحتفظ بالشوربة.', 'صفّي الشوربة وخليها تغلي، وبعدين وطّي النار وضيف الملوخية وقلّب من غير ما تغلي جامد عشان ما تسقطش.', 'الطشة: حمّر الثوم المفروم مع الكزبرة في السمنة لحد ما يدهب، وحطها على الملوخية وغطي بسرعة.', 'قدّمها مع أرز أبيض أو عيش بلدي والفراخ محمرة.'] },
+    { name: 'محشي ورق عنب', keys: ['محشي', 'ورق عنب'], time: '90 دقيقة', serves: 6, ing: [['ورق عنب', 500, 'جرام'], ['أرز مصري', 2, 'كوب'], ['طماطم', 4, 'حبة'], ['بصل', 2, 'حبة'], ['بقدونس وكزبرة وشبت', 1, 'حزمة من كل'], ['ليمون', 2, 'حبة'], ['زيت', 0.25, 'كوب']], steps: ['الخلطة: شوّح البصل، ضيف عصير الطماطم يتسبك، وبعدين الأرز المغسول والخضرة والملح والبهارات.', 'اسلق ورق العنب ثواني في مية سخنة بليمون.', 'لف كل ورقة بمعلقة صغيرة خلطة، ورصّها في الحلة على شرايح بطاطس أو بصل.', 'غطي بشوربة أو مية سخنة بليمون وزيت، واطبخ على نار هادية 45 دقيقة.'] },
+    { name: 'فول مدمس', keys: ['فول'], time: '30 دقيقة (بعد النقع)', serves: 4, ing: [['فول مدمس مسلوق', 2, 'كوب'], ['طماطم', 1, 'حبة'], ['بصل', 1, 'حبة صغيرة'], ['ليمون', 1, 'حبة'], ['زيت حار أو زيتون', 3, 'ملعقة كبيرة'], ['كمون', 1, 'ملعقة صغيرة']], steps: ['سخّن الفول على نار هادية واهرس جزء منه بالشوكة.', 'ضيف طماطم وبصل متقطعين صغير، ليمون، كمون، ملح، وزيت.', 'قدّمه سخن مع عيش بلدي وطحينة وبيض مسلوق لو تحب.'] },
+    { name: 'طعمية (فلافل)', keys: ['طعمية', 'طعميه', 'فلافل'], time: '40 دقيقة (بعد النقع)', serves: 4, ing: [['فول مدشوش منقوع', 2, 'كوب'], ['بقدونس وكزبرة وكرات', 1, 'حزمة'], ['بصل', 1, 'حبة'], ['ثوم', 4, 'فص'], ['كزبرة ناشفة وكمون', 1, 'ملعقة صغيرة'], ['بيكنج صودا', 0.5, 'ملعقة صغيرة']], steps: ['اطحن الفول المنقوع مع الخضرة والبصل والثوم لحد ما تبقى عجينة ناعمة، وسيبها ترتاح ساعة.', 'ضيف البهارات والبيكنج صودا قبل القلي على طول.', 'شكّل أقراص واقليها في زيت سخن لحد ما تحمر وتبقى مقرمشة.'] },
+    { name: 'مكرونة بالبشاميل', keys: ['بشاميل', 'مكرونة بالبشاميل'], time: '60 دقيقة', serves: 6, ing: [['مكرونة قلم', 500, 'جرام'], ['لحمة مفرومة', 500, 'جرام'], ['لبن', 1, 'لتر'], ['دقيق', 5, 'ملعقة كبيرة'], ['زبدة', 4, 'ملعقة كبيرة'], ['بصل', 1, 'حبة']], steps: ['اسلق المكرونة نص سلقة.', 'عصّج اللحمة مع بصل وبهارات وصلصة طماطم خفيفة.', 'البشاميل: سيّح الزبدة، حمّر الدقيق، وضيف اللبن بالتدريج مع التقليب لحد ما يتقل، وملح وفلفل وجوزة الطيب.', 'رصّ طبقة مكرونة، لحمة، مكرونة، وغطي بالبشاميل وجبنة مبشورة، وفرن سخن 30 دقيقة لحد ما الوش يحمر.'] },
+    { name: 'أرز باللبن', keys: ['رز باللبن', 'أرز باللبن', 'ارز باللبن'], time: '40 دقيقة', serves: 6, ing: [['أرز مصري', 0.5, 'كوب'], ['لبن', 1, 'لتر'], ['سكر', 0.75, 'كوب'], ['نشا', 2, 'ملعقة كبيرة'], ['فانيليا', 1, 'ملعقة صغيرة'], ['قشطة أو كريمة', 0.5, 'كوب']], steps: ['اسلق الأرز في مية لحد ما يستوي ويشرب ميته.', 'ضيف اللبن والسكر وسيبه على نار هادية مع التقليب.', 'دوّب النشا في لبن بارد وضيفه لحد ما يتقل، وبعدين الفانيليا والقشطة.', 'صبّه في أطباق وسيبه يبرد، وزينه بمكسرات أو قرفة.'] },
+    { name: 'كيكة شوكولاتة', keys: ['كيكة شوكولاتة', 'كيك شوكولاتة', 'كيكة'], time: '50 دقيقة', serves: 8, ing: [['دقيق', 2, 'كوب'], ['سكر', 1.5, 'كوب'], ['كاكاو خام', 0.75, 'كوب'], ['بيض', 3, 'حبة'], ['زيت', 0.75, 'كوب'], ['لبن', 1, 'كوب'], ['بيكنج بودر', 2, 'ملعقة صغيرة'], ['فانيليا', 1, 'ملعقة صغيرة']], steps: ['اخلط الجاف لوحده والسائل لوحده، وبعدين اجمعهم من غير مبالغة في الخلط.', 'صبّ في صينية مدهونة وفرن 180 درجة من 30 لـ35 دقيقة، واختبر بخلة.', 'سيبها تبرد قبل التقطيع، وصوص شوكولاتة اختياري: كاكاو وسكر ولبن وزبدة على النار.'] },
+    { name: 'شاورما فراخ', keys: ['شاورما'], time: '45 دقيقة (غير التتبيلة)', serves: 4, ing: [['صدور فراخ شرايح', 700, 'جرام'], ['زبادي', 1, 'كوب'], ['ليمون', 1, 'حبة'], ['ثوم', 4, 'فص'], ['بهارات شاورما وبابريكا', 1, 'ملعقة كبيرة'], ['عيش سوري أو تورتيلا', 6, 'رغيف']], steps: ['تبّل الفراخ في الزبادي والليمون والثوم والبهارات ساعتين على الأقل.', 'شوّحها على نار عالية في طاسة واسعة لحد ما تحمر وتستوي.', 'لفّها في العيش مع ثومية ومخلل وبطاطس محمرة، وحمّص الساندويتش.'] },
+    { name: 'سلطة بلدي', keys: ['سلطة', 'سلطه'], time: '10 دقائق', serves: 4, ing: [['طماطم', 3, 'حبة'], ['خيار', 2, 'حبة'], ['بصل', 1, 'حبة صغيرة'], ['بقدونس', 0.5, 'حزمة'], ['ليمون', 1, 'حبة'], ['زيت زيتون', 2, 'ملعقة كبيرة'], ['كمون', 0.5, 'ملعقة صغيرة']], steps: ['قطّع الخضار مكعبات صغيرة والبصل رفيع.', 'تبّل بليمون وزيت وملح وكمون، وقلّب وقدمها على طول.'] },
+    { name: 'شوربة عدس', keys: ['شوربة عدس', 'عدس'], time: '40 دقيقة', serves: 6, ing: [['عدس أصفر', 2, 'كوب'], ['بصل', 1, 'حبة'], ['جزر', 1, 'حبة'], ['بطاطس', 1, 'حبة صغيرة'], ['ثوم', 3, 'فص'], ['كمون وكركم', 1, 'ملعقة صغيرة']], steps: ['اسلق العدس مع الخضار في مية لحد ما يتهري.', 'اضربه بالهاند بلندر، وتبّل بملح وكمون وكركم.', 'طشة ثوم بسمنة على الوش، ويتقدم مع عيش محمص وليمون.'] },
+    { name: 'أومليت بالخضار', keys: ['أومليت', 'اومليت', 'بيض'], time: '10 دقائق', serves: 2, ing: [['بيض', 4, 'حبة'], ['طماطم', 1, 'حبة'], ['فلفل ألوان', 1, 'حبة'], ['جبنة مبشورة', 0.5, 'كوب'], ['زبدة', 1, 'ملعقة كبيرة']], steps: ['اخفق البيض بملح وفلفل.', 'شوّح الخضار في الزبدة دقيقتين، وبعدين صبّ البيض ووطّي النار.', 'رش الجبنة وغطي لحد ما يستوي، وقدمه سخن.'] },
+  ];
+  function findRecipe(t) {
+    for (var i = 0; i < RECIPES.length; i++) if (has(t, RECIPES[i].keys)) return RECIPES[i];
+    return null;
+  }
+  function recipeText(r, servings) {
+    var factor = servings && servings > 0 ? servings / r.serves : 1;
+    var lines = ['🍳 وصفة ' + r.name + ' — الوقت: ' + r.time + '، تكفي ' + fmt(r.serves * factor) + ' أفراد' + (factor !== 1 ? ' (المقادير معدّلة)' : ''), 'المقادير:'];
+    r.ing.forEach(function (g) { lines.push('• ' + g[0] + ': ' + fmt(Math.round(g[1] * factor * 100) / 100) + ' ' + g[2]); });
+    lines.push('الطريقة:');
+    r.steps.forEach(function (s, i) { lines.push((i + 1) + '. ' + s); });
+    lines.push('بالهنا والشفا! لو عايز تعديل لعدد أفراد تاني اكتب: «وصفة ' + r.name + ' لـ8 أفراد».');
+    return lines.join('\n');
+  }
+  function recipesByIngredient(raw) {
+    var t = norm(raw);
+    var m = String(raw).match(/(?:عندي|معايا|باستخدام|بمكونات)\s+([^.؟?]+)/);
+    var words = m ? norm(m[1]).split(/\s+و\s+|،|,/).map(function (s) { return s.trim(); }).filter(Boolean) : [];
+    if (!words.length) return null;
+    var scored = RECIPES.map(function (r) {
+      var ingText = norm(r.ing.map(function (g) { return g[0]; }).join(' '));
+      var score = words.filter(function (w) { return w.length > 2 && ingText.indexOf(w) !== -1; }).length;
+      return { r: r, score: score };
+    }).filter(function (x) { return x.score > 0; }).sort(function (a, b) { return b.score - a.score; });
+    if (!scored.length) return 'ما لقيتش وصفة جاهزة بالمكونات دي في وصفاتي دلوقتي (' + words.join('، ') + '). وصفاتي الحالية: ' + RECIPES.map(function (r) { return r.name; }).join('، ') + '.';
+    return 'بالمكونات اللي عندك تقدر تعمل:\n' + scored.slice(0, 4).map(function (x, i) {
+      return (i + 1) + '. ' + x.r.name + ' (' + x.r.time + ') — اكتب «وصفة ' + x.r.name + '» للتفاصيل.';
+    }).join('\n');
+  }
+
+  // ---------- الكشف من الدردشة ----------
+  var APPS = {
+    calculator: { title: '🧮 الآلة الحاسبة', reply: 'فتحت لك الآلة الحاسبة 🧮 احسب براحتك، وتقدر تقفلها وترجع للدردشة في أي وقت.' },
+    notes: { title: '📝 ملاحظاتي', reply: 'فتحت لك الملاحظات 📝 اكتب براحتك، وكل حاجة بتتحفظ على جهازك تلقائيًا.' },
+    timer: { title: '⏱️ المؤقت', reply: 'فتحت لك المؤقت ⏱️ اختار الوقت وابدأ، وفيه وضع بومودورو للمذاكرة والتركيز.' },
+    drawing: { title: '🎨 لوحة الرسم', reply: 'فتحت لك لوحة الرسم 🎨 ارسم بالماوس أو صباعك، ولو عجبك الرسم نزّله صورة.' },
+  };
+  function detect(raw) {
+    var t = norm(raw);
+    if (!t) return null;
+    // فتح الصفحات الصغيرة
+    if (has(t, ['افتح الاله الحاسبه', 'افتح آلة حاسبة', 'اله حاسبه', 'آلة حاسبة', 'calculator']) &&
+        has(t, ['افتح', 'اله حاسبه', 'آلة حاسبة', 'calculator']) && t.split(' ').length <= 6) {
+      return { reply: APPS.calculator.reply, app: 'calculator' };
+    }
+    if (has(t, ['افتح الملاحظات', 'ملاحظاتي', 'دفتر ملاحظات', 'افتح النوت', 'notes']) && t.split(' ').length <= 6) {
+      return { reply: APPS.notes.reply, app: 'notes' };
+    }
+    if (has(t, ['افتح المؤقت', 'مؤقت', 'تايمر', 'منبه', 'timer', 'بومودورو']) && t.split(' ').length <= 6 &&
+        !has(t, ['فكرني', 'ذكرني'])) {
+      return { reply: APPS.timer.reply, app: 'timer' };
+    }
+    if (has(t, ['افتح الرسم', 'لوحه رسم', 'لوحة رسم', 'عايز ارسم', 'اريد ان ارسم', 'ارسم بنفسي', 'drawing']) && t.split(' ').length <= 7) {
+      return { reply: APPS.drawing.reply, app: 'drawing' };
+    }
+    if (has(t, ['صفحاتك', 'تطبيقاتك الصغيره', 'ادواتك الصغيره', 'ايه الصفحات'])) {
+      return { reply: 'عندي صفحات صغيرة بتتفتح من الدردشة: 🧮 آلة حاسبة، 📝 ملاحظات، ⏱️ مؤقت، 🎨 لوحة رسم.\nاكتب «افتح الآلة الحاسبة» أو «افتح الرسم» وهتتفتح على طول. وكمان أقدر أعمل خطة يومية أو دراسية، وخطة سفر، ووصفات أكل.' };
+    }
+    // خطط
+    if (has(t, ['خطة يومية', 'خطه يوميه', 'خطة اليوم', 'نظم يومي', 'جدول يومي', 'روتين يومي'])) {
+      return { reply: dailyPlan(raw) };
+    }
+    if (has(t, ['خطة دراسية', 'خطه دراسيه', 'خطة مذاكرة أسبوعية', 'جدول مذاكرة أسبوعي', 'خطة أسبوعية للمذاكرة', 'نظم مذاكرتي'])) {
+      return { reply: weeklyStudyPlan(raw) };
+    }
+    // سفر
+    if (has(t, ['خطة سفر', 'خطه سفر', 'رحلة الى', 'رحلة إلى', 'مسافر', 'اسافر', 'أسافر', 'سفر الى', 'سفر إلى', 'فسحة في', 'اجازة في', 'إجازة في'])) {
+      return { reply: travelPlan(raw) };
+    }
+    // وصفات
+    if (has(t, ['وصفة', 'وصفه', 'طريقة عمل', 'طريقه عمل', 'ازاي اعمل', 'كيف اعمل', 'طبخة', 'اكل ايه', 'أكل ايه'])) {
+      var byIng = recipesByIngredient(raw);
+      if (byIng && has(t, ['عندي', 'معايا', 'بمكونات'])) return { reply: byIng };
+      var r = findRecipe(t);
+      if (r) {
+        var servings = numIn(t, /(?:ل|تكفي|لعدد)\s*(\d+)\s*(?:افراد|أفراد|اشخاص|أشخاص|فرد)/, 0);
+        return { reply: recipeText(r, servings) };
+      }
+      if (has(t, ['وصفة', 'وصفه', 'طبخة', 'اكل ايه', 'أكل ايه'])) {
+        return { reply: 'وصفاتي الجاهزة دلوقتي: ' + RECIPES.map(function (x) { return x.name; }).join('، ') +
+          '.\nاكتب «وصفة كشري» مثلًا، أو قولي المكونات اللي عندك: «عندي بيض وطماطم وجبنة» وأقترح لك أكلة.' };
+      }
+    }
+    return null;
+  }
+
+  // ---------- واجهة الصفحات الصغيرة (المتصفح فقط) ----------
+  var overlay = null, timerState = null;
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function ensureStyles() {
+    if (document.getElementById('aimio-apps-style')) return;
+    var st = document.createElement('style');
+    st.id = 'aimio-apps-style';
+    st.textContent = [
+      '.aimio-app-overlay{position:fixed;inset:0;z-index:60;background:rgba(2,4,18,.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px}',
+      '.aimio-app-card{width:min(460px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(160deg,#0a1030,#04061a);border:1.5px solid rgba(56,189,248,.55);border-radius:22px;box-shadow:0 0 34px rgba(56,189,248,.35);color:#e0f2fe;padding:16px;font-family:inherit}',
+      '.aimio-app-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}',
+      '.aimio-app-head b{font-size:19px}',
+      '.aimio-app-close{width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(167,139,250,.8);background:rgba(8,15,40,.8);color:#c4b5fd;font-size:16px;cursor:pointer}',
+      '.aimio-calc-display{direction:ltr;text-align:right;font-size:34px;min-height:56px;padding:10px 14px;border-radius:16px;background:rgba(8,15,40,.85);border:1px solid rgba(56,189,248,.4);overflow-x:auto;white-space:nowrap}',
+      '.aimio-calc-grid{direction:ltr;display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}',
+      '.aimio-calc-grid button{height:56px;border-radius:16px;border:1px solid rgba(56,189,248,.35);background:rgba(14,25,60,.85);color:#e0f2fe;font-size:20px;cursor:pointer;font-family:inherit}',
+      '.aimio-calc-grid button.op{color:#7dd3fc;border-color:rgba(56,189,248,.7)}',
+      '.aimio-calc-grid button.eq{background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff;font-weight:700}',
+      '.aimio-notes{width:100%;min-height:240px;box-sizing:border-box;border-radius:16px;border:1px solid rgba(56,189,248,.4);background:rgba(8,15,40,.85);color:#e0f2fe;padding:12px;font-family:inherit;font-size:16px;line-height:1.8;resize:vertical}',
+      '.aimio-app-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px;align-items:center}',
+      '.aimio-app-btn{border-radius:999px;border:1.5px solid rgba(56,189,248,.7);background:linear-gradient(135deg,rgba(14,165,233,.3),rgba(124,58,237,.3));color:#e0f2fe;padding:10px 18px;font-family:inherit;font-size:15px;cursor:pointer}',
+      '.aimio-app-btn.ghost{background:rgba(8,15,40,.8)}',
+      '.aimio-app-note{color:#93c5fd;font-size:13px;margin-top:10px;line-height:1.7}',
+      '.aimio-timer-big{direction:ltr;text-align:center;font-size:64px;font-weight:800;padding:14px 0;text-shadow:0 0 24px rgba(56,189,248,.65)}',
+      '.aimio-app-input{width:90px;border-radius:12px;border:1px solid rgba(56,189,248,.5);background:rgba(8,15,40,.85);color:#e0f2fe;padding:9px;font-family:inherit;font-size:16px;text-align:center}',
+      '.aimio-draw{width:100%;height:340px;border-radius:16px;background:#fff;touch-action:none;display:block}',
+      '.aimio-swatch{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.5);cursor:pointer;padding:0}',
+      '.aimio-swatch.on{border-color:#38bdf8;box-shadow:0 0 12px rgba(56,189,248,.9)}',
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+  function closeApp() {
+    if (timerState && timerState.iv) clearInterval(timerState.iv);
+    timerState = null;
+    if (overlay) { overlay.remove(); overlay = null; }
+  }
+  function openApp(name) {
+    if (typeof document === 'undefined' || !APPS[name]) return false;
+    ensureStyles(); closeApp();
+    overlay = el('div', 'aimio-app-overlay');
+    var card = el('div', 'aimio-app-card');
+    var head = el('div', 'aimio-app-head');
+    head.appendChild(el('b', '', APPS[name].title));
+    var close = el('button', 'aimio-app-close', '✕');
+    close.type = 'button'; close.setAttribute('aria-label', 'إغلاق');
+    close.onclick = closeApp;
+    head.appendChild(close);
+    card.appendChild(head);
+    var body = el('div');
+    card.appendChild(body);
+    overlay.appendChild(card);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closeApp(); });
+    document.body.appendChild(overlay);
+    if (name === 'calculator') buildCalculator(body);
+    else if (name === 'notes') buildNotes(body);
+    else if (name === 'timer') buildTimer(body);
+    else if (name === 'drawing') buildDrawing(body);
+    return true;
+  }
+  function buildCalculator(body) {
+    var display = el('div', 'aimio-calc-display', '0');
+    body.appendChild(display);
+    var expr = '';
+    function paint() { display.textContent = expr || '0'; }
+    var keys = ['C', '(', ')', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', '^', '='];
+    var grid = el('div', 'aimio-calc-grid');
+    keys.forEach(function (k) {
+      var b = el('button', k === '=' ? 'eq' : ('÷×-+^C()'.indexOf(k) !== -1 ? 'op' : ''), k);
+      b.type = 'button';
+      b.onclick = function () {
+        if (k === 'C') expr = '';
+        else if (k === '=') {
+          var v = calcEval(expr);
+          expr = v === null ? '' : fmt(v);
+          if (v === null) display.textContent = 'خطأ';
+          else paint();
+          return;
+        } else expr += k;
+        paint();
+      };
+      grid.appendChild(b);
+    });
+    body.appendChild(grid);
+    var row = el('div', 'aimio-app-row');
+    var back = el('button', 'aimio-app-btn ghost', '⌫ مسح آخر رقم');
+    back.type = 'button';
+    back.onclick = function () { expr = expr.slice(0, -1); paint(); };
+    row.appendChild(back);
+    body.appendChild(row);
+  }
+  function buildNotes(body) {
+    var ta = el('textarea', 'aimio-notes');
+    ta.placeholder = 'اكتب ملاحظاتك هنا... بتتحفظ على جهازك تلقائيًا.';
+    try { ta.value = localStorage.getItem('aimio-notes') || ''; } catch (e) {}
+    body.appendChild(ta);
+    var note = el('p', 'aimio-app-note', '');
+    function paint() {
+      var words = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0;
+      note.textContent = words + ' كلمة — محفوظة على جهازك بس.';
+    }
+    ta.oninput = function () {
+      try { localStorage.setItem('aimio-notes', ta.value); } catch (e) {}
+      paint();
+    };
+    paint();
+    body.appendChild(note);
+    var row = el('div', 'aimio-app-row');
+    var dl = el('button', 'aimio-app-btn', '⬇ تنزيل الملاحظات');
+    dl.type = 'button';
+    dl.onclick = function () {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ta.value], { type: 'text/plain;charset=utf-8' }));
+      a.download = 'aimio-notes.txt'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    };
+    var clear = el('button', 'aimio-app-btn ghost', '🗑 مسح الكل');
+    clear.type = 'button';
+    clear.onclick = function () {
+      if (!confirm('مسح كل الملاحظات نهائيًا من جهازك؟')) return;
+      ta.value = '';
+      try { localStorage.removeItem('aimio-notes'); } catch (e) {}
+      paint();
+    };
+    row.appendChild(dl); row.appendChild(clear);
+    body.appendChild(row);
+    setTimeout(function () { ta.focus(); }, 50);
+  }
+  function beep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      [0, 0.35, 0.7].forEach(function (delay) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 880; o.type = 'sine';
+        g.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+        g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + delay + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.3);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(ctx.currentTime + delay); o.stop(ctx.currentTime + delay + 0.32);
+      });
+    } catch (e) {}
+  }
+  function buildTimer(body) {
+    var big = el('div', 'aimio-timer-big', '25:00');
+    body.appendChild(big);
+    var mins = el('input', 'aimio-app-input');
+    mins.type = 'number'; mins.min = '1'; mins.max = '600'; mins.value = '25';
+    mins.setAttribute('aria-label', 'الدقائق');
+    var status = el('p', 'aimio-app-note', 'اختار الدقائق واضغط ابدأ. المؤقت بيشتغل وانت فاتح الصفحة.');
+    var total = 25 * 60, left = total, running = false;
+    timerState = { iv: null };
+    function paint() {
+      var mm = Math.floor(left / 60), ss = left % 60;
+      big.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
+    }
+    function stopIv() { if (timerState.iv) clearInterval(timerState.iv); timerState.iv = null; running = false; }
+    var row = el('div', 'aimio-app-row');
+    row.appendChild(el('span', '', 'الدقائق:'));
+    row.appendChild(mins);
+    var start = el('button', 'aimio-app-btn', '▶ ابدأ');
+    start.type = 'button';
+    start.onclick = function () {
+      if (running) { stopIv(); start.textContent = '▶ كمّل'; status.textContent = 'المؤقت واقف مؤقتًا.'; return; }
+      if (left <= 0 || left === total) {
+        total = Math.max(1, Math.min(600, parseInt(mins.value, 10) || 25)) * 60;
+        left = total;
+      }
+      running = true; start.textContent = '⏸ إيقاف مؤقت';
+      status.textContent = 'المؤقت شغال... ركّز 💪';
+      timerState.iv = setInterval(function () {
+        left--; paint();
+        if (left <= 0) {
+          stopIv(); left = 0; paint(); beep();
+          start.textContent = '▶ ابدأ من جديد';
+          status.textContent = '⏰ خلص الوقت! خد راحة قصيرة.';
+          if ('Notification' in window && Notification.permission === 'granted') {
+            try { new Notification('AIMIO AI', { body: 'خلص المؤقت!', icon: 'icon.png' }); } catch (e) {}
+          }
+        }
+      }, 1000);
+      paint();
+    };
+    var reset = el('button', 'aimio-app-btn ghost', '↺ تصفير');
+    reset.type = 'button';
+    reset.onclick = function () {
+      stopIv();
+      total = Math.max(1, Math.min(600, parseInt(mins.value, 10) || 25)) * 60;
+      left = total; paint();
+      start.textContent = '▶ ابدأ';
+      status.textContent = 'جاهز من جديد.';
+    };
+    row.appendChild(start); row.appendChild(reset);
+    body.appendChild(row);
+    var presets = el('div', 'aimio-app-row');
+    [['🍅 بومودورو 25', 25], ['راحة 5', 5], ['تركيز 50', 50], ['ساعة', 60]].forEach(function (p) {
+      var b = el('button', 'aimio-app-btn ghost', p[0]);
+      b.type = 'button';
+      b.onclick = function () { mins.value = String(p[1]); reset.onclick(); };
+      presets.appendChild(b);
+    });
+    body.appendChild(presets);
+    body.appendChild(status);
+    paint();
+  }
+  function buildDrawing(body) {
+    var canvas = el('canvas', 'aimio-draw');
+    body.appendChild(canvas);
+    var colors = ['#111827', '#2563eb', '#7c3aed', '#dc2626', '#f59e0b', '#16a34a', '#ec4899', '#ffffff'];
+    var color = colors[0], size = 5, drawing = false, last = null, history = [];
+    var row = el('div', 'aimio-app-row');
+    colors.forEach(function (c, idx) {
+      var b = el('button', 'aimio-swatch' + (idx === 0 ? ' on' : ''));
+      b.type = 'button'; b.style.background = c;
+      b.setAttribute('aria-label', 'لون ' + c);
+      b.onclick = function () {
+        color = c;
+        row.querySelectorAll('.aimio-swatch').forEach(function (s) { s.classList.remove('on'); });
+        b.classList.add('on');
+      };
+      row.appendChild(b);
+    });
+    var sizeInput = el('input');
+    sizeInput.type = 'range'; sizeInput.min = '1'; sizeInput.max = '30'; sizeInput.value = '5';
+    sizeInput.setAttribute('aria-label', 'سمك القلم');
+    sizeInput.oninput = function () { size = parseInt(sizeInput.value, 10) || 5; };
+    row.appendChild(sizeInput);
+    body.appendChild(row);
+    var row2 = el('div', 'aimio-app-row');
+    var undo = el('button', 'aimio-app-btn ghost', '↩ تراجع');
+    undo.type = 'button';
+    var clear = el('button', 'aimio-app-btn ghost', '🗑 مسح');
+    clear.type = 'button';
+    var dl = el('button', 'aimio-app-btn', '⬇ تنزيل الرسمة');
+    dl.type = 'button';
+    row2.appendChild(undo); row2.appendChild(clear); row2.appendChild(dl);
+    body.appendChild(row2);
+    body.appendChild(el('p', 'aimio-app-note', 'ارسم بالماوس أو صباعك. اللون الأبيض يشتغل كممحاة.'));
+    requestAnimationFrame(function () {
+      var rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(300, Math.round(rect.width * 2));
+      canvas.height = 680;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      function pos(e) {
+        var r = canvas.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height };
+      }
+      function snapshot() {
+        history.push(canvas.toDataURL());
+        if (history.length > 20) history.shift();
+      }
+      canvas.addEventListener('pointerdown', function (e) {
+        snapshot(); drawing = true; last = pos(e);
+        canvas.setPointerCapture(e.pointerId);
+        ctx.strokeStyle = color; ctx.lineWidth = size * 2;
+        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(last.x + 0.1, last.y + 0.1); ctx.stroke();
+      });
+      canvas.addEventListener('pointermove', function (e) {
+        if (!drawing) return;
+        var p = pos(e);
+        ctx.strokeStyle = color; ctx.lineWidth = size * 2;
+        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        last = p;
+      });
+      ['pointerup', 'pointercancel'].forEach(function (ev) {
+        canvas.addEventListener(ev, function () { drawing = false; });
+      });
+      undo.onclick = function () {
+        var prev = history.pop();
+        if (!prev) return;
+        var img = new Image();
+        img.onload = function () { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); };
+        img.src = prev;
+      };
+      clear.onclick = function () {
+        snapshot();
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      };
+      dl.onclick = function () {
+        var a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'aimio-drawing.png'; a.click();
+      };
+    });
+  }
+
+  return {
+    detect: detect,
+    open: openApp,
+    close: closeApp,
+    calcEval: calcEval,
+    dailyPlan: dailyPlan,
+    weeklyStudyPlan: weeklyStudyPlan,
+    travelPlan: travelPlan,
+    recipeText: recipeText,
+    recipesByIngredient: recipesByIngredient,
+    APPS: APPS,
+    RECIPES: RECIPES,
+    DESTINATIONS: DESTINATIONS,
+  };
+});
+</script>
+<script>
 // AIMIO Core — بحث حي بلا مفاتيح + تفكير منظم.
 // المصادر المعرفية فقط بلا مفاتيح: ويكيبيديا العربية/الإنجليزية، ثم مكتبة مفتوحة
 // وأرشيف الإنترنت وCrossref للأبحاث، وويكيداتا كبديل أخير.
@@ -3897,6 +4482,7 @@ const Analyze = window.AimioAnalyze;
 const Spell = window.AimioSpell;
 const Study = window.AimioStudy;
 const Learn = window.AimioLearn;
+const Apps = window.AimioApps;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB);
 
 const DIALECT = {
@@ -5261,6 +5847,8 @@ function replySingle(input, opts = {}) {
   }
   const learn = Learn.detect(raw, session);
   if (learn) return { reply: learn };
+  const appRes = Apps.detect(raw);
+  if (appRes) return appRes;
   const plan = planVideo(raw);
   if (plan) {
     const mins = plan.totalSeconds >= 60
@@ -5301,7 +5889,7 @@ function replySingle(input, opts = {}) {
   if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو، أنا في خدمتك دايمًا.' };
   if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة، أشوفك على خير.' };
   if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
+    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
   }
   if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
     const d = new Date();
@@ -5360,7 +5948,7 @@ function replySingle(input, opts = {}) {
 function reply(input, opts = {}) {
   const raw = String(input || '').trim();
   const t = norm(raw);
-  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw);
+  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw);
   if (!isMedia) {
     let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
     if (parts.length < 2) {
@@ -5376,7 +5964,7 @@ function reply(input, opts = {}) {
   return replySingle(raw, opts);
 }
 
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, followUpQuestions };
 </script>
 <script>
 // محرك فيديو AIMIO في المتصفح — مشاهد متتابعة بكاميرا وانتقالات وشخصيات
@@ -7610,7 +8198,7 @@ document.getElementById('f').onsubmit=async e=>{
   const deep=deepMode||/فكّر بعمق|فكر بعمق|تفكير عميق|حلّل بعمق|حلل بعمق/.test(msg);
   const explicit=AimioLive.wantsWeb(msg);
   const unknown=AimioLive.isUnknown(r.reply);
-  if(!r.video&&!r.svg&&(explicit||unknown||deep)){
+  if(!r.video&&!r.svg&&!r.app&&(explicit||unknown||deep)){
     const an=AimioLive.analyzeQuestion(msg);
     let web=null;
     const needSearch=explicit||unknown||(deep&&an.needsSource&&(an.isComparison||unknown));
@@ -7644,6 +8232,7 @@ document.getElementById('f').onsubmit=async e=>{
   renderDrawer();
   AimioVoice.speakReply(r.reply);
   if(r.video) AimioVideoEngine.makeVideo(r.video,bubble);
+  if(r.app&&window.AimioApps) AimioApps.open(r.app);
 };
 // ---- درج المحادثات والمهام والمشاريع ----
 const drawer=document.getElementById('drawer'),drawerBody=document.getElementById('drawerBody');
