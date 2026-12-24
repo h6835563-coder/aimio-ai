@@ -884,7 +884,7 @@ function guardReply(reply) {
     /(?:created|developed|made|trained|owned) by\s+(?!Ahmed Mostafa|Ahmad Mostafa)[A-Za-z]/i.test(r) ||
     /(?:شركة|company)\s+(?:Google|OpenAI|Meta|NVIDIA|جوجل|ميتا)/i.test(r);
   if (wrongIdentity) return IDENTITY_REPLY;
-  if (r.length < 240 && /(?:أنشأني|انشأني|طوّرني|طورني|صنعني|عملني)/.test(r) && !r.includes('أنشأني وطوّرني أحمد مصطفى')) return IDENTITY_REPLY;
+  if (r.length < 240 && /(?:أنشأني|انشأني|طوّرني|طورني|صنعني|عملني)/.test(r)) return IDENTITY_REPLY;
   r = r.replace(/استنى\s*\d+\s*(?:ثانية|ثواني|دقيقة|دقايق)/g, 'استنى لحظة');
   return r;
 }
