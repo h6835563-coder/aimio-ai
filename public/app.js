@@ -17,7 +17,7 @@ const SUGGESTIONS = [
     icon: '<rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 9.5v5l4.5-2.5z" fill="currentColor"/>' },
 ];
 
-let state = load();
+let state = defaultState(); // الضيف جلسة مؤقتة: لا نقرأ أي حالة محفوظة محليًا
 let pendingImage = null; // dataURL بعد التصغير
 let pendingVideo = null; // {url, name} معاينة فيديو مرفق
 let pendingFile = null; // {name, size, type, text?} ملف مرفق
@@ -53,17 +53,19 @@ function defaultState() {
     settings: { assistantName: '', persona: '', userName: '', theme: '' },
   };
 }
-function load() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    return { ...defaultState(), ...parsed, settings: { ...defaultState().settings, ...(parsed.settings || {}) } };
-  } catch { return defaultState(); }
-}
 function save(sync = true) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
-  catch { /* امتلأت مساحة التخزين (صور كبيرة غالبًا) — نكمل بدون حفظ */ }
+  if (!currentUser) {
+    // الضيف: لا يُكتب شيء في localStorage؛ دردشاته تعيش في الجلسة فقط
+    // وتختفي مع إغلاق/تحديث الصفحة حتى يسجّل دخوله.
+    try { localStorage.removeItem(STORE_KEY); } catch { /* تجاهل */ }
+    return;
+  }
+  try {
+    const slim = JSON.parse(JSON.stringify(state, (key, value) =>
+      (key === 'video' || key === 'generatedImage' || key === 'userVideo' ? undefined : value)));
+    localStorage.setItem(STORE_KEY, JSON.stringify(slim));
+  }
+  catch { /* امتلأت مساحة التخزين — المزامنة مع الحساب هي الأساس */ }
   if (sync) scheduleSync();
 }
 
@@ -97,7 +99,7 @@ async function pullOrPushState() {
         settings: { ...defaultState().settings, ...(data.state.settings || {}) } };
       save(false); applyTheme(); renderAll();
     } else if (state.conversations.length || state.memory.trim()) {
-      await pushState(); // أول دخول: نرفع الحالة المحلية لحسابه
+      await pushState(); save(false); renderAll(); // أول دخول: نتبنّى جلسة الضيف الحالية في حسابه
     }
   } catch { /* المزامنة اختيارية، المحلي شغال */ }
 }
@@ -207,7 +209,7 @@ function messageEl(m) {
   if (m.role === 'assistant') {
     const av = document.createElement('img');
     av.className = 'avatar msg-avatar';
-    av.src = 'avatar.webp?v=10';
+    av.src = 'avatar.webp?v=12';
     av.alt = '';
     av.width = 36; av.height = 36;
     el.appendChild(av);
@@ -330,6 +332,7 @@ function renderModeHint() {
 }
 
 async function sendMedia(kind, prompt) {
+  if (sending) return;
   if (appConfig && appConfig.requireLogin && !currentUser) {
     alert('لازم تسجل دخول بحساب جوجل الأول عشان تنشئ صور أو فيديو. هتلاقي زر تسجيل الدخول في القائمة الجانبية.');
     $('#sidebar').classList.add('open'); $('#scrim').hidden = false;
@@ -356,7 +359,7 @@ async function sendMedia(kind, prompt) {
     : 'جارٍ إنشاء الفيديو… استنى لحظة وخليك في الصفحة.';
   const waitAvatar = document.createElement('img');
   waitAvatar.className = 'avatar msg-avatar avatar-typing';
-  waitAvatar.src = 'avatar.webp'; waitAvatar.alt = '';
+  waitAvatar.src = 'avatar-laptop.webp?v=12'; waitAvatar.alt = '';
   waitAvatar.width = 36; waitAvatar.height = 36;
   wait.appendChild(waitAvatar);
   document.body.classList.add('avatar-typing');
@@ -453,12 +456,12 @@ async function send(text) {
   $('#sendBtn').disabled = true;
   const typing = document.createElement('div');
   typing.className = 'msg assistant typing';
-  typing.innerHTML = '<img class="avatar msg-avatar avatar-typing" src="avatar.webp?v=10" alt="" width="36" height="36"><i></i><i></i><i></i>';
+  typing.innerHTML = '<img class="avatar msg-avatar avatar-typing avatar-laptop-sm" src="avatar-laptop.webp?v=12" alt="" width="36" height="36"><i></i><i></i><i></i>';
   document.body.classList.add('avatar-typing');
   $('#messages').appendChild(typing);
   $('#messages').scrollTop = $('#messages').scrollHeight;
 
-  const history = chat.messages.slice(-20).map((m) => {
+  const history = chat.messages.filter((m) => !m.error).slice(-20).map((m) => {
     if (m.image && m.role === 'user') {
       return { role: m.role, content: [
         { type: 'text', text: m.content },
@@ -547,6 +550,7 @@ function closeSidebarMobile() { $('#sidebar').classList.remove('open'); $('#scri
 
 /* ---- تسجيل دخول جوجل ---- */
 function renderAuth() {
+  const guestNote = $('#guestNote'); if (guestNote) guestNote.hidden = !!currentUser;
   const note = $('#authNote');
   const userBox = $('#userBox');
   const usageBox = $('#usageBox');
@@ -620,10 +624,13 @@ function initGoogleButton() {
   });
 }
 $('#logoutBtn').onclick = async () => {
+  try { await pushState(); } catch { /* آخر مزامنة قبل الخروج */ }
   try { await fetch('/api/auth/logout', { method: 'POST' }); } catch { /* تجاهل */ }
   currentUser = null; currentUsage = null;
+  state = defaultState(); // كل حياته محفوظة في حسابه، والشاشة ترجع ضيفًا نظيفًا
+  try { localStorage.removeItem(STORE_KEY); } catch { /* تجاهل */ }
   if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
-  renderAuth(); initGoogleButton();
+  applyTheme(); renderAuth(); renderAll(); initGoogleButton();
 };
 
 // ---- الأحداث ----

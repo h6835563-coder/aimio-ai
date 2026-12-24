@@ -10,15 +10,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="avatar.webp?v=10" type="image/webp">
+<link rel="icon" href="avatar.webp?v=12" type="image/webp">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 <div id="app">
   <aside id="sidebar" aria-label="المحادثات">
     <div class="side-head">
-      <div class="brand"><img class="avatar avatar-side" src="avatar.webp?v=10" alt="أفاتار AIMIO" width="38" height="38"><span id="brandName">AIMIO AI</span></div>
+      <div class="brand"><img class="avatar avatar-side" src="avatar.webp?v=12" alt="أفاتار AIMIO" width="38" height="38"><span id="brandName">AIMIO AI</span></div>
       <button id="closeSidebar" class="icon-btn only-mobile" aria-label="إغلاق القائمة">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
@@ -64,7 +64,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
       <div class="top-brand">
-        <img class="top-logo avatar avatar-top" src="avatar.webp?v=10" alt="أفاتار AIMIO" width="38" height="38">
+        <img class="top-logo avatar avatar-top" src="avatar.webp?v=12" alt="أفاتار AIMIO" width="38" height="38">
         <div class="top-brand-text">
           <span class="top-brand-name">AIMIO AI</span>
           <span id="chatTitle">محادثة جديدة</span>
@@ -85,7 +85,7 @@
     <section id="messages" aria-live="polite"></section>
 
     <section id="welcome">
-      <div class="welcome-logo"><img class="avatar avatar-welcome" src="avatar.webp?v=10" alt="أفاتار AIMIO" width="152" height="152"></div>
+      <div class="welcome-logo"><img class="avatar avatar-welcome avatar-laptop" src="avatar-laptop.webp?v=12" alt="عقل AIMIO بيكتب على اللاب توب" width="200" height="200"></div>
       <h1 id="welcomeTitle">أهلًا بيك</h1>
       <p class="welcome-sub">إزاي أقدر أساعدك؟</p>
       <p class="welcome-note">اسأل، اكتب، ارسم صورة، أو اعمل فيديو قصير — كل ده من مكان واحد.</p>
@@ -137,6 +137,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10.2 13.8M21 3l-6.8 18-3.4-7.2L3.6 10.4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
       </button>
     </form>
+    <p id="guestNote" class="hint guest-note">سجّل دخولك عشان دردشاتك تتحفظ عندك</p>
     <p class="hint">قد يخطئ AIMIO أحيانًا، تحقق من المعلومات المهمة.</p>
   </main>
 </div>
@@ -174,6 +175,6 @@
 </dialog>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
