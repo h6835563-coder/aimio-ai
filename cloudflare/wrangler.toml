@@ -1,0 +1,53 @@
+# AIMIO AI — Cloudflare Workers (مجاني، رابط workers.dev دائم بلا تجربة تنتهي)
+# الرابط النهائي: https://aimio.<subdomain-حسابك>.workers.dev
+# غيّر name لو عايز اسمًا أقصر/مختلفًا قبل أول نشر (الاسم جزء من الرابط).
+
+name = "aimio"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# الواجهة نفسها من ../public — طلبات /api/* تروح للـWorker أولًا دائمًا
+[assets]
+directory = "../public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# قاعدة D1 (حسابات/حالة/حدود/وظائف فيديو)
+# أنشئها مرة واحدة: npx wrangler d1 create aimio-db
+# ثم الصق database_id اللي يطلع مكان REPLACE_WITH_D1_DATABASE_ID
+[[d1_databases]]
+binding = "DB"
+database_name = "aimio-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# تنظيف يومي للحدود القديمة والوظائف والكاش المنتهية
+[triggers]
+crons = ["17 3 * * *"]
+
+[observability]
+enabled = true
+
+# متغيرات غير سرية (نفس أسماء نسخة Node). الأسرار لا تُكتب هنا أبدًا:
+# تُضبط بـ npx wrangler secret put <NAME> أو من لوحة Cloudflare.
+# ملحوظة: قيم [vars] هنا تُكتب فوق تعديلات اللوحة عند كل نشر من المجلد ده.
+[vars]
+APP_NAME = "AIMIO AI"
+CREATOR_NAME = "أحمد مصطفى"
+REQUIRE_LOGIN = "false"
+FREE_DAILY_LIMIT = "30"
+FREE_IMAGE_DAILY_LIMIT = "3"
+FREE_VIDEO_DAILY_LIMIT = "1"
+POLLINATIONS_ENABLED = "true"
+TIME_ZONE = "Africa/Cairo"
+PROVIDER_TIMEOUT_MS = "12000"
+GEMINI_MODEL = "gemini-2.5-flash-lite"
+GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image"
+GEMINI_VIDEO_DURATION_SECONDS = "5"
+OPENAI_MODEL = "gpt-4o-mini"
+OPENAI_IMAGE_MODEL = "gpt-image-1"
+OPENROUTER_MODEL = "openrouter/free"
+# معرّف عام بطبيعته (يظهر في المتصفح) — الصق GOOGLE_CLIENT_ID هنا،
+# وضيف رابط workers.dev الجديد في Authorized JavaScript origins عند جوجل.
+GOOGLE_CLIENT_ID = ""
