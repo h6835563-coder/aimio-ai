@@ -330,14 +330,10 @@ async function sendMedia(kind, prompt) {
   const waitInner = document.createElement('div');
   waitInner.className = 'media-wait';
   const dots = document.createElement('span');
-  dots.className = 'typing-dots';
+  dots.className = 'neon-pulse';
   dots.setAttribute('aria-hidden', 'true');
   dots.innerHTML = '<i></i><i></i><i></i>';
-  const waitText = document.createElement('span');
-  waitText.textContent = kind === 'image'
-    ? 'جارٍ إنشاء الصورة… استنى لحظة.'
-    : 'جارٍ إنشاء الفيديو… استنى لحظة وخليك في الصفحة.';
-  waitInner.append(dots, waitText);
+  waitInner.append(dots);
   wait.appendChild(waitInner);
   $('#messages').appendChild(wait);
   $('#messages').scrollTop = $('#messages').scrollHeight;
@@ -429,7 +425,7 @@ async function send(text) {
   $('#sendBtn').disabled = true;
   const typing = document.createElement('div');
   typing.className = 'msg assistant typing';
-  typing.innerHTML = '<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+  typing.innerHTML = '<span class="neon-pulse" aria-hidden="true"><i></i><i></i><i></i></span>';
   $('#messages').appendChild(typing);
   $('#messages').scrollTop = $('#messages').scrollHeight;
 
@@ -444,17 +440,23 @@ async function send(text) {
   });
 
   try {
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messages: [{ role: 'system', content: systemPrompt() }, ...history],
-        ...(activeByok() ? { byok: activeByok() } : {}),
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (data.usage) { currentUsage = data.usage; renderAuth(); }
-    if (!res.ok) throw new Error(data.error || 'حصل خطأ غير متوقع. حاول تاني.');
+    let data = null;
+    for (let attempt = 0; attempt < 9; attempt++) {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [{ role: 'system', content: systemPrompt() }, ...history],
+          ...(activeByok() ? { byok: activeByok() } : {}),
+        }),
+      });
+      data = await res.json().catch(() => ({}));
+      if (data.usage) { currentUsage = data.usage; renderAuth(); }
+      if (res.ok) break;
+      const busy = data.busy || /مشغولة/.test(data.error || '');
+      if (!busy || attempt === 8) throw new Error(busy ? 'تعذّر الرد دلوقتي. حاول تاني.' : (data.error || 'حصل خطأ غير متوقع. حاول تاني.'));
+      await new Promise((r) => setTimeout(r, 3000));
+    }
     chat.messages.push({ role: 'assistant', content: data.reply });
   } catch (e) {
     chat.messages.push({ role: 'assistant', content: e.message, error: true });

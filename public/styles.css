@@ -216,7 +216,7 @@ html[data-theme="light"] #input::placeholder{color:var(--muted)}
 #micBtn svg{width:19px;height:19px}
 html[data-theme="light"] #micBtn{color:var(--muted)}
 #micBtn.listening{background:#dc2626;color:#fff;box-shadow:0 0 18px rgba(220,38,38,.7)}
-/* زر الإرسال: دائري كبير مستقل بتدرج أزرق-بنفسجي وطائرة بيضاء */
+/* زر الإرسال: دائري كبير مستقل بتدرج أزرق-بنفسجي وسهم لأعلى أبيض */
 #sendBtn{background:var(--grad);color:#fff;border:0;border-radius:50%;
   width:64px;height:64px;flex:0 0 64px;display:inline-flex;align-items:center;justify-content:center;
   box-shadow:0 0 24px rgba(90,80,255,.8),0 0 10px rgba(0,200,255,.85);
@@ -414,3 +414,25 @@ html[data-theme="light"] .hint{background:transparent;color:#44508a}
   .top-circle{width:44px;height:44px;min-width:44px}
   #topbar{padding:12px 14px 4px}
 }
+
+/* ===== v17: أسفل تصميم 1 دون انعكاس + نبضات نيون بلا نص انتظار ===== */
+#composer{direction:ltr}
+#composer .plus-wrap{order:1}
+#composer .input-capsule{order:2;direction:rtl}
+#composer #sendBtn{order:3;background:linear-gradient(135deg,#00c2ff 0%,#3b6bff 48%,#b026ff 100%);
+  box-shadow:0 0 26px rgba(0,190,255,.75),0 0 44px rgba(150,50,255,.55),inset 0 0 14px rgba(255,255,255,.22)}
+#composer #sendBtn svg{width:30px;height:30px}
+#plusMenu{direction:rtl;left:0;right:auto;inset-inline-start:auto;inset-inline-end:auto}
+.msg.assistant.typing{background:transparent;border:0;box-shadow:none;backdrop-filter:none;padding:10px 6px}
+.neon-pulse{position:relative;display:inline-flex;align-items:center;gap:9px;padding:12px 16px;border-radius:999px;
+  background:rgba(6,10,44,.42);border:1px solid rgba(80,160,255,.35);
+  box-shadow:0 0 20px rgba(0,160,255,.35),0 0 38px rgba(150,50,255,.25)}
+.neon-pulse::before{content:"";position:absolute;inset:-5px;border-radius:999px;
+  border:1.5px solid rgba(0,190,255,.55);animation:pulse-ring 1.5s ease-out infinite}
+.neon-pulse i{width:11px;height:11px;border-radius:50%;background:#22b8ff;
+  box-shadow:0 0 12px #22b8ff,0 0 22px rgba(34,184,255,.8);animation:pulse-dot 1.15s ease-in-out infinite}
+.neon-pulse i:nth-child(2){background:#7c5cff;box-shadow:0 0 12px #7c5cff,0 0 22px rgba(124,92,255,.85);animation-delay:.18s}
+.neon-pulse i:nth-child(3){background:#d026ff;box-shadow:0 0 12px #d026ff,0 0 22px rgba(208,38,255,.85);animation-delay:.36s}
+@keyframes pulse-dot{0%,100%{transform:scale(.65);opacity:.45}45%{transform:scale(1.35);opacity:1}}
+@keyframes pulse-ring{0%{transform:scale(.96);opacity:.9}100%{transform:scale(1.14);opacity:0}}
+.msg .media-wait{gap:0}
