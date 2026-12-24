@@ -205,3 +205,22 @@ dialog input:focus,dialog textarea:focus{outline:none;border-color:var(--accent)
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;
     transition-duration:.01ms !important;scroll-behavior:auto !important}
 }
+
+/* أفاتار AIMIO الحي: المخ النيوني على اللاب */
+.avatar{border-radius:50%;object-fit:cover;flex:0 0 auto;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent),0 4px 14px rgba(124,92,255,.35);
+  animation:avatar-float 3.2s ease-in-out infinite}
+@keyframes avatar-float{0%,100%{transform:translateY(0) scale(1);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent),0 4px 12px rgba(124,92,255,.30)}
+  50%{transform:translateY(-3px) scale(1.04);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent),0 8px 22px rgba(34,211,238,.45)}}
+.avatar-welcome{width:104px;height:104px;border-radius:28px}
+.msg.assistant{position:relative;padding-inline-start:50px}
+.msg-avatar{position:absolute;inset-inline-start:0;top:0;width:36px;height:36px}
+.msg.assistant .msg-avatar{margin:0;border:0}
+.typing{align-items:center}
+body.avatar-typing .avatar-top,body.avatar-typing .avatar-side,
+.avatar-typing{animation:avatar-typing .45s ease-in-out infinite}
+@keyframes avatar-typing{0%,100%{transform:translateY(0) rotate(-2deg) scale(1.03)}
+  50%{transform:translateY(-2px) rotate(2deg) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.avatar,body.avatar-typing .avatar{animation:none}}
