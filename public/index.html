@@ -27,6 +27,11 @@ background:linear-gradient(135deg,#2563eb,#9333ea);box-shadow:0 0 22px rgba(99,1
 .circle{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#7dd3fc,#2563eb);box-shadow:0 0 18px #38bdf8;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(.55)}50%{transform:scale(1.15)}}
 .note{text-align:center;color:#c4b5fd;font-size:13px;padding-bottom:12px}
+#mic{width:42px;height:42px;border-radius:50%;border:1px solid rgba(56,189,248,.7);background:rgba(37,99,235,.18);color:#7dd3fc;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;margin-inline-start:8px}
+#mic.listening{background:linear-gradient(135deg,#dc2626,#9333ea);color:#fff;border-color:#fda4af;box-shadow:0 0 20px rgba(220,38,38,.85);animation:pulse 1.2s ease-in-out infinite}
+#stopVoice{border:1px solid rgba(253,164,175,.8);background:rgba(220,38,38,.2);color:#fecdd3;border-radius:999px;padding:4px 14px;cursor:pointer;font-size:13px}
+#voiceStatus{display:block;min-height:18px;color:#7dd3fc}
+
 </style>
 </head>
 <body>
@@ -40,10 +45,10 @@ background:linear-gradient(135deg,#2563eb,#9333ea);box-shadow:0 0 22px rgba(99,1
 </div>
 <form id="f">
   <button type="button" id="plus" title="إرفاق نص للتلخيص">+</button>
-  <div id="box"><input id="in" placeholder="اكتب رسالتك هنا..." autocomplete="off"></div>
+  <div id="box"><input id="in" placeholder="اكتب أو اتكلم..." autocomplete="off"><button type="button" id="mic" title="اتكلم مع AIMIO" aria-label="اتكلم مع AIMIO" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button></div>
   <button id="send" title="إرسال">↑</button>
 </form>
-<div class="note"><label style="cursor:pointer"><input type="checkbox" id="voice"> تعليق صوتي للفيديو</label> · قد يخطئ AIMIO AI أحيانًا، يُرجى التحقق من المعلومات المهمة.</div>
+<div class="note"><label style="cursor:pointer"><input type="checkbox" id="speakToggle" checked> رد صوتي</label> · <label style="cursor:pointer"><input type="checkbox" id="voice"> تعليق صوتي للفيديو</label> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span> · قد يخطئ AIMIO AI أحيانًا، يُرجى التحقق من المعلومات المهمة.</div>
 <input type="file" id="file" accept=".txt,.md,image/*,video/*" hidden>
 <script>
 // قاعدة معرفة مدمجة موثقة — كل معلومة لها مصدر مذكور، وتعمل محليًا دون أي اتصال.
@@ -887,9 +892,10 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
   }
 
   function speak(text) {
+    if (window.AimioVoice) { window.AimioVoice.speak(text, { interrupt: false }); return; }
     if (!window.speechSynthesis) return;
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ar-EG'; u.rate = 0.96;
+    u.lang = 'ar-EG'; u.rate = 0.98; u.pitch = 1;
     const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('ar'));
     if (v) u.voice = v;
     speechSynthesis.speak(u);
@@ -949,6 +955,218 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
 
 </script>
 <script>
+// دردشة صوتية محلية لـ AIMIO: سماع عربي/مصري ورد صوتي بأفضل صوت عربي متاح على الجهاز.
+// لا مفاتيح ولا اتصال من التطبيق؛ جودة الصوت تعتمد على أصوات الجهاز نفسه.
+(function () {
+  'use strict';
+  var synth = window.speechSynthesis || null;
+  var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var recognition = null, listening = false, speaking = false;
+  var els = {};
+
+  function status(text) {
+    if (els.status) els.status.textContent = text || '';
+  }
+
+  // اختيار أفضل صوت عربي: مصري أولًا، ثم أي عربي، مع تفضيل الأصوات الطبيعية عالية الجودة
+  // وتجنب الأصوات المضغوطة/الآلية إن وُجد بديل.
+  function bestArabicVoice() {
+    if (!synth) return null;
+    var voices = synth.getVoices() || [];
+    var arabic = voices.filter(function (v) {
+      return v.lang && v.lang.toLowerCase().replace('_', '-').indexOf('ar') === 0;
+    });
+    if (!arabic.length) return null;
+    function score(v) {
+      var lang = (v.lang || '').toLowerCase().replace('_', '-');
+      var name = (v.name || '').toLowerCase();
+      var s = 0;
+      if (lang === 'ar-eg') s += 60;
+      else if (lang.indexOf('ar-') === 0) s += 40;
+      else s += 30;
+      if (/natural|neural|premium|enhanced|human|wavenet|studio/.test(name)) s += 35;
+      if (/compact|espeak|robot|synthetic|legacy/.test(name)) s -= 40;
+      if (v.default) s += 5;
+      if (v.localService) s += 3;
+      return s;
+    }
+    return arabic.slice().sort(function (a, b) { return score(b) - score(a); })[0];
+  }
+
+  // تنظيف النص قبل النطق: حذف الأكواد والروابط والرموز حتى لا يقرأها الصوت حرفيًا.
+  function cleanForSpeech(text) {
+    var t = String(text || '');
+    var hadCode = /```/.test(t);
+    t = t.replace(/```[\s\S]*?```/g, ' ');
+    t = t.replace(/https?:\/\/\S+/g, ' ');
+    t = t.replace(/<[^>]+>/g, ' ');
+    t = t.replace(/[#*_`>|~]/g, ' ');
+    t = t.replace(/\s+/g, ' ').trim();
+    if (hadCode) t = (t ? t + '. ' : '') + 'الكود جاهز قدامك في المحادثة.';
+    return t.slice(0, 1200);
+  }
+
+  // تقسيم الجمل: نطق كل جملة وحدها يعطي وقفات طبيعية ويمنع انقطاع النصوص الطويلة.
+  function splitSentences(text) {
+    var parts = text.match(/[^.!؟?…\n]+[.!؟?…]*/g) || [text];
+    var out = [], buf = '';
+    parts.forEach(function (p) {
+      p = p.trim();
+      if (!p) return;
+      if (buf && (buf.length >= 12 || (buf + ' ' + p).trim().length > 180)) { out.push(buf.trim()); buf = p; }
+      else buf = (buf + ' ' + p).trim();
+    });
+    if (buf.trim()) out.push(buf.trim());
+    return out;
+  }
+
+  function setSpeakingUI(on) {
+    speaking = on;
+    if (els.stop) els.stop.hidden = !on;
+    if (on) status('AIMIO بيتكلم... اضغط إيقاف الصوت لو عايز تسكّته.');
+    else if (!listening) status('');
+  }
+
+  function speak(text, opts) {
+    opts = opts || {};
+    if (!synth) { status('متصفحك لا يدعم الرد الصوتي. جرّب متصفحًا حديثًا.'); return false; }
+    var clean = cleanForSpeech(text);
+    if (!clean) return false;
+    if (opts.interrupt !== false) synth.cancel();
+    var voice = bestArabicVoice();
+    var sentences = splitSentences(clean);
+    sentences.forEach(function (sentence, i) {
+      var u = new SpeechSynthesisUtterance(sentence);
+      u.lang = voice && voice.lang ? voice.lang : 'ar-EG';
+      if (voice) u.voice = voice;
+      u.rate = 0.98;   // سرعة طبيعية قريبة من الكلام البشري
+      u.pitch = 1.0;   // نبرة طبيعية بلا رفع أو خفض مصطنع
+      u.volume = 1;
+      u.onstart = function () { setSpeakingUI(true); };
+      u.onend = u.onerror = function () {
+        if (i === sentences.length - 1) setSpeakingUI(false);
+      };
+      synth.speak(u);
+    });
+    return true;
+  }
+
+  function stopSpeaking() {
+    if (synth) synth.cancel();
+    setSpeakingUI(false);
+  }
+
+  function setListeningUI(on) {
+    listening = on;
+    if (els.mic) {
+      els.mic.classList.toggle('listening', on);
+      els.mic.setAttribute('aria-pressed', on ? 'true' : 'false');
+      els.mic.title = on ? 'بسمعك... اضغط للإيقاف' : 'اتكلم مع AIMIO';
+    }
+    if (on) status('بسمعك... اتكلم بالعربي أو المصري.');
+    else if (!speaking) status('');
+  }
+
+  function startListening() {
+    if (!Recognition) {
+      status('متصفحك لا يدعم السماع الصوتي. جرّب متصفحًا حديثًا، أو اكتب رسالتك.');
+      return;
+    }
+    if (listening) { recognition && recognition.stop(); return; }
+    stopSpeaking();
+    recognition = new Recognition();
+    recognition.lang = 'ar-EG';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+    var finalText = '';
+    recognition.onresult = function (e) {
+      var interim = '';
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var transcript = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += transcript;
+        else interim += transcript;
+      }
+      if (els.input) els.input.value = (finalText + interim).trim();
+    };
+    recognition.onerror = function (e) {
+      setListeningUI(false);
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        status('المايك مقفول. اسمح للمتصفح باستخدام المايك وحاول تاني.');
+      } else if (e.error === 'no-speech') {
+        status('ما سمعتش حاجة. قرّب من المايك وحاول تاني.');
+      } else if (e.error !== 'aborted') {
+        status('حصلت مشكلة في السماع. حاول تاني أو اكتب رسالتك.');
+      }
+    };
+    recognition.onend = function () {
+      setListeningUI(false);
+      var msg = (finalText || (els.input && els.input.value) || '').trim();
+      if (msg && els.form) {
+        if (els.input) els.input.value = msg;
+        if (els.form.requestSubmit) els.form.requestSubmit();
+        else els.form.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    };
+    try { recognition.start(); setListeningUI(true); }
+    catch (err) { status('تعذّر تشغيل المايك. حاول تاني.'); }
+  }
+
+  function speakEnabled() {
+    return !!(els.toggle && els.toggle.checked);
+  }
+
+  function speakReply(text) {
+    if (speakEnabled()) speak(text);
+  }
+
+  function init() {
+    els.mic = document.getElementById('mic');
+    els.input = document.getElementById('in');
+    els.form = document.getElementById('f');
+    els.toggle = document.getElementById('speakToggle');
+    els.stop = document.getElementById('stopVoice');
+    els.status = document.getElementById('voiceStatus');
+    if (els.toggle) {
+      try {
+        var saved = localStorage.getItem('aimio-speak-replies');
+        if (saved !== null) els.toggle.checked = saved === '1';
+      } catch (e) { /* التخزين اختياري */ }
+      els.toggle.onchange = function () {
+        try { localStorage.setItem('aimio-speak-replies', els.toggle.checked ? '1' : '0'); } catch (e) {}
+        if (!els.toggle.checked) stopSpeaking();
+      };
+    }
+    if (els.mic) els.mic.onclick = startListening;
+    if (els.stop) els.stop.onclick = stopSpeaking;
+    if (synth && synth.onvoiceschanged !== undefined) {
+      // الأصوات قد تصل متأخرة؛ تحديثها يضمن اختيار أفضل صوت عربي عند أول رد.
+      synth.onvoiceschanged = function () { bestArabicVoice(); };
+      synth.getVoices();
+    }
+    if (!Recognition && els.mic) {
+      els.mic.title = 'السماع الصوتي غير مدعوم في المتصفح ده';
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  window.AimioVoice = {
+    speak: speak,
+    speakReply: speakReply,
+    stop: stopSpeaking,
+    startListening: startListening,
+    bestArabicVoice: bestArabicVoice,
+    cleanForSpeech: cleanForSpeech,
+    splitSentences: splitSentences,
+    recognitionSupported: !!Recognition,
+    synthesisSupported: !!synth
+  };
+})();
+
+</script>
+<script>
 const chat=document.getElementById('chat'),input=document.getElementById('in');
 let attachedText='';
 const session=AimioCore.createSession();
@@ -984,6 +1202,7 @@ document.getElementById('f').onsubmit=async e=>{
   await new Promise(res=>setTimeout(res,350));
   const r=AimioCore.reply(msg,{session,text:attachedText});
   wait.remove(); const bubble=add('ai',r.reply,r.svg);
+  AimioVoice.speakReply(r.reply);
   if(r.video) AimioVideoEngine.makeVideo(r.video,bubble);
 };
 
