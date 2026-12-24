@@ -6920,6 +6920,1170 @@ return{detect,LESSONS,lessonList,startLesson,answerLesson,writingAssistant,progr
 });
 </script>
 <script>
+// وحدة البيانات ومستندات الأعمال في AIMIO Core: رسم دائري وخطي SVG،
+// فاتورة وعرض سعر، إيصال استلام، جدول أقساط مفصّل، وشهادة تقدير SVG.
+// تعمل محليًا في Node والمتصفح (UMD)، بلا مفاتيح وبلا شبكة.
+// لا تخترع أسعارًا ولا نسب خصم/ضريبة/فائدة: كل الأرقام من المستخدم فقط.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioDocs = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function digits(s) {
+    return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+  }
+  function norm(s) {
+    return digits(s)
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[؟?!.،,؛:«»"']/g, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+  function fmt(v) {
+    if (!Number.isFinite(v)) return String(v);
+    var r = Math.round(v * 100) / 100;
+    return Number.isInteger(r) ? String(r) : String(r);
+  }
+  function money(v) {
+    var r = Math.round(v * 100) / 100;
+    var parts = String(Math.abs(r)).split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (r < 0 ? '-' : '') + parts.join('.');
+  }
+  function escXml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+  function clean(s, max) {
+    return String(s || '').replace(/[؟?!.،,؛:«»"']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 80);
+  }
+  function todayStr() {
+    var d = new Date();
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+  }
+  var COLORS = ['#38bdf8', '#fbbf24', '#34d399', '#f472b6', '#818cf8', '#fb923c',
+    '#22d3ee', '#a78bfa', '#4ade80', '#f87171', '#e879f9', '#2dd4bf'];
+
+  // بيانات مسماة: «أكل 40، مواصلات 25» أو أرقام فقط «10، 15، 20»
+  function parseLabeled(raw, stripRe) {
+    var i = raw.search(/[:：]/);
+    var data = i >= 0 ? raw.slice(i + 1) : raw.replace(stripRe, '');
+    var segments = digits(data).split(/[،؛\n|]+|,\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var items = [];
+    segments.forEach(function (seg) {
+      var m = seg.match(/^(.+?)[\s:=]+(-?\d+(?:\.\d+)?)\s*%?$/);
+      if (m && /[^\d.\-\s]/.test(m[1])) {
+        var label = m[1].replace(/^(?:و|ثم)\s+/, '').trim();
+        var value = parseFloat(m[2]);
+        if (label && Number.isFinite(value) && label.length <= 40) items.push({ label: label, value: value });
+        return;
+      }
+      var n = seg.match(/^-?\d+(?:\.\d+)?$/);
+      if (n) items.push({ label: 'نقطة ' + (items.length + 1), value: parseFloat(seg) });
+    });
+    return items;
+  }
+  function titleFrom(raw, kindRe, fallback) {
+    var m = raw.match(kindRe);
+    return m && m[1] && clean(m[1], 40) ? clean(m[1], 40) : fallback;
+  }
+
+  // ================= 1) رسم دائري =================
+  function pieChart(raw, t) {
+    if (!has(t, ['رسم دائري', 'بياني دائري', 'مخطط دائري', 'دائره بيانيه', 'pie chart', 'رسم الدائره'])) return null;
+    var items = parseLabeled(raw, /^.*?(?:دائري|pie chart)/i);
+    if (items.length < 2)
+      return { reply: 'اكتب الأسماء والقيم بعد نقطتين، زي: «رسم دائري: أكل 40، مواصلات 25، ترفيه 35».' };
+    if (items.some(function (x) { return x.value < 0; }))
+      return { reply: 'الرسم الدائري ما ينفعش بقيم سالبة؛ اكتب قيم موجبة، زي: «رسم دائري: أكل 40، مواصلات 25».' };
+    var truncated = items.length > 12;
+    if (truncated) items = items.slice(0, 12);
+    var total = items.reduce(function (a, x) { return a + x.value; }, 0);
+    if (total <= 0) return { reply: 'مجموع القيم صفر، فمش هقدر أرسم دائرة. اكتب قيم أكبر من صفر.' };
+    var title = titleFrom(raw, /دائري\s*(?:ل|عن)?\s*([^:：\d]{2,40})[:：]/, 'رسم دائري');
+    var W = 800, H = 500, cx = 250, cy = 265, r = 175;
+    var parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H +
+      '" width="100%" role="img" font-family="sans-serif">',
+      '<rect width="' + W + '" height="' + H + '" rx="18" fill="#0b1226"/>',
+      '<text x="' + (W / 2) + '" y="44" text-anchor="middle" font-size="26" font-weight="bold" fill="#e2e8f0">' +
+        escXml(title) + '</text>'];
+    var angle = -Math.PI / 2;
+    items.forEach(function (it, idx) {
+      var frac = it.value / total;
+      var sweep = frac * Math.PI * 2;
+      var color = COLORS[idx % COLORS.length];
+      if (frac >= 0.9999) {
+        parts.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + color + '"/>');
+      } else if (frac > 0) {
+        var x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
+        var x2 = cx + r * Math.cos(angle + sweep), y2 = cy + r * Math.sin(angle + sweep);
+        var large = sweep > Math.PI ? 1 : 0;
+        parts.push('<path d="M' + cx + ' ' + cy + ' L' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+          ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) +
+          ' Z" fill="' + color + '" stroke="#0b1226" stroke-width="2"/>');
+        if (frac >= 0.05) {
+          var mid = angle + sweep / 2;
+          var lx = cx + r * 0.62 * Math.cos(mid), ly = cy + r * 0.62 * Math.sin(mid);
+          parts.push('<text x="' + lx.toFixed(1) + '" y="' + (ly + 6).toFixed(1) +
+            '" text-anchor="middle" font-size="19" font-weight="bold" fill="#0b1226">' +
+            fmt(Math.round(frac * 1000) / 10) + '%</text>');
+        }
+      }
+      angle += sweep;
+      // وسيلة الإيضاح
+      var ly2 = 110 + idx * 34;
+      if (ly2 < H - 20) {
+        parts.push('<rect x="480" y="' + (ly2 - 16) + '" width="20" height="20" rx="4" fill="' + color + '"/>');
+        var label = it.label.length > 22 ? it.label.slice(0, 21) + '…' : it.label;
+        parts.push('<text x="510" y="' + ly2 + '" font-size="18" fill="#e2e8f0">' +
+          escXml(label) + ' — ' + fmt(it.value) + ' (' + fmt(Math.round(frac * 1000) / 10) + '%)</text>');
+      }
+    });
+    parts.push('</svg>');
+    var hi = items.reduce(function (a, b) { return b.value > a.value ? b : a; });
+    var reply = '🥧 ده الرسم الدائري (' + items.length + ' جزء، المجموع ' + fmt(total) + '):\n' +
+      items.map(function (x) {
+        return '• ' + x.label + ': ' + fmt(x.value) + ' (' + fmt(Math.round(x.value / total * 1000) / 10) + '%)';
+      }).join('\n') +
+      '\nأكبر جزء: ' + hi.label + ' بنسبة ' + fmt(Math.round(hi.value / total * 1000) / 10) + '%.' +
+      (truncated ? '\nعرضت أول 12 جزء بس عشان الرسم يبقى واضح.' : '');
+    return { reply: reply, svg: parts.join('') };
+  }
+
+  // ================= 2) رسم خطي =================
+  function lineChart(raw, t) {
+    if (!has(t, ['رسم خطي', 'بياني خطي', 'مخطط خطي', 'line chart'])) return null;
+    var items = parseLabeled(raw, /^.*?(?:خطي|line chart)/i);
+    if (items.length < 2)
+      return { reply: 'اكتب القيم بعد نقطتين، زي: «رسم خطي لمبيعات: يناير 10، فبراير 15، مارس 22» أو أرقام بس: «رسم خطي: 10، 15، 22».' };
+    var truncated = items.length > 24;
+    if (truncated) items = items.slice(0, 24);
+    var title = titleFrom(raw, /خطي\s*(?:ل|عن)?\s*([^:：\d]{2,40})[:：]/, 'رسم خطي');
+    var W = 800, H = 500, padL = 70, padR = 30, padT = 70, padB = 80;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var values = items.map(function (x) { return x.value; });
+    var max = Math.max.apply(null, values), min = Math.min.apply(null, values);
+    if (max === min) { max += 1; min -= 1; }
+    var pad = (max - min) * 0.08; max += pad; min -= pad;
+    var x = function (i) { return padL + (items.length === 1 ? plotW / 2 : plotW * i / (items.length - 1)); };
+    var y = function (v) { return padT + plotH - (v - min) / (max - min) * plotH; };
+    var parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H +
+      '" width="100%" role="img" font-family="sans-serif">',
+      '<rect width="' + W + '" height="' + H + '" rx="18" fill="#0b1226"/>',
+      '<text x="' + (W / 2) + '" y="42" text-anchor="middle" font-size="26" font-weight="bold" fill="#e2e8f0">' +
+        escXml(title) + '</text>'];
+    for (var g = 0; g <= 4; g++) {
+      var gv = min + (max - min) * g / 4, gy = y(gv);
+      parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) +
+        '" stroke="#1e293b" stroke-width="1"/>');
+      parts.push('<text x="' + (padL - 10) + '" y="' + (gy + 5).toFixed(1) +
+        '" text-anchor="end" font-size="15" fill="#94a3b8">' + escXml(fmt(Math.round(gv * 100) / 100)) + '</text>');
+    }
+    parts.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (H - padB) +
+      '" stroke="#475569" stroke-width="2"/>');
+    parts.push('<line x1="' + padL + '" y1="' + (H - padB) + '" x2="' + (W - padR) + '" y2="' + (H - padB) +
+      '" stroke="#475569" stroke-width="2"/>');
+    var pts = items.map(function (it, i) { return x(i).toFixed(1) + ',' + y(it.value).toFixed(1); }).join(' ');
+    parts.push('<polyline points="' + pts + '" fill="none" stroke="#38bdf8" stroke-width="3.5" ' +
+      'stroke-linejoin="round" stroke-linecap="round"/>');
+    items.forEach(function (it, i) {
+      parts.push('<circle cx="' + x(i).toFixed(1) + '" cy="' + y(it.value).toFixed(1) +
+        '" r="5.5" fill="#0b1226" stroke="#38bdf8" stroke-width="3"/>');
+      if (items.length <= 14) {
+        parts.push('<text x="' + x(i).toFixed(1) + '" y="' + (y(it.value) - 13).toFixed(1) +
+          '" text-anchor="middle" font-size="16" font-weight="bold" fill="#f1f5f9">' + escXml(fmt(it.value)) + '</text>');
+        var label = it.label.length > 12 ? it.label.slice(0, 11) + '…' : it.label;
+        parts.push('<text x="' + x(i).toFixed(1) + '" y="' + (H - padB + 28) +
+          '" text-anchor="middle" font-size="15" fill="#cbd5e1">' + escXml(label) + '</text>');
+      }
+    });
+    parts.push('</svg>');
+    // الاتجاه بانحدار خطي بسيط على النقاط كلها، لا بأول وآخر قيمة بس
+    var n = values.length, sx = 0, sy = 0, sxy = 0, sxx = 0;
+    values.forEach(function (v, i) { sx += i; sy += v; sxy += i * v; sxx += i * i; });
+    var slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+    var mean = sy / n;
+    var relChange = mean !== 0 ? slope * (n - 1) / Math.abs(mean) : 0;
+    var trend = relChange > 0.10 ? 'صاعد 📈' : relChange < -0.10 ? 'هابط 📉' : 'مستقر تقريبًا ➖';
+    var first = values[0], last = values[n - 1];
+    var pct = first !== 0 ? Math.round((last - first) / Math.abs(first) * 1000) / 10 : null;
+    var hi = items.reduce(function (a, b) { return b.value > a.value ? b : a; });
+    var lo = items.reduce(function (a, b) { return b.value < a.value ? b : a; });
+    var reply = '📈 ده الرسم الخطي (' + n + ' نقطة):\n' +
+      'الاتجاه العام: ' + trend + ' — من ' + fmt(first) + ' إلى ' + fmt(last) +
+      (pct !== null ? ' (' + (pct > 0 ? '+' : '') + fmt(pct) + '%)' : '') + '\n' +
+      'الأعلى: ' + hi.label + ' (' + fmt(hi.value) + ') • الأقل: ' + lo.label + ' (' + fmt(lo.value) + ')' +
+      ' • المتوسط: ' + fmt(Math.round(mean * 100) / 100) +
+      (truncated ? '\nعرضت أول 24 نقطة بس عشان الرسم يبقى واضح.' : '');
+    return { reply: reply, svg: parts.join('') };
+  }
+
+  // ================= 3) فاتورة / عرض سعر =================
+  function currencyOf(raw) {
+    var m = raw.match(/(جنيه|ريال|درهم|دولار|دينار|يورو)/);
+    return m ? m[1] : 'جنيه';
+  }
+  function invoice(raw, t, isQuote) {
+    var cur = currencyOf(raw);
+    var body = digits(raw);
+    var discountPct = null, taxPct = null;
+    var dm = body.match(/خصم\s*(?:بنسبة\s*)?(\d+(?:\.\d+)?)\s*%/);
+    if (dm) discountPct = parseFloat(dm[1]);
+    var tm = body.match(/(?:ضريبة|قيمة مضافة|قيمه مضافه)\s*(?:بنسبة\s*)?(\d+(?:\.\d+)?)\s*%/);
+    if (tm) taxPct = parseFloat(tm[1]);
+    var i = body.search(/[:：]/);
+    var data = i >= 0 ? body.slice(i + 1) : body.replace(/^.*?(?:فاتورة|فاتوره|عرض سعر|عرض أسعار|عرض اسعار)/, '');
+    var segments = data.split(/[،؛\n|]+|,\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var items = [];
+    segments.forEach(function (seg) {
+      if (/خصم|ضريبة|قيمة مضافة|قيمه مضافه/.test(seg) && /%/.test(seg)) return;
+      var m = seg.match(/^(.+?)\s+(\d+(?:\.\d+)?)\s*(?:×|x|\*|في)\s*(\d+(?:\.\d+)?)\s*(?:جنيه|ريال|درهم|دولار|دينار|يورو)?\s*$/i) ||
+              seg.match(/^(.+?)\s+(?:عدد|كمية|كميه)\s*(\d+(?:\.\d+)?)\s*(?:بسعر|سعر)\s*(\d+(?:\.\d+)?)/) ||
+              seg.match(/^(.+?)\s+(\d+(?:\.\d+)?)\s*(?:جنيه|ريال|درهم|دولار|دينار|يورو)?\s*$/);
+      if (!m) return;
+      var name = clean(m[1].replace(/^(?:و|ثم)\s+/, ''), 50);
+      if (!name || /^\d+$/.test(name)) return;
+      var qty = m.length > 3 ? parseFloat(m[2]) : 1;
+      var price = m.length > 3 ? parseFloat(m[3]) : parseFloat(m[2]);
+      if (qty > 0 && price >= 0) items.push({ name: name, qty: qty, price: price });
+    });
+    var kind = isQuote ? 'عرض سعر' : 'فاتورة';
+    if (!items.length)
+      return 'اكتب بنود ' + (isQuote ? 'عرض السعر' : 'الفاتورة') + ' بعد نقطتين، زي: «اعمل ' + kind +
+        ': قميص 2×300، بنطلون 1×500، خصم 10%، ضريبة 14%» — الخصم والضريبة اختيارية وبنسبك انت.';
+    if (discountPct !== null && (discountPct < 0 || discountPct > 100))
+      return 'نسبة الخصم لازم تكون بين 0% و100%.';
+    if (taxPct !== null && (taxPct < 0 || taxPct > 100))
+      return 'نسبة الضريبة لازم تكون بين 0% و100%.';
+    var subtotal = items.reduce(function (a, x) { return a + x.qty * x.price; }, 0);
+    var discount = discountPct ? subtotal * discountPct / 100 : 0;
+    var afterDiscount = subtotal - discount;
+    var tax = taxPct ? afterDiscount * taxPct / 100 : 0;
+    var total = afterDiscount + tax;
+    var date = todayStr();
+    var num = (isQuote ? 'Q-' : 'INV-') + date.replace(/-/g, '') + '-' +
+      String(items.length) + String(Math.round(total) % 1000);
+    var lines = ['🧾 ' + kind + ' رقم ' + num + ' — التاريخ: ' + date, ''];
+    items.forEach(function (x, idx) {
+      lines.push((idx + 1) + ') ' + x.name + ' — ' + fmt(x.qty) + ' × ' + money(x.price) +
+        ' = ' + money(x.qty * x.price) + ' ' + cur);
+    });
+    lines.push('', 'الإجمالي قبل الخصم والضريبة: ' + money(subtotal) + ' ' + cur);
+    if (discountPct) lines.push('خصم ' + fmt(discountPct) + '%: −' + money(discount) + ' ' + cur);
+    if (taxPct) lines.push('ضريبة ' + fmt(taxPct) + '%: +' + money(tax) + ' ' + cur);
+    lines.push('💰 الإجمالي المستحق: ' + money(total) + ' ' + cur);
+    lines.push('', isQuote
+      ? 'ده عرض سعر مبدئي بالأسعار اللي كتبتها انت؛ راجعه وحدد مدة صلاحيته وشروط الدفع والتسليم قبل ما تبعته للعميل.'
+      : 'راجع البنود والأسعار والخصم والضريبة كويس قبل ما تبعت الفاتورة، وتأكد من بيانات العميل وطريقة الدفع.');
+    return lines.join('\n');
+  }
+  function invoiceDetect(raw, t) {
+    if (has(t, ['قسم فاتوره', 'تقسيم فاتوره', 'قسم الحساب'])) return null; // تقسيم فاتورة للأدوات
+    var isQuote = has(t, ['عرض سعر', 'عرض اسعار', 'عرض أسعار', 'كوتيشن', 'quotation']);
+    var isInvoice = has(t, ['فاتوره', 'invoice']);
+    if (!isQuote && !isInvoice) return null;
+    return invoice(raw, t, isQuote);
+  }
+
+  // ================= 4) إيصال استلام =================
+  function receipt(raw, t, ctx) {
+    if (!has(t, ['ايصال استلام', 'إيصال استلام', 'وصل استلام', 'ايصال قبض', 'إيصال قبض'])) return null;
+    var body = digits(raw);
+    var amountM = body.match(/(\d[\d,]*(?:\.\d+)?)/);
+    var fromM = body.match(/من\s+(.+?)(?:\s+مقابل|\s+عن\s|\s+نظير|$)/);
+    var forM = body.match(/(?:مقابل|نظير|عن)\s+(.+?)[؟?!.]*$/);
+    if (!amountM || !fromM || !clean(fromM[1], 50))
+      return 'اكتب المبلغ واسم اللي دفعه وسبب الدفع، زي: «إيصال استلام 5000 جنيه من أحمد مقابل تصميم شعار».';
+    var amount = parseFloat(amountM[1].replace(/,/g, ''));
+    var cur = currencyOf(raw);
+    var payer = clean(fromM[1].replace(/\d[\d,.]*\s*(?:جنيه|ريال|درهم|دولار|دينار|يورو)?/g, ''), 50);
+    var reason = forM ? clean(forM[1], 80) : '';
+    if (!payer) return 'اكتب اسم اللي دفع، زي: «إيصال استلام 5000 جنيه من أحمد مقابل تصميم شعار».';
+    var words = '';
+    if (ctx && typeof ctx.numberWords === 'function' && Number.isInteger(amount) &&
+        amount >= 0 && amount <= 999999999999) {
+      words = ' (' + ctx.numberWords(amount) + ' ' + cur + ' فقط لا غير)';
+    }
+    var lines = [
+      '🧾 إيصال استلام — التاريخ: ' + todayStr(), '',
+      'استلمت من السيد/ة: ' + payer,
+      'مبلغًا وقدره: ' + money(amount) + ' ' + cur + words
+    ];
+    if (reason) lines.push('وذلك مقابل: ' + reason);
+    lines.push('', 'المستلم: ....................    التوقيع: ....................',
+      '', 'راجع الاسم والمبلغ والسبب قبل الطباعة أو الإرسال، واحتفظ بنسخة عندك.');
+    return lines.join('\n');
+  }
+
+  // ================= 5) جدول أقساط مفصّل =================
+  function installmentsTable(raw, t) {
+    if (!has(t, ['جدول اقساط', 'جدول أقساط', 'جدول القسط', 'جدول سداد', 'جدول الاقساط', 'جدول الأقساط'])) return null;
+    var body = digits(raw);
+    var amountM = body.match(/(?:اقساط|أقساط|قسط|سداد)\s*(\d[\d,]*(?:\.\d+)?)/) ||
+                  body.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:جنيه|ريال|درهم|دولار)?\s*على/);
+    var monthsM = body.match(/على\s*(\d+)\s*(?:شهر|شهور|أشهر|اشهر)/) ||
+                  body.match(/(\d+)\s*(?:شهر|شهور|أشهر|اشهر)/);
+    var yearsM = body.match(/على\s*(\d+(?:\.\d+)?)\s*(?:سنة|سنوات|سنين|عام)/);
+    var rateM = body.match(/(?:فائدة|فائده|فايدة|فايده)\s*(?:بنسبة\s*)?(\d+(?:\.\d+)?)\s*%/);
+    var annual = has(t, ['سنويه', 'سنوية', 'في السنه', 'في السنة', 'كل سنه', 'كل سنة']);
+    if (!amountM || (!monthsM && !yearsM && !/سنتين|(?:على|لمدة)\s*(?:سنة|سنه)(?:\s|$)/.test(body)))
+      return 'اكتب المبلغ وعدد الشهور، زي: «جدول أقساط 12000 على 12 شهر بفائدة 10%» — الفائدة اختيارية وبنسبتك انت.';
+    var principal = parseFloat(amountM[1].replace(/,/g, ''));
+    var months = monthsM ? parseInt(monthsM[1], 10)
+      : yearsM ? Math.round(parseFloat(yearsM[1]) * 12)
+      : /سنتين/.test(body) ? 24 : /(?:على|لمدة)\s*(?:سنة|سنه)(?:\s|$)/.test(body) ? 12 : 0;
+    var rate = rateM ? parseFloat(rateM[1]) : 0;
+    if (principal <= 0 || months < 1) return 'المبلغ وعدد الشهور لازم يكونوا أكبر من صفر.';
+    if (months > 120) return 'أقدر أعرض جدول لحد 120 شهر (10 سنين) عشان يبقى مقروء؛ قسّم المدة أو قلل عدد الشهور.';
+    var interest = annual ? principal * rate / 100 * (months / 12) : principal * rate / 100;
+    var total = principal + interest;
+    var monthly = Math.round(total / months * 100) / 100;
+    var cur = currencyOf(raw);
+    var lines = ['🗓️ جدول أقساط: ' + money(principal) + ' ' + cur + ' على ' + months + ' شهر' +
+      (rate ? ' بفائدة ' + fmt(rate) + '%' + (annual ? ' سنويًا' : ' إجمالية على كامل المبلغ') : ' من غير فائدة') + ':',
+      'إجمالي الفائدة: ' + money(interest) + ' ' + cur + ' • الإجمالي اللي هيتدفع: ' + money(total) + ' ' + cur +
+      ' • القسط الشهري: ' + money(monthly) + ' ' + cur, '',
+      'الشهر | القسط | المتبقي بعد الدفع'];
+    var paid = 0;
+    for (var i = 1; i <= months; i++) {
+      var pay = i === months ? Math.round((total - paid) * 100) / 100 : monthly;
+      paid = Math.round((paid + pay) * 100) / 100;
+      var remaining = Math.round((total - paid) * 100) / 100;
+      lines.push(i + ' | ' + money(pay) + ' | ' + money(remaining));
+    }
+    lines.push('', 'الحساب ده بفائدة بسيطة' + (annual ? ' سنوية' : ' إجمالية') +
+      ' بالنسبة اللي كتبتها انت؛ الفائدة الحقيقية والرسوم بتختلف حسب الجهة والبنك، فراجع العقد قبل ما تلتزم.');
+    return lines.join('\n');
+  }
+
+  // ================= 6) شهادة تقدير SVG =================
+  function certificate(raw, t) {
+    if (!has(t, ['شهاده تقدير', 'شهادة تقدير', 'شهاده تكريم', 'شهادة تكريم', 'شهاده شكر', 'شهادة شكر'])) return null;
+    var name = '', reason = '';
+    var m = raw.match(/باسم\s+(.+?)(?:\s+(?:ل|عن|بسبب|تقديرًا|تقديرا)\s+|\s+ل(?=[\u0621-\u064A]))(.+?)[؟?!.]*$/) ||
+            raw.match(/شهاد[ةه]\s+(?:تقدير|تكريم|شكر)\s+(?:ل|إلى|الى)\s*(.+?)(?:\s+(?:عن|بسبب|ل)\s+|\s+ل(?=[\u0621-\u064A]))(.+?)[؟?!.]*$/) ||
+            raw.match(/باسم\s+(.+?)[؟?!.]*$/);
+    if (m) { name = clean(m[1], 50); reason = m[2] ? clean(m[2], 90) : ''; }
+    if (!name)
+      return { reply: 'اكتب اسم صاحب الشهادة وسببها، زي: «شهادة تقدير باسم سارة محمد لتفوقها في الرياضيات».' };
+    if (!reason) reason = 'تقديرًا لجهوده المميزة';
+    var W = 1000, H = 700;
+    var nameSize = name.length > 24 ? 44 : name.length > 16 ? 54 : 64;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H +
+      '" width="100%" role="img" font-family="sans-serif">' +
+      '<rect width="' + W + '" height="' + H + '" rx="24" fill="#0b1226"/>' +
+      '<rect x="28" y="28" width="' + (W - 56) + '" height="' + (H - 56) + '" rx="18" fill="none" stroke="#d4af37" stroke-width="3"/>' +
+      '<rect x="44" y="44" width="' + (W - 88) + '" height="' + (H - 88) + '" rx="14" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.7"/>' +
+      '<circle cx="' + (W / 2) + '" cy="128" r="42" fill="none" stroke="#d4af37" stroke-width="3"/>' +
+      '<text x="' + (W / 2) + '" y="146" text-anchor="middle" font-size="44" fill="#d4af37">★</text>' +
+      '<text x="' + (W / 2) + '" y="238" text-anchor="middle" font-size="52" font-weight="bold" fill="#f5d67b">شهادة تقدير</text>' +
+      '<text x="' + (W / 2) + '" y="292" text-anchor="middle" font-size="24" fill="#cbd5e1">تُمنح هذه الشهادة إلى</text>' +
+      '<text x="' + (W / 2) + '" y="372" text-anchor="middle" font-size="' + nameSize + '" font-weight="bold" fill="#e2e8f0">' +
+        escXml(name) + '</text>' +
+      '<line x1="300" y1="398" x2="700" y2="398" stroke="#d4af37" stroke-width="2"/>' +
+      '<text x="' + (W / 2) + '" y="452" text-anchor="middle" font-size="27" fill="#cbd5e1">' + escXml(reason) + '</text>' +
+      '<text x="180" y="600" text-anchor="middle" font-size="20" fill="#94a3b8">التاريخ: ' + todayStr() + '</text>' +
+      '<text x="820" y="578" text-anchor="middle" font-size="26" font-weight="bold" fill="#f5d67b">AIMIO AI</text>' +
+      '<line x1="720" y1="596" x2="920" y2="596" stroke="#475569" stroke-width="1.5"/>' +
+      '<text x="820" y="624" text-anchor="middle" font-size="17" fill="#94a3b8">التوقيع</text>' +
+      '</svg>';
+    return {
+      reply: '🏆 جهزت شهادة تقدير باسم «' + name + '» — ' + reason + '. تقدر تحفظ الصورة وتطبعها أو تبعتها.',
+      svg: svg
+    };
+  }
+
+  function isDocsRequest(raw) {
+    var t = norm(raw);
+    return has(t, ['رسم دائري', 'بياني دائري', 'مخطط دائري', 'رسم خطي', 'بياني خطي', 'مخطط خطي', 'عرض سعر', 'عرض اسعار',
+      'ايصال استلام', 'وصل استلام', 'ايصال قبض', 'جدول اقساط', 'جدول القسط', 'جدول سداد',
+      'شهاده تقدير', 'شهاده تكريم', 'شهاده شكر']) ||
+      (has(t, ['فاتوره']) && !has(t, ['قسم فاتوره', 'تقسيم فاتوره']));
+  }
+  function detect(rawInput, ctx) {
+    var raw = String(rawInput || '').trim();
+    if (!raw) return null;
+    var t = norm(raw);
+    if (has(t, ['فيديو', 'video'])) return null; // الفيديو لمخطط الفيديو
+    // أسئلة تعريف/معرفة لا تُخطف: «ما هي الفاتورة؟» للمعرفة لا للمستندات
+    if (/^(ما|ايه|يعني|عرف|تعريف|اشرح)(\s|$)/.test(t) &&
+        !has(t, ['اعمل', 'اكتب', 'جهز', 'اصنع', 'ارسم'])) return null;
+    var res = pieChart(raw, t) || lineChart(raw, t) || certificate(raw, t) ||
+      receipt(raw, t, ctx) || installmentsTable(raw, t) || invoiceDetect(raw, t);
+    if (!res) return null;
+    return typeof res === 'string' ? { reply: res } : res;
+  }
+
+  return { detect: detect, isDocsRequest: isDocsRequest };
+});
+</script>
+<script>
+// وحدة اللغات والأطفال والروابط في AIMIO Core:
+// - محادثة بالإنجليزية تفاعلية بتصحيح لطيف للأخطاء الشائعة، وتعليم لغات
+//   أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، لغات أخرى أساسية).
+// - مساعد أطفال آمن: وضع أطفال بلغة بسيطة، قصص وألغاز وألعاب تعليمية،
+//   وقواعد أمان صريحة (لا معلومات شخصية، إخبار شخص كبير موثوق عند الخطر).
+// - تلخيص روابط/صفحات عامة بالمصدر: جلب مباشر من متصفح المستخدم بلا
+//   مفاتيح، وويكيبيديا عبر واجهتها العامة؛ إن منع الموقع القراءة (CORS)
+//   نصرح بذلك ولا نخترع محتوى الصفحة.
+// يعمل في Node والمتصفح (UMD): module.exports أو window.AimioLangKids.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioLangKids = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function digits(s) {
+    return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+  }
+  function norm(s) {
+    return digits(s)
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '')
+      .replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function has(t, arr) {
+    return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; });
+  }
+  function hash(s) {
+    var h = 0, str = String(s || '');
+    for (var i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+  function pick(arr, seed) { return arr[hash(seed) % arr.length]; }
+  var IDENTITY = 'أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.';
+
+  // ================= تلخيص الروابط =================
+  var URL_RE = /https?:\/\/[^\s<>"'()\[\]{}،؛]+/i;
+  function findUrl(raw) {
+    var m = String(raw || '').match(URL_RE);
+    if (!m) return null;
+    return m[0].replace(/[.!؟?،؛:]+$/, '');
+  }
+  function isPrivateHost(host) {
+    host = String(host || '').toLowerCase();
+    if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return true;
+    var m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (m) {
+      var a = +m[1], b = +m[2];
+      if (a === 10 || a === 127 || a === 0) return true;
+      if (a === 172 && b >= 16 && b <= 31) return true;
+      if (a === 192 && b === 168) return true;
+      if (a === 169 && b === 254) return true;
+    }
+    if (host === '::1' || host.indexOf('[') === 0) return true;
+    return false;
+  }
+  function validPublicUrl(url) {
+    try {
+      var u = new URL(url);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+      if (isPrivateHost(u.hostname)) return null;
+      return u;
+    } catch (e) { return null; }
+  }
+  function decodeEntities(s) {
+    return String(s || '')
+      .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'")
+      .replace(/&#(\d+);/g, function (_, n) { return String.fromCharCode(+n); })
+      .replace(/&#x([0-9a-f]+);/gi, function (_, n) { return String.fromCharCode(parseInt(n, 16)); });
+  }
+  function stripTags(html) {
+    return decodeEntities(String(html || '')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<\/(p|div|li|h[1-6]|tr|section|article|blockquote)>/gi, '\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, ' '))
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n\s*\n+/g, '\n')
+      .trim();
+  }
+  function metaContent(html, names) {
+    for (var i = 0; i < names.length; i++) {
+      var re = new RegExp('<meta[^>]+(?:name|property)=["\']' + names[i] + '["\'][^>]*content=["\']([^"\']*)["\']', 'i');
+      var m = html.match(re);
+      if (m && m[1].trim()) return decodeEntities(m[1]).trim();
+      var re2 = new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:name|property)=["\']' + names[i] + '["\']', 'i');
+      m = html.match(re2);
+      if (m && m[1].trim()) return decodeEntities(m[1]).trim();
+    }
+    return '';
+  }
+  function extractHtml(html, url) {
+    html = String(html || '').slice(0, 900000);
+    var titleM = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    var title = metaContent(html, ['og:title']) || (titleM ? stripTags(titleM[1]) : '');
+    var description = metaContent(html, ['og:description', 'description', 'twitter:description']);
+    var body = html;
+    var art = html.match(/<article[\s\S]*?<\/article>/i);
+    var main = html.match(/<main[\s\S]*?<\/main>/i);
+    if (art && stripTags(art[0]).length > 400) body = art[0];
+    else if (main && stripTags(main[0]).length > 400) body = main[0];
+    else {
+      var bm = html.match(/<body[\s\S]*?<\/body>/i);
+      if (bm) body = bm[0];
+    }
+    body = body
+      .replace(/<header[\s\S]*?<\/header>/gi, ' ')
+      .replace(/<footer[\s\S]*?<\/footer>/gi, ' ')
+      .replace(/<nav[\s\S]*?<\/nav>/gi, ' ')
+      .replace(/<aside[\s\S]*?<\/aside>/gi, ' ')
+      .replace(/<form[\s\S]*?<\/form>/gi, ' ');
+    var lines = stripTags(body).split('\n').map(function (l) { return l.trim(); })
+      .filter(function (l) { return l.length >= 40; });
+    // إزالة التكرار مع الحفاظ على الترتيب
+    var seen = {}, uniq = [];
+    lines.forEach(function (l) {
+      var k = l.slice(0, 90);
+      if (!seen[k]) { seen[k] = 1; uniq.push(l); }
+    });
+    var text = uniq.join('\n');
+    if (text.length < 200 && description) text = description;
+    return { title: title || url, description: description, text: text, url: url };
+  }
+  var STOP = {};
+  'في من الى علي عن ان ما لا لم لن هو هي كان كانت يكون تكون هذا هذه ذلك تلك مع عند بين غير كل ايضا ثم او قد لقد سوف يتم تم بعد قبل نحو ذات نفس خلال حول عليه عليها فيه فيها منه منها به بها له لها وهو وهي اما اذا لو حتى لكن بل بينما حيث كما كي لكي بسبب لدى the a an and or of to in is are was were be been it its this that with for on as at by from'.split(' ')
+    .forEach(function (w) { STOP[w] = 1; });
+  function summarizeText(text, want) {
+    var sents = (String(text || '').replace(/\s+/g, ' ').match(/[^.!؟?。\n]+[.!؟?。]?/g) || [])
+      .map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 25 && s.length < 420; });
+    if (!sents.length) return { summary: '', points: [], keywords: [] };
+    var freq = {};
+    sents.forEach(function (s) {
+      norm(s).split(' ').forEach(function (w) {
+        if (w.length >= 4 && !STOP[w] && !/^\d+$/.test(w)) freq[w] = (freq[w] || 0) + 1;
+      });
+    });
+    var kw = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 8);
+    var scored = sents.map(function (s, i) {
+      var score = norm(s).split(' ').reduce(function (a, w) { return a + (freq[w] || 0); }, 0) / Math.sqrt(Math.max(8, s.length));
+      if (i === 0) score *= 1.5; else if (i === 1) score *= 1.2;
+      if (/\d/.test(s)) score *= 1.2;
+      return { s: s, i: i, score: score };
+    });
+    var picked = scored.slice().sort(function (a, b) { return b.score - a.score; })
+      .slice(0, Math.min(want || 4, sents.length)).sort(function (a, b) { return a.i - b.i; });
+    return {
+      summary: picked.map(function (x) { return x.s; }).join(' '),
+      points: picked.map(function (x) { return x.s; }),
+      keywords: kw
+    };
+  }
+  function composeLinkSummary(page, opts) {
+    opts = opts || {};
+    var words = page.text.split(/\s+/).filter(Boolean).length;
+    var sm = opts.summarizeFn ? opts.summarizeFn(page.text, 'medium') : summarizeText(page.text, 4);
+    var summary = sm.summary || page.description || '';
+    var points = (sm.points && sm.points.length ? sm.points : summarizeText(page.text, 4).points) || [];
+    var kw = (sm.keywords || []).map(function (k) { return typeof k === 'string' ? k : k.word; }).filter(Boolean);
+    var lines = ['🔗 ملخص الصفحة: ' + page.title];
+    if (summary) lines.push('', summary);
+    if (points.length > 1) {
+      lines.push('', 'أهم النقاط:');
+      points.slice(0, 5).forEach(function (p, i) { lines.push((i + 1) + '. ' + p); });
+    }
+    if (kw.length) lines.push('', 'أهم الكلمات: ' + kw.slice(0, 6).join('، '));
+    lines.push('', 'المصدر: ' + page.url);
+    lines.push('(' + words + ' كلمة تقريبًا، وقت القراءة حوالي ' + Math.max(1, Math.round(words / 180)) + ' دقيقة. الملخص استخراجي من نص الصفحة نفسه.)');
+    return lines.join('\n');
+  }
+  function fetchWithTimeout(fetchFn, url, ms) {
+    if (typeof AbortController !== 'undefined') {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, ms || 12000);
+      return fetchFn(url, { signal: ctrl.signal, redirect: 'follow' })
+        .then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; });
+    }
+    return fetchFn(url, { redirect: 'follow' });
+  }
+  // يلخص رابطًا عامًا بالمصدر. opts: { fetchFn, summarizeFn }
+  function summarizeUrl(url, opts) {
+    opts = opts || {};
+    var fetchFn = opts.fetchFn || (typeof fetch !== 'undefined' ? fetch : null);
+    var u = validPublicUrl(url);
+    if (!u) return Promise.resolve('الرابط ده مش صالح أو مش عام، فمش هقدر أقراه. ابعت رابط صفحة عامة بيبدأ بـ https://');
+    if (!fetchFn) return Promise.resolve('المتصفح الحالي مش بيدعم جلب الصفحات. انسخ نص الصفحة والصقه هنا وأنا ألخصه، أو ارفعها كملف من زر +.');
+    var wiki = u.hostname.match(/^([a-z-]+)\.(?:m\.)?wikipedia\.org$/i);
+    var jobs = [];
+    if (wiki && /\/wiki\//.test(u.pathname)) {
+      var title = decodeURIComponent(u.pathname.split('/wiki/')[1] || '');
+      jobs.push(function () { return fetchWithTimeout(fetchFn,
+        'https://' + wiki[1] + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title), 10000)
+        .then(function (r) { if (!r.ok) throw new Error('wiki ' + r.status); return r.json(); })
+        .then(function (j) {
+          if (!j || !j.extract) throw new Error('wiki empty');
+          return { title: j.title || title, description: j.description || '', text: j.extract, url: url };
+        }); });
+    }
+    jobs.push(function () { return fetchWithTimeout(fetchFn, url, 12000).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      var ct = '';
+      try { ct = (r.headers && r.headers.get && r.headers.get('content-type')) || ''; } catch (e) { /* تجاهل */ }
+      if (ct && !/text\/html|text\/plain|application\/xhtml/i.test(ct)) throw new Error('type ' + ct);
+      return r.text();
+    }).then(function (html) {
+      var page = extractHtml(html, url);
+      if (!page.text || page.text.length < 120) throw new Error('empty page');
+      return page;
+    }); });
+    var chain = Promise.reject(new Error('start'));
+    jobs.forEach(function (job) {
+      chain = chain.catch(function () { return job(); });
+    });
+    return chain.then(function (page) {
+      return composeLinkSummary(page, opts);
+    }).catch(function () {
+      return 'حاولت أقرأ الرابط ده لكن الموقع منع القراءة المباشرة من المتصفح (أو الصفحة محتاجة تسجيل دخول)، ومش هخترع محتواها.\n' +
+        'المصدر: ' + url + '\n' +
+        'الحل: انسخ نص الصفحة والصقه هنا واكتب «لخص»، أو ارفعها كملف من زر +، وأنا ألخصها فورًا.';
+    });
+  }
+  function linkDetect(raw, t) {
+    var url = findUrl(raw);
+    if (!url) return null;
+    var rest = norm(raw.replace(url, ' '));
+    var wants = has(t, ['لخص', 'تلخيص', 'ملخص', 'اقرا الرابط', 'اقرأ الرابط', 'افتح الرابط', 'ايه اللي في الرابط', 'ما في الرابط', 'summarize', 'summary']);
+    if (wants || rest.length <= 2) {
+      return { reply: 'بقرأ الصفحة وألخصها لك بالمصدر…', linkSummary: { url: url } };
+    }
+    return null;
+  }
+
+  // ================= المحادثة بالإنجليزية =================
+  var EN_TOPICS = {
+    daily: { ar: 'يومك', q: ['How was your day today?', 'What did you do this morning?', 'What are you going to do tomorrow?', 'What time do you usually wake up?'] },
+    family: { ar: 'العائلة', q: ['Tell me about your family. How many people are in your family?', 'Do you have any brothers or sisters?', 'Who are you closest to in your family?'] },
+    work: { ar: 'الشغل والدراسة', q: ['What do you do? Do you work or study?', 'What is your dream job?', 'What is the hardest part of your work or studies?'] },
+    food: { ar: 'الأكل', q: ['What is your favorite food?', 'Can you cook? What do you cook best?', 'Do you prefer tea or coffee? Why?'] },
+    travel: { ar: 'السفر', q: ['Which city would you like to visit one day?', 'Do you prefer the sea or the mountains?', 'What was your best trip ever?'] },
+    hobbies: { ar: 'الهوايات', q: ['What do you like to do in your free time?', 'Do you like football? Which team do you support?', 'What kind of music or movies do you like?'] },
+    weather: { ar: 'الجو', q: ['What is the weather like in your city today?', 'Which season do you like most? Why?', 'Do you like rain?'] },
+    dreams: { ar: 'الأحلام', q: ['What is your biggest dream?', 'Where do you see yourself in five years?', 'What skill do you want to learn this year?'] }
+  };
+  var EN_TOPIC_WORDS = [
+    ['daily', ['يومي', 'يومك', 'روتين', 'daily', 'routine']],
+    ['family', ['عائله', 'عيله', 'اسره', 'family']],
+    ['work', ['شغل', 'عمل', 'دراسه', 'وظيفه', 'work', 'job', 'study']],
+    ['food', ['اكل', 'طعام', 'مطعم', 'food', 'restaurant']],
+    ['travel', ['سفر', 'رحله', 'سياحه', 'travel', 'trip']],
+    ['hobbies', ['هوايات', 'هوايه', 'hobbies', 'hobby', 'رياضه', 'كوره']],
+    ['weather', ['جو', 'طقس', 'weather']],
+    ['dreams', ['احلام', 'حلم', 'مستقبل', 'dreams', 'future']]
+  ];
+  function enTopicFrom(t) {
+    for (var i = 0; i < EN_TOPIC_WORDS.length; i++) {
+      if (has(t, EN_TOPIC_WORDS[i][1])) return EN_TOPIC_WORDS[i][0];
+    }
+    return null;
+  }
+  // تصحيح لطيف لأخطاء شائعة: [نمط, تصحيح, شرح بالعربي]
+  var EN_FIXES = [
+    [/\bi is\b/i, 'I am', 'مع I نستخدم am'],
+    [/\bi are\b/i, 'I am', 'مع I نستخدم am'],
+    [/\bhe don't\b/i, "he doesn't", 'مع he/she/it نستخدم doesn\'t'],
+    [/\bshe don't\b/i, "she doesn't", 'مع he/she/it نستخدم doesn\'t'],
+    [/\bthey was\b/i, 'they were', 'مع they نستخدم were'],
+    [/\bwe was\b/i, 'we were', 'مع we نستخدم were'],
+    [/\bi am agree\b/i, 'I agree', 'agree فعل، فلا نضع am قبلها'],
+    [/\bi have (\d+) years\b/i, 'I am $1 years old', 'العمر يُقال بـ I am ... years old'],
+    [/\bmore better\b/i, 'better', 'better وحدها تكفي، بلا more'],
+    [/\bmore easier\b/i, 'easier', 'easier وحدها تكفي، بلا more'],
+    [/\binformations\b/i, 'information', 'information لا تُجمع'],
+    [/\bchilds\b/i, 'children', 'جمع child هو children'],
+    [/\bpeoples\b/i, 'people', 'people جمع أصلًا'],
+    [/\bi didn't went\b/i, "I didn't go", 'بعد didn\'t يأتي الفعل في المصدر'],
+    [/\bdid you went\b/i, 'did you go', 'بعد did يأتي الفعل في المصدر'],
+    [/\bi will to\b/i, 'I will', 'بعد will يأتي الفعل مباشرة بلا to'],
+    [/\bi want learn\b/i, 'I want to learn', 'want يتبعها to + فعل'],
+    [/\bi am from egypt and i live in\b/i, null, null],
+    [/\byesterday i go\b/i, 'yesterday I went', 'yesterday تحتاج ماضيًا: went'],
+    [/\blast night i watch\b/i, 'last night I watched', 'last night تحتاج ماضيًا'],
+    [/\bi no like\b/i, "I don't like", 'النفي في المضارع بـ don\'t'],
+    [/\bshe go to\b/i, 'she goes to', 'مع she نضيف es للفعل'],
+    [/\bhe play\b/i, 'he plays', 'مع he نضيف s للفعل في المضارع'],
+    [/\bthanks you\b/i, 'thank you', 'الصواب thank you أو thanks'],
+    [/\bi very like\b/i, 'I really like', 'very لا تأتي قبل الفعل هكذا؛ استخدم really']
+  ];
+  function enCorrection(raw) {
+    for (var i = 0; i < EN_FIXES.length; i++) {
+      var f = EN_FIXES[i];
+      if (f[1] && f[0].test(raw)) {
+        return '✏️ Small correction: say "' + raw.replace(f[0], f[1]).trim() + '" (' + f[2] + ').';
+      }
+    }
+    return '';
+  }
+  function enNextQuestion(session, seed) {
+    var topic = EN_TOPICS[session.englishTopic] || EN_TOPICS.daily;
+    session.englishTurns = (session.englishTurns || 0) + 1;
+    return topic.q[session.englishTurns % topic.q.length];
+  }
+  function enStart(session, topicKey) {
+    session.englishMode = true;
+    session.englishTopic = topicKey || 'daily';
+    session.englishTurns = 0;
+    var topic = EN_TOPICS[session.englishTopic];
+    return 'Great! Let\'s practice English together. 🇬🇧\n' +
+      'Topic: ' + topic.ar + '. I will ask you questions, and gently correct your mistakes.\n' +
+      'اكتب بالإنجليزية على قد ما تقدر، ولو عايز توقف اكتب «وقف الانجليزي».\n\n' +
+      topic.q[0];
+  }
+  function enReply(raw, t, session) {
+    var low = ' ' + raw.toLowerCase().replace(/[؟?!.،,]/g, ' ').replace(/\s+/g, ' ') + ' ';
+    var fix = enCorrection(raw);
+    var head = fix ? fix + '\n' : '';
+    function done(text, askNext) {
+      return head + text + (askNext === false ? '' : '\n\n' + enNextQuestion(session, raw));
+    }
+    if (/\b(who made you|who created you|who is your creator|your creator)\b/.test(low)) return IDENTITY;
+    if (/\bwho are you\b/.test(low)) return IDENTITY;
+    if (/\b(hello|hi|hey|good morning|good evening|good afternoon)\b/.test(low) && raw.length < 40) {
+      return done('Hello! Nice to meet you. How are you today?');
+    }
+    if (/\bhow are you\b/.test(low)) return done('I\'m great, thank you! And you? How is your day going?');
+    if (/\b(i am|i'm) (fine|good|great|ok|okay|happy|tired|sad|busy)\b/.test(low)) {
+      var mood = low.match(/\b(fine|good|great|ok|okay|happy|tired|sad|busy)\b/)[1];
+      var react = { tired: 'Oh, take some rest. A short break helps a lot.', sad: 'I\'m sorry to hear that. I hope your day gets better.', busy: 'Busy days can be hard. What are you working on?', happy: 'That\'s wonderful to hear!' }[mood] || 'Good to hear that!';
+      return done(react);
+    }
+    var nameM = raw.match(/\bmy name is\s+([A-Za-z]+)/i);
+    if (nameM) { session.enName = nameM[1]; return done('Nice to meet you, ' + nameM[1] + '! Where are you from?'); }
+    if (/\bwhat is your name\b/.test(low)) return done('My name is AIMIO. What is your name?');
+    var fromM = raw.match(/\bi (?:am|'m) from\s+([A-Za-z ]{2,30})/i);
+    if (fromM) return done(fromM[1].trim() + ' sounds like a nice place! What do you like most about it?');
+    if (/\bwhere are you from\b/.test(low)) return done('I live here in this app, ready to help you anytime. Where are you from?');
+    var ageM = raw.match(/\bi (?:am|'m)\s+(\d{1,3})(?:\s+years old)?\b/i);
+    if (ageM) return done('Nice! What do you do — do you work or study?');
+    if (/\bhow old are you\b/.test(low)) return done('I don\'t have an age, I\'m an AI assistant. How old are you?');
+    if (/\bi (?:work|am working) as\b/.test(low) || /\bi am a\b/.test(low)) return done('That sounds interesting! Do you enjoy your work?');
+    if (/\bi (?:am a student|study)\b/.test(low)) return done('Great! What is your favorite subject?');
+    if (/\bmy favou?rite\b/.test(low)) return done('Nice choice! Why do you like it so much?');
+    if (/\bi (?:like|love|enjoy)\b/.test(low)) return done(pick(['That\'s great!', 'Nice! I like that too.', 'Sounds fun!'], raw) + ' How often do you do it?');
+    if (/\bi (?:don'?t|do not) like\b/.test(low) || /\bi hate\b/.test(low)) return done('I understand, everyone has different taste. What do you like instead?');
+    if (/\bthank(s| you)\b/.test(low)) return done('You\'re welcome! Shall we continue?', false) + '\n\n' + enNextQuestion(session, raw);
+    if (/\b(bye|goodbye|see you)\b/.test(low)) {
+      session.englishMode = false;
+      return head + 'Goodbye! You did a great job today. Come back anytime to practice more. 👋\n(وقفنا المحادثة الإنجليزية، اكتب «اتكلم معايا انجليزي» لما تحب نكمل.)';
+    }
+    if (/\bi don'?t know\b/.test(low) || /\bnot sure\b/.test(low)) {
+      return done('No problem! Try a short answer. You can start with "I think..." or "Maybe...".');
+    }
+    if (/\bwhat does .* mean\b/.test(low) || /\bmeaning of\b/.test(low)) {
+      return head + 'اكتب الكلمة بالعربي وأنا أترجمها، زي: «ترجم: مكتبة»، أو اسألني «كلمات عن السفر».\n\n' + enNextQuestion(session, raw);
+    }
+    if (/\byes\b/.test(low) && raw.length < 30) return done('Great! Tell me more about it.');
+    if (/^\s*no\b/i.test(raw) && raw.length < 30) return done('Okay, no problem. Let\'s try another question.');
+    if (/\bbecause\b/.test(low)) return done('Good use of "because"! That makes your English sound natural.');
+    if (raw.trim().split(/\s+/).length >= 4) {
+      return done(pick(['Interesting! Tell me more.', 'I see. That sounds good.', 'Nice sentence! Keep going.', 'Great, I understand you well.'], raw));
+    }
+    return done('Good try! Can you make a longer sentence? For example: "I like it because it is fun."');
+  }
+
+  // ================= تعليم لغات أعمق =================
+  var GRAMMAR = [
+    { keys: ['present simple', 'المضارع البسيط', 'مضارع بسيط'], title: 'Present Simple — المضارع البسيط',
+      body: 'نستخدمه للحقائق والعادات اليومية.\n• I/You/We/They + فعل: I play football every Friday.\n• He/She/It + فعل + s: She plays tennis. He watches TV.\n• النفي: don\'t / doesn\'t + فعل: I don\'t like coffee. She doesn\'t work here.\n• السؤال: Do you speak English? Does he live in Cairo?',
+      q: 'اختر الصح: She ___ to school every day. (a) go (b) goes (c) going', a: 'b', alt: ['goes'], explain: 'مع She نضيف es للفعل: goes.' },
+    { keys: ['present continuous', 'المضارع المستمر', 'مضارع مستمر'], title: 'Present Continuous — المضارع المستمر',
+      body: 'نستخدمه لشيء يحدث الآن.\n• am/is/are + فعل + ing: I am studying now. They are playing.\n• كلمات دالة: now, at the moment, today.\n• النفي: He is not sleeping. السؤال: Are you listening?',
+      q: 'اختر الصح: Look! The baby ___ . (a) sleep (b) is sleeping (c) sleeps yesterday', a: 'b', alt: ['is sleeping'], explain: 'Look! تعني الآن، فنستخدم is sleeping.' },
+    { keys: ['past simple', 'الماضي البسيط', 'ماضي بسيط', 'زمن الماضي'], title: 'Past Simple — الماضي البسيط',
+      body: 'نستخدمه لحدث انتهى في الماضي: yesterday, last night, ago.\n• أفعال منتظمة + ed: watched, played, visited.\n• أفعال شاذة: go→went, see→saw, eat→ate, buy→bought.\n• النفي: didn\'t + مصدر: I didn\'t go. السؤال: Did you see it?',
+      q: 'اختر الصح: Yesterday I ___ to the market. (a) go (b) went (c) goes', a: 'b', alt: ['went'], explain: 'ماضي go هو went.' },
+    { keys: ['future', 'المستقبل', 'will', 'going to'], title: 'Future — المستقبل',
+      body: '• will + فعل لقرار لحظي أو وعد: I will help you.\n• going to + فعل لخطة مقررة: We are going to travel tomorrow.\n• النفي: won\'t. السؤال: Will you come?',
+      q: 'اختر الصح: Watch out! You ___ fall. (a) are going to (b) goes (c) went', a: 'a', alt: ['are going to'], explain: 'تنبؤ من موقف حاضر: are going to.' },
+    { keys: ['comparative', 'المقارنة', 'comparatives', 'superlative'], title: 'Comparatives — المقارنة',
+      body: '• صفة قصيرة + er + than: taller than, faster than.\n• صفة طويلة: more + صفة + than: more beautiful than.\n• شاذ: good→better→best، bad→worse→worst.\n• الأفضل: the tallest, the most beautiful.',
+      q: 'اختر الصح: Cairo is ___ than Alexandria. (a) big (b) bigger (c) biggest', a: 'b', alt: ['bigger'], explain: 'مع than نستخدم bigger.' },
+    { keys: ['modal', 'can', 'must', 'should', 'الافعال الناقصة'], title: 'Modals — can / must / should',
+      body: '• can = أستطيع: I can swim. Can you help me?\n• must = يجب (إلزام): You must stop.\n• should = يُفضّل (نصيحة): You should rest.\n• بعدها فعل في المصدر بلا to: He can speaks ✗ → He can speak ✓',
+      q: 'اختر الصح: You look tired. You ___ rest. (a) should (b) cans (c) to should', a: 'a', alt: ['should'], explain: 'نصيحة = should + فعل.' },
+    { keys: ['conditional', 'الشرط', 'if'], title: 'First Conditional — الشرط الأول',
+      body: 'لاحتمال حقيقي في المستقبل:\nIf + present simple, will + فعل\n• If it rains, we will stay at home.\n• If you study, you will succeed.',
+      q: 'اختر الصح: If you hurry, you ___ the bus. (a) catch (b) will catch (c) catches', a: 'b', alt: ['will catch'], explain: 'بعد If مضارع، والنتيجة will + فعل.' },
+    { keys: ['passive', 'المبني للمجهول', 'مجهول'], title: 'Passive — المبني للمجهول',
+      body: 'نركز على الحدث لا الفاعل: be + التصريف الثالث.\n• The house was built in 1990.\n• English is spoken here.\n• The letter will be sent tomorrow.',
+      q: 'اختر الصح: The room ___ every day. (a) cleans (b) is cleaned (c) clean', a: 'b', alt: ['is cleaned'], explain: 'الغرفة تُنظَّف: is cleaned.' },
+    { keys: ['preposition', 'حروف الجر', 'in on at'], title: 'Prepositions — in / on / at',
+      body: '• at + وقت محدد/مكان صغير: at 7 o\'clock, at home, at school.\n• on + يوم/سطح: on Friday, on the table.\n• in + شهر/سنة/مدينة/داخل: in June, in 2026, in Cairo, in the box.',
+      q: 'اختر الصح: The meeting is ___ Monday ___ 9 o\'clock. (a) in / on (b) on / at (c) at / in', a: 'b', alt: ['on / at', 'on at'], explain: 'اليوم on، والساعة at.' },
+    { keys: ['article', 'a an the', 'ادوات التعريف'], title: 'Articles — a / an / the',
+      body: '• a + صوت ساكن: a book, a university (صوتها يو).\n• an + صوت متحرك: an apple, an hour (الـh صامتة).\n• the لشيء محدد معروف: the sun, the book on the table.',
+      q: 'اختر الصح: I saw ___ elephant at the zoo. (a) a (b) an (c) the', a: 'b', alt: ['an'], explain: 'elephant تبدأ بصوت متحرك: an.' }
+  ];
+  var VOCAB = {
+    travel: { ar: 'السفر', words: [['airport', 'مطار', 'إيربورت'], ['ticket', 'تذكرة', 'تيكيت'], ['passport', 'جواز سفر', 'باسبورت'], ['luggage', 'أمتعة', 'لَجِدج'], ['flight', 'رحلة طيران', 'فلايت'], ['hotel', 'فندق', 'هوتيل'], ['map', 'خريطة', 'ماب'], ['journey', 'رحلة', 'جيرني']] },
+    food: { ar: 'الأكل', words: [['breakfast', 'فطور', 'بريكفاست'], ['delicious', 'لذيذ', 'ديليشَس'], ['hungry', 'جائع', 'هَنجري'], ['thirsty', 'عطشان', 'ثيرستي'], ['vegetables', 'خضار', 'فيجتابولز'], ['fruit', 'فاكهة', 'فروت'], ['spicy', 'حار/متبل', 'سبايسي'], ['bill', 'فاتورة', 'بيل']] },
+    work: { ar: 'الشغل', words: [['meeting', 'اجتماع', 'ميتينج'], ['deadline', 'موعد نهائي', 'ديدلاين'], ['salary', 'راتب', 'سالاري'], ['manager', 'مدير', 'مانيجر'], ['team', 'فريق', 'تيم'], ['project', 'مشروع', 'بروجكت'], ['experience', 'خبرة', 'إكسبيرينس'], ['interview', 'مقابلة عمل', 'إنترفيو']] },
+    health: { ar: 'الصحة', words: [['headache', 'صداع', 'هيديك'], ['fever', 'حمى', 'فيفر'], ['medicine', 'دواء', 'ميديسن'], ['doctor', 'طبيب', 'دوكتور'], ['pain', 'ألم', 'بين'], ['tired', 'متعب', 'تايرد'], ['healthy', 'صحي', 'هيلثي'], ['appointment', 'موعد', 'أبوينتمنت']] },
+    feelings: { ar: 'المشاعر', words: [['happy', 'سعيد', 'هابي'], ['sad', 'حزين', 'ساد'], ['angry', 'غاضب', 'أنجري'], ['excited', 'متحمس', 'إكسايتد'], ['nervous', 'متوتر', 'نيرفَس'], ['proud', 'فخور', 'براود'], ['surprised', 'مندهش', 'سيربرايزد'], ['calm', 'هادئ', 'كالم']] },
+    school: { ar: 'المدرسة', words: [['lesson', 'درس', 'ليسن'], ['homework', 'واجب', 'هوم وورك'], ['exam', 'امتحان', 'إجزام'], ['subject', 'مادة', 'سابجكت'], ['library', 'مكتبة', 'لايبراري'], ['question', 'سؤال', 'كويستشن'], ['answer', 'إجابة', 'آنسر'], ['dictionary', 'قاموس', 'ديكشنري']] }
+  };
+  var VOCAB_WORDS = [
+    ['travel', ['سفر', 'مطار', 'travel']], ['food', ['اكل', 'طعام', 'food']],
+    ['work', ['شغل', 'عمل', 'work']], ['health', ['صحه', 'طبيب', 'health']],
+    ['feelings', ['مشاعر', 'احساس', 'feelings']], ['school', ['مدرسه', 'دراسه', 'school']]
+  ];
+  var PHRASES = {
+    airport: { ar: 'المطار', lines: [['Where is the check-in desk?', 'أين مكتب تسجيل الوصول؟'], ['I would like a window seat, please.', 'أريد مقعدًا بجانب النافذة من فضلك.'], ['My flight is delayed.', 'رحلتي تأخرت.'], ['Where can I collect my luggage?', 'أين أستلم أمتعتي؟']] },
+    hotel: { ar: 'الفندق', lines: [['I have a reservation under the name of Ahmed.', 'عندي حجز باسم أحمد.'], ['What time is breakfast?', 'متى الفطور؟'], ['Could I have an extra towel, please?', 'هل يمكنني الحصول على منشفة إضافية؟'], ['The air conditioner is not working.', 'التكييف لا يعمل.']] },
+    restaurant: { ar: 'المطعم', lines: [['A table for two, please.', 'طاولة لشخصين من فضلك.'], ['What do you recommend?', 'بماذا تنصح؟'], ['I would like grilled chicken, please.', 'أريد دجاجًا مشويًا من فضلك.'], ['The bill, please.', 'الفاتورة من فضلك.']] },
+    doctor: { ar: 'الطبيب', lines: [['I have a headache and a fever.', 'عندي صداع وحمى.'], ['It hurts here.', 'يؤلمني هنا.'], ['How often should I take this medicine?', 'كم مرة آخذ هذا الدواء؟'], ['I feel much better now.', 'أشعر بتحسن كبير الآن.']] },
+    shopping: { ar: 'التسوق', lines: [['How much is this?', 'كم سعر هذا؟'], ['Do you have a smaller size?', 'هل عندك مقاس أصغر؟'], ['Can I pay by card?', 'هل يمكنني الدفع بالبطاقة؟'], ['That is too expensive for me.', 'هذا غالٍ عليّ.']] },
+    interview: { ar: 'مقابلة عمل', lines: [['I have three years of experience in this field.', 'عندي خبرة ثلاث سنوات في هذا المجال.'], ['I work well in a team.', 'أعمل جيدًا ضمن فريق.'], ['I am a fast learner.', 'أتعلم بسرعة.'], ['When will I hear from you?', 'متى سأسمع منكم؟']] }
+  };
+  var PHRASE_WORDS = [
+    ['airport', ['مطار', 'airport']], ['hotel', ['فندق', 'hotel']],
+    ['restaurant', ['مطعم', 'restaurant']], ['doctor', ['طبيب', 'دكتور', 'doctor']],
+    ['shopping', ['تسوق', 'شراء', 'shopping']], ['interview', ['مقابله', 'interview']]
+  ];
+  var OTHER_LANGS = {
+    french: { ar: 'الفرنسية', words: [['Bonjour', 'مرحبًا', 'بونجور'], ['Merci', 'شكرًا', 'ميرسي'], ['Comment allez-vous ?', 'كيف حالك؟', 'كومون تالي فو'], ['Je m\'appelle Ahmed', 'اسمي أحمد', 'جو مابيل أحمد'], ['Au revoir', 'إلى اللقاء', 'أو ريفوار'], ['S\'il vous plaît', 'من فضلك', 'سيل فو بليه'], ['Oui / Non', 'نعم / لا', 'وي / نون'], ['Un, deux, trois', 'واحد، اثنان، ثلاثة', 'آن، دو، تروا']] },
+    spanish: { ar: 'الإسبانية', words: [['Hola', 'مرحبًا', 'أولا'], ['Gracias', 'شكرًا', 'جراسياس'], ['¿Cómo estás?', 'كيف حالك؟', 'كومو إستاس'], ['Me llamo Ahmed', 'اسمي أحمد', 'مي يامو أحمد'], ['Adiós', 'إلى اللقاء', 'أديوس'], ['Por favor', 'من فضلك', 'بور فافور'], ['Sí / No', 'نعم / لا', 'سي / نو'], ['Uno, dos, tres', 'واحد، اثنان، ثلاثة', 'أونو، دوس، تريس']] },
+    german: { ar: 'الألمانية', words: [['Hallo', 'مرحبًا', 'هالو'], ['Danke', 'شكرًا', 'دانكه'], ['Wie geht es dir?', 'كيف حالك؟', 'في جيت إس دير'], ['Ich heiße Ahmed', 'اسمي أحمد', 'إيش هايسه أحمد'], ['Auf Wiedersehen', 'إلى اللقاء', 'أوف فيدرزين'], ['Bitte', 'من فضلك', 'بيته'], ['Ja / Nein', 'نعم / لا', 'يا / ناين'], ['Eins, zwei, drei', 'واحد، اثنان، ثلاثة', 'آينس، تسفاي، دراي']] },
+    italian: { ar: 'الإيطالية', words: [['Ciao', 'مرحبًا', 'تشاو'], ['Grazie', 'شكرًا', 'جراتسيه'], ['Come stai?', 'كيف حالك؟', 'كومي ستاي'], ['Mi chiamo Ahmed', 'اسمي أحمد', 'مي كيامو أحمد'], ['Arrivederci', 'إلى اللقاء', 'أريفيديرتشي'], ['Per favore', 'من فضلك', 'بير فافوري'], ['Sì / No', 'نعم / لا', 'سي / نو'], ['Uno, due, tre', 'واحد، اثنان، ثلاثة', 'أونو، دوي، تري']] },
+    turkish: { ar: 'التركية', words: [['Merhaba', 'مرحبًا', 'ميرهابا'], ['Teşekkür ederim', 'شكرًا', 'تشكور إيدريم'], ['Nasılsın?', 'كيف حالك؟', 'ناصلصن'], ['Benim adım Ahmed', 'اسمي أحمد', 'بينيم آدم أحمد'], ['Hoşça kal', 'إلى اللقاء', 'هوشتشا كال'], ['Lütfen', 'من فضلك', 'لوتفن'], ['Evet / Hayır', 'نعم / لا', 'إيفت / هاير'], ['Bir, iki, üç', 'واحد، اثنان، ثلاثة', 'بير، إيكي، أوتش']] }
+  };
+  var LANG_WORDS = [
+    ['french', ['فرنساوي', 'فرنسي', 'فرنسيه', 'french', 'francais']],
+    ['spanish', ['اسباني', 'اسبانيه', 'spanish', 'espanol']],
+    ['german', ['الماني', 'المانيه', 'german', 'deutsch']],
+    ['italian', ['ايطالي', 'ايطاليه', 'italian']],
+    ['turkish', ['تركي', 'تركيه', 'turkish']]
+  ];
+  function langPlan(days) {
+    days = Math.max(7, Math.min(90, days || 30));
+    var weeks = Math.ceil(days / 7);
+    var lines = ['📅 خطة تعلم إنجليزية في ' + days + ' يوم (30-45 دقيقة يوميًا):'];
+    var focus = [
+      'الأسبوع 1: الأساسيات — تحيات، تعريف بالنفس، المضارع البسيط، 10 كلمات يوميًا.',
+      'الأسبوع 2: الماضي والمستقبل، كلمات الأكل والسفر، محادثة 10 دقائق يوميًا معي.',
+      'الأسبوع 3: المقارنة وcan/must/should، عبارات المطعم والفندق والمطار، استماع يومي.',
+      'الأسبوع 4: الشرط والمبني للمجهول وحروف الجر، كتابة فقرة قصيرة يوميًا وتصحيحها.'
+    ];
+    for (var i = 0; i < weeks; i++) {
+      lines.push(focus[i] || ('الأسبوع ' + (i + 1) + ': مراجعة + موضوع محادثة جديد + اختبار كلمات من اللي فات.'));
+    }
+    lines.push('قاعدة ذهبية: قليل دائم خير من كثير منقطع. اكتب «اتكلم معايا انجليزي» ونبدأ أول محادثة دلوقتي.');
+    return lines.join('\n');
+  }
+  function languageDetect(raw, t, session) {
+    // تمرين قواعد منتظر إجابة
+    if (session && session.grammarQuiz) {
+      var ans = norm(raw).replace(/^(الاجابه|الاختيار|اخترت)\s*/, '');
+      var q = session.grammarQuiz;
+      if (/^[abc]$/.test(ans) || q.alt.some(function (x) { return ans === norm(x); })) {
+        session.grammarQuiz = null;
+        var right = ans === q.a || q.alt.some(function (x) { return ans === norm(x); });
+        return (right ? '✅ صح! أحسنت.\n' : '❌ مش دي. الإجابة الصحيحة (' + q.a + ').\n') + q.explain +
+          '\nاكتب «درس قواعد» لدرس تاني، أو «اتكلم معايا انجليزي» للمحادثة.';
+      }
+      if (has(t, ['وقف', 'الغي', 'مش عايز'])) { session.grammarQuiz = null; return 'تمام، وقفنا التمرين. اكتب «درس قواعد» وقت ما تحب تكمل.'; }
+    }
+    if (has(t, ['خطة تعلم الانجليزيه', 'خطة تعلم انجليزي', 'ازاي اتعلم انجليزي', 'كيف اتعلم الانجليزيه', 'اتعلم انجليزي في'])) {
+      var dm = t.match(/(\d+)\s*(يوم|ايام|أيام)/);
+      return langPlan(dm ? +dm[1] : 30);
+    }
+    // لغات أخرى
+    if (has(t, ['علمني', 'تعليم', 'كلمات', 'عبارات', 'اساسيات', 'أساسيات', 'اتعلم', 'لغه'])) {
+      for (var li = 0; li < LANG_WORDS.length; li++) {
+        if (has(t, LANG_WORDS[li][1])) {
+          var lang = OTHER_LANGS[LANG_WORDS[li][0]];
+          return '🌍 أساسيات ' + lang.ar + ':\n' + lang.words.map(function (w) {
+            return '• ' + w[0] + ' (' + w[2] + ') = ' + w[1];
+          }).join('\n') + '\nدي بداية بس؛ كررها بصوت عالٍ، ولو عايز كلمات أكتر عن موضوع معين قولي.';
+        }
+      }
+    }
+    // عبارات مواقف
+    if (has(t, ['عبارات', 'جمل', 'اقول ايه في', 'اقول ما في'])) {
+      for (var pi = 0; pi < PHRASE_WORDS.length; pi++) {
+        if (has(t, PHRASE_WORDS[pi][1])) {
+          var ph = PHRASES[PHRASE_WORDS[pi][0]];
+          return '🗣️ عبارات إنجليزية في ' + ph.ar + ':\n' + ph.lines.map(function (l) {
+            return '• ' + l[0] + '\n  (' + l[1] + ')';
+          }).join('\n');
+        }
+      }
+    }
+    // كلمات بالموضوع
+    if (has(t, ['كلمات', 'مفردات', 'vocabulary'])) {
+      for (var vi = 0; vi < VOCAB_WORDS.length; vi++) {
+        if (has(t, VOCAB_WORDS[vi][1])) {
+          var vc = VOCAB[VOCAB_WORDS[vi][0]];
+          return '📚 كلمات إنجليزية عن ' + vc.ar + ':\n' + vc.words.map(function (w) {
+            return '• ' + w[0] + ' (' + w[2] + ') = ' + w[1];
+          }).join('\n') + '\nجرّب تستخدم كلمتين منهم في جملة وابعتهالي أصححها لك.';
+        }
+      }
+      if (has(t, ['انجليزي', 'انجليزيه', 'english'])) {
+        return '📚 اختار موضوع الكلمات: السفر، الأكل، الشغل، الصحة، المشاعر، المدرسة.\nمثال: «كلمات انجليزي عن السفر».';
+      }
+    }
+    // دروس قواعد
+    if (has(t, ['قواعد', 'جرامر', 'grammar', 'درس انجليزي', 'اشرح زمن'])) {
+      var lesson = null;
+      for (var gi = 0; gi < GRAMMAR.length; gi++) {
+        if (GRAMMAR[gi].keys.some(function (k) { return t.indexOf(norm(k)) !== -1; })) { lesson = GRAMMAR[gi]; break; }
+      }
+      if (!lesson) lesson = GRAMMAR[hash(raw + (session ? session.turns : 0)) % GRAMMAR.length];
+      if (session) session.grammarQuiz = { a: lesson.a, alt: lesson.alt, explain: lesson.explain };
+      return '📖 ' + lesson.title + '\n' + lesson.body + '\n\n✍️ تمرين: ' + lesson.q + '\nجاوب بحرف الاختيار (a أو b أو c).';
+    }
+    if (has(t, ['كلمة اليوم', 'كلمه جديده انجليزي', 'word of the day'])) {
+      var all = [];
+      Object.keys(VOCAB).forEach(function (k) { all = all.concat(VOCAB[k].words); });
+      var w = all[Math.floor(Date.now() / 86400000) % all.length];
+      return '🌟 كلمة اليوم: ' + w[0] + ' (' + w[2] + ') = ' + w[1] + '\nاعمل بيها جملة وابعتهالي.';
+    }
+    return null;
+  }
+
+  // ================= مساعد الأطفال الآمن =================
+  var KIDS_SAFETY = '🛡️ قواعد الأمان المهمة:\n' +
+    '1) ما تقولش اسمك الكامل ولا عنوان بيتك ولا مدرستك لأي حد على النت.\n' +
+    '2) ما تبعتش صورك لحد ما تعرفوش.\n' +
+    '3) لو حد قالك «ده سر ما تقولش لماما وبابا» — ده مش سر حلو، قول لحد كبير بتثق فيه على طول.\n' +
+    '4) لو حاجة خوفتك أو ضايقتك، اقفل وقول لماما أو بابا أو المدرس.';
+  var KIDS_STORIES = [
+    { keys: ['ارنب', 'سلحفاه', 'سباق'], title: 'الأرنب والسلحفاة',
+      body: 'كان يا ما كان، أرنب سريع بيضحك على سلحفاة بطيئة. قالها: «انتي بطيئة أوي!»\nالسلحفاة قالت بهدوء: «تعالى نتسابق ونشوف».\nبدأ السباق، الأرنب جري بسرعة وبعدين نام تحت شجرة وهو واثق إنه هيكسب.\nالسلحفاة مشيت خطوة خطوة من غير ما تقف، وعدت الأرنب النايم ووصلت خط النهاية الأول!\n🌟 العبرة: اللي بيكمل بهدوء وثبات بيكسب، حتى لو كان بطيء.' },
+    { keys: ['نحله', 'نحلة', 'عسل'], title: 'النحلة النشيطة',
+      body: 'نحلة صغيرة اسمها «نوسة» كانت تصحى بدري كل يوم وتزور الورد.\nأصحابها قالوا: «ارتاحي شوية!» لكن نوسة كانت تحب شغلها.\nفي آخر الصيف، الخلية بقت مليانة عسل حلو، وكل النحل شكر نوسة.\n🌟 العبرة: الشغل بحب كل يوم بيجيب نتيجة حلوة.' },
+    { keys: ['نجمه', 'نجمة', 'قمر', 'سما'], title: 'النجمة الصغيرة',
+      body: 'نجمة صغيرة كانت زعلانة عشان نورها ضعيف جنب القمر الكبير.\nالقمر قالها: «كل واحد فينا له مكانه، وبصي تحت».\nبصت النجمة لقت طفل صغير بيبتسم لها من شباكه وبيقول: «النجمة دي صاحبتي».\nفرحت النجمة وعرفت إن نورها الصغير بيفرح قلب حد.\n🌟 العبرة: انت مهم ومميز حتى لو حاسس إنك صغير.' },
+    { keys: ['قطه', 'قطة', 'عصفور', 'صداقه', 'صداقة'], title: 'القطة والعصفور',
+      body: 'قطة اسمها «لولو» شافت عصفور صغير وقع من عشه ومش عارف يطير.\nبدل ما تخوفه، قعدت جنبه وحمته من الهوا، وندهت مامته بصوتها.\nجت مامة العصفور وشكرتها، وبقوا أصحاب وبيتقابلوا كل يوم عند الشجرة.\n🌟 العبرة: اللطف بيصنع أصحاب حتى بين المختلفين.' },
+    { keys: ['شجره', 'شجرة', 'بذره', 'بذرة'], title: 'البذرة الصبورة',
+      body: 'بذرة صغيرة اتزرعت في الأرض وكانت مستعجلة تكبر.\nكل يوم تسأل: «كبرت؟» والشمس تقولها: «اصبري، أنا بساعدك».\nبعد أيام طلع ورق أخضر، وبعد شهور بقت شجرة كبيرة بتظلل الأطفال وبتديهم تفاح.\n🌟 العبرة: الحاجات الحلوة بتاخد وقتها عشان تكبر.' }
+  ];
+  var KIDS_RIDDLES = [
+    { q: 'أنا لي أسنان كتير بس عمري ما باكل. أنا مين؟', a: ['مشط'], hint: 'بيستخدم في الشعر.' },
+    { q: 'أمشي من غير رجلين، وأدخل الأذن. أنا مين؟', a: ['صوت', 'الصوت'], hint: 'تسمعه ومش تشوفه.' },
+    { q: 'لي عين واحدة بس ما بشوفش. أنا مين؟', a: ['ابره', 'إبرة', 'الابره'], hint: 'بتخيط الهدوم.' },
+    { q: 'كل ما تاخد مني أكبر. أنا مين؟', a: ['حفره', 'حفرة', 'الحفره'], hint: 'في الأرض.' },
+    { q: 'أنا صديقك في الضلمة والنور، أقلدك في كل حاجة. أنا مين؟', a: ['ظل', 'الظل'], hint: 'يظهر لما الشمس تطلع.' },
+    { q: 'بيت من غير أبواب ولا شبابيك. أنا مين؟', a: ['بيت الشعر', 'بيضه', 'بيضة'], hint: 'الكتكوت بيطلع منه.' },
+    { q: 'أنا أخف من الريشة بس أقوى واحد ما يقدرش يمسكني طويل. أنا مين؟', a: ['نفس', 'النفس', 'هوا', 'هواء'], hint: 'بتتنفسه.' },
+    { q: 'لي رقبة بس مفيش راس. أنا مين؟', a: ['ازازه', 'زجاجه', 'قزازه', 'ازازة'], hint: 'فيها مية.' }
+  ];
+  var KIDS_LEARN = {
+    colors: { ar: 'الألوان', lines: ['🔴 أحمر = Red (ريد)', '🔵 أزرق = Blue (بلو)', '🟢 أخضر = Green (جرين)', '🟡 أصفر = Yellow (يلو)', '🟠 برتقالي = Orange (أورنج)', '🟣 بنفسجي = Purple (بيربل)', '⚫ أسود = Black (بلاك)', '⚪ أبيض = White (وايت)'] },
+    numbers: { ar: 'الأرقام', lines: ['1 واحد = One (وان)', '2 اتنين = Two (تو)', '3 تلاتة = Three (ثري)', '4 أربعة = Four (فور)', '5 خمسة = Five (فايف)', '6 ستة = Six (سيكس)', '7 سبعة = Seven (سيفن)', '8 تمانية = Eight (إيت)', '9 تسعة = Nine (ناين)', '10 عشرة = Ten (تن)'] },
+    animals: { ar: 'الحيوانات', lines: ['🐱 قطة = Cat (كات)', '🐶 كلب = Dog (دوج)', '🦁 أسد = Lion (لايون)', '🐘 فيل = Elephant (إليفانت)', '🐰 أرنب = Rabbit (رابيت)', '🐦 عصفور = Bird (بيرد)', '🐟 سمكة = Fish (فيش)', '🦋 فراشة = Butterfly (باترفلاي)'] },
+    shapes: { ar: 'الأشكال', lines: ['⭕ دايرة = Circle (سيركل)', '⬜ مربع = Square (سكوير)', '🔺 مثلث = Triangle (تراينجل)', '⭐ نجمة = Star (ستار)', '❤️ قلب = Heart (هارت)', '▭ مستطيل = Rectangle (ريكتانجل)'] },
+    letters: { ar: 'الحروف الإنجليزية', lines: ['A a (إيه) — Apple 🍎 تفاحة', 'B b (بي) — Ball ⚽ كورة', 'C c (سي) — Cat 🐱 قطة', 'D d (دي) — Dog 🐶 كلب', 'E e (إي) — Egg 🥚 بيضة', 'F f (إف) — Fish 🐟 سمكة', 'G g (جي) — Goat 🐐 معزة', 'H h (إتش) — Hat 🎩 قبعة'] }
+  };
+  var KIDS_LEARN_WORDS = [
+    ['colors', ['الوان', 'ألوان', 'colors']], ['numbers', ['ارقام', 'أرقام', 'اعداد', 'numbers']],
+    ['animals', ['حيوانات', 'animals']], ['shapes', ['اشكال', 'أشكال', 'shapes']],
+    ['letters', ['حروف', 'letters', 'ابجديه']]
+  ];
+  var KIDS_WHY = [
+    { keys: ['سما زرقا', 'سماء زرقاء', 'ليه السما', 'لماذا السماء'], a: 'الشمس نورها أبيض، بس فيه كل الألوان. الهوا بيبعثر اللون الأزرق أكتر من باقي الألوان، فعينينا بتشوف السما زرقا. 🌤️' },
+    { keys: ['قمر بيتبعنا', 'قمر يمشي معانا', 'ليه القمر'], a: 'القمر بعيد أوي أوي، فمهما مشينا شكله ما بيتغيرش، فيبان كأنه ماشي معانا. هو ثابت في السما وإحنا اللي بنتحرك. 🌙' },
+    { keys: ['مطر بينزل', 'ليه المطر', 'مطر بييجي'], a: 'الشمس بتسخن مية البحر فتطلع بخار للسما وتعمل سحاب. لما السحاب يبرد ويتقل، المية تنزل مطر. دي دورة المية. 🌧️' },
+    { keys: ['ننام', 'ليه بننام', 'نوم'], a: 'جسمنا ومخنا بيحتاجوا يرتاحوا ويشحنوا طاقة زي الموبايل. وانت نايم جسمك بيكبر وبيصلح نفسه. 😴' },
+    { keys: ['بحر مالح', 'مية البحر', 'ماء البحر'], a: 'المطر بياخد أملاح من الصخور والأرض وينزل بيها على الأنهار لحد البحر، والشمس تبخر المية وتسيب الملح، فالبحر بقى مالح. 🌊' },
+    { keys: ['قوس قزح', 'الوان السما بعد المطر'], a: 'نور الشمس بيعدي في نقط المطر الصغيرة فيتكسر لألوانه السبعة الجميلة، ونشوف قوس قزح. 🌈' }
+  ];
+  function kidsStory(raw, t) {
+    for (var i = 0; i < KIDS_STORIES.length; i++) {
+      if (has(t, KIDS_STORIES[i].keys)) return KIDS_STORIES[i];
+    }
+    return KIDS_STORIES[hash(raw) % KIDS_STORIES.length];
+  }
+  function kidsMenu(age) {
+    return 'أهلًا بيك يا بطل! 🌟 أنا AIMIO، صاحبك هنا.\n' +
+      'تحب نعمل إيه؟\n' +
+      '📖 «احكيلي قصة»\n' +
+      '🧩 «العب لغز»\n' +
+      '🎨 «علمني الألوان» أو الأرقام أو الحيوانات\n' +
+      '🔢 «ساعدني في الواجب»\n' +
+      '❓ اسألني أي سؤال زي «ليه السما زرقا؟»\n' +
+      'ولما تحب توقف وضع الأطفال اكتب «وقف وضع الاطفال».';
+  }
+  function kidsDetect(raw, t, session) {
+    var inKids = !!(session && session.kidsMode);
+    var wantsKids = has(t, ['وضع الاطفال', 'وضع أطفال', 'مساعد اطفال', 'مساعد أطفال', 'انا طفل', 'أنا طفل', 'لابني', 'لبنتي', 'لطفلي', 'قصه اطفال', 'قصة أطفال', 'قصص اطفال', 'لغز للاطفال', 'الغاز اطفال', 'ألغاز أطفال']);
+    if (has(t, ['وقف وضع الاطفال', 'وقف وضع الأطفال', 'اخرج من وضع الاطفال', 'اقفل وضع الاطفال'])) {
+      if (session) { session.kidsMode = null; session.kidsQuiz = null; }
+      return 'تمام، قفلنا وضع الأطفال. أنا معاك بالوضع العادي دلوقتي.';
+    }
+    if (has(t, ['شغل وضع الاطفال', 'فعل وضع الاطفال', 'افتح وضع الاطفال', 'وضع الاطفال']) && !inKids) {
+      var ageM = t.match(/(\d{1,2})\s*(سنه|سنين|سنة|اعوام)/);
+      if (session) session.kidsMode = { age: ageM ? +ageM[1] : null };
+      return kidsMenu(ageM ? +ageM[1] : null) + '\n\n' + KIDS_SAFETY;
+    }
+    // أمان: أي إشارة لخطر/سر/غريب داخل وضع الأطفال أو مع طفل
+    if ((inKids || wantsKids) && has(t, ['سر ما اقولش', 'قالي ما تقولش', 'حد غريب', 'شخص غريب', 'بيخوفني', 'ضربني', 'بيضربني', 'عايز صورتي', 'ابعت صورتك', 'عنوان بيتك', 'انت ساكن فين'])) {
+      return 'اسمعني كويس يا بطل: ده مهم أوي. 🛡️\n' +
+        'لو حد غريب بيكلمك أو بيطلب صورتك أو عنوانك أو بيقولك خبي سر عن ماما وبابا، ما تردش عليه وروح قول لحد كبير بتثق فيه دلوقتي (ماما، بابا، أو المدرس). انت مش غلطان، وطلب المساعدة هو الصح.\n\n' + KIDS_SAFETY;
+    }
+    // إجابة لغز منتظرة
+    if (session && session.kidsQuiz) {
+      var ans = norm(raw);
+      if (has(t, ['مش عارف', 'معرفش', 'قول الاجابه', 'ايه الحل'])) {
+        var doneQ = session.kidsQuiz; session.kidsQuiz = null;
+        return 'الإجابة هي: ' + doneQ.a[0] + ' 🎉\nتحب لغز تاني؟ اكتب «العب لغز».';
+      }
+      if (session.kidsQuiz.a.some(function (x) { return ans.indexOf(norm(x)) !== -1; })) {
+        session.kidsQuiz = null;
+        return pick(['برافو عليك يا بطل! 🎉 إجابة صح!', 'شاطر أوي! 🌟 صح!', 'ممتاز! انت ذكي جدًا 🎈'], raw) +
+          '\nتحب لغز تاني؟ اكتب «العب لغز»، أو قصة؟ اكتب «احكيلي قصة».';
+      }
+      if (has(t, ['وقف', 'خلاص', 'كفايه'])) { session.kidsQuiz = null; return 'تمام يا بطل، وقفنا اللغز. تحب قصة ولا نتعلم حاجة جديدة؟'; }
+      return 'قربت! 🤔 تلميح: ' + session.kidsQuiz.hint + '\nحاول مرة كمان، أو اكتب «مش عارف» وأقولك الإجابة.';
+    }
+    if (has(t, ['العب لغز', 'لغز', 'فزوره', 'فزورة', 'الغاز', 'ألغاز']) && (inKids || wantsKids || has(t, ['اطفال', 'أطفال']))) {
+      var r = KIDS_RIDDLES[hash(raw + (session ? session.turns : 0)) % KIDS_RIDDLES.length];
+      if (session) session.kidsQuiz = r;
+      return '🧩 لغز يا بطل:\n' + r.q + '\nفكر براحة وجاوب، ولو احتجت تلميح اكتب أي إجابة وأنا أساعدك.';
+    }
+    if ((inKids || wantsKids) && has(t, ['قصه', 'قصة', 'احكيلي', 'حكايه', 'حكاية'])) {
+      var st = kidsStory(raw, t);
+      return '📖 ' + st.title + '\n' + st.body + '\n\nعجبتك القصة؟ تحب واحدة تانية ولا نلعب لغز؟';
+    }
+    if ((inKids || wantsKids || has(t, ['للاطفال', 'لطفل'])) && has(t, ['علمني', 'تعليم', 'نتعلم', 'عايز اتعلم'])) {
+      for (var i = 0; i < KIDS_LEARN_WORDS.length; i++) {
+        if (has(t, KIDS_LEARN_WORDS[i][1])) {
+          var lesson = KIDS_LEARN[KIDS_LEARN_WORDS[i][0]];
+          return '🎨 يلا نتعلم ' + lesson.ar + ' يا بطل:\n' + lesson.lines.join('\n') +
+            '\nكررهم بصوت عالٍ، وبعدين قولي: إيه أكتر واحد عجبك؟';
+        }
+      }
+    }
+    for (var wi = 0; wi < KIDS_WHY.length; wi++) {
+      if (has(t, KIDS_WHY[wi].keys) && (inKids || wantsKids)) return KIDS_WHY[wi].a + '\nعندك سؤال تاني يا بطل؟';
+    }
+    if (inKids) {
+      // واجب حساب بسيط بخطوات
+      var mm = digits(raw).match(/(\d+)\s*([+\-x×*\/÷])\s*(\d+)/);
+      if (mm) {
+        var a = +mm[1], b = +mm[3], op = mm[2], res, how;
+        if (op === '+') { res = a + b; how = 'نجمع ' + a + ' و' + b + ' يبقوا ' + res; }
+        else if (op === '-') { res = a - b; how = 'ننقص ' + b + ' من ' + a + ' يفضل ' + res; }
+        else if (op === '/' || op === '÷') { res = b === 0 ? null : a / b; how = b === 0 ? 'ما ينفعش نقسم على صفر يا بطل' : 'نقسم ' + a + ' على ' + b + ' يطلع ' + res; }
+        else { res = a * b; how = a + ' مجموعات في كل مجموعة ' + b + '، يعني ' + res; }
+        return '🔢 يلا نحلها مع بعض يا بطل:\n' + how + '.\nبرافو! تحب مسألة تانية؟';
+      }
+      if (has(t, ['واجب', 'مذاكره', 'مذاكرة', 'درس'])) {
+        return '📚 أنا أساعدك تفهم الواجب خطوة خطوة يا بطل. اكتب المسألة أو السؤال زي ما هو، زي «7 + 5» أو «يعني إيه كلمة...»، ونحلها مع بعض.';
+      }
+      if (has(t, ['ارسم', 'رسم', 'الون', 'ألون'])) {
+        return '🎨 فكرة رسم حلوة: ارسم بيت صغير وجنبه شجرة وشمس بتضحك وسحابة. وبعد ما تخلص، اوصفلي رسمتك وأنا أقولك رأيي. ولو عايز أرسم لك أنا، اكتب «ارسم قطة» وهنشوف!';
+      }
+      if (has(t, ['زعلان', 'حزين', 'خايف', 'وحيد', 'محدش بيحبني'])) {
+        return 'أنا جنبك يا بطل 💙 كلنا بنزعل أوقات وده طبيعي. خد نفس عميق، ولو الزعل كبير أو حد مضايقك، احكي لماما أو بابا أو حد كبير بتثق فيه. تحب أحكيلك قصة حلوة تفرحك؟';
+      }
+      if (has(t, ['شكرا', 'بحبك', 'انت حلو'])) return 'وأنا بحب أساعدك يا بطل! 🌟 تحب قصة ولا لغز ولا نتعلم حاجة جديدة؟';
+      if (has(t, ['سلام', 'اهلا', 'أهلا', 'ازيك', 'عامل ايه']) || /^(hello|hi|hey)[\s!.]*$/i.test(raw)) return 'أهلًا يا بطل! 🌟 أنا مبسوط إنك هنا. تحب قصة ولا لغز ولا نتعلم الألوان؟';
+      // طلبات الكبار الصريحة تمر للمحرك العادي
+      if (has(t, ['فيديو', 'صوره', 'صورة', 'ارسم', 'كود', 'برمجه', 'بحث', 'ابحث', 'طقس', 'سعر'])) return null;
+      return 'سؤال حلو يا بطل! 🌟 أنا شاطر في القصص والألغاز وتعليم الألوان والأرقام والحيوانات، وأسئلة زي «ليه السما زرقا؟».\nجرب تقولي: «احكيلي قصة» أو «العب لغز» أو «علمني الألوان».';
+    }
+    if (wantsKids && has(t, ['انا طفل', 'أنا طفل', 'لابني', 'لبنتي', 'لطفلي'])) {
+      var age2 = t.match(/(\d{1,2})\s*(سنه|سنين|سنة)/);
+      if (session) session.kidsMode = { age: age2 ? +age2[1] : null };
+      return kidsMenu(age2 ? +age2[1] : null) + '\n\n' + KIDS_SAFETY;
+    }
+    return null;
+  }
+
+  // ================= الكشف الرئيسي =================
+  function isLangKidsRequest(raw, session) {
+    var t = norm(raw);
+    if (findUrl(raw)) return true;
+    if (session && (session.englishMode || session.kidsMode || session.grammarQuiz || session.kidsQuiz)) return true;
+    return has(t, ['انجليزي', 'english', 'قواعد', 'جرامر', 'grammar', 'كلمات', 'عبارات',
+      'وضع الاطفال', 'اطفال', 'أطفال', 'لغز', 'فرنساوي', 'اسباني', 'الماني', 'ايطالي', 'تركي',
+      'لخص الرابط', 'ملخص الرابط']);
+  }
+  function detect(rawInput, session) {
+    var raw = String(rawInput || '').trim();
+    if (!raw) return null;
+    var t = norm(raw);
+    session = session || {};
+
+    // 1) روابط للتلخيص
+    var link = linkDetect(raw, t);
+    if (link) return link;
+
+    // 2) إيقاف المحادثة الإنجليزية
+    if (has(t, ['وقف الانجليزي', 'وقف الإنجليزي', 'اقفل الانجليزي', 'stop english', 'end english'])) {
+      var was = session.englishMode;
+      session.englishMode = false;
+      return was ? 'تمام، وقفنا المحادثة الإنجليزية. You did great! اكتب «اتكلم معايا انجليزي» وقت ما تحب نكمل.'
+        : 'المحادثة الإنجليزية مش شغالة أصلًا. اكتب «اتكلم معايا انجليزي» ونبدأ.';
+    }
+    // 3) بدء المحادثة الإنجليزية / تغيير الموضوع
+    if (has(t, ['اتكلم معايا انجليزي', 'اتكلم معي انجليزي', 'كلمني انجليزي', 'محادثه انجليزيه', 'محادثة إنجليزية',
+      'محادثه بالانجليزي', 'practice english', 'speak english with me', 'lets speak english', "let's speak english",
+      'english conversation', 'نتكلم انجليزي', 'عايز اتكلم انجليزي', 'تمرين انجليزي', 'تدريب انجليزي'])) {
+      return enStart(session, enTopicFrom(t));
+    }
+    if (session.englishMode && has(t, ['غير الموضوع', 'موضوع تاني', 'change the topic', 'another topic'])) {
+      var keys = Object.keys(EN_TOPICS);
+      var idx = keys.indexOf(session.englishTopic);
+      session.englishTopic = keys[(idx + 1) % keys.length];
+      session.englishTurns = 0;
+      return 'Okay! New topic: ' + EN_TOPICS[session.englishTopic].ar + '.\n\n' + EN_TOPICS[session.englishTopic].q[0];
+    }
+    // 4) تعليم اللغات (قواعد/كلمات/عبارات/لغات أخرى/خطة)
+    var lang = languageDetect(raw, t, session);
+    if (lang) return lang;
+    // 5) الأطفال
+    var kids = kidsDetect(raw, t, session);
+    if (kids) return kids;
+    // 6) استمرار المحادثة الإنجليزية (نص إنجليزي غالبًا)
+    if (session.englishMode) {
+      var latin = (raw.match(/[A-Za-z]/g) || []).length;
+      var arabic = (raw.match(/[؀-ۿ]/g) || []).length;
+      if (latin >= 2 && latin >= arabic) return enReply(raw, t, session);
+      // رسالة عربية أثناء الوضع: لا نخطف طلبات عربية صريحة
+      if (has(t, ['مش فاهم', 'يعني ايه', 'ترجم', 'ساعدني'])) {
+        return 'ولا يهمك! اكتب جملة بسيطة بالإنجليزية وأنا أصححها لك بلطف. مثال: "I am fine, thank you."\nولو عايز توقف اكتب «وقف الانجليزي»، ولو عايز موضوع تاني اكتب «غير الموضوع».';
+      }
+      return null;
+    }
+    // 7) تحيات إنجليزية بسيطة خارج الوضع
+    if (/^(hello|hi|hey|good morning|good evening|good afternoon|how are you|thank you|thanks|bye|goodbye)[\s!.]*$/i.test(raw)) {
+      if (/how are you/i.test(raw)) return 'I\'m great, thank you! How are you?\nتحب نتمرن على المحادثة بالإنجليزية؟ اكتب «اتكلم معايا انجليزي».';
+      if (/thank/i.test(raw)) return 'You\'re welcome! 😊';
+      if (/bye/i.test(raw)) return 'Goodbye! See you soon. 👋';
+      return 'Hello! Nice to meet you. How are you today?\nتحب نتمرن على المحادثة بالإنجليزية؟ اكتب «اتكلم معايا انجليزي».';
+    }
+    if (/^(what is your name|who are you|who made you|who created you)[\s?!.]*$/i.test(raw)) return IDENTITY;
+    return null;
+  }
+
+  return {
+    detect: detect,
+    isLangKidsRequest: isLangKidsRequest,
+    summarizeUrl: summarizeUrl,
+    extractHtml: extractHtml,
+    composeLinkSummary: composeLinkSummary,
+    summarizeText: summarizeText,
+    findUrl: findUrl,
+    _enCorrection: enCorrection,
+    _kidsSafety: KIDS_SAFETY
+  };
+});
+</script>
+<script>
 // AIMIO Core — بحث حي بلا مفاتيح + تفكير منظم.
 // المصادر المعرفية فقط بلا مفاتيح: ويكيبيديا العربية/الإنجليزية، ثم مكتبة مفتوحة
 // وأرشيف الإنترنت وCrossref للأبحاث، وويكيداتا كبديل أخير.
@@ -7607,6 +8771,8 @@ const Business = window.AimioBusiness;
 const Files = window.AimioFiles;
 const LiveInfo = window.AimioLiveInfo;
 const Growth = window.AimioGrowth;
+const LangKids = window.AimioLangKids;
+const Docs = window.AimioDocs;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB);
 
 const DIALECT = {
@@ -9000,6 +10166,8 @@ function replySingle(input, opts = {}) {
     const mode = has(t, ['قصير', 'مختصر']) ? 'short' : has(t, ['مفصل', 'طويل', 'بالتفصيل']) ? 'long' : 'medium';
     return { reply: 'الملخص:\n' + Analyze.summarizeSmart(raw.replace(/^.*?[:：]/, ''), mode).summary };
   }
+  const langKids = LangKids.detect(raw, session);
+  if (langKids) return typeof langKids === 'string' ? { reply: langKids } : langKids;
   const liveInfo = LiveInfo.detect(raw, session);
   if (liveInfo) {
     if (liveInfo.syncReply) return { reply: liveInfo.syncReply };
@@ -9015,6 +10183,8 @@ function replySingle(input, opts = {}) {
   if (life) return { reply: life };
   const growth = Growth.detect(raw, { searchKB, norm });
   if (growth) return typeof growth === 'string' ? { reply: growth } : growth;
+  const docs = Docs.detect(raw, { numberWords: Tools.numberWords });
+  if (docs) return docs;
   const plan = planVideo(raw);
   if (plan) {
     const mins = plan.totalSeconds >= 60
@@ -9059,7 +10229,7 @@ function replySingle(input, opts = {}) {
   if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو، أنا في خدمتك دايمًا.' };
   if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة، أشوفك على خير.' };
   if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
+    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
   }
   if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
     const d = new Date();
@@ -9118,7 +10288,7 @@ function replySingle(input, opts = {}) {
 function reply(input, opts = {}) {
   const raw = String(input || '').trim();
   const t = norm(raw);
-  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw);
+  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw) || Docs.isDocsRequest(raw) || LangKids.isLangKidsRequest(raw, opts.session);
   if (!isMedia) {
     let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
     if (parts.length < 2) {
@@ -9134,7 +10304,7 @@ function reply(input, opts = {}) {
   return replySingle(raw, opts);
 }
 
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, followUpQuestions };
 </script>
 <script>
 // محرك فيديو AIMIO في المتصفح — مشاهد متتابعة بكاميرا وانتقالات وشخصيات
@@ -11402,10 +12572,15 @@ document.getElementById('f').onsubmit=async e=>{
     }catch(e){}
     r={reply:AimioGrowth.composeCompare(cmp,web)};
   }
+  const wasLink=!!r.linkSummary;
+  if(wasLink&&window.AimioLangKids){
+    try{ r={reply:await AimioLangKids.summarizeUrl(r.linkSummary.url,{summarizeFn:(window.AimioAnalyze&&AimioAnalyze.summarizeSmart)||null})}; }
+    catch(e){ r={reply:'حاولت أقرأ الرابط لكن الموقع منع القراءة المباشرة، ومش هخترع محتواه. انسخ نص الصفحة والصقه هنا واكتب «لخص».'}; }
+  }
   const deep=deepMode||/فكّر بعمق|فكر بعمق|تفكير عميق|حلّل بعمق|حلل بعمق/.test(msg);
   const explicit=AimioLive.wantsWeb(msg);
   const unknown=AimioLive.isUnknown(r.reply);
-  if(!wasLiveInfo&&!r.video&&!r.svg&&!r.app&&!r.action&&(explicit||unknown||deep)){
+  if(!wasLiveInfo&&!wasLink&&!r.video&&!r.svg&&!r.app&&!r.action&&(explicit||unknown||deep)){
     const an=AimioLive.analyzeQuestion(msg);
     let web=null;
     const needSearch=explicit||unknown||(deep&&an.needsSource&&(an.isComparison||unknown));
