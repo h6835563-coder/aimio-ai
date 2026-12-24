@@ -130,7 +130,7 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 <p class="voices-note">صوت أحمد هو الصوت الأساسي لـAIMIO، والعينة دي صوته الحقيقي. لحد ما يجهز صوته المدرب، الردود الصوتية بتتنطق بأقرب صوت عربي على جهازك.</p>
 </div>
 </div>
-<input type="file" id="file" accept=".txt,.md,.pdf,.csv,.json,image/*,video/*" hidden>
+<input type="file" id="file" accept=".txt,.md,.pdf,.csv,.tsv,.json,.xml,.srt,.vtt,.ics,.log,image/*,video/*,audio/*" hidden>
 <script>
 // قاعدة معرفة مدمجة موثقة — كل معلومة لها مصدر مذكور، وتعمل محليًا دون أي اتصال.
 // ليست موسوعة كاملة؛ هي نواة معرفة تنمو مرحلة مرحلة، وإن لم تعرف تقول ذلك بدل الاختراع.
@@ -5182,6 +5182,1224 @@ return{detect,LESSONS,lessonList,startLesson,answerLesson,writingAssistant,progr
 });
 </script>
 <script>
+// AIMIO Files — ملفات وصوت وصور محليًا بلا مفاتيح:
+// قراءة جداول CSV/TSV وJSON وXML وترجمة SRT/VTT وتقويم ICS، تحليل ملف صوتي
+// WAV (مدة ومستوى وصمت) ومحاولة تفريغ كلامه إن دعم المتصفح التعرف على مسار
+// صوتي، محرر صور بفلاتر وقص ونص، وتصدير المحادثة. يعمل في Node والمتصفح.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioFiles = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function norm(s) {
+    return String(s || '')
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[؟?!.،,؛:«»"']/g, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+  function fmt(n) {
+    var v = Math.round(n * 100) / 100;
+    return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // ---------- جداول CSV / TSV ----------
+  function detectDelimiter(text) {
+    var first = String(text || '').split(/\r?\n/).filter(function (l) { return l.trim(); })[0] || '';
+    var counts = { ',': 0, ';': 0, '\t': 0, '|': 0 };
+    var inQ = false;
+    for (var i = 0; i < first.length; i++) {
+      var c = first[i];
+      if (c === '"') inQ = !inQ;
+      else if (!inQ && counts[c] !== undefined) counts[c]++;
+    }
+    var best = ',', bn = 0;
+    Object.keys(counts).forEach(function (k) { if (counts[k] > bn) { bn = counts[k]; best = k; } });
+    return bn ? best : null;
+  }
+  function parseTable(text, delimiter) {
+    var delim = delimiter || detectDelimiter(text);
+    if (!delim) return null;
+    var rows = [], row = [], cell = '', inQ = false, s = String(text || '');
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (inQ) {
+        if (c === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else inQ = false; }
+        else cell += c;
+      } else if (c === '"') inQ = true;
+      else if (c === delim) { row.push(cell.trim()); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && s[i + 1] === '\n') i++;
+        row.push(cell.trim()); cell = '';
+        if (row.some(function (x) { return x !== ''; })) rows.push(row);
+        row = [];
+      } else cell += c;
+    }
+    row.push(cell.trim());
+    if (row.some(function (x) { return x !== ''; })) rows.push(row);
+    if (rows.length < 1) return null;
+    var width = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+    if (width < 2) return null;
+    rows.forEach(function (r) { while (r.length < width) r.push(''); });
+    return { delimiter: delim, headers: rows[0], rows: rows.slice(1), width: width };
+  }
+  function numOf(v) {
+    var s = String(v).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[,٬\s]/g, '').replace(/%$/, '');
+    if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+    return parseFloat(s);
+  }
+  function tableSummary(name, text) {
+    var t = parseTable(text);
+    if (!t) return null;
+    var lines = ['قريت الجدول «' + name + '» محليًا: ' + t.rows.length + ' صف بيانات و' + t.width + ' عمود.'];
+    lines.push('الأعمدة: ' + t.headers.map(function (h, i) { return h || ('عمود ' + (i + 1)); }).join('، ') + '.');
+    for (var c = 0; c < t.width; c++) {
+      var nums = [], filled = 0;
+      t.rows.forEach(function (r) {
+        if (r[c] !== '') filled++;
+        var n = numOf(r[c]); if (n !== null) nums.push(n);
+      });
+      var label = t.headers[c] || ('عمود ' + (c + 1));
+      if (nums.length >= Math.max(2, filled * 0.6)) {
+        var sum = nums.reduce(function (a, b) { return a + b; }, 0);
+        lines.push('• ' + label + ' (أرقام): المجموع ' + fmt(sum) + '، المتوسط ' + fmt(sum / nums.length) +
+          '، الأصغر ' + fmt(Math.min.apply(null, nums)) + '، الأكبر ' + fmt(Math.max.apply(null, nums)) + '.');
+      } else if (filled) {
+        var uniq = {};
+        t.rows.forEach(function (r) { if (r[c]) uniq[r[c]] = (uniq[r[c]] || 0) + 1; });
+        var top = Object.keys(uniq).sort(function (a, b) { return uniq[b] - uniq[a]; })[0];
+        lines.push('• ' + label + ' (نص): ' + filled + ' قيمة، ' + Object.keys(uniq).length +
+          ' مختلفة، والأكثر تكرارًا «' + top + '» (' + uniq[top] + ' مرة).');
+      }
+    }
+    if (t.rows.length) {
+      lines.push('أول صف: ' + t.rows[0].join(' | ') + (t.rows.length > 1 ? '\nآخر صف: ' + t.rows[t.rows.length - 1].join(' | ') : ''));
+    }
+    lines.push('اكتب «لخص» لو عايز ملخص، أو اسألني عن أي عمود.');
+    return { kind: 'table', text: lines.join('\n'), table: t };
+  }
+
+  // ---------- ملفات منظمة ----------
+  function jsonSummary(name, text) {
+    var data;
+    try { data = JSON.parse(text); } catch (e) { return null; }
+    var lines = ['قريت ملف JSON «' + name + '» محليًا.'];
+    function describe(v, depth) {
+      if (Array.isArray(v)) {
+        var kinds = {};
+        v.forEach(function (x) { kinds[Array.isArray(x) ? 'قائمة' : typeof x] = 1; });
+        return 'قائمة فيها ' + v.length + ' عنصر (' + Object.keys(kinds).join('، ') + ')';
+      }
+      if (v && typeof v === 'object') return 'كائن فيه ' + Object.keys(v).length + ' مفتاح: ' + Object.keys(v).slice(0, 12).join('، ');
+      return typeof v + ': ' + String(v).slice(0, 60);
+    }
+    lines.push('البنية: ' + describe(data, 0) + '.');
+    if (Array.isArray(data) && data.length && data[0] && typeof data[0] === 'object' && !Array.isArray(data[0])) {
+      lines.push('حقول كل عنصر: ' + Object.keys(data[0]).join('، ') + '.');
+      Object.keys(data[0]).forEach(function (k) {
+        var nums = data.map(function (x) { return numOf(x[k]); }).filter(function (n) { return n !== null; });
+        if (nums.length >= Math.max(2, data.length * 0.6)) {
+          var sum = nums.reduce(function (a, b) { return a + b; }, 0);
+          lines.push('• ' + k + ': المجموع ' + fmt(sum) + '، المتوسط ' + fmt(sum / nums.length) + '.');
+        }
+      });
+    }
+    var pretty = JSON.stringify(data, null, 2);
+    lines.push('بداية المحتوى:\n' + pretty.slice(0, 600) + (pretty.length > 600 ? '\n…' : ''));
+    return { kind: 'json', text: lines.join('\n'), plain: pretty };
+  }
+  function xmlSummary(name, text) {
+    if (!/<[A-Za-z][^>]*>/.test(text)) return null;
+    var counts = {}, total = 0;
+    var re = /<([A-Za-z_][\w:.-]*)(\s[^>]*)?>/g, m;
+    while ((m = re.exec(text))) { counts[m[1]] = (counts[m[1]] || 0) + 1; total++; }
+    if (!total) return null;
+    var plain = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 10)
+      .map(function (k) { return k + ' ×' + counts[k]; }).join('، ');
+    return {
+      kind: 'xml', plain: plain,
+      text: 'قريت ملف XML «' + name + '» محليًا: ' + total + ' وسم.\nأهم الوسوم: ' + top +
+        '.\nالنص اللي جواه ' + plain.split(/\s+/).filter(Boolean).length + ' كلمة تقريبًا. اكتب «لخص» لتلخيصه.',
+    };
+  }
+  function subtitlesSummary(name, text) {
+    var blocks = String(text).replace(/^WEBVTT.*$/m, '').split(/\r?\n\r?\n/);
+    var cues = [];
+    blocks.forEach(function (b) {
+      var lines = b.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+      var ti = lines.findIndex(function (l) { return /-->/.test(l); });
+      if (ti === -1) return;
+      var body = lines.slice(ti + 1).join(' ').replace(/<[^>]+>/g, '').trim();
+      if (body) cues.push({ time: lines[ti].split('-->')[0].trim(), body: body });
+    });
+    if (!cues.length) return null;
+    var plain = cues.map(function (c) { return c.body; }).join(' ');
+    return {
+      kind: 'subtitles', plain: plain,
+      text: 'قريت ملف الترجمة «' + name + '» محليًا: ' + cues.length + ' سطر ترجمة، من ' + cues[0].time +
+        ' إلى ' + cues[cues.length - 1].time + '.\nالنص كله ' + plain.split(/\s+/).filter(Boolean).length +
+        ' كلمة. اكتب «لخص» وألخص لك محتواه.',
+    };
+  }
+  function icsSummary(name, text) {
+    if (!/BEGIN:VEVENT/.test(text)) return null;
+    var events = [], cur = null;
+    String(text).replace(/\r?\n[ \t]/g, '').split(/\r?\n/).forEach(function (line) {
+      if (line === 'BEGIN:VEVENT') cur = {};
+      else if (line === 'END:VEVENT' && cur) { events.push(cur); cur = null; }
+      else if (cur) {
+        var i = line.indexOf(':'); if (i === -1) return;
+        var k = line.slice(0, i).split(';')[0], v = line.slice(i + 1).replace(/\\n/g, ' ').replace(/\\,/g, '،');
+        if (k === 'SUMMARY') cur.title = v;
+        if (k === 'DTSTART') cur.start = v;
+        if (k === 'LOCATION') cur.place = v;
+      }
+    });
+    if (!events.length) return null;
+    function niceDate(v) {
+      var m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/.exec(v || '');
+      if (!m) return v || '';
+      return m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' الساعة ' + m[4] + ':' + m[5] : '');
+    }
+    var lines = ['قريت ملف التقويم «' + name + '» محليًا: ' + events.length + ' حدث.'];
+    events.slice(0, 15).forEach(function (e) {
+      lines.push('• ' + (e.title || 'حدث بلا عنوان') + (e.start ? ' — ' + niceDate(e.start) : '') + (e.place ? ' — ' + e.place : ''));
+    });
+    if (events.length > 15) lines.push('…و' + (events.length - 15) + ' حدث تاني.');
+    return { kind: 'calendar', text: lines.join('\n'), plain: lines.join('\n') };
+  }
+  // يتعرف على نوع الملف من الامتداد والمحتوى ويحلل؛ null لو مش من الأنواع دي
+  function analyzeStructured(name, text) {
+    var ext = (String(name || '').match(/\.([a-z0-9]+)$/i) || [])[1];
+    ext = ext ? ext.toLowerCase() : '';
+    var s = String(text || '');
+    if (ext === 'csv' || ext === 'tsv') return tableSummary(name, s);
+    if (ext === 'json') return jsonSummary(name, s);
+    if (ext === 'xml') return xmlSummary(name, s);
+    if (ext === 'srt' || ext === 'vtt') return subtitlesSummary(name, s);
+    if (ext === 'ics') return icsSummary(name, s);
+    var head = s.trim().slice(0, 200);
+    if (head[0] === '{' || head[0] === '[') { var j = jsonSummary(name, s); if (j) return j; }
+    if (/^WEBVTT/.test(head) || /-->\s*\d/.test(s.slice(0, 2000))) { var st = subtitlesSummary(name, s); if (st) return st; }
+    if (/BEGIN:VCALENDAR/.test(head)) return icsSummary(name, s);
+    if (head[0] === '<') { var x = xmlSummary(name, s); if (x) return x; }
+    var d = detectDelimiter(s);
+    if (d && s.split(/\r?\n/).filter(Boolean).length >= 2) return tableSummary(name, s);
+    return null;
+  }
+
+  // ---------- تحليل ملف صوتي WAV ----------
+  function parseWav(bytes) {
+    function str(o, n) { var r = ''; for (var i = 0; i < n; i++) r += String.fromCharCode(bytes[o + i]); return r; }
+    function u32(o) { return (bytes[o] | bytes[o + 1] << 8 | bytes[o + 2] << 16 | bytes[o + 3] << 24) >>> 0; }
+    function u16(o) { return bytes[o] | bytes[o + 1] << 8; }
+    if (!bytes || bytes.length < 44 || str(0, 4) !== 'RIFF' || str(8, 4) !== 'WAVE') return null;
+    var fmtInfo = null, dataOff = -1, dataLen = 0, o = 12;
+    while (o + 8 <= bytes.length) {
+      var id = str(o, 4), size = u32(o + 4);
+      if (id === 'fmt ') fmtInfo = { format: u16(o + 8), channels: u16(o + 10), sampleRate: u32(o + 12), bits: u16(o + 22) };
+      if (id === 'data') { dataOff = o + 8; dataLen = Math.min(size, bytes.length - dataOff); }
+      o += 8 + size + (size % 2);
+      if (fmtInfo && dataOff !== -1) break;
+    }
+    if (!fmtInfo || dataOff === -1 || !fmtInfo.sampleRate) return null;
+    var bytesPerSample = Math.max(1, Math.round(fmtInfo.bits / 8));
+    var frames = Math.floor(dataLen / (bytesPerSample * Math.max(1, fmtInfo.channels)));
+    var duration = frames / fmtInfo.sampleRate;
+    var peak = 0, sumSq = 0, silent = 0, counted = 0;
+    var step = Math.max(1, Math.floor(frames / 60000));
+    for (var f = 0; f < frames; f += step) {
+      var p = dataOff + f * bytesPerSample * fmtInfo.channels, v = 0;
+      if (fmtInfo.format === 3 && fmtInfo.bits === 32) {
+        var buf = new DataView(bytes.buffer, bytes.byteOffset + p, 4); v = buf.getFloat32(0, true);
+      } else if (fmtInfo.bits === 16) {
+        v = ((bytes[p] | bytes[p + 1] << 8) << 16 >> 16) / 32768;
+      } else if (fmtInfo.bits === 8) v = (bytes[p] - 128) / 128;
+      else if (fmtInfo.bits === 24) v = ((bytes[p] | bytes[p + 1] << 8 | bytes[p + 2] << 16) << 8 >> 8) / 8388608;
+      else if (fmtInfo.bits === 32) v = (u32(p) | 0) / 2147483648;
+      var a = Math.abs(v);
+      if (a > peak) peak = a;
+      sumSq += v * v; counted++;
+      if (a < 0.01) silent++;
+    }
+    var rms = counted ? Math.sqrt(sumSq / counted) : 0;
+    return {
+      channels: fmtInfo.channels, sampleRate: fmtInfo.sampleRate, bits: fmtInfo.bits,
+      duration: duration, peak: peak, rms: rms,
+      silenceRatio: counted ? silent / counted : 0,
+    };
+  }
+  function audioSummary(name, info, sizeBytes) {
+    var mins = Math.floor(info.duration / 60), secs = Math.round(info.duration % 60);
+    var dur = mins ? mins + ' دقيقة و' + secs + ' ثانية' : fmt(Math.round(info.duration * 10) / 10) + ' ثانية';
+    var level = info.peak > 0.95 ? 'عالي جدًا وقريب من التشويش' : info.peak > 0.5 ? 'واضح وعالي' :
+      info.peak > 0.15 ? 'متوسط' : info.peak > 0.02 ? 'واطي' : 'شبه صامت';
+    return 'حللت الملف الصوتي «' + name + '» محليًا: مدته ' + dur + '، ' +
+      (info.channels === 2 ? 'ستيريو' : info.channels === 1 ? 'مونو' : info.channels + ' قناة') +
+      '، معدل العينة ' + fmt(info.sampleRate) + ' هرتز' +
+      (sizeBytes ? '، وحجمه ' + fmt(Math.round(sizeBytes / 102.4) / 10) + ' كيلوبايت' : '') +
+      '.\nمستوى الصوت: ' + level + ' (أعلى ذروة ' + Math.round(info.peak * 100) + '%، ومتوسط مستوى ' +
+      Math.round(info.rms * 100) + '%)، ونسبة الصمت التقريبية ' + Math.round(info.silenceRatio * 100) + '%.';
+  }
+
+  // ---------- فلاتر صور (بكسلات) ----------
+  var FILTERS = {
+    gray: 'أبيض وأسود', sepia: 'سيبيا قديم', invert: 'عكس الألوان',
+    bright: 'تفتيح', dark: 'تغميق', contrast: 'تباين أعلى',
+    warm: 'دافئ', cool: 'بارد', vivid: 'ألوان زاهية', fade: 'باهت ناعم',
+  };
+  function clamp(v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
+  function applyFilter(data, width, height, name) {
+    var out = new Uint8ClampedArray(data);
+    for (var i = 0; i < out.length; i += 4) {
+      var r = out[i], g = out[i + 1], b = out[i + 2];
+      var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (name === 'gray') { r = g = b = lum; }
+      else if (name === 'sepia') { r = lum * 1.07 + 18; g = lum * 0.92 + 8; b = lum * 0.72; }
+      else if (name === 'invert') { r = 255 - r; g = 255 - g; b = 255 - b; }
+      else if (name === 'bright') { r *= 1.25; g *= 1.25; b *= 1.25; }
+      else if (name === 'dark') { r *= 0.75; g *= 0.75; b *= 0.75; }
+      else if (name === 'contrast') { var f = 1.35; r = (r - 128) * f + 128; g = (g - 128) * f + 128; b = (b - 128) * f + 128; }
+      else if (name === 'warm') { r *= 1.14; g *= 1.02; b *= 0.86; }
+      else if (name === 'cool') { r *= 0.88; g *= 1.02; b *= 1.16; }
+      else if (name === 'vivid') { r = lum + (r - lum) * 1.6; g = lum + (g - lum) * 1.6; b = lum + (b - lum) * 1.6; }
+      else if (name === 'fade') { r = r * 0.82 + 38; g = g * 0.82 + 38; b = b * 0.82 + 42; }
+      out[i] = clamp(r); out[i + 1] = clamp(g); out[i + 2] = clamp(b);
+    }
+    if (name === 'blur') {
+      var src = new Uint8ClampedArray(data);
+      for (var y = 0; y < height; y++) for (var x = 0; x < width; x++) {
+        var sr = 0, sg = 0, sb = 0, n = 0;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+          var j = (yy * width + xx) * 4;
+          sr += src[j]; sg += src[j + 1]; sb += src[j + 2]; n++;
+        }
+        var k = (y * width + x) * 4;
+        out[k] = sr / n; out[k + 1] = sg / n; out[k + 2] = sb / n;
+      }
+    }
+    return out;
+  }
+  FILTERS.blur = 'تمويه خفيف';
+  // مستطيل قص مركزي بنسبة عرض:ارتفاع
+  function cropRect(w, h, ratioW, ratioH) {
+    var target = ratioW / ratioH, cur = w / h, cw, ch;
+    if (cur > target) { ch = h; cw = Math.round(h * target); }
+    else { cw = w; ch = Math.round(w / target); }
+    return { x: Math.round((w - cw) / 2), y: Math.round((h - ch) / 2), w: cw, h: ch };
+  }
+
+  // ---------- تصدير المحادثة ----------
+  function formatConversation(messages, format, title, dateStr) {
+    var msgs = (messages || []).filter(function (m) { return m && m.text; });
+    var who = function (m) { return m.role === 'me' ? 'أنا' : 'AIMIO AI'; };
+    if (format === 'json') {
+      return JSON.stringify({
+        app: 'AIMIO AI', title: title || 'محادثة', exportedAt: dateStr || '',
+        messages: msgs.map(function (m) { return { from: who(m), text: m.text }; }),
+      }, null, 2);
+    }
+    if (format === 'html') {
+      var body = msgs.map(function (m) {
+        return '<div class="' + (m.role === 'me' ? 'me' : 'ai') + '"><b>' + who(m) + '</b><p>' +
+          escHtml(m.text).replace(/\n/g, '<br>') + '</p></div>';
+      }).join('\n');
+      return '<!DOCTYPE html>\n<html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+        '<title>' + escHtml(title || 'محادثة AIMIO AI') + '</title><style>' +
+        'body{font-family:sans-serif;background:#04061a;color:#e8ecff;max-width:760px;margin:auto;padding:20px}' +
+        '.me,.ai{border-radius:14px;padding:10px 14px;margin:10px 0;white-space:normal}' +
+        '.me{background:#1d2a6b}.ai{background:#101736}b{color:#8ab4ff}p{margin:6px 0;line-height:1.8}</style></head><body>' +
+        '<h1>' + escHtml(title || 'محادثة AIMIO AI') + '</h1><p>' + escHtml(dateStr || '') + '</p>\n' + body + '\n</body></html>';
+    }
+    if (format === 'md') {
+      return '# ' + (title || 'محادثة AIMIO AI') + '\n\n' + (dateStr ? dateStr + '\n\n' : '') +
+        msgs.map(function (m) { return '**' + who(m) + ':**\n\n' + m.text; }).join('\n\n---\n\n') + '\n';
+    }
+    return (title || 'محادثة AIMIO AI') + (dateStr ? '\n' + dateStr : '') + '\n' +
+      '================================\n\n' +
+      msgs.map(function (m) { return who(m) + ':\n' + m.text; }).join('\n\n--------------------------------\n\n') + '\n';
+  }
+
+  // ---------- أوامر الدردشة ----------
+  function detect(raw) {
+    var t = norm(raw);
+    if (has(t, ['محرر الصور', 'عدل صوره', 'تعديل صوره', 'حرر صوره', 'فلتر علي صوره', 'فلاتر صور'])) {
+      return { reply: 'فتحت لك محرر الصور 🎨 اختار صورة وطبّق فلتر أو قص أو اكتب عليها نص، وبعدين نزّلها.', app: 'editor' };
+    }
+    if (has(t, ['صدر المحادثه', 'تصدير المحادثه', 'نزل المحادثه', 'احفظ المحادثه', 'export chat'])) {
+      var format = has(t, ['json']) ? 'json' : has(t, ['html', 'صفحه']) ? 'html' :
+        has(t, ['markdown', 'ماركداون', ' md']) ? 'md' : 'txt';
+      var names = { txt: 'نصي', md: 'Markdown', json: 'JSON', html: 'صفحة HTML' };
+      return {
+        reply: 'جهزت تصدير المحادثة الحالية بملف ' + names[format] + ' 📄 بينزّل دلوقتي على جهازك. لو عايز صيغة تانية قول «صدّر المحادثة JSON» أو «صدّر المحادثة HTML».',
+        action: 'export', format: format,
+      };
+    }
+    if (has(t, ['فرغ الصوت', 'تفريغ صوتي', 'حول الصوت لنص', 'الصوت لنص', 'اكتب اللي في التسجيل', 'فرغ التسجيل'])) {
+      return {
+        reply: 'ابعت الملف الصوتي من زر + وأنا أحلله محليًا، وأحاول أفرّغ كلامه لنص لو متصفحك بيدعم التعرف على الكلام من مسار صوتي. لو ما دعمش، هقولك بصراحة وأديك تحليل الصوت، وتقدر تكلمني بالميك وأحوّل كلامك لنص مباشرة.',
+      };
+    }
+    if (has(t, ['اقرا ملف', 'قراءه ملفات', 'انواع الملفات', 'ملفاتك ايه'])) {
+      return {
+        reply: 'أقدر أقرأ محليًا من زر +: صور (تحليل ألوان ونص إن أمكن)، PDF نصي، نصوص، جداول CSV وTSV مع إحصائيات الأعمدة، JSON وXML، ملفات ترجمة SRT وVTT، تقويم ICS، وملفات صوتية WAV للتحليل ومحاولة التفريغ. كل ده على جهازك من غير ما يطلع بره.',
+      };
+    }
+    return null;
+  }
+
+  // ---------- واجهة المتصفح: محرر صور + تفريغ + تنزيل ----------
+  function download(name, content, type) {
+    var blob = content instanceof Blob ? content : new Blob([content], { type: type || 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  function exportConversation(messages, format, title) {
+    var dateStr = new Date().toLocaleString('ar-EG');
+    var ext = { txt: 'txt', md: 'md', json: 'json', html: 'html' }[format] || 'txt';
+    var type = { txt: 'text/plain;charset=utf-8', md: 'text/markdown;charset=utf-8', json: 'application/json;charset=utf-8', html: 'text/html;charset=utf-8' }[format];
+    download('aimio-chat.' + ext, formatConversation(messages, format, title, dateStr), type);
+  }
+
+  var editorState = null;
+  function openEditor(file) {
+    if (typeof document === 'undefined') return;
+    closeEditor();
+    var ov = document.createElement('div');
+    ov.id = 'aimio-editor';
+    ov.setAttribute('style', 'position:fixed;inset:0;z-index:9999;background:rgba(4,6,26,.96);color:#e8ecff;' +
+      'display:flex;flex-direction:column;align-items:center;padding:14px;overflow:auto;font-family:inherit');
+    var title = document.createElement('div');
+    title.textContent = '🎨 محرر صور AIMIO';
+    title.setAttribute('style', 'font-size:20px;font-weight:700;margin:6px 0 10px');
+    ov.appendChild(title);
+    var canvas = document.createElement('canvas');
+    canvas.setAttribute('style', 'max-width:100%;max-height:52vh;border-radius:14px;border:1px solid #2b3a8f;background:#0a0f33');
+    ov.appendChild(canvas);
+    var msg = document.createElement('p');
+    msg.textContent = 'اختار صورة من جهازك عشان تبدأ.';
+    msg.setAttribute('style', 'opacity:.85;margin:10px 0');
+    ov.appendChild(msg);
+    var bar = document.createElement('div');
+    bar.setAttribute('style', 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:640px');
+    ov.appendChild(bar);
+    function btn(label, fn) {
+      var b = document.createElement('button');
+      b.textContent = label;
+      b.setAttribute('style', 'background:#141c4d;color:#e8ecff;border:1px solid #3550c8;border-radius:999px;' +
+        'padding:8px 14px;font-size:15px;cursor:pointer');
+      b.onclick = fn; bar.appendChild(b); return b;
+    }
+    var pick = document.createElement('input');
+    pick.type = 'file'; pick.accept = 'image/*'; pick.hidden = true;
+    ov.appendChild(pick);
+    btn('🖼️ اختار صورة', function () { pick.click(); });
+    pick.onchange = function () { if (pick.files[0]) loadImage(pick.files[0]); };
+    Object.keys(FILTERS).forEach(function (k) {
+      btn(FILTERS[k], function () { applyToCanvas(k); });
+    });
+    btn('قص مربع 1:1', function () { cropTo(1, 1); });
+    btn('قص 16:9', function () { cropTo(16, 9); });
+    btn('قص 9:16', function () { cropTo(9, 16); });
+    btn('تدوير ⟳', function () { rotate(); });
+    var textIn = document.createElement('input');
+    textIn.placeholder = 'اكتب نص على الصورة...';
+    textIn.setAttribute('style', 'background:#0a0f33;color:#e8ecff;border:1px solid #3550c8;border-radius:999px;padding:8px 14px;font-size:15px;min-width:200px');
+    bar.appendChild(textIn);
+    btn('✍️ حط النص', function () { drawText(textIn.value); });
+    btn('↩️ تراجع', function () { undo(); });
+    btn('⬇️ تنزيل PNG', function () {
+      if (!editorState) { msg.textContent = 'اختار صورة الأول.'; return; }
+      canvas.toBlob(function (b) { if (b) download('aimio-image.png', b); }, 'image/png');
+    });
+    btn('✖️ اقفل', closeEditor);
+    document.body.appendChild(ov);
+    editorState = { ov: ov, canvas: canvas, msg: msg, history: [], loaded: false };
+    if (file) loadImage(file);
+
+    function pushHistory() {
+      var ctx = canvas.getContext('2d');
+      try {
+        editorState.history.push({ w: canvas.width, h: canvas.height, data: ctx.getImageData(0, 0, canvas.width, canvas.height) });
+        if (editorState.history.length > 12) editorState.history.shift();
+      } catch (e) { /* ignore */ }
+    }
+    function loadImage(f) {
+      var url = URL.createObjectURL(f);
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        editorState.loaded = true; editorState.history = [];
+        msg.textContent = 'الصورة جاهزة (' + canvas.width + '×' + canvas.height + '). طبّق فلتر أو قص أو نص.';
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = function () { msg.textContent = 'ما قدرتش أفتح الصورة دي، جرّب صورة تانية.'; };
+      img.src = url;
+    }
+    function needImage() {
+      if (!editorState || !editorState.loaded) { msg.textContent = 'اختار صورة الأول.'; return true; }
+      return false;
+    }
+    function applyToCanvas(name) {
+      if (needImage()) return;
+      pushHistory();
+      var ctx = canvas.getContext('2d');
+      var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var out = applyFilter(img.data, canvas.width, canvas.height, name);
+      ctx.putImageData(new ImageData(out, canvas.width, canvas.height), 0, 0);
+      msg.textContent = 'طبّقت فلتر «' + FILTERS[name] + '». تقدر تتراجع أو تنزّل الصورة.';
+    }
+    function cropTo(rw, rh) {
+      if (needImage()) return;
+      pushHistory();
+      var r = cropRect(canvas.width, canvas.height, rw, rh);
+      var tmp = document.createElement('canvas'); tmp.width = r.w; tmp.height = r.h;
+      tmp.getContext('2d').drawImage(canvas, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+      canvas.width = r.w; canvas.height = r.h;
+      canvas.getContext('2d').drawImage(tmp, 0, 0);
+      msg.textContent = 'قصيت الصورة من النص بنسبة ' + rw + ':' + rh + ' (' + r.w + '×' + r.h + ').';
+    }
+    function rotate() {
+      if (needImage()) return;
+      pushHistory();
+      var tmp = document.createElement('canvas'); tmp.width = canvas.height; tmp.height = canvas.width;
+      var ctx = tmp.getContext('2d');
+      ctx.translate(tmp.width / 2, tmp.height / 2); ctx.rotate(Math.PI / 2);
+      ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+      canvas.width = tmp.width; canvas.height = tmp.height;
+      canvas.getContext('2d').drawImage(tmp, 0, 0);
+      msg.textContent = 'دوّرت الصورة 90 درجة.';
+    }
+    function drawText(text) {
+      if (needImage()) return;
+      text = String(text || '').trim();
+      if (!text) { msg.textContent = 'اكتب النص الأول في الخانة.'; return; }
+      pushHistory();
+      var ctx = canvas.getContext('2d');
+      var size = Math.max(20, Math.round(canvas.width / 14));
+      ctx.font = 'bold ' + size + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.lineWidth = Math.max(3, size / 8); ctx.strokeStyle = 'rgba(4,6,26,.85)';
+      ctx.fillStyle = '#ffffff';
+      var y = canvas.height - Math.round(canvas.height * 0.04);
+      ctx.strokeText(text, canvas.width / 2, y);
+      ctx.fillText(text, canvas.width / 2, y);
+      msg.textContent = 'حطيت النص على الصورة. نزّلها من زر التنزيل.';
+    }
+    function undo() {
+      var last = editorState && editorState.history.pop();
+      if (!last) { msg.textContent = 'مفيش خطوة للتراجع.'; return; }
+      canvas.width = last.w; canvas.height = last.h;
+      canvas.getContext('2d').putImageData(last.data, 0, 0);
+      msg.textContent = 'رجعت خطوة.';
+    }
+  }
+  function closeEditor() {
+    var ov = typeof document !== 'undefined' && document.getElementById('aimio-editor');
+    if (ov) ov.remove();
+    editorState = null;
+  }
+
+  // محاولة تفريغ ملف صوتي: بعض المتصفحات الحديثة تدعم التعرف على مسار صوتي
+  // (SpeechRecognition.start(audioTrack)). لو مش مدعوم نرجع سبب صريح.
+  function transcribeAudioFile(file) {
+    return new Promise(function (resolve) {
+      var SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+      if (!SR) return resolve({ ok: false, reason: 'متصفحك ما بيدعمش التعرف على الكلام، فمش هقدر أفرّغ الملف الصوتي لنص هنا. تقدر تكلمني بالميك من متصفح بيدعمها، أو تبعت النص مكتوب.' });
+      var audio = document.createElement('audio');
+      audio.src = URL.createObjectURL(file);
+      var stream = null;
+      try {
+        stream = audio.captureStream ? audio.captureStream() : (audio.mozCaptureStream ? audio.mozCaptureStream() : null);
+      } catch (e) { stream = null; }
+      if (!stream || !stream.getAudioTracks().length) {
+        return resolve({ ok: false, reason: 'متصفحك بيتعرف على الكلام من الميك بس، مش من ملف صوتي، فالتفريغ المباشر للملف مش متاح هنا. شغّل التسجيل وكلمني بالميك قريب منه، أو ابعت النص مكتوب وأنا ألخصه وأحلله.' });
+      }
+      var rec = new SR();
+      rec.lang = 'ar-EG'; rec.continuous = true; rec.interimResults = false;
+      var text = '', done = false;
+      function finish(ok, reason) {
+        if (done) return; done = true;
+        try { audio.pause(); } catch (e) {}
+        try { rec.stop(); } catch (e) {}
+        URL.revokeObjectURL(audio.src);
+        resolve(ok && text.trim() ? { ok: true, text: text.trim() } : { ok: false, reason: reason || 'سمعت الملف بس ما طلعش كلام واضح أقدر أكتبه. جرّب تسجيل أوضح أو أقرب للميك.' });
+      }
+      rec.onresult = function (e) {
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) text += e.results[i][0].transcript + ' ';
+        }
+      };
+      rec.onerror = function (e) {
+        if (e.error === 'no-speech') return;
+        finish(false, 'التعرف على الكلام وقف بخطأ (' + e.error + ')، فما قدرتش أفرّغ الملف. جرّب تاني أو كلمني بالميك.');
+      };
+      audio.onended = function () { setTimeout(function () { finish(true); }, 1200); };
+      try {
+        rec.start(stream.getAudioTracks()[0]);
+      } catch (e) {
+        return resolve({ ok: false, reason: 'متصفحك ما بيقبلش التعرف على الكلام من ملف صوتي، فالتفريغ المباشر مش متاح هنا. كلمني بالميك وأحوّل كلامك لنص مباشرة.' });
+      }
+      audio.play().catch(function () { finish(false, 'ما قدرتش أشغّل الملف الصوتي في المتصفح.'); });
+      setTimeout(function () { finish(true); }, 10 * 60 * 1000);
+    });
+  }
+
+  return {
+    detect: detect,
+    analyzeStructured: analyzeStructured,
+    parseTable: parseTable, tableSummary: tableSummary,
+    parseWav: parseWav, audioSummary: audioSummary,
+    applyFilter: applyFilter, FILTERS: FILTERS, cropRect: cropRect,
+    formatConversation: formatConversation,
+    openEditor: openEditor, closeEditor: closeEditor,
+    transcribeAudioFile: transcribeAudioFile,
+    exportConversation: exportConversation, download: download,
+  };
+});
+</script>
+<script>
+// وحدة المعلومات الحية في AIMIO Core — طقس حي وأسعار عملات يومية من مصادر
+// مفتوحة بلا مفاتيح، ومواقيت صلاة وقبلة وشروق/غروب ووقت المدن بحساب فلكي
+// محلي وIntl. تعمل في Node والمتصفح (UMD). لا أرقام مخترعة أبدًا: عند فشل
+// الشبكة تصرّح بتعذر الجلب، والمواقيت والعملات معلنة كتقريبية/استرشادية.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioLiveInfo = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function digits(s) {
+    return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+  }
+  function norm(s) {
+    return digits(s)
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[؟?!.،,؛:«»"']/g, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+  function fmtNum(n, dec) {
+    var v = Math.round(n * Math.pow(10, dec)) / Math.pow(10, dec);
+    var parts = String(v).split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return parts.join('.');
+  }
+  function fmtRate(v) {
+    if (v >= 100) return fmtNum(v, 2);
+    if (v >= 10) return fmtNum(v, 3);
+    if (v >= 1) return fmtNum(v, 4);
+    return String(Number(v.toPrecision(4)));
+  }
+  // ساعة عشرية -> «5:14 صباحًا»
+  function fmtClock(hours) {
+    if (!isFinite(hours)) return 'غير متاح';
+    var mins = Math.round(((hours % 24) + 24) % 24 * 60) % 1440;
+    var h24 = Math.floor(mins / 60), m = mins % 60;
+    var suffix = h24 < 12 ? 'صباحًا' : 'مساءً';
+    var h12 = h24 % 12; if (h12 === 0) h12 = 12;
+    return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + suffix;
+  }
+  function fmtIsoClock(iso) {
+    var m = String(iso || '').match(/T(\d{2}):(\d{2})/);
+    if (!m) return null;
+    return fmtClock(parseInt(m[1], 10) + parseInt(m[2], 10) / 60);
+  }
+
+  // ================= جدول المدن =================
+  // method: egypt = الهيئة المصرية (فجر 19.5/عشاء 17.5)،
+  // makkah = أم القرى (فجر 18.5/عشاء بعد المغرب 90 دقيقة)،
+  // mwl = رابطة العالم الإسلامي (18/17). العصر بمعامل ظل 1 في الكل.
+  var CITIES = [
+    { name: 'القاهرة', aliases: ['القاهرة', 'قاهرة', 'cairo'], lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'الجيزة', aliases: ['الجيزة', 'جيزة', 'giza'], lat: 30.0131, lon: 31.2089, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'الإسكندرية', aliases: ['الإسكندرية', 'اسكندرية', 'إسكندرية', 'alexandria'], lat: 31.2001, lon: 29.9187, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'المنصورة', aliases: ['المنصورة', 'منصورة', 'mansoura'], lat: 31.0409, lon: 31.3785, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'طنطا', aliases: ['طنطا', 'tanta'], lat: 30.7865, lon: 31.0004, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'أسيوط', aliases: ['أسيوط', 'اسيوط', 'asyut'], lat: 27.1809, lon: 31.1837, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'سوهاج', aliases: ['سوهاج', 'sohag'], lat: 26.557, lon: 31.6948, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'الأقصر', aliases: ['الأقصر', 'الاقصر', 'luxor'], lat: 25.6872, lon: 32.6396, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'أسوان', aliases: ['أسوان', 'اسوان', 'aswan'], lat: 24.0889, lon: 32.8998, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'الغردقة', aliases: ['الغردقة', 'غردقة', 'hurghada'], lat: 27.2579, lon: 33.8116, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'شرم الشيخ', aliases: ['شرم الشيخ', 'شرم', 'sharm'], lat: 27.9158, lon: 34.331, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'بورسعيد', aliases: ['بورسعيد', 'port said'], lat: 31.2653, lon: 32.3019, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'الإسماعيلية', aliases: ['الإسماعيلية', 'اسماعيلية', 'ismailia'], lat: 30.5965, lon: 32.2715, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'مكة المكرمة', aliases: ['مكة المكرمة', 'مكة', 'مكه', 'mecca', 'makkah'], lat: 21.4225, lon: 39.8262, tz: 'Asia/Riyadh', method: 'makkah' },
+    { name: 'المدينة المنورة', aliases: ['المدينة المنورة', 'المدينة', 'مدينة منورة', 'medina'], lat: 24.5247, lon: 39.5692, tz: 'Asia/Riyadh', method: 'makkah' },
+    { name: 'الرياض', aliases: ['الرياض', 'رياض', 'riyadh'], lat: 24.7136, lon: 46.6753, tz: 'Asia/Riyadh', method: 'makkah' },
+    { name: 'جدة', aliases: ['جدة', 'جده', 'jeddah'], lat: 21.4858, lon: 39.1925, tz: 'Asia/Riyadh', method: 'makkah' },
+    { name: 'الدمام', aliases: ['الدمام', 'دمام', 'dammam'], lat: 26.4207, lon: 50.0888, tz: 'Asia/Riyadh', method: 'makkah' },
+    { name: 'دبي', aliases: ['دبي', 'dubai'], lat: 25.2048, lon: 55.2708, tz: 'Asia/Dubai', method: 'mwl' },
+    { name: 'أبوظبي', aliases: ['أبوظبي', 'ابوظبي', 'أبو ظبي', 'ابو ظبي', 'abu dhabi'], lat: 24.4539, lon: 54.3773, tz: 'Asia/Dubai', method: 'mwl' },
+    { name: 'الدوحة', aliases: ['الدوحة', 'دوحة', 'doha'], lat: 25.2854, lon: 51.531, tz: 'Asia/Qatar', method: 'mwl' },
+    { name: 'الكويت', aliases: ['الكويت', 'مدينة الكويت', 'kuwait'], lat: 29.3759, lon: 47.9774, tz: 'Asia/Kuwait', method: 'mwl' },
+    { name: 'مسقط', aliases: ['مسقط', 'muscat'], lat: 23.588, lon: 58.3829, tz: 'Asia/Muscat', method: 'mwl' },
+    { name: 'بغداد', aliases: ['بغداد', 'baghdad'], lat: 33.3152, lon: 44.3661, tz: 'Asia/Baghdad', method: 'mwl' },
+    { name: 'دمشق', aliases: ['دمشق', 'damascus'], lat: 33.5138, lon: 36.2765, tz: 'Asia/Damascus', method: 'mwl' },
+    { name: 'بيروت', aliases: ['بيروت', 'beirut'], lat: 33.8938, lon: 35.5016, tz: 'Asia/Beirut', method: 'mwl' },
+    { name: 'عمّان', aliases: ['عمان', 'عمّان', 'amman'], lat: 31.9454, lon: 35.9284, tz: 'Asia/Amman', method: 'mwl' },
+    { name: 'القدس', aliases: ['القدس', 'قدس', 'jerusalem'], lat: 31.7683, lon: 35.2137, tz: 'Asia/Jerusalem', method: 'mwl' },
+    { name: 'الخرطوم', aliases: ['الخرطوم', 'خرطوم', 'khartoum'], lat: 15.5007, lon: 32.5599, tz: 'Africa/Khartoum', method: 'mwl' },
+    { name: 'طرابلس', aliases: ['طرابلس', 'tripoli'], lat: 32.8966, lon: 13.1307, tz: 'Africa/Tripoli', method: 'mwl' },
+    { name: 'تونس', aliases: ['تونس', 'tunis'], lat: 36.8065, lon: 10.1815, tz: 'Africa/Tunis', method: 'mwl' },
+    { name: 'الجزائر', aliases: ['الجزائر', 'الجزاير', 'algiers'], lat: 36.7538, lon: 3.0588, tz: 'Africa/Algiers', method: 'mwl' },
+    { name: 'الرباط', aliases: ['الرباط', 'رباط', 'rabat'], lat: 33.9716, lon: -6.8498, tz: 'Africa/Casablanca', method: 'mwl' },
+    { name: 'إسطنبول', aliases: ['إسطنبول', 'اسطنبول', 'استنبول', 'istanbul'], lat: 41.0082, lon: 28.9784, tz: 'Europe/Istanbul', method: 'mwl' },
+    { name: 'لندن', aliases: ['لندن', 'london'], lat: 51.5074, lon: -0.1278, tz: 'Europe/London', method: 'mwl' },
+    { name: 'باريس', aliases: ['باريس', 'paris'], lat: 48.8566, lon: 2.3522, tz: 'Europe/Paris', method: 'mwl' },
+    { name: 'نيويورك', aliases: ['نيويورك', 'نيو يورك', 'new york'], lat: 40.7128, lon: -74.006, tz: 'America/New_York', method: 'mwl' },
+    { name: 'طوكيو', aliases: ['طوكيو', 'tokyo'], lat: 35.6762, lon: 139.6503, tz: 'Asia/Tokyo', method: 'mwl' },
+  ];
+
+  function findCity(t) {
+    var tokens = t.split(' ');
+    var best = null, bestLen = 0;
+    CITIES.forEach(function (city) {
+      city.aliases.forEach(function (alias) {
+        var a = norm(alias);
+        if (!a || a.length <= bestLen) return;
+        var hit = false;
+        if (a.indexOf(' ') !== -1) {
+          hit = (' ' + t + ' ').indexOf(' ' + a + ' ') !== -1;
+        } else {
+          hit = tokens.some(function (tok) {
+            return tok === a || tok === 'ب' + a || tok === 'ل' + a || tok === 'لل' + a.replace(/^ال/, '');
+          });
+        }
+        if (hit) { best = city; bestLen = a.length; }
+      });
+    });
+    return best;
+  }
+  function sessionCity(session) {
+    if (!session || !session.city) return null;
+    return findCity(norm(session.city));
+  }
+
+  var STOP = {};
+  ['في', 'من', 'على', 'علي', 'إلى', 'الي', 'ب', 'ل', 'ما', 'ايه', 'إيه', 'ازاي', 'كيف', 'هل',
+   'امتى', 'امتي', 'الساعة', 'الساعه', 'كام', 'الوقت', 'دلوقتي', 'الآن', 'الان', 'النهارده',
+   'اليوم', 'بكره', 'بكرة', 'غدا', 'غدًا', 'امبارح', 'هي', 'هو', 'يكون', 'هيكون', 'هيبقى',
+   'هيبقي', 'عامل', 'اخبار', 'أخبار', 'عايز', 'عاوز', 'اعرف', 'أعرف', 'قولي', 'قول', 'لو',
+   'سمحت', 'فضلك', 'طقس', 'الجو', 'جو', 'درجة', 'درجه', 'الحرارة', 'الحراره', 'هتمطر',
+   'هيمطر', 'مطر', 'امطار', 'أمطار', 'رطوبة', 'رطوبه', 'رياح', 'مواقيت', 'الصلاة', 'الصلاه',
+   'صلاة', 'صلاه', 'اوقات', 'أوقات', 'وقت', 'اذان', 'أذان', 'الاذان', 'الأذان', 'الفجر',
+   'الظهر', 'العصر', 'المغرب', 'العشاء', 'الشروق', 'الغروب', 'شروق', 'غروب', 'الشمس',
+   'اتجاه', 'اتجاة', 'القبلة', 'القبله', 'قبلة', 'قبله', 'فين', 'و', 'ثم', 'عند', 'عندك',
+   'بتشرق', 'بتغرب', 'تشرق', 'تغرب', 'هيبقا', 'بقى', 'بقي', 'كده', 'كدة', 'اوى', 'اوي',
+   'جدا', 'جدًا', 'شوية', 'شويه', 'عشان', 'علشان', 'عشانك', 'يا', 'ياريت', 'ممكن']
+    .forEach(function (w) { STOP[norm(w)] = true; });
+
+  // اسم مدينة غير معروفة من بقية السؤال بعد حذف كلمات الطلب
+  function cityCandidate(raw) {
+    var toks = String(raw || '').split(/[\s؟?!.،,؛:«»"']+/).filter(Boolean);
+    var kept = [];
+    toks.forEach(function (tok) {
+      var n = norm(tok);
+      if (!n || STOP[n] || /\d/.test(n)) return;
+      kept.push(tok);
+    });
+    if (!kept.length) return null;
+    var cand = kept.slice(0, 3).join(' ');
+    // «ببنها» -> «بنها» (حرف جر ملزوق)، دون مساس باسم يبدأ بباء واحدة
+    if (/^بب/.test(cand)) cand = cand.slice(1);
+    return cand;
+  }
+
+  // ================= فلك: موضع الشمس والمواقيت والقبلة =================
+  var D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  function sinD(x) { return Math.sin(x * D2R); }
+  function cosD(x) { return Math.cos(x * D2R); }
+  function tanD(x) { return Math.tan(x * D2R); }
+  function fixAngle(a) { a = a % 360; return a < 0 ? a + 360 : a; }
+  function fixHour(h) { h = h % 24; return h < 0 ? h + 24 : h; }
+
+  function julian(y, m, d) {
+    if (m <= 2) { y -= 1; m += 12; }
+    var A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+    return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+  }
+  function sunPosition(jd) {
+    var D = jd - 2451545.0;
+    var g = fixAngle(357.529 + 0.98560028 * D);
+    var q = fixAngle(280.459 + 0.98564736 * D);
+    var L = fixAngle(q + 1.915 * sinD(g) + 0.020 * sinD(2 * g));
+    var e = 23.439 - 0.00000036 * D;
+    var RA = Math.atan2(cosD(e) * sinD(L), cosD(L)) * R2D / 15;
+    RA = fixHour(RA);
+    var decl = Math.asin(sinD(e) * sinD(L)) * R2D;
+    var eqt = q / 15 - RA;
+    if (eqt > 12) eqt -= 24;
+    if (eqt < -12) eqt += 24;
+    return { decl: decl, eqt: eqt };
+  }
+  function tzParts(tz, date) {
+    var parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric',
+      hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23',
+    }).formatToParts(date);
+    var o = {};
+    parts.forEach(function (p) { o[p.type] = parseInt(p.value, 10); });
+    return o;
+  }
+  function tzOffsetHours(tz, date) {
+    var o = tzParts(tz, date);
+    var asUTC = Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second);
+    return (asUTC - Math.floor(date.getTime() / 1000) * 1000) / 3600000;
+  }
+  var METHODS = {
+    egypt: { fajr: 19.5, isha: 17.5, label: 'طريقة الهيئة المصرية العامة للمساحة (فجر 19.5° وعشاء 17.5°)' },
+    makkah: { fajr: 18.5, ishaMinutes: 90, label: 'طريقة أم القرى (فجر 18.5° وعشاء بعد المغرب بـ90 دقيقة)' },
+    mwl: { fajr: 18, isha: 17, label: 'طريقة رابطة العالم الإسلامي (فجر 18° وعشاء 17°)' },
+  };
+  // مواقيت اليوم المحلي في مدينة {lat, lon, tz, method} — ساعات عشرية محلية
+  function prayerTimes(city, now) {
+    now = now || new Date();
+    var o = tzParts(city.tz, now);
+    var jd = julian(o.year, o.month, o.day) - city.lon / (15 * 24);
+    var method = METHODS[city.method] || METHODS.mwl;
+    function midDay(t) { return fixHour(12 - sunPosition(jd + t).eqt); }
+    function angleTime(angle, t, dir) {
+      var decl = sunPosition(jd + t).decl;
+      var cosH = (-sinD(angle) - sinD(decl) * sinD(city.lat)) / (cosD(decl) * cosD(city.lat));
+      if (cosH < -1 || cosH > 1) return NaN;
+      return midDay(t) + dir * (Math.acos(cosH) * R2D / 15);
+    }
+    function asrTime(t) {
+      var decl = sunPosition(jd + t).decl;
+      var angle = -Math.atan(1 / (1 + tanD(Math.abs(city.lat - decl)))) * R2D;
+      return angleTime(angle, t, 1);
+    }
+    var times = { fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, maghrib: 18, isha: 18 };
+    for (var pass = 0; pass < 2; pass++) {
+      times = {
+        fajr: angleTime(method.fajr, times.fajr / 24, -1),
+        sunrise: angleTime(0.833, times.sunrise / 24, -1),
+        dhuhr: midDay(times.dhuhr / 24),
+        asr: asrTime(times.asr / 24),
+        maghrib: angleTime(0.833, times.maghrib / 24, 1),
+        isha: method.ishaMinutes ? NaN : angleTime(method.isha, times.isha / 24, 1),
+      };
+    }
+    // خطوط عرض عالية صيفًا: الشمس لا تصل لزاوية الفجر/العشاء، فنستخدم
+    // قاعدة «جزء من الليل بنسبة الزاوية» بدل ترك الوقت فارغًا.
+    var night = 24 - fixHour(times.maghrib - times.sunrise);
+    if (!isFinite(times.fajr)) {
+      times.fajr = times.sunrise - (method.fajr / 60) * night;
+      times.highLatitude = true;
+    }
+    if (!method.ishaMinutes && !isFinite(times.isha)) {
+      times.isha = times.maghrib + (method.isha / 60) * night;
+      times.highLatitude = true;
+    }
+    var adjust = tzOffsetHours(city.tz, now) - city.lon / 15;
+    ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
+      times[k] = fixHour(times[k] + adjust);
+    });
+    if (method.ishaMinutes) times.isha = fixHour(times.maghrib + method.ishaMinutes / 60);
+    return times;
+  }
+  var KAABA = { lat: 21.4225, lon: 39.8262 };
+  function qibla(city) {
+    var dLon = (KAABA.lon - city.lon) * D2R;
+    var lat = city.lat * D2R, kLat = KAABA.lat * D2R;
+    var bearing = Math.atan2(Math.sin(dLon),
+      Math.cos(lat) * Math.tan(kLat) - Math.sin(lat) * Math.cos(dLon)) * R2D;
+    bearing = fixAngle(bearing);
+    var h = Math.sin((kLat - lat) / 2) * Math.sin((kLat - lat) / 2) +
+      Math.cos(lat) * Math.cos(kLat) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    var dist = 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+    return { bearing: bearing, distanceKm: dist };
+  }
+  function directionName(bearing) {
+    var names = ['الشمال', 'الشمال الشرقي', 'الشرق', 'الجنوب الشرقي', 'الجنوب', 'الجنوب الغربي', 'الغرب', 'الشمال الغربي'];
+    return names[Math.round(bearing / 45) % 8];
+  }
+  function dateLabel(tz, now) {
+    try {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+        timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+      }).format(now);
+    } catch (e) { return ''; }
+  }
+
+  function prayerReply(city, now) {
+    var times = prayerTimes(city, now);
+    var method = METHODS[city.method] || METHODS.mwl;
+    return '🕌 مواقيت الصلاة في ' + city.name + ' النهارده (' + dateLabel(city.tz, now) + '):\n' +
+      'الفجر ' + fmtClock(times.fajr) + '\n' +
+      'الشروق ' + fmtClock(times.sunrise) + '\n' +
+      'الظهر ' + fmtClock(times.dhuhr) + '\n' +
+      'العصر ' + fmtClock(times.asr) + '\n' +
+      'المغرب ' + fmtClock(times.maghrib) + '\n' +
+      'العشاء ' + fmtClock(times.isha) + '\n' +
+      'ده حساب فلكي محلي بـ' + method.label + '، والمواقيت تقريبية وممكن تختلف دقائق حسب طريقة الحساب والجهة الرسمية في بلدك، فاعتمد على أذان المسجد أو الجهة الرسمية.' +
+      (times.highLatitude ? '\nملحوظة: في خط العرض ده صيفًا الشمس لا تنزل لزاوية الفجر/العشاء، فاتحسبا بقاعدة جزء من الليل وقد يختلفان أكثر عن الجهة الرسمية.' : '');
+  }
+  function qiblaReply(city) {
+    var q = qibla(city);
+    return '🧭 اتجاه القبلة من ' + city.name + ': ' + fmtNum(q.bearing, 0) + '° من الشمال (' +
+      directionName(q.bearing) + ' تقريبًا)، والمسافة لمكة المكرمة حوالي ' + fmtNum(q.distanceKm, 0) + ' كم.\n' +
+      'ده حساب فلكي تقريبي؛ للتأكد استخدم بوصلة مضبوطة بعيد عن المعدن والمغناطيس.';
+  }
+  function sunriseReply(city, now) {
+    var times = prayerTimes(city, now);
+    return '🌅 في ' + city.name + ' النهارده (' + dateLabel(city.tz, now) + '): الشروق ' +
+      fmtClock(times.sunrise) + ' والغروب ' + fmtClock(times.maghrib) +
+      ' بتوقيت المدينة المحلي (حساب فلكي تقريبي ممكن يختلف دقيقة أو اتنين عن الرصد الرسمي).';
+  }
+  function timeReply(city, now) {
+    var time = '';
+    try {
+      time = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+        timeZone: city.tz, hour: 'numeric', minute: '2-digit', hour12: true,
+      }).format(now);
+    } catch (e) { time = fmtClock(now.getHours() + now.getMinutes() / 60); }
+    return '🕐 الساعة دلوقتي في ' + city.name + ': ' + time + ' (' + dateLabel(city.tz, now) + ') بتوقيت المدينة المحلي.';
+  }
+
+  // ================= العملات =================
+  var CURRENCIES = [
+    { code: 'USD', name: 'الدولار الأمريكي', unit: 'دولار', aliases: ['دولار امريكي', 'الدولار الامريكي', 'دولار', 'الدولار'] },
+    { code: 'EUR', name: 'اليورو', unit: 'يورو', aliases: ['يورو', 'اليورو'] },
+    { code: 'GBP', name: 'الجنيه الإسترليني', unit: 'جنيه إسترليني', aliases: ['جنيه استرليني', 'استرليني', 'الإسترليني', 'باوند'] },
+    { code: 'SAR', name: 'الريال السعودي', unit: 'ريال سعودي', aliases: ['ريال سعودي', 'الريال السعودي', 'ريال', 'الريال'] },
+    { code: 'AED', name: 'الدرهم الإماراتي', unit: 'درهم إماراتي', aliases: ['درهم اماراتي', 'الدرهم الاماراتي', 'درهم', 'الدرهم'] },
+    { code: 'KWD', name: 'الدينار الكويتي', unit: 'دينار كويتي', aliases: ['دينار كويتي', 'الدينار الكويتي', 'دينار', 'الدينار'] },
+    { code: 'EGP', name: 'الجنيه المصري', unit: 'جنيه مصري', aliases: ['جنيه مصري', 'الجنيه المصري', 'جنيه', 'الجنيه'] },
+    { code: 'TRY', name: 'الليرة التركية', unit: 'ليرة تركية', aliases: ['ليره تركيه', 'الليره التركيه', 'ليره', 'الليره'] },
+    { code: 'QAR', name: 'الريال القطري', unit: 'ريال قطري', aliases: ['ريال قطري', 'الريال القطري'] },
+    { code: 'JOD', name: 'الدينار الأردني', unit: 'دينار أردني', aliases: ['دينار اردني', 'الدينار الاردني'] },
+    { code: 'MAD', name: 'الدرهم المغربي', unit: 'درهم مغربي', aliases: ['درهم مغربي', 'الدرهم المغربي'] },
+    { code: 'TND', name: 'الدينار التونسي', unit: 'دينار تونسي', aliases: ['دينار تونسي', 'الدينار التونسي'] },
+    { code: 'DZD', name: 'الدينار الجزائري', unit: 'دينار جزائري', aliases: ['دينار جزائري', 'الدينار الجزائري'] },
+    { code: 'CHF', name: 'الفرنك السويسري', unit: 'فرنك سويسري', aliases: ['فرنك سويسري', 'فرنك'] },
+    { code: 'JPY', name: 'الين الياباني', unit: 'ين ياباني', aliases: ['ين ياباني', 'الين'] },
+    { code: 'CNY', name: 'اليوان الصيني', unit: 'يوان صيني', aliases: ['يوان صيني', 'يوان'] },
+    { code: 'AUD', name: 'الدولار الأسترالي', unit: 'دولار أسترالي', aliases: ['دولار استرالي', 'الدولار الاسترالي'] },
+    { code: 'CAD', name: 'الدولار الكندي', unit: 'دولار كندي', aliases: ['دولار كندي', 'الدولار الكندي'] },
+  ];
+  function findCurrencies(t) {
+    var hits = [];
+    CURRENCIES.forEach(function (cur) {
+      cur.aliases.forEach(function (alias) {
+        var a = norm(alias);
+        var idx = (' ' + t + ' ').indexOf(' ' + a + ' ');
+        if (idx !== -1) hits.push({ cur: cur, idx: idx, len: a.length });
+      });
+    });
+    hits.sort(function (x, y) { return x.idx - y.idx || y.len - x.len; });
+    var out = [], used = [];
+    hits.forEach(function (h) {
+      var overlap = used.some(function (u) { return h.idx < u.idx + u.len && u.idx < h.idx + h.len; });
+      if (overlap) return;
+      if (out.some(function (c) { return c.code === h.cur.code; })) return;
+      used.push(h); out.push(h.cur);
+    });
+    return out;
+  }
+  function currencyByCode(code) {
+    for (var i = 0; i < CURRENCIES.length; i++) if (CURRENCIES[i].code === code) return CURRENCIES[i];
+    return null;
+  }
+
+  // ================= الكشف =================
+  function askCity(what) {
+    return 'عشان أجاوبك عن ' + what + ' محتاج أعرف المدينة. قولي اسمها زي: «' +
+      (what === 'الطقس' ? 'طقس القاهرة' : what === 'مواقيت الصلاة' ? 'مواقيت الصلاة في القاهرة' :
+       what === 'اتجاه القبلة' ? 'اتجاه القبلة من القاهرة' : what === 'الشروق والغروب' ? 'الشروق والغروب في أسوان' : 'الساعة كام في لندن') + '».';
+  }
+  function cityIntent(kind, raw, t, session, now, placeholder) {
+    var city = findCity(t) || sessionCity(session);
+    if (city) {
+      if (session) session.city = city.name;
+      if (kind === 'weather') return { kind: kind, async: true, city: city, placeholder: placeholder(city.name) };
+      var reply = kind === 'prayer' ? prayerReply(city, now)
+        : kind === 'qibla' ? qiblaReply(city)
+        : kind === 'sunrise' ? sunriseReply(city, now)
+        : timeReply(city, now);
+      return { kind: kind, syncReply: reply, city: city };
+    }
+    var cand = cityCandidate(raw);
+    if (cand) return { kind: kind, async: true, cityQuery: cand, placeholder: placeholder(cand) };
+    var what = kind === 'weather' ? 'الطقس' : kind === 'prayer' ? 'مواقيت الصلاة'
+      : kind === 'qibla' ? 'اتجاه القبلة' : kind === 'sunrise' ? 'الشروق والغروب' : 'الساعة';
+    return { kind: kind, syncReply: askCity(what) };
+  }
+
+  function detect(raw, session, now) {
+    var text = String(raw || '').trim();
+    if (!text) return null;
+    var t = norm(text);
+    now = now || new Date();
+
+    // قبلة
+    if (has(t, ['القبلة', 'قبلة', 'اتجاه القبله'])) {
+      return cityIntent('qibla', text, t, session, now, function (n) { return 'بحسب لك اتجاه القبلة من ' + n + '…'; });
+    }
+    // مواقيت صلاة
+    var prayerName = '(الفجر|الظهر|العصر|المغرب|العشاء)';
+    if (has(t, ['مواقيت الصلاة', 'مواقيت الصلاه', 'اوقات الصلاة', 'أوقات الصلاة', 'وقت الصلاة', 'وقت الصلاه']) ||
+        new RegExp(prayerName + '\\s+(امتي|امتى|الساعه كام)').test(t) ||
+        new RegExp('(امتي|امتى|الساعه كام)\\s+(اذان\\s+)?' + prayerName).test(t) ||
+        new RegExp('(وقت|اذان)\\s+' + prayerName).test(t) ||
+        (has(t, ['اذان', 'أذان']) && (findCity(t) || has(t, ['امتي', 'امتى'])))) {
+      return cityIntent('prayer', text, t, session, now, function (n) { return 'بحسب لك مواقيت الصلاة في ' + n + '…'; });
+    }
+    // شروق وغروب
+    if (has(t, ['الشروق والغروب', 'شروق وغروب', 'الغروب والشروق']) ||
+        /(الشروق|الغروب)\s+(امتي|امتى)/.test(t) ||
+        /(امتي|امتى)\s+(الشروق|الغروب|تشرق|تغرب|بتشرق|بتغرب)/.test(t) ||
+        /(الشمس\s+)?(بتشرق|بتغرب|تشرق|تغرب)\s+(امتي|امتى)/.test(t)) {
+      return cityIntent('sunrise', text, t, session, now, function (n) { return 'بحسب لك الشروق والغروب في ' + n + '…'; });
+    }
+    // الساعة في مدينة (وليس «الساعة كام» وحدها)
+    if (/(الساعه|الوقت)\s+(كام\s+)?(دلوقتي\s+|الان\s+)?في\s+\S/.test(t) ||
+        /كام\s+الساعه\s+في\s+\S/.test(t) ||
+        /في\s+\S+(\s+\S+)?\s+الساعه\s+كام/.test(t)) {
+      return cityIntent('time', text, t, session, now, function (n) { return 'بشوف لك الساعة في ' + n + '…'; });
+    }
+    // طقس حي
+    var scienceGuard = has(t, ['غليان', 'انصهار', 'تجمد', 'تبخر', 'حراره الجسم', 'حرارة الجسم', 'الحراره الطبيعيه']);
+    if (!scienceGuard) {
+      var rainAsk = has(t, ['هتمطر', 'هيمطر', 'هيبقى مطر', 'هيبقي مطر']);
+      var weatherAsk = has(t, ['طقس', 'الجو', 'درجه الحراره', 'درجة الحرارة']) || rainAsk ||
+        (has(t, ['مطر', 'امطار', 'أمطار']) && (findCity(t) || has(t, ['بكره', 'بكرة', 'النهارده', 'اليوم', 'غدا'])));
+      if (weatherAsk) {
+        var w = cityIntent('weather', text, t, session, now, function (n) { return 'بجيب لك طقس ' + n + ' الحي دلوقتي…'; });
+        w.rainAsk = rainAsk;
+        w.tomorrowAsk = has(t, ['بكره', 'بكرة', 'غدا', 'غدًا']);
+        return w;
+      }
+    }
+    // أسعار عملات حية — لا تخطف المحول التقريبي ولا مسائل الخصم
+    if (!has(t, ['حول', 'حوّل', 'تحويل', 'خصم', 'تخفيض'])) {
+      if (has(t, ['اسعار العملات', 'أسعار العملات', 'سعر العملات', 'العملات اليوم', 'العملات النهارده',
+                  'اسعار الصرف', 'أسعار الصرف', 'سعر الصرف'])) {
+        return { kind: 'currency-list', async: true, placeholder: 'بجيب لك أسعار العملات الحي دلوقتي…' };
+      }
+      var curs = findCurrencies(t);
+      if (curs.length && has(t, ['سعر', 'اسعار', 'أسعار', 'اليوم', 'النهارده', 'دلوقتي', 'الان', 'الآن', 'لحظي', 'بكام', 'بكم'])) {
+        var from = curs[0];
+        var to = curs.length > 1 ? curs[1] : currencyByCode(from.code === 'EGP' ? 'USD' : 'EGP');
+        return {
+          kind: 'currency', async: true, from: from, to: to,
+          placeholder: 'بجيب لك سعر ' + from.name + ' الحي دلوقتي…',
+        };
+      }
+    }
+    return null;
+  }
+
+  // ================= الجلب الحي =================
+  function fetchJson(fetchImpl, url, timeoutMs) {
+    var controller = null, signal;
+    if (typeof AbortController !== 'undefined') {
+      controller = new AbortController();
+      signal = controller.signal;
+    }
+    var timer = null;
+    var timeout = new Promise(function (_, reject) {
+      timer = setTimeout(function () {
+        if (controller) { try { controller.abort(); } catch (e) {} }
+        var err = new Error('timeout'); err.code = 'timeout';
+        reject(err);
+      }, timeoutMs);
+    });
+    var request;
+    try {
+      request = Promise.resolve(fetchImpl(url, { signal: signal, headers: { Accept: 'application/json' } }));
+    } catch (e) { request = Promise.reject(e); }
+    return Promise.race([request, timeout]).then(function (res) {
+      clearTimeout(timer);
+      if (!res || (typeof res.ok === 'boolean' && !res.ok)) throw new Error('http ' + (res && res.status));
+      return res.json();
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  var WMO = {
+    0: 'سماء صافية', 1: 'صافي غالبًا', 2: 'غائم جزئيًا', 3: 'غائم',
+    45: 'ضباب', 48: 'ضباب متجمد',
+    51: 'رذاذ خفيف', 53: 'رذاذ', 55: 'رذاذ كثيف', 56: 'رذاذ متجمد خفيف', 57: 'رذاذ متجمد',
+    61: 'مطر خفيف', 63: 'مطر', 65: 'مطر غزير', 66: 'مطر متجمد خفيف', 67: 'مطر متجمد',
+    71: 'ثلج خفيف', 73: 'ثلج', 75: 'ثلج كثيف', 77: 'حبيبات ثلج',
+    80: 'زخات مطر خفيفة', 81: 'زخات مطر', 82: 'زخات مطر عنيفة',
+    85: 'زخات ثلج خفيفة', 86: 'زخات ثلج',
+    95: 'عواصف رعدية', 96: 'عواصف رعدية مع بَرَد خفيف', 99: 'عواصف رعدية مع بَرَد',
+  };
+  function wmoText(code) { return WMO[code] || 'حالة جوية متغيرة'; }
+
+  function geocode(fetchImpl, query, timeoutMs) {
+    var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(query) +
+      '&count=5&language=ar&format=json';
+    return fetchJson(fetchImpl, url, timeoutMs).then(function (data) {
+      var results = data && data.results;
+      if (!results || !results.length) return null;
+      results = results.slice().sort(function (a, b) {
+        return (b.population || 0) - (a.population || 0);
+      });
+      var r = results[0];
+      var method = r.country_code === 'EG' ? 'egypt' : r.country_code === 'SA' ? 'makkah' : 'mwl';
+      return {
+        name: r.name + (r.country ? '، ' + r.country : ''),
+        lat: r.latitude, lon: r.longitude,
+        tz: r.timezone || 'UTC', method: method,
+      };
+    });
+  }
+
+  function weatherAnswer(intent, fetchImpl, timeoutMs) {
+    var cityPromise = intent.city ? Promise.resolve(intent.city)
+      : geocode(fetchImpl, intent.cityQuery, timeoutMs);
+    return cityPromise.then(function (city) {
+      if (!city) {
+        return 'ملقيتش مدينة بالاسم ده في بيانات الطقس، ومش هخمن. اتأكد من اسم المدينة وجرّب تاني، زي: «طقس القاهرة».';
+      }
+      var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + city.lat + '&longitude=' + city.lon +
+        '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' +
+        '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
+        '&timezone=auto&forecast_days=4';
+      return fetchJson(fetchImpl, url, timeoutMs).then(function (data) {
+        var cur = data && data.current, daily = data && data.daily;
+        if (!cur || !daily || !daily.temperature_2m_max || daily.temperature_2m_max.length < 2) {
+          throw new Error('bad weather data');
+        }
+        function dayLine(label, i) {
+          var rain = daily.precipitation_probability_max && daily.precipitation_probability_max[i] != null
+            ? '، احتمال المطر ' + fmtNum(daily.precipitation_probability_max[i], 0) + '%' : '';
+          return label + ': ' + wmoText(daily.weather_code && daily.weather_code[i]) +
+            '، العظمى ' + fmtNum(daily.temperature_2m_max[i], 0) + '° والصغرى ' +
+            fmtNum(daily.temperature_2m_min[i], 0) + '°' + rain + '.';
+        }
+        var lines = [];
+        if (intent.rainAsk) {
+          var r0 = daily.precipitation_probability_max && daily.precipitation_probability_max[0];
+          var r1 = daily.precipitation_probability_max && daily.precipitation_probability_max[1];
+          lines.push('🌧️ احتمال المطر في ' + city.name + ' النهارده ' +
+            (r0 != null ? fmtNum(r0, 0) + '%' : 'غير مذكور في التوقع') + ' وبكره ' +
+            (r1 != null ? fmtNum(r1, 0) + '%' : 'غير مذكور في التوقع') + '.');
+        }
+        lines.push('🌦️ طقس ' + city.name + ' دلوقتي: ' + wmoText(cur.weather_code) +
+          '، الحرارة ' + fmtNum(cur.temperature_2m, 0) + '° والمحسوسة ' + fmtNum(cur.apparent_temperature, 0) +
+          '°، الرطوبة ' + fmtNum(cur.relative_humidity_2m, 0) + '%، والرياح ' +
+          fmtNum(cur.wind_speed_10m, 0) + ' كم/س.');
+        lines.push(dayLine('النهارده', 0));
+        lines.push(dayLine('بكره', 1));
+        var sunrise = fmtIsoClock(daily.sunrise && daily.sunrise[0]);
+        var sunset = fmtIsoClock(daily.sunset && daily.sunset[0]);
+        if (sunrise && sunset) lines.push('الشروق ' + sunrise + ' والغروب ' + sunset + ' بتوقيت المدينة.');
+        lines.push('المصدر: Open-Meteo — https://open-meteo.com (بيانات حية، والتوقع ممكن يتغير).');
+        return lines.join('\n');
+      });
+    });
+  }
+
+  var CURRENCY_DISCLAIMER = 'ده سعر استرشادي بيتحدث يوميًا، وممكن يختلف عن سعر البنك أو السوق لحظة بلحظة، فاتأكد من السعر قبل أي تعامل مالي.';
+  function currencyAnswer(intent, fetchImpl, timeoutMs) {
+    return fetchJson(fetchImpl, 'https://open.er-api.com/v6/latest/USD', timeoutMs).then(function (data) {
+      var rates = data && data.rates;
+      if (!rates || typeof rates.EGP !== 'number') throw new Error('bad rates data');
+      var updated = '';
+      if (data.time_last_update_utc) {
+        var d = new Date(data.time_last_update_utc);
+        if (!isNaN(d)) {
+          try {
+            updated = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+              day: 'numeric', month: 'long', year: 'numeric',
+            }).format(d);
+          } catch (e) { updated = d.toISOString().slice(0, 10); }
+        }
+      }
+      var tail = (updated ? '\nآخر تحديث للبيانات: ' + updated + '. ' : '\n') + CURRENCY_DISCLAIMER;
+      if (intent.kind === 'currency-list') {
+        var list = ['USD', 'EUR', 'GBP', 'SAR', 'AED', 'KWD', 'TRY'];
+        var lines = list.filter(function (code) { return typeof rates[code] === 'number'; })
+          .map(function (code) {
+            var cur = currencyByCode(code);
+            return '• ' + cur.name + ': ' + fmtRate(rates.EGP / rates[code]) + ' جنيه مصري';
+          });
+        return '💱 أسعار العملات مقابل الجنيه المصري (لكل وحدة واحدة):\n' + lines.join('\n') + tail;
+      }
+      var fromRate = rates[intent.from.code], toRate = rates[intent.to.code];
+      if (typeof fromRate !== 'number' || typeof toRate !== 'number') throw new Error('missing rate');
+      return '💱 سعر ' + intent.from.name + ' اليوم: 1 ' + intent.from.unit + ' = ' +
+        fmtRate(toRate / fromRate) + ' ' + intent.to.unit + '.' + tail;
+    });
+  }
+
+  var FAIL = {
+    weather: 'معلش، مقدرتش أجيب الطقس الحي دلوقتي عشان الاتصال بمصدر الطقس مش متاح، ومش هخترع درجات حرارة. جرّب تاني بعد شوية.',
+    currency: 'معلش، مقدرتش أجيب سعر العملة الحي دلوقتي عشان الاتصال مش متاح، ومش هخترع سعر. جرّب تاني بعد شوية.',
+    'currency-list': 'معلش، مقدرتش أجيب أسعار العملات الحية دلوقتي عشان الاتصال مش متاح، ومش هخترع أسعار. جرّب تاني بعد شوية.',
+    prayer: 'معلش، مقدرتش أوصل لبيانات المدينة دي دلوقتي عشان الاتصال مش متاح، ومش هخترع مواقيت. جرّب تاني بعد شوية أو اسأل عن مدينة معروفة زي القاهرة.',
+    qibla: 'معلش، مقدرتش أوصل لبيانات المدينة دي دلوقتي عشان الاتصال مش متاح، ومش هخترع اتجاه. جرّب تاني بعد شوية أو اسأل عن مدينة معروفة زي القاهرة.',
+    sunrise: 'معلش، مقدرتش أوصل لبيانات المدينة دي دلوقتي عشان الاتصال مش متاح، ومش هخترع مواعيد. جرّب تاني بعد شوية أو اسأل عن مدينة معروفة زي القاهرة.',
+    time: 'معلش، مقدرتش أوصل لبيانات المدينة دي دلوقتي عشان الاتصال مش متاح. جرّب تاني بعد شوية أو اسأل عن مدينة معروفة زي لندن.',
+  };
+
+  function answer(input, options) {
+    options = options || {};
+    var now = options.now || new Date();
+    var intent = detect(input, options.session, now);
+    if (!intent) return Promise.resolve(null);
+    if (intent.syncReply) return Promise.resolve(intent.syncReply);
+    var fetchImpl = ('fetchImpl' in options) ? options.fetchImpl
+      : (typeof fetch !== 'undefined' ? fetch : null);
+    if (!fetchImpl) return Promise.resolve(FAIL[intent.kind] || FAIL.weather);
+    var timeoutMs = Math.min(Math.max(options.timeoutMs || 8000, 100), 20000);
+    var work;
+    if (intent.kind === 'weather') {
+      work = weatherAnswer(intent, fetchImpl, timeoutMs);
+    } else if (intent.kind === 'currency' || intent.kind === 'currency-list') {
+      work = currencyAnswer(intent, fetchImpl, timeoutMs);
+    } else {
+      // مدينة غير معروفة لمواقيت/قبلة/شروق/وقت: إحداثياتها ثم حساب محلي
+      work = geocode(fetchImpl, intent.cityQuery, timeoutMs).then(function (city) {
+        if (!city) {
+          return 'ملقيتش مدينة بالاسم ده، ومش هخمن. اتأكد من اسم المدينة وجرّب تاني، أو اسأل عن مدينة معروفة زي القاهرة أو لندن.';
+        }
+        if (intent.kind === 'prayer') return prayerReply(city, now);
+        if (intent.kind === 'qibla') return qiblaReply(city);
+        if (intent.kind === 'sunrise') return sunriseReply(city, now);
+        return timeReply(city, now);
+      });
+    }
+    return work.catch(function () { return FAIL[intent.kind] || FAIL.weather; });
+  }
+
+  return {
+    detect: detect,
+    answer: answer,
+    CITIES: CITIES,
+    _prayerTimes: prayerTimes,
+    _qibla: qibla,
+    _findCity: findCity,
+    _norm: norm,
+  };
+});
+</script>
+<script>
 // AIMIO Core — بحث حي بلا مفاتيح + تفكير منظم.
 // المصادر المعرفية فقط بلا مفاتيح: ويكيبيديا العربية/الإنجليزية، ثم مكتبة مفتوحة
 // وأرشيف الإنترنت وCrossref للأبحاث، وويكيداتا كبديل أخير.
@@ -5866,6 +7084,8 @@ const Apps = window.AimioApps;
 const Think = window.AimioThink;
 const Life = window.AimioLife;
 const Business = window.AimioBusiness;
+const Files = window.AimioFiles;
+const LiveInfo = window.AimioLiveInfo;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB);
 
 const DIALECT = {
@@ -7259,10 +8479,17 @@ function replySingle(input, opts = {}) {
     const mode = has(t, ['قصير', 'مختصر']) ? 'short' : has(t, ['مفصل', 'طويل', 'بالتفصيل']) ? 'long' : 'medium';
     return { reply: 'الملخص:\n' + Analyze.summarizeSmart(raw.replace(/^.*?[:：]/, ''), mode).summary };
   }
+  const liveInfo = LiveInfo.detect(raw, session);
+  if (liveInfo) {
+    if (liveInfo.syncReply) return { reply: liveInfo.syncReply };
+    return { reply: liveInfo.placeholder || 'بجيب لك المعلومة الحية دلوقتي…', liveInfo };
+  }
   const learn = Learn.detect(raw, session);
   if (learn) return { reply: learn };
   const appRes = Apps.detect(raw);
   if (appRes) return appRes;
+  const filesRes = Files.detect(raw);
+  if (filesRes) return filesRes;
   const life = Life.detect(raw, session);
   if (life) return { reply: life };
   const plan = planVideo(raw);
@@ -7309,7 +8536,7 @@ function replySingle(input, opts = {}) {
   if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو، أنا في خدمتك دايمًا.' };
   if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة، أشوفك على خير.' };
   if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي) — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
+    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي) — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
   }
   if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
     const d = new Date();
@@ -7368,7 +8595,7 @@ function replySingle(input, opts = {}) {
 function reply(input, opts = {}) {
   const raw = String(input || '').trim();
   const t = norm(raw);
-  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || Life.isLifeRequest(raw, opts.session);
+  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session);
   if (!isMedia) {
     let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
     if (parts.length < 2) {
@@ -7384,7 +8611,7 @@ function reply(input, opts = {}) {
   return replySingle(raw, opts);
 }
 
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, followUpQuestions };
 </script>
 <script>
 // محرك فيديو AIMIO في المتصفح — مشاهد متتابعة بكاميرا وانتقالات وشخصيات
@@ -9529,7 +10756,23 @@ document.getElementById('file').onchange=async e=>{
       const ocr=await AimioAnalyze.ocrImage(bmp);
       if(ocr.ok){attachedText=ocr.text;note+='\n\nالنص اللي قريته من الصورة:\n'+ocr.text+'\n\nاكتب «لخص» لو عايز ملخصه.';}
       else note+='\n'+ocr.reason;
+      note+='\nلو عايز تعدلها قول «افتح محرر الصور» وهتلاقي فلاتر وقص ونص.';
       say(note); return;
+    }
+    if(f.type.startsWith('audio/')||/\.(wav|mp3|ogg|m4a|webm)$/i.test(f.name)){
+      const url=URL.createObjectURL(f);
+      const d=add('me','');
+      d.innerHTML='<audio src="'+url+'" controls style="width:100%"></audio>';
+      let note='';
+      if(/\.wav$/i.test(f.name)||f.type==='audio/wav'||f.type==='audio/x-wav'){
+        const info=AimioFiles.parseWav(new Uint8Array(await f.arrayBuffer()));
+        if(info) note=AimioFiles.audioSummary(f.name,info,f.size)+'\n';
+      }
+      say(note+'بحاول أفرّغ الكلام اللي في التسجيل لنص...');
+      const tr=await AimioFiles.transcribeAudioFile(f);
+      if(tr.ok){attachedText=tr.text;say('النص اللي فرغته من التسجيل:\n'+tr.text+'\n\nاكتب «لخص» لو عايز ملخصه.');}
+      else say(tr.reason);
+      return;
     }
     if(f.type.startsWith('video/')){
       const url=URL.createObjectURL(f);
@@ -9547,7 +10790,14 @@ document.getElementById('file').onchange=async e=>{
       }else say(res.reason);
       return;
     }
-    attachedText=await f.text();
+    const rawText=await f.text();
+    const structured=AimioFiles.analyzeStructured(f.name,rawText);
+    if(structured){
+      attachedText=structured.plain||rawText;
+      say(structured.text);
+      return;
+    }
+    attachedText=rawText;
     say(AimioAnalyze.analyzeText(f.name,attachedText).text);
   }catch(err){
     say('وصلني الملف «'+f.name+'» بس حصلت مشكلة وأنا بحلله محليًا. جرّب ملف تاني أو صورة أوضح.');
@@ -9615,10 +10865,15 @@ document.getElementById('f').onsubmit=async e=>{
   const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';
   await new Promise(res=>setTimeout(res,350));
   let r=AimioCore.reply(msg,{session,text:attachedText});
+  const wasLiveInfo=!!r.liveInfo;
+  if(wasLiveInfo&&window.AimioLiveInfo){
+    try{ const liveText=await AimioLiveInfo.answer(msg,{session}); if(liveText) r={reply:liveText}; }
+    catch(e){ r={reply:'معلش، مقدرتش أجيب المعلومة الحية دلوقتي عشان الاتصال مش متاح، ومش هخترع أرقام. جرّب تاني بعد شوية.'}; }
+  }
   const deep=deepMode||/فكّر بعمق|فكر بعمق|تفكير عميق|حلّل بعمق|حلل بعمق/.test(msg);
   const explicit=AimioLive.wantsWeb(msg);
   const unknown=AimioLive.isUnknown(r.reply);
-  if(!r.video&&!r.svg&&!r.app&&(explicit||unknown||deep)){
+  if(!wasLiveInfo&&!r.video&&!r.svg&&!r.app&&!r.action&&(explicit||unknown||deep)){
     const an=AimioLive.analyzeQuestion(msg);
     let web=null;
     const needSearch=explicit||unknown||(deep&&an.needsSource&&(an.isComparison||unknown));
@@ -9652,7 +10907,12 @@ document.getElementById('f').onsubmit=async e=>{
   renderDrawer();
   AimioVoice.speakReply(r.reply);
   if(r.video) AimioVideoEngine.makeVideo(r.video,bubble);
-  if(r.app&&window.AimioApps) AimioApps.open(r.app);
+  if(r.app==='editor'&&window.AimioFiles) AimioFiles.openEditor();
+  else if(r.app&&window.AimioApps) AimioApps.open(r.app);
+  if(r.action==='export'&&window.AimioFiles){
+    const conv=store.active();
+    AimioFiles.exportConversation(conv?conv.messages:[],r.format||'txt',conv?conv.title:'محادثة AIMIO AI');
+  }
 };
 // ---- درج المحادثات والمهام والمشاريع ----
 const drawer=document.getElementById('drawer'),drawerBody=document.getElementById('drawerBody');
