@@ -131,9 +131,12 @@ function config(env) {
   const geminiTtsVoice = String(env.GEMINI_TTS_VOICE || 'Charon').trim();
   const openaiKey = String(env.OPENAI_API_KEY || '').trim();
   const openaiImageModel = String(env.OPENAI_IMAGE_MODEL || 'gpt-image-1').trim();
+  const geminiTextModel = String(env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  const agnesKey = String(env.AGNES_API_KEY || '').trim();
+  const agnesVideoModel = String(env.AGNES_VIDEO_MODEL || 'agnes-video-2.5-flash').trim();
   const ownerImageReady = Boolean(pollinationsEnabled ||
     (geminiKey && geminiImageModel) || (openaiKey && openaiImageModel));
-  const ownerVideoReady = Boolean((pollinationsEnabled && pollinationsKey) ||
+  const ownerVideoReady = Boolean(agnesKey || (pollinationsEnabled && pollinationsKey) ||
     (geminiKey && geminiVideoModel));
   const mediaOff = falsy(env.MEDIA_ENABLED);
   const timeoutRaw = Number(env.PROVIDER_TIMEOUT_MS);
@@ -169,6 +172,9 @@ function config(env) {
     ownerImageReady,
     ownerVideoReady,
     geminiKey,
+    geminiTextModel,
+    agnesKey,
+    agnesVideoModel,
     geminiImageModel,
     geminiVideoModel,
     geminiTtsModel,
@@ -1206,12 +1212,131 @@ async function deleteBlob(cfg, owner) {
   catch { /* تجاهل */ }
 }
 
-/* صورة المسار المجاني المحدود: حتى 768×768 بشعار صغير، بإيقاع 45 ثانية. */
-async function pollinationsClassicImage(cfg, prompt) {
+/* وصف الوسائط: الخدمات الاحتياطية تفهم الإنجليزية أدق بكثير من العربية.
+ * نترجم الوصف قبل أي خدمة، مع تثبيت الموضوع الرئيسي والنفي والعدد والألوان،
+ * حتى لا تتحول «قطة» إلى فتاة أو محتوى آخر. الترجمة بموديل النص المربوط،
+ * وعند تعذرها قاموس موضوعات شائعة + قيود صريحة، لا برومبت عربي خام. */
+const MEDIA_SUBJECTS = [
+  [/قطة|قط\b|هرة/, 'a cat'], [/كلب/, 'a dog'], [/حصان/, 'a horse'],
+  [/أسد|اسد/, 'a lion'], [/نمر/, 'a tiger'], [/فيل/, 'an elephant'],
+  [/جمل/, 'a camel'], [/عصفور|طائر|طير/, 'a bird'], [/سمكة|سمك/, 'a fish'],
+  [/فراشة/, 'a butterfly'], [/تنين/, 'a dragon'], [/روبوت/, 'a robot'],
+  [/بحر/, 'the sea'], [/شاطئ/, 'a beach'], [/غروب/, 'sunset'],
+  [/شروق/, 'sunrise'], [/قمر/, 'the moon'], [/شمس/, 'the sun'],
+  [/نجوم|نجمة/, 'stars'], [/جبال|جبل/, 'mountains'], [/غابة/, 'a forest'],
+  [/صحراء/, 'a desert'], [/نهر/, 'a river'], [/شلال/, 'a waterfall'],
+  [/مدينة/, 'a city'], [/قرية/, 'a village'], [/مسجد/, 'a mosque'],
+  [/كنيسة/, 'a church'], [/أهرامات|اهرامات|هرم/, 'the Egyptian pyramids'],
+  [/سيارة|عربية/, 'a car'], [/طائرة|طيارة/, 'an airplane'],
+  [/قطار/, 'a train'], [/سفينة|مركب/, 'a ship'], [/ورد|زهرة|زهور/, 'flowers'],
+  [/شجرة/, 'a tree'], [/قهوة/, 'coffee'], [/رجل|شاب/, 'a man'],
+  [/امرأة|ست\b|سيدة/, 'a woman'], [/فتاة|بنت/, 'a girl'], [/ولد|طفل/, 'a boy'],
+  [/طفلة/, 'a little girl'], [/رائد فضاء/, 'an astronaut'],
+  [/كوكب/, 'a planet'], [/فضاء/, 'outer space'], [/مطر/, 'rain'],
+  [/ثلج|تلج/, 'snow'], [/حديقة/, 'a garden'], [/سوق/, 'a market'],
+  [/مدرسة/, 'a school'], [/بيت|منزل/, 'a house'], [/قلعة/, 'a castle'],
+];
+function cleanMediaRequest(prompt, kind) {
+  let t = String(prompt || '').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^(?:اعمل|اصنع|أنشئ|انشئ|ولّد|ولد|ارسم|صوّر|صور|عايز|عاوز|أريد|اريد|هات|جيب)\s+(?:لي\s+)?(?:صورة|فيديو|مقطع|مشهد)?\s*(?:عن|لـ|ل|فيها|فيه)?\s*/i, '');
+  t = t.replace(/^(?:create|make|generate|draw|show me|i want)\s+(?:an?\s+)?(?:image|picture|photo|video|clip)?\s*(?:of|about|showing)?\s*/i, '');
+  return (t || String(prompt || '').trim()).slice(0, 900);
+}
+function mediaFallbackEnglish(prompt, kind) {
+  const clean = cleanMediaRequest(prompt, kind);
+  if (!/[\u0600-\u06FF]/.test(clean)) return clean;
+  const found = MEDIA_SUBJECTS.filter(([re]) => re.test(clean)).map(([, en]) => en);
+  const style = /أنمي|انمي/.test(clean) ? ', anime style'
+    : /نيون/.test(clean) ? ', neon style'
+    : /واقعي|حقيقي|فوتوغرافي/.test(clean) ? ', photorealistic, highly detailed'
+    : /كرتون/.test(clean) ? ', cartoon style'
+    : /مائي/.test(clean) ? ', watercolor style' : ', detailed, high quality';
+  const time = /بالليل|ليلًا|ليلا/.test(clean) ? ', at night'
+    : /النهار|نهارًا|نهارا/.test(clean) ? ', in daylight' : '';
+  const subject = found.length ? [...new Set(found)].join(' and ') : 'the exact subject described by the user';
+  return `${kind === 'video' ? 'A short cinematic video of' : 'An image of'} ${subject}${time}${style}, centered main subject, clear and unmistakable`;
+}
+function mediaNegativeConstraints(original, english) {
+  const asksPerson = /رجل|شاب|امرأة|ست\b|سيدة|فتاة|بنت|ولد|طفل|طفلة|إنسان|انسان|شخص|ناس|man|woman|girl|boy|child|person|people/i.test(original);
+  const animalOrObject = /قطة|قط\b|كلب|حصان|أسد|اسد|نمر|فيل|جمل|عصفور|طائر|سمكة|فراشة|تنين|روبوت|سيارة|عربية|cat|dog|horse|lion|tiger|elephant|camel|bird|fish|butterfly|dragon|robot|car/i.test(original);
+  let out = english;
+  if (!asksPerson && animalOrObject) {
+    out += '. The main subject must be exactly as requested. No people, no girl, no woman, no man, no human face, no human body.';
+  }
+  return out;
+}
+async function translateMediaPrompt(cfg, prompt, kind, apiKey) {
+  const clean = cleanMediaRequest(prompt, kind);
+  const key = apiKey || cfg.geminiKey;
+  if (!/[\u0600-\u06FF]/.test(clean) || !key || !cfg.geminiTextModel) {
+    return mediaNegativeConstraints(prompt, mediaFallbackEnglish(prompt, kind));
+  }
+  try {
+    const res = await fetchProviderJson(
+      `${GEMINI_NATIVE_BASE}/models/${encodeURIComponent(cfg.geminiTextModel)}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text:
+            'Translate this Arabic media request into ONE precise English prompt for an image/video generator. ' +
+            'Preserve the exact main subject, count, colors, action, setting, style, time, and every negation. ' +
+            'Do not add people, faces, text, or objects that were not requested. ' +
+            'Start with the main subject and make it unmistakable and centered. Output only the English prompt, no explanation.\n\n' +
+            clean }] }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 220 },
+        }),
+      }, 30000, 1024 * 1024);
+    const text = geminiReplyText(res).replace(/\s+/g, ' ').trim();
+    const ascii = (text.match(/[\x20-\x7E]/g) || []).length;
+    if (text.length >= 8 && ascii / Math.max(1, text.length) > 0.9) {
+      return mediaNegativeConstraints(prompt, text.slice(0, 900));
+    }
+  } catch (e) {
+    console.error(`[media] prompt translation failed: HTTP ${e.status || 'network'}`);
+  }
+  return mediaNegativeConstraints(prompt, mediaFallbackEnglish(prompt, kind));
+}
+async function verifyGeneratedImage(cfg, image, original, englishPrompt, apiKey) {
+  const key = apiKey || cfg.geminiKey;
+  if (!key || !cfg.geminiTextModel || !image || !image.data) return null;
+  try {
+    const res = await fetchProviderJson(
+      `${GEMINI_NATIVE_BASE}/models/${encodeURIComponent(cfg.geminiTextModel)}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ parts: [
+            { text: 'Inspect this generated image strictly. Requested subject in Arabic: "' + cleanMediaRequest(original, 'image') +
+              '". English prompt: "' + englishPrompt + '". ' +
+              'match=true only if the exact main subject is clearly present and dominant, and no unrequested person/girl/woman/man replaced it. ' +
+              'If a cat was requested and the image mainly shows a girl or person, match=false. ' +
+              'Reply with JSON only: {"match":true or false,"seen":"short English description"}' },
+            { inlineData: { mimeType: image.mimeType, data: image.data } },
+          ] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 160 },
+        }),
+      }, 45000, 1024 * 1024);
+    const text = geminiReplyText(res);
+    const m = text.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    const parsed = JSON.parse(m[0]);
+    if (typeof parsed.match !== 'boolean') return null;
+    return { match: parsed.match, seen: String(parsed.seen || '').slice(0, 160) };
+  } catch (e) {
+    console.error(`[image] verification unavailable: HTTP ${e.status || 'network'}`);
+    return null;
+  }
+}
+
+/* صورة المسار المجاني المحدود: حتى 768×768 بشعار صغير، بإيقاع 45 ثانية.
+ * بذرة عشوائية جديدة كل محاولة حتى لا ترجع نتيجة مخزنة لطلب سابق. */
+async function pollinationsClassicImage(cfg, prompt, seed) {
   await pacerReserve(cfg, 'classic-image', 50000);
-  const seed = Math.floor(Math.random() * 1000000000);
+  const useSeed = Number.isFinite(seed) ? seed : Math.floor(Math.random() * 1000000000);
   const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
-    `?width=768&height=768&seed=${seed}&safe=true`;
+    `?width=768&height=768&seed=${useSeed}&safe=true&model=flux`;
   try {
     const { buffer, mimeType } = await fetchProviderBinary(url, {}, 120000, 8 * 1024 * 1024);
     if (!mimeType.startsWith('image/')) {
@@ -1225,11 +1350,14 @@ async function pollinationsClassicImage(cfg, prompt) {
     throw e;
   }
 }
-async function pollinationsGenImage(cfg, prompt) {
-  const model = cfg.pollinationsImageModel
-    ? `?model=${encodeURIComponent(cfg.pollinationsImageModel)}` : '';
+async function pollinationsGenImage(cfg, prompt, seed) {
+  const params = new URLSearchParams({
+    model: cfg.pollinationsImageModel || 'black-forest-labs/flux.1-schnell',
+    seed: String(Number.isFinite(seed) ? seed : Math.floor(Math.random() * 1000000000)),
+    width: '1024', height: '1024', safe: 'true',
+  });
   const { buffer, mimeType } = await fetchProviderBinary(
-    'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) + model,
+    'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) + '?' + params.toString(),
     { headers: { Authorization: `Bearer ${cfg.pollinationsKey}` } },
     180000, 12 * 1024 * 1024,
   );
@@ -1285,25 +1413,8 @@ async function handleImage(cfg, request) {
   const ctx = await parseMediaRequest(cfg, request, 'image');
   if (ctx.error) return ctx.error;
   const usageNow = async () => (ctx.user ? getUsage(cfg, ctx.user.id) : null);
-  // صورة مخزنة لنفس الوصف: ترجع فورًا بدون دور مجاني وبدون خصم حصة.
-  let cacheOwner = null;
-  if (!ctx.byok && cfg.pollinationsEnabled && cfg.db) {
-    cacheOwner = 'img:' + await sha256Hex(ctx.prompt.trim().toLowerCase());
-    try {
-      const meta = await cfg.db.prepare(
-        'SELECT mime, created_at FROM image_cache WHERE owner = ?').bind(cacheOwner).first();
-      if (meta && Date.now() - meta.created_at <= IMAGE_CACHE_TTL_MS) {
-        const data = await loadBlob(cfg, cacheOwner);
-        if (data) {
-          return json(200, {
-            image: { dataUrl: `data:${meta.mime};base64,${data}`, mimeType: meta.mime },
-            usage: await usageNow(),
-            cached: true,
-          });
-        }
-      }
-    } catch { /* الكاش اختياري */ }
-  }
+  // لا كاش صور إطلاقًا: الكاش بالوصف كان يرجّع صورة طلب سابق/محتوى غلط
+  // بثقة. كل طلب توليد جديد ببذرة عشوائية جديدة.
   const quota = await reserveMediaQuota(cfg, ctx, 'image');
   if (!quota.ok) {
     return json(429, {
@@ -1311,51 +1422,138 @@ async function handleImage(cfg, request) {
       usage: await usageNow(),
     });
   }
+  const apiKey = ctx.byok ? ctx.byok.apiKey : null;
+  const englishPrompt = await translateMediaPrompt(cfg, ctx.prompt, 'image', apiKey);
   const genReady = cfg.pollinationsEnabled && Boolean(cfg.pollinationsKey);
-  const attempts = ctx.byok
-    ? [{ id: 'gemini-byok', run: () => geminiImage(cfg, ctx.byok.apiKey, ctx.prompt) }]
+  const providerRuns = ctx.byok
+    ? [{ id: 'gemini-byok', run: (prompt) => geminiImage(cfg, ctx.byok.apiKey, prompt) }]
     : [
         ...(cfg.geminiKey && cfg.geminiImageModel
-          ? [{ id: 'gemini', run: () => geminiImage(cfg, cfg.geminiKey, ctx.prompt) }] : []),
-        ...(genReady ? [{ id: 'pollinations-gen', run: () => pollinationsGenImage(cfg, ctx.prompt) }] : []),
+          ? [{ id: 'gemini', run: (prompt) => geminiImage(cfg, cfg.geminiKey, prompt) }] : []),
+        ...(genReady ? [{ id: 'pollinations-gen', run: (prompt, seed) => pollinationsGenImage(cfg, prompt, seed) }] : []),
         ...(cfg.pollinationsEnabled
-          ? [{ id: 'pollinations-classic', run: () => pollinationsClassicImage(cfg, ctx.prompt) }] : []),
+          ? [{ id: 'pollinations-classic', run: (prompt, seed) => pollinationsClassicImage(cfg, prompt, seed) }] : []),
         ...(cfg.openaiKey && cfg.openaiImageModel
-          ? [{ id: 'openai', run: () => openaiImage(cfg, cfg.openaiKey, ctx.prompt) }] : []),
+          ? [{ id: 'openai', run: (prompt) => openaiImage(cfg, cfg.openaiKey, prompt) }] : []),
       ];
+  // حتى 3 توليدات: لو التحقق البصري قال المحتوى غلط، نعيد ببذرة جديدة
+  // وبرومبت أشد، ولا نعرض الصورة الغلط. لو التحقق غير متاح نرجع
+  // verified=false فتعرضها الواجهة بلا ادعاء ثقة.
   let lastError = null;
-  for (const attempt of attempts) {
-    try {
-      const image = await attempt.run();
-      if (cacheOwner && attempt.id.startsWith('pollinations')) {
-        try {
-          await cfg.db.prepare(
-            `INSERT INTO image_cache (owner, mime, created_at) VALUES (?, ?, ?)
-             ON CONFLICT(owner) DO UPDATE SET mime = excluded.mime, created_at = excluded.created_at`)
-            .bind(cacheOwner, image.mimeType, Date.now()).run();
-          await storeBlob(cfg, cacheOwner, image.data);
-        } catch { /* الكاش اختياري */ }
+  let unverified = null;
+  let generation = 0;
+  outer:
+  for (let round = 0; round < 2; round++) {
+    for (const attempt of providerRuns) {
+      if (generation >= 3) break outer;
+      const seed = Math.floor(Math.random() * 1000000000);
+      const prompt = round === 0 ? englishPrompt
+        : englishPrompt + ' Retry: the exact requested main subject must dominate the center of the image; do not substitute any other subject.';
+      try {
+        const image = await attempt.run(prompt, seed);
+        generation += 1;
+        const verdict = await verifyGeneratedImage(cfg, image, ctx.prompt, englishPrompt, apiKey);
+        if (verdict && !verdict.match) {
+          console.error(`[image] ${attempt.id} content mismatch: ${verdict.seen || 'unknown'}`);
+          lastError = Object.assign(new Error('image_content_mismatch'), { status: 502 });
+          continue;
+        }
+        if (!verdict && !unverified) unverified = { image, attempt };
+        if (verdict && verdict.match) {
+          return json(200, {
+            image: { dataUrl: `data:${image.mimeType};base64,${image.data}`, mimeType: image.mimeType },
+            usage: await usageNow(),
+            verified: true,
+            freeClassic: attempt.id === 'pollinations-classic',
+          });
+        }
+        // غير موثقة: جرّب مسارًا آخر إن وجد قبل قبولها بلا ثقة.
+        if (attempt !== providerRuns[providerRuns.length - 1]) continue;
+        break outer;
+      } catch (e) {
+        console.error(`[image] provider ${attempt.id} failed: HTTP ${e.status || 'network'}`);
+        lastError = e;
+        const retryable = e.status === 402 || e.status === 429 || e.status >= 500 || !e.status;
+        if (!retryable && !ctx.byok) continue;
+        if (ctx.byok) break outer;
       }
-      return json(200, {
-        image: { dataUrl: `data:${image.mimeType};base64,${image.data}`, mimeType: image.mimeType },
-        usage: await usageNow(),
-        freeClassic: attempt.id === 'pollinations-classic',
-      });
-    } catch (e) {
-      console.error(`[image] provider ${attempt.id} failed: HTTP ${e.status || 'network'}`);
-      lastError = e;
-      const retryable = e.status === 402 || e.status === 429 || e.status >= 500 || !e.status;
-      if (!retryable || attempt === attempts[attempts.length - 1]) break;
     }
   }
+  if (unverified) {
+    return json(200, {
+      image: { dataUrl: `data:${unverified.image.mimeType};base64,${unverified.image.data}`,
+        mimeType: unverified.image.mimeType },
+      usage: await usageNow(),
+      verified: false,
+      freeClassic: unverified.attempt.id === 'pollinations-classic',
+    });
+  }
   await quota.refund();
+  if (lastError && lastError.message === 'image_content_mismatch') {
+    return json(502, {
+      error: 'الصورة اللي رجعت مكانتش مطابقة لوصفك حبيبي ♥️ فمرضيتش أعرضها عليك. جرّب تاني أو وضّح الوصف أكتر.',
+      usage: await usageNow(),
+    });
+  }
   return mediaProviderError(lastError, 'image', ctx.byok, await usageNow());
+}
+
+/* بديل فيديو مجاني مؤقتًا بمفتاح واحد شرعي: موديل Flash بسعر تجريبي
+ * صفر حاليًا حسب وثائق الخدمة، 720P و4–12 ثانية ووظيفة غير متزامنة.
+ * إن انتهى العرض أو غاب المفتاح ننتقل للبدائل الأخرى بلا دفع تلقائي. */
+async function agnesVideoStart(cfg, prompt) {
+  const seconds = String(Math.min(12, Math.max(4, cfg.videoDurationSec || 5)));
+  const res = await fetchProviderJson('https://apihub.agnes-ai.com/v1/videos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.agnesKey}` },
+    body: JSON.stringify({
+      model: cfg.agnesVideoModel,
+      prompt,
+      mode: 'text',
+      seconds,
+      size: '720P',
+      aspect_ratio: '16:9',
+      seed: Math.floor(Math.random() * 1000000000),
+      n: 1,
+    }),
+  }, 60000, 1024 * 1024);
+  const id = res && (res.video_id || res.id || res.task_id);
+  if (!id) throw Object.assign(new Error('provider_no_job'), { status: 502 });
+  if (res.status === 'completed' && res.url) {
+    return { done: await downloadProviderVideo(res.url) };
+  }
+  return { providerJobId: String(id) };
+}
+async function downloadProviderVideo(url) {
+  const { buffer, mimeType } = await fetchProviderBinary(url, {}, 180000, 30 * 1024 * 1024);
+  const head = new Uint8Array(buffer.slice(0, 12));
+  const looksMp4 = head.length >= 8 && String.fromCharCode(...head.slice(4, 8)) === 'ftyp';
+  if (!mimeType.startsWith('video/') && !looksMp4) {
+    throw Object.assign(new Error('provider_no_video'), { status: 502 });
+  }
+  return { mimeType: mimeType.startsWith('video/') ? mimeType : 'video/mp4',
+    data: bytesToBase64(buffer) };
+}
+async function agnesVideoStatus(cfg, providerJobId) {
+  const url = 'https://apihub.agnes-ai.com/agnesapi?video_id=' +
+    encodeURIComponent(providerJobId) + '&model_name=' + encodeURIComponent(cfg.agnesVideoModel);
+  const res = await fetchProviderJson(url, {
+    headers: { Authorization: `Bearer ${cfg.agnesKey}` },
+  }, 30000, 1024 * 1024);
+  if (res.status === 'failed') return { status: 'error' };
+  if (res.status !== 'completed') return { status: 'pending' };
+  if (!res.url) return { status: 'error' };
+  return { status: 'done', video: await downloadProviderVideo(res.url) };
 }
 
 /* فيديو بمفتاح عبر وظيفة غير متزامنة رسمية: نبدأ الوظيفة ونحفظ رقمها
  * في D1، وطلب الحالة يستطلع عند المزود حتى تجهز النتيجة. */
 async function pollinationsGenVideoStart(cfg, prompt) {
-  const params = new URLSearchParams({ duration: String(cfg.videoDurationSec) });
+  const params = new URLSearchParams({
+    duration: String(cfg.videoDurationSec),
+    seed: String(Math.floor(Math.random() * 1000000000)),
+    audio: 'true',
+  });
   if (cfg.pollinationsVideoModel) params.set('model', cfg.pollinationsVideoModel);
   const url = 'https://gen.pollinations.ai/video/' + encodeURIComponent(prompt) + '?' + params.toString();
   const headers = { Authorization: `Bearer ${cfg.pollinationsKey}` };
@@ -1613,67 +1811,62 @@ async function handleVideo(cfg, request) {
   const jobId = crypto.randomUUID();
   const now = Date.now();
   const narration = videoNarrationText(ctx.prompt);
-  const audioPrompt = videoPromptWithAudio(ctx.prompt, narration);
+  const apiKey = ctx.byok ? ctx.byok.apiKey : null;
+  const englishPrompt = await translateMediaPrompt(cfg, ctx.prompt, 'video', apiKey);
+  const audioPrompt = videoPromptWithAudio(englishPrompt, narration);
   await saveVideoMeta(cfg, jobId, ctx.prompt, narration);
-  const genReady = cfg.pollinationsEnabled && Boolean(cfg.pollinationsKey);
-  const storeGeminiVideo = async (apiKey) => {
-    const video = await geminiVideo(cfg, apiKey, audioPrompt);
+  const insertJob = async (provider, providerJobId, status, mime) => {
     await cfg.db.prepare(
       `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
-       VALUES (?, ?, 'gemini', NULL, 'done', NULL, ?, ?)`)
-      .bind(jobId, ctx.user ? ctx.user.id : null, video.mimeType, now).run();
+       VALUES (?, ?, ?, ?, ?, NULL, ?, ?)`)
+      .bind(jobId, ctx.user ? ctx.user.id : null, provider, providerJobId || null,
+        status, mime || null, now).run();
+  };
+  const storeDone = async (provider, video) => {
+    await insertJob(provider, null, 'done', video.mimeType);
     await storeBlob(cfg, 'vid:' + jobId, video.data);
     await ensureVideoAudio(cfg, jobId, ctx.prompt, narration, apiKey).catch(() => null);
   };
-  try {
-    if (!ctx.byok && genReady) {
-      let started;
-      try {
-        started = await pollinationsGenVideoStart(cfg, audioPrompt);
-      } catch (e) {
-        // عند رصيد/ازدحام المسار الأول جرّب Gemini إن كان مهيأ (نفس نسخة Node)
-        if ((e.status === 402 || e.status === 429 || e.status >= 500) &&
-            cfg.geminiKey && cfg.geminiVideoModel) {
-          await storeGeminiVideo(cfg.geminiKey);
-          return json(202, { jobId, status: 'pending', usage: await usageNow() });
-        }
-        throw e;
-      }
-      if (started.done) {
-        await cfg.db.prepare(
-          `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
-           VALUES (?, ?, 'pollinations', NULL, 'done', NULL, ?, ?)`)
-          .bind(jobId, ctx.user ? ctx.user.id : null, started.done.mimeType, now).run();
-        await storeBlob(cfg, 'vid:' + jobId, started.done.data);
-      } else {
-        await cfg.db.prepare(
-          `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
-           VALUES (?, ?, 'pollinations', ?, 'pending', NULL, NULL, ?)`)
-          .bind(jobId, ctx.user ? ctx.user.id : null, started.providerJobId, now).run();
-      }
-    } else {
-      await storeGeminiVideo(ctx.byok ? ctx.byok.apiKey : cfg.geminiKey);
+  // الترتيب: المجاني المؤقت أولًا، ثم بديل بمفتاح، ثم موديل الفيديو
+  // المدفوع أخيرًا. تشخيص حي سابق: الأخير بلا فوترة يفشل، وبديل
+  // المفتاح بلا رصيد يفشل، فلا نعتمد عليهما وحدهما ولا ندفع تلقائيًا.
+  const attempts = ctx.byok
+    ? [{ id: 'gemini', run: async () => storeDone('gemini', await geminiVideo(cfg, ctx.byok.apiKey, audioPrompt)) }]
+    : [
+        ...(cfg.agnesKey ? [{ id: 'agnes', run: async () => {
+          const started = await agnesVideoStart(cfg, audioPrompt);
+          if (started.done) await storeDone('agnes', started.done);
+          else await insertJob('agnes', started.providerJobId, 'pending', null);
+        } }] : []),
+        ...(cfg.pollinationsEnabled && cfg.pollinationsKey ? [{ id: 'pollinations', run: async () => {
+          const started = await pollinationsGenVideoStart(cfg, audioPrompt);
+          if (started.done) await storeDone('pollinations', started.done);
+          else await insertJob('pollinations', started.providerJobId, 'pending', null);
+        } }] : []),
+        ...(cfg.geminiKey && cfg.geminiVideoModel ? [{ id: 'gemini', run: async () =>
+          storeDone('gemini', await geminiVideo(cfg, cfg.geminiKey, audioPrompt)) }] : []),
+      ];
+  let lastError = null;
+  for (const attempt of attempts) {
+    try {
+      await attempt.run();
+      return json(202, { jobId, status: 'pending', usage: await usageNow() });
+    } catch (e) {
+      console.error(`[video] provider ${attempt.id} failed: HTTP ${e.status || 'network'}`);
+      lastError = e;
+      // خطأ وصف/سلامة لا يصلحه تبديل الخدمة غالبًا، لكن جرّب التالية
+      // مرة واحدة على الأقل لأن قيود الخدمات تختلف.
+      continue;
     }
-  } catch (e) {
-    console.error(`[video] provider failed: HTTP ${e.status || 'network'}`);
-    await quota.refund();
-    // نفس عقد الواجهة: وظيفة بحالة خطأ يستطلعها العميل، أو خطأ مباشر.
-    return json(202, {
-      jobId,
-      status: 'pending',
-      usage: await usageNow(),
-      // العميل يستطلع الحالة؛ نخزن الخطأ ليظهر له هناك بنفس الرسالة
-      ...(await (async () => {
-        try {
-          await cfg.db.prepare(
-            `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
-             VALUES (?, ?, 'none', NULL, 'error', ?, NULL, ?)`)
-            .bind(jobId, ctx.user ? ctx.user.id : null, videoErrorMessage(e.status || 0), now).run();
-        } catch { /* تجاهل */ }
-        return {};
-      })()),
-    });
   }
+  await quota.refund();
+  try {
+    await cfg.db.prepare(
+      `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
+       VALUES (?, ?, 'none', NULL, 'error', ?, NULL, ?)`)
+      .bind(jobId, ctx.user ? ctx.user.id : null,
+        videoErrorMessage(lastError ? lastError.status || 0 : 503), now).run();
+  } catch { /* تجاهل */ }
   return json(202, { jobId, status: 'pending', usage: await usageNow() });
 }
 
@@ -1706,9 +1899,11 @@ async function handleVideoStatus(cfg, request, url) {
     return json(200, videoDonePayload(job, data, audio, usage));
   }
   // pending: نستطلع عند المزود الآن (لا عمل خلفي طويل في Workers)
-  if (job.provider === 'pollinations' && job.provider_job_id) {
+  if ((job.provider === 'pollinations' || job.provider === 'agnes') && job.provider_job_id) {
     try {
-      const result = await pollinationsGenVideoStatus(cfg, job.provider_job_id);
+      const result = job.provider === 'agnes'
+        ? await agnesVideoStatus(cfg, job.provider_job_id)
+        : await pollinationsGenVideoStatus(cfg, job.provider_job_id);
       if (result.status === 'error') {
         await cfg.db.prepare("UPDATE video_jobs SET status = 'error', error = ? WHERE id = ?")
           .bind(videoErrorMessage(502), job.id).run();
@@ -1853,4 +2048,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64 };
+export const __test = { isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt };
