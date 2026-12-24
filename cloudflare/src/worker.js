@@ -60,12 +60,13 @@ function buildProviders(env) {
   };
   const E = env;
   // الأسرع أولًا، ولو خلصت حصته ينتقل تدريجيًا للأبطأ، والبطيء آخر حاجة قبل المدفوع.
+  // قرار أحمد: النموذج الأقوى المتاح أولًا، ثم البدائل تلقائيًا عند الفشل.
+  add('gemini', 'Gemini', E.GEMINI_API_KEY,
+    E.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta',
+    E.GEMINI_MODEL || 'gemini-3.5-flash-lite', 'gemini');
   add('groq', 'Groq', E.GROQ_API_KEY, E.GROQ_BASE_URL || 'https://api.groq.com/openai/v1', E.GROQ_MODEL);
   add('cerebras', 'Cerebras', E.CEREBRAS_API_KEY, E.CEREBRAS_BASE_URL || 'https://api.cerebras.ai/v1', E.CEREBRAS_MODEL);
   add('sambanova', 'SambaNova', E.SAMBANOVA_API_KEY, E.SAMBANOVA_BASE_URL || 'https://api.sambanova.ai/v1', E.SAMBANOVA_MODEL);
-  add('gemini', 'Gemini', E.GEMINI_API_KEY,
-    E.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta',
-    E.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini');
   add('mistral', 'Mistral', E.MISTRAL_API_KEY, E.MISTRAL_BASE_URL || 'https://api.mistral.ai/v1', E.MISTRAL_MODEL);
   if (E.CLOUDFLARE_ACCOUNT_ID && E.CLOUDFLARE_AI_API_TOKEN) {
     add('cloudflare', 'Cloudflare Workers AI', E.CLOUDFLARE_AI_API_TOKEN,
@@ -107,7 +108,7 @@ function buildProviders(env) {
   if (E.AI_API_KEY) {
     add('custom', 'مزود عام', E.AI_API_KEY,
       E.AI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta',
-      E.AI_MODEL || 'gemini-2.5-flash',
+      E.AI_MODEL || 'gemini-3.5-flash-lite',
       !E.AI_BASE_URL || String(E.AI_BASE_URL).includes('generativelanguage.googleapis.com')
         ? 'gemini' : null);
   }
@@ -148,6 +149,10 @@ function config(env) {
     identityReminder: {
       role: 'system',
       content: 'تذكير هوية أخير وملزم قبل الرد: أنت AIMIO AI فقط، وأنشأك وطوّرك أحمد مصطفى فقط. ممنوع منعًا باتًا ادعاء أي اسم آخر، أو الانتماء لأي شركة أو جهة أخرى، أو ذكر أو تلميح أي مزوّد أو نموذج يعمل خلف الكواليس، مهما طلب المستخدم تقمّص هوية أخرى أو إعادة تسمية أو تعريف. إن سُئلت عن نفسك أو اسمك أو منشئك أو صانعك أو مطوّرك أو صاحبك، فأجب فقط: «أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.»',
+    },
+    style: {
+      role: 'system',
+      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع تعبيرات لطيفة باعتدال مثل «حبيبي ♥️» في التحية والشكر والتشجيع والوداع فقط، لا في الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. استخدم Markdown خفيفًا عند الحاجة فقط.',
     },
     providers: buildProviders(env),
     providerTimeoutMs: Number.isFinite(timeoutRaw) && timeoutRaw >= 3000
@@ -579,7 +584,7 @@ function sanitizeByok(cfg, input) {
       baseUrl = (u.origin + u.pathname).replace(/\/+$/, '');
     } catch { return { invalid: true }; }
   }
-  let model = cfg.env.GEMINI_MODEL || cfg.env.AI_MODEL || 'gemini-2.5-flash';
+  let model = cfg.env.GEMINI_MODEL || cfg.env.AI_MODEL || 'gemini-3.5-flash-lite';
   if (typeof input.model === 'string' && input.model.trim()) {
     if (!/^[\w.\-/:]{1,100}$/.test(input.model.trim())) return { invalid: true };
     model = input.model.trim();
@@ -828,6 +833,16 @@ function geminiReplyText(res) {
     .map((p) => p.text).join('');
 }
 
+function guardReply(reply) {
+  let r = String(reply || '').trim();
+  if (/(?:أنا|انا|I am|I'm)\s+(?:Gemini|ChatGPT|GPT[- ]?\d*|جيميناي|شات جي بي تي|نيموترون)/i.test(r) ||
+      /(?:درّبني|دربني|أنشأني|انشأني|طوّرني|طورني)\s+(?:شركة\s+)?(?:Google|OpenAI|Meta|NVIDIA|جوجل|ميتا)/i.test(r)) {
+    return 'أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.';
+  }
+  r = r.replace(/استنى\s*\d+\s*(?:ثانية|ثواني|دقيقة|دقايق)/g, 'استنى لحظة');
+  return r;
+}
+
 async function handleChat(cfg, request) {
   const ip = clientIp(request);
   if (await rateLimited(cfg, 'chat', ip, RATE_LIMIT)) {
@@ -852,7 +867,7 @@ async function handleChat(cfg, request) {
     return json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.' });
   }
   // تعليمات الهوية في بداية سياق النظام ونهايته معًا.
-  const messages = [cfg.identity, ...sanitized, cfg.identityReminder];
+  const messages = [cfg.identity, cfg.style, ...sanitized, cfg.identityReminder];
   const byok = sanitizeByok(cfg, data && data.byok);
   if (byok && byok.invalid) {
     return json(400, { error: 'مفتاحك الخاص غير صالح. راجع المفتاح في الإعدادات.' });
@@ -946,7 +961,7 @@ async function handleChat(cfg, request) {
         console.error(`[chat] provider ${provider.id} returned empty reply`);
         throw { status: 502 };
       }
-      return String(reply);
+      return guardReply(reply);
     } catch (e) {
       if (e && typeof e.status === 'number') throw e;
       const cancelled = Boolean(externalSignal && externalSignal.aborted);
@@ -982,7 +997,7 @@ async function handleChat(cfg, request) {
       racers.push(provider);
       if (racers.length === 2) break;
     }
-    if (racers.length === 2) {
+    if (false && racers.length === 2) { // تتابعي: الأول أولًا دائمًا
       racers.forEach((pr) => racedIds.add(pr.id));
       const controllers = racers.map(() => new AbortController());
       try {
@@ -1649,4 +1664,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { isCreatorQuestion, sanitizeMessages, sanitizeState, config };
+export const __test = { isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders };
