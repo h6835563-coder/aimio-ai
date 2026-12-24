@@ -499,7 +499,7 @@ function processImage(file) {
 
 function applyTheme() {
   const saved = state.settings.theme;
-  const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = saved ? saved === 'dark' : true; // الداكن النيوني هو الافتراضي
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
 function renderBrand() {
