@@ -1,6 +1,6 @@
 'use strict';
 /* Service Worker أساسي: يخزّن هيكل التطبيق للعمل دون اتصال، ولا يخزّن ردود الـ API أبدًا. */
-const CACHE = 'aimio-ai-v6';
+const CACHE = 'aimio-ai-v7';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'avatar.webp', 'privacy.html', 'terms.html'];
 
 self.addEventListener('install', (e) => {

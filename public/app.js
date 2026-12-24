@@ -19,6 +19,8 @@ const SUGGESTIONS = [
 
 let state = load();
 let pendingImage = null; // dataURL بعد التصغير
+let pendingVideo = null; // {url, name} معاينة فيديو مرفق
+let pendingFile = null; // {name, size, type, text?} ملف مرفق
 let sending = false;
 let appConfig = null;
 let currentUser = null;
@@ -76,7 +78,7 @@ async function pushState() {
   try {
     // ملفات الوسائط المولّدة كبيرة: لا تتزامن بين الأجهزة (نزّلها للاحتفاظ بها).
     const slim = JSON.parse(JSON.stringify(state, (key, value) =>
-      (key === 'video' || key === 'generatedImage' ? undefined : value)));
+      (key === 'video' || key === 'generatedImage' || key === 'userVideo' ? undefined : value)));
     await fetch('/api/state', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -176,9 +178,15 @@ function messageEl(m) {
     img.alt = m.generatedImage ? 'صورة مولّدة' : 'صورة مرفقة';
     el.appendChild(img);
   }
-  if (m.video) {
+  if (m.attachmentName) {
+    const chip = document.createElement('div');
+    chip.className = 'msg-attachment';
+    chip.textContent = m.attachmentName;
+    el.appendChild(chip);
+  }
+  if (m.video || m.userVideo) {
     const vid = document.createElement('video');
-    vid.src = m.video;
+    vid.src = m.video || m.userVideo;
     vid.controls = true;
     vid.playsInline = true;
     vid.preload = 'metadata';
@@ -240,8 +248,11 @@ function systemPrompt() {
 
 function setMode(mode) {
   currentMode = ['chat', 'image', 'video'].includes(mode) ? mode : 'chat';
-  document.querySelectorAll('.mode-btn').forEach((b) =>
-    b.classList.toggle('active', b.dataset.mode === currentMode));
+  const chip = $('#modeChip');
+  if (chip) {
+    chip.hidden = currentMode === 'chat';
+    $('#modeChipLabel').textContent = currentMode === 'image' ? 'إنشاء صورة' : 'إنشاء فيديو';
+  }
   const input = $('#input');
   input.placeholder = currentMode === 'image'
     ? 'اوصف الصورة اللي عايزها بالتفصيل…'
@@ -383,7 +394,7 @@ async function send(text) {
     }
     return sendMedia(currentMode, text.trim());
   }
-  if (!text.trim() && !pendingImage) return;
+  if (!text.trim() && !pendingImage && !pendingVideo && !pendingFile) return;
   if (appConfig && appConfig.requireLogin && !currentUser) {
     alert('لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة. هتلاقي زر تسجيل الدخول في القائمة الجانبية.');
     $('#sidebar').classList.add('open'); $('#scrim').hidden = false;
@@ -391,11 +402,17 @@ async function send(text) {
   }
   if (!activeChat()) newChat();
   const chat = activeChat();
-  const userMsg = { role: 'user', content: text.trim() || 'إيه اللي في الصورة دي؟', image: pendingImage || undefined };
+  const attachNote = pendingVideo ? `\n[أرفق المستخدم فيديو: ${pendingVideo.name}]`
+    : pendingFile ? `\n[أرفق المستخدم ملفًا: ${pendingFile.name}${pendingFile.text ? `\nمحتوى الملف:\n${pendingFile.text}` : ''}]` : '';
+  const userMsg = { role: 'user',
+    content: (text.trim() || (pendingImage ? 'إيه اللي في الصورة دي؟' : pendingVideo ? 'ده الفيديو اللي أرفقته.' : 'ده الملف اللي أرفقته.')) + attachNote,
+    image: pendingImage || undefined,
+    userVideo: pendingVideo ? pendingVideo.url : undefined,
+    attachmentName: pendingFile ? pendingFile.name : undefined };
   chat.messages.push(userMsg);
   if (chat.messages.length === 1) chat.title = userMsg.content.slice(0, 48);
   chat.updatedAt = Date.now();
-  pendingImage = null;
+  pendingImage = null; pendingVideo = null; pendingFile = null;
   renderAttach(); save(); renderAll();
 
   sending = true;
@@ -442,8 +459,22 @@ async function send(text) {
 }
 
 function renderAttach() {
-  $('#attachPreview').hidden = !pendingImage;
-  if (pendingImage) $('#attachImg').src = pendingImage;
+  const has = pendingImage || pendingVideo || pendingFile;
+  $('#attachPreview').hidden = !has;
+  const img = $('#attachImg'); const vid = $('#attachVideo'); const label = $('#attachLabel');
+  img.hidden = !pendingImage;
+  if (pendingImage) img.src = pendingImage;
+  vid.hidden = !pendingVideo;
+  if (pendingVideo) { if (vid.src !== pendingVideo.url) vid.src = pendingVideo.url; }
+  else { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+  label.textContent = pendingImage ? 'صورة مرفقة بالرسالة'
+    : pendingVideo ? `فيديو مرفق: ${pendingVideo.name}`
+    : pendingFile ? `ملف مرفق: ${pendingFile.name}` : '';
+}
+function clearAttach() {
+  if (pendingVideo && pendingVideo.url.startsWith('blob:')) URL.revokeObjectURL(pendingVideo.url);
+  pendingImage = null; pendingVideo = null; pendingFile = null;
+  renderAttach();
 }
 
 /** تصغير الصورة قبل الإرسال/الحفظ لتقليل الحجم. */
@@ -589,15 +620,60 @@ $('#composer').addEventListener('submit', (e) => {
   send(text);
 });
 
-$('#imageInput').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  e.target.value = '';
+async function handleImageFile(file) {
   if (!file) return;
   if (!file.type.startsWith('image/')) { alert('اختار ملف صورة.'); return; }
-  try { pendingImage = await processImage(file); renderAttach(); input.focus(); }
+  try { clearAttach(); pendingImage = await processImage(file); renderAttach(); input.focus(); }
   catch { alert('تعذّر قراءة الصورة دي.'); }
+}
+$('#imageInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; handleImageFile(f); });
+$('#cameraInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; handleImageFile(f); });
+$('#videoInput').addEventListener('change', (e) => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  if (!file.type.startsWith('video/')) { alert('اختار ملف فيديو.'); return; }
+  clearAttach();
+  pendingVideo = { url: URL.createObjectURL(file), name: file.name };
+  renderAttach(); input.focus();
 });
-$('#removeAttach').onclick = () => { pendingImage = null; renderAttach(); };
+$('#fileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  if (file.type.startsWith('image/')) return handleImageFile(file);
+  clearAttach();
+  pendingFile = { name: file.name, size: file.size, type: file.type };
+  if (/^(text\/|application\/(json|xml))/.test(file.type) || /\.(txt|md|csv|json|xml|html|js|css)$/i.test(file.name)) {
+    try { pendingFile.text = (await file.text()).slice(0, 8000); } catch { /* اسم الملف يكفي */ }
+  }
+  renderAttach(); input.focus();
+});
+$('#removeAttach').onclick = clearAttach;
+
+/* قائمة زر + بروح Muse */
+const plusBtn = $('#plusBtn'); const plusMenu = $('#plusMenu');
+function closePlusMenu() { plusMenu.hidden = true; plusBtn.setAttribute('aria-expanded', 'false'); plusBtn.classList.remove('open'); }
+plusBtn.onclick = (e) => {
+  e.stopPropagation();
+  const open = plusMenu.hidden;
+  plusMenu.hidden = !open;
+  plusBtn.setAttribute('aria-expanded', String(open));
+  plusBtn.classList.toggle('open', open);
+};
+document.addEventListener('click', (e) => { if (!plusMenu.hidden && !plusMenu.contains(e.target)) closePlusMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePlusMenu(); });
+plusMenu.querySelectorAll('.plus-item').forEach((b) => {
+  b.onclick = () => {
+    closePlusMenu();
+    const a = b.dataset.action;
+    if (a === 'create-image') { setMode('image'); input.focus(); }
+    else if (a === 'create-video') { setMode('video'); input.focus(); }
+    else if (a === 'add-image') $('#imageInput').click();
+    else if (a === 'add-video') $('#videoInput').click();
+    else if (a === 'camera') $('#cameraInput').click();
+    else if (a === 'attach-file') $('#fileInput').click();
+  };
+});
+$('#modeChipCancel').onclick = () => { setMode('chat'); input.focus(); };
 
 const micBtn = $('#micBtn');
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -647,10 +723,6 @@ $('#memoryBtn').onclick = () => {
   $('#memoryDialog').showModal();
 };
 $('#saveMemory').onclick = () => { state.memory = $('#memoryText').value.trim(); save(); };
-
-document.querySelectorAll('.mode-btn').forEach((b) => {
-  b.onclick = () => { setMode(b.dataset.mode); $('#input').focus(); };
-});
 
 const sug = $('#suggestions');
 for (const s of SUGGESTIONS) {
