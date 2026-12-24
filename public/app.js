@@ -207,7 +207,7 @@ function messageEl(m) {
   if (m.role === 'assistant') {
     const av = document.createElement('img');
     av.className = 'avatar msg-avatar';
-    av.src = 'avatar.webp?v=9';
+    av.src = 'avatar.webp?v=10';
     av.alt = '';
     av.width = 36; av.height = 36;
     el.appendChild(av);
@@ -300,7 +300,7 @@ function setMode(mode) {
     ? 'اوصف الصورة اللي عايزها بالتفصيل…'
     : currentMode === 'video'
       ? 'اوصف الفيديو القصير اللي عايزه بالتفصيل…'
-      : 'اكتب رسالتك هنا…';
+      : 'اكتب رسالتك...';
   renderModeHint();
 }
 function renderModeHint() {
@@ -352,8 +352,8 @@ async function sendMedia(kind, prompt) {
   spinner.className = 'spinner';
   const waitText = document.createElement('span');
   waitText.textContent = kind === 'image'
-    ? 'جارٍ إنشاء الصورة… ممكن تاخد ثواني.'
-    : 'جارٍ إنشاء الفيديو… ده ممكن ياخد دقيقة أو أكتر، خليك في الصفحة.';
+    ? 'جارٍ إنشاء الصورة… استنى لحظة.'
+    : 'جارٍ إنشاء الفيديو… استنى لحظة وخليك في الصفحة.';
   const waitAvatar = document.createElement('img');
   waitAvatar.className = 'avatar msg-avatar avatar-typing';
   waitAvatar.src = 'avatar.webp'; waitAvatar.alt = '';
@@ -364,13 +364,6 @@ async function sendMedia(kind, prompt) {
   wait.appendChild(waitInner);
   $('#messages').appendChild(wait);
   $('#messages').scrollTop = $('#messages').scrollHeight;
-  const startedAt = Date.now();
-  const ticker = setInterval(() => {
-    const sec = Math.floor((Date.now() - startedAt) / 1000);
-    waitText.textContent = kind === 'image'
-      ? `جارٍ إنشاء الصورة… (${sec} ثانية)`
-      : `جارٍ إنشاء الفيديو… (${sec} ثانية) ممكن ياخد دقيقة أو أكتر، خليك في الصفحة.`;
-  }, 1000);
 
   const byok = activeByok();
   try {
@@ -418,7 +411,6 @@ async function sendMedia(kind, prompt) {
   } catch (e) {
     chat.messages.push({ role: 'assistant', content: e.message, error: true });
   } finally {
-    clearInterval(ticker);
     sending = false;
     document.body.classList.remove('avatar-typing');
     $('#sendBtn').disabled = false;
@@ -461,7 +453,7 @@ async function send(text) {
   $('#sendBtn').disabled = true;
   const typing = document.createElement('div');
   typing.className = 'msg assistant typing';
-  typing.innerHTML = '<img class="avatar msg-avatar avatar-typing" src="avatar.webp?v=9" alt="" width="36" height="36"><i></i><i></i><i></i>';
+  typing.innerHTML = '<img class="avatar msg-avatar avatar-typing" src="avatar.webp?v=10" alt="" width="36" height="36"><i></i><i></i><i></i>';
   document.body.classList.add('avatar-typing');
   $('#messages').appendChild(typing);
   $('#messages').scrollTop = $('#messages').scrollHeight;
