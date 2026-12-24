@@ -152,12 +152,17 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 .vs-top b{font-size:19px}.vs-top small{display:block;color:#93c5fd;font-size:12px}
 #vsAhmed{margin-inline-start:auto;border:1.5px solid rgba(125,211,252,.8);background:rgba(8,15,40,.66);color:#e0f2fe;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:13px;cursor:pointer;box-shadow:0 0 16px rgba(56,189,248,.45)}
 .vs-stage{position:relative;z-index:1;flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;min-height:0}
-#vsOrb{--level:0;width:min(62vw,320px);height:min(62vw,320px);border-radius:50%;position:relative;flex:none;background:radial-gradient(circle at 50% 18%,#7dd3fc 0%,#38bdf8 30%,#2563eb 62%,#7c3aed 100%);box-shadow:0 0 60px rgba(56,189,248,.85),0 0 130px rgba(124,58,237,.65),inset 0 -38px 70px rgba(224,242,254,.55),inset 0 24px 50px rgba(255,255,255,.28);transform:scale(calc(1 + var(--level)*.16));transition:transform .12s ease-out;animation:vsBreathe 3.2s ease-in-out infinite;overflow:hidden}
-#vsOrb::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-6%;height:52%;background:radial-gradient(ellipse 70% 90% at 38% 100%,rgba(255,255,255,.92),rgba(224,242,254,.55) 45%,transparent 72%),radial-gradient(ellipse 60% 80% at 72% 105%,rgba(255,255,255,.75),transparent 70%);filter:blur(6px)}
-@keyframes vsBreathe{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
-#voiceScreen.listening #vsOrb{animation-duration:1.5s}
-#voiceScreen.speaking #vsOrb{animation-duration:.9s}
+#vsOrb{--level:0;width:min(62vw,320px);height:min(62vw,320px);border-radius:50%;position:relative;flex:none;background:radial-gradient(circle at 50% 18%,#7dd3fc 0%,#38bdf8 30%,#2563eb 62%,#7c3aed 100%);box-shadow:0 0 60px rgba(56,189,248,.85),0 0 130px rgba(124,58,237,.65),inset 0 -38px 70px rgba(224,242,254,.55),inset 0 24px 50px rgba(255,255,255,.28);transform:scale(calc(1 + var(--level)*.035));transition:transform .45s ease-in-out;animation:vsBreathe 4.5s ease-in-out infinite,vsFlow 9s ease-in-out infinite alternate;overflow:hidden;background-size:180% 180%}
+#vsOrb::before{content:"";position:absolute;inset:-25%;background:radial-gradient(circle at 28% 30%,rgba(125,211,252,.95),transparent 42%),radial-gradient(circle at 74% 24%,rgba(167,139,250,.85),transparent 46%),radial-gradient(circle at 58% 78%,rgba(56,189,248,.9),transparent 48%),radial-gradient(circle at 22% 82%,rgba(37,99,235,.9),transparent 50%);filter:blur(14px);animation:vsSwirl 11s ease-in-out infinite alternate}
+#vsOrb::after{content:"";position:absolute;left:-35%;right:-35%;bottom:-8%;height:58%;background:radial-gradient(ellipse 42% 72% at 22% 100%,rgba(255,255,255,.96),rgba(224,242,254,.55) 48%,transparent 72%),radial-gradient(ellipse 48% 82% at 52% 108%,rgba(255,255,255,.92),rgba(186,230,253,.5) 50%,transparent 74%),radial-gradient(ellipse 40% 70% at 82% 100%,rgba(255,255,255,.85),transparent 72%);filter:blur(7px);animation:vsClouds 7s ease-in-out infinite alternate}
+@keyframes vsFlow{0%{background-position:18% 22%}100%{background-position:82% 78%}}
+@keyframes vsSwirl{0%{transform:translate(-4%,-2%) rotate(-4deg) scale(1)}100%{transform:translate(4%,3%) rotate(5deg) scale(1.08)}}
+@keyframes vsClouds{0%{transform:translateX(-4%) translateY(2%)}100%{transform:translateX(4%) translateY(-2%)}}
+@keyframes vsBreathe{0%,100%{filter:brightness(1)}50%{filter:brightness(1.07)}}
+#voiceScreen.listening #vsOrb{animation-duration:2.6s,7s}
+#voiceScreen.speaking #vsOrb{animation-duration:2.2s,6s}
 #voiceScreen.muted #vsOrb{filter:grayscale(.55) brightness(.75);animation:none}
+#voiceScreen.muted #vsOrb::before,#voiceScreen.muted #vsOrb::after{animation:none}
 #vsStatus{position:relative;z-index:1;color:#e0f2fe;font-size:19px;text-align:center;line-height:1.8;max-width:620px;min-height:68px;padding:0 8px;text-shadow:0 0 18px rgba(56,189,248,.65)}
 #vsStatus small{display:block;color:#a5b4fc;font-size:14px}
 .vs-bottom{position:relative;z-index:1;direction:ltr;width:100%;max-width:820px;display:flex;align-items:center;gap:12px}
@@ -169,7 +174,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 #vsInput::placeholder{color:#8ea6d8}
 #vsPlus{width:46px;height:48px;flex:none;border:0;background:none;color:#fff;font-size:36px;font-weight:300;line-height:1;cursor:pointer;padding:0;filter:drop-shadow(0 0 9px rgba(56,189,248,.9))}
 @media(max-width:560px){#vsOrb{width:min(68vw,300px);height:min(68vw,300px)}#vsClose,#vsMute{width:56px;height:56px}.vs-bottom{gap:9px}#vsStatus{font-size:17px}}
-@media(prefers-reduced-motion:reduce){#vsOrb{animation-duration:6s}}
+@media(prefers-reduced-motion:reduce){#vsOrb,#vsOrb::before,#vsOrb::after{animation-duration:14s}}
 </style>
 </head>
 <body>
@@ -11671,7 +11676,12 @@ return { reply: body, answered: true, needsLive: false, intent: intent, source: 
 var concept = matches[0] || null;
 if (concept) {
 if (session) { session.lastTopic = concept.title; session.lastConcept = concept.title; session.conceptDepth = 0; }
-return { reply: composeConcept(concept, intent, session), answered: true, needsLive: false, intent: intent, source: 'mind-concept' };
+var replyText = composeConcept(concept, intent, session);
+if (has(t, ['يفيدني', 'استخدمه', 'استفيد', 'في شغلي', 'في حياتي'])) {
+var jobBit = session && session.job ? ' وبما إنك بتشتغل ' + session.job + '، جرّبه في مهمة صغيرة من شغلك الأول وقيس الوقت اللي وفره.' : ' جرّبه في مهمة صغيرة من يومك الأول وقيس أثره قبل ما تعتمد عليه في الكبير.';
+replyText = replyText.replace(/\n\(المصدر:/, '\n\nإزاي يفيدك عمليًا: ابدأ بخطوة واحدة صغيرة، وراجع النتيجة بنفسك لأن أي أداة ممكن تغلط.' + jobBit + '\n(المصدر:');
+}
+return { reply: replyText, answered: true, needsLive: false, intent: intent, source: 'mind-concept' };
 }
 var hits = retrieve(raw, ctx.KB);
 if (hits.length) {
@@ -12440,10 +12450,11 @@ for (var i = list.length - 1; i >= 0; i--) if (norm(list[i]) === norm(value)) li
 return list.length !== before;
 }
 function mediaFollowUp(raw, t, session, ctx) {
-var modify = has(t, ['خليها', 'خليه', 'غير الاسلوب', 'غيري الاسلوب', 'اعمل زيها', 'اعمل زيه', 'نفسها بس', 'نفسه بس', 'اطول', 'اقصر', 'بالليل', 'بالنهار', 'ستوري', 'مربع']);
+if (/^(اتكلم|صوتك|خلي صوتك)/.test(t)) return null;
+var modify = has(t, ['خليها', 'خليه', 'غير الاسلوب', 'غيري الاسلوب', 'اعمل زيها', 'اعمل زيه', 'نفسها بس', 'نفسه بس', 'اطول', 'اقصر', 'بالليل', 'بالنهار', 'ستوري', 'مربع', 'غيره ل', 'غيرها ل', 'ضيف', 'زود', 'كبر الصوره', 'كبرها', 'صغر الصوره', 'صغرها', 'ابطا', 'اسرع', 'غير اللون']);
 if (!modify || t.split(' ').length > 9) return null;
 if (!session || !session.lastMedia) {
-if (has(t, ['خليها', 'خليه', 'غير الاسلوب', 'اعمل زيها', 'اعمل زيه'])) {
+if (has(t, ['خليها', 'خليه', 'غير الاسلوب', 'اعمل زيها', 'اعمل زيه', 'غيره ل', 'غيرها ل', 'ضيف', 'كبر الصوره'])) {
 return { reply: 'أعدّل إيه بالظبط حبيبي ♥️؟ اعمل صورة أو فيديو الأول، وبعدها قولي «خليها أنمي» أو «خليه أطول» وأنا أكمل من نفس الوصف.' };
 }
 return null;
@@ -12456,12 +12467,17 @@ if (has(t, ['بالليل', 'ليلي'])) prompt += ' بالليل قمر ونج
 if (has(t, ['بالنهار', 'نهاري'])) prompt += ' بالنهار شمس وسماء';
 if (has(t, ['ستوري'])) prompt += ' ستوري طولي';
 if (has(t, ['مربع'])) prompt += ' مربع';
+if (has(t, ['كبر الصوره', 'كبرها', 'عريض'])) prompt += ' عريض واسع';
+var addM = raw.match(/(?:ضيف|زود)\s+(.+)$/);
+if (addM) prompt += ' ' + clean(addM[1]);
+var colorM = raw.match(/غير اللون\s+(?:ل|إلى|الى)?\s*(.+)$/);
+if (colorM) prompt += ' لون ' + clean(colorM[1]);
 var extra = raw.match(/بس\s+(.+)$/);
 if (extra && !style) prompt += ' ' + clean(extra[1]);
 if (last.kind === 'video' && ctx && ctx.planVideo) {
 var secs = last.seconds || 30;
-if (has(t, ['اطول'])) secs = Math.min(3600, secs * 2);
-if (has(t, ['اقصر'])) secs = Math.max(5, Math.round(secs / 2));
+if (has(t, ['اطول', 'ابطا'])) secs = Math.min(3600, secs * 2);
+if (has(t, ['اقصر', 'اسرع'])) secs = Math.max(5, Math.round(secs / 2));
 var plan = ctx.planVideo('اعمل فيديو ' + secs + ' ثانيه عن ' + prompt.replace(/^اعمل فيديو\s*/i, ''));
 if (!plan) return null;
 session.lastMedia = { kind: 'video', prompt: prompt, seconds: plan.totalSeconds, title: plan.title };
@@ -12514,6 +12530,16 @@ if (!lv || /^(اكل|العب|اللون|ايه|إيه|ما)\b/.test(norm(lv))) 
 if (has(t, ['بحب ايه', 'احب ايه'])) return;
 if (addUnique(session.likes, lv)) { removeLike(session.dislikes, lv); changed.push('بتحب ' + lv); }
 });
+var jobM = raw.match(/(?:بشتغل|أشتغل|اشتغل|شغلي|وظيفتي)\s+([^؟?!.،,]+?)(?=\s+و(?:هدفي|بحب|أحب|احب|مبحبش|اسمي|ساكن)|$)/i);
+if (jobM && !has(t, ['بشتغل ايه', 'شغلي ايه', 'وظيفتي ايه'])) {
+var jv = clean(jobM[1]).replace(/^في\s+/, '');
+if (jv && jv.length <= 40) { session.job = jv; session.facts['شغلي'] = { key: 'شغلي', val: jv }; changed.push('بتشتغل ' + jv); }
+}
+var goalM = raw.match(/(?:هدفي|حلمي)\s+([^؟?!.،,]+?)(?=\s+و(?:بحب|أحب|احب|مبحبش|اسمي|ساكن)|$)/i);
+if (goalM && !has(t, ['هدفي ايه', 'حلمي ايه'])) {
+var gv = clean(goalM[1]);
+if (gv && gv.length <= 60) { session.goal = gv; session.facts['هدفي'] = { key: 'هدفي', val: gv }; changed.push('هدفك ' + gv); }
+}
 if (changed.length) {
 syncFacts(session);
 return { reply: 'حفظتها عندي حبيبي ♥️: ' + changed.join('، ') + '. لو غيّرت رأيك قولي وأنا أحدّثها.' };
@@ -12522,12 +12548,16 @@ var asksName = has(t, ['اسمي ايه', 'ما اسمي', 'فاكر اسمي'])
 var asksLikes = has(t, ['بحب ايه', 'احب ايه', 'ايه اللي بحبه', 'فاكر بحب']);
 var asksDislikes = has(t, ['مبحبش ايه', 'بكره ايه', 'ايه اللي مبحبوش']);
 var asksCity = has(t, ['ساكن فين', 'انا فين', 'انا منين']);
-if (asksName || asksLikes || asksDislikes || asksCity || has(t, ['فاكرني', 'تعرف عني ايه', 'قول اللي تعرفه عني'])) {
+var asksJob = has(t, ['بشتغل ايه', 'شغلي ايه', 'وظيفتي ايه']);
+var asksGoal = has(t, ['هدفي ايه', 'حلمي ايه']);
+if (asksName || asksLikes || asksDislikes || asksCity || asksJob || asksGoal || has(t, ['فاكرني', 'تعرف عني ايه', 'قول اللي تعرفه عني'])) {
 var bits = [];
 if (asksName || has(t, ['فاكرني', 'تعرف عني'])) bits.push(session.name ? 'اسمك ' + session.name : 'لسه ما قولتليش اسمك');
 if (asksCity || has(t, ['فاكرني', 'تعرف عني'])) { if (session.city) bits.push('ساكن في ' + session.city); }
 if (asksLikes || has(t, ['فاكرني', 'تعرف عني'])) bits.push(session.likes.length ? 'بتحب ' + session.likes.join(' و') : 'لسه ما قولتليش بتحب إيه');
 if (asksDislikes || has(t, ['فاكرني', 'تعرف عني'])) { if (session.dislikes.length) bits.push('ومبتحبش ' + session.dislikes.join(' و')); }
+if (asksJob || has(t, ['فاكرني', 'تعرف عني'])) { if (session.job) bits.push('بتشتغل ' + session.job); else if (asksJob) bits.push('لسه ما قولتليش بتشتغل إيه'); }
+if (asksGoal || has(t, ['فاكرني', 'تعرف عني'])) { if (session.goal) bits.push('وهدفك ' + session.goal); else if (asksGoal) bits.push('لسه ما قولتليش هدفك'); }
 if (has(t, ['فاكرني', 'تعرف عني'])) {
 if (session.color) bits.push('لونك المفضل ' + session.color);
 if (session.food) bits.push('أكلتك المفضلة ' + session.food);
@@ -12553,6 +12583,9 @@ return { reply: 'بيحصل إزاي؟ ' + c.how + '\n\nمثال: ' + c.ex + '\n
 if (has(t, ['بسطها', 'اشرح ببساطه', 'مش فاهم', 'يعني ايه ده'])) {
 return { reply: 'ببساطة حبيبي ♥️: ' + c.core + '\nزي كده: ' + c.ex };
 }
+if (has(t, ['اشرح بالتفصيل', 'فصل اكتر', 'تفاصيل اكتر'])) {
+return { reply: c.title + ' بالتفصيل حبيبي ♥️:\n' + c.core + '\n\nإزاي: ' + c.how + '\n\nليه مهم: ' + c.why + '\n\nمثال: ' + c.ex + '\n(المصدر: ' + c.s + ')' };
+}
 if (has(t, ['هات مثال', 'مثال تاني', 'اديني مثال'])) {
 return { reply: 'مثال على ' + c.title + ': ' + c.ex + '\n\nوأهمية ده: ' + c.why + '\n(المصدر: ' + c.s + ')' };
 }
@@ -12560,6 +12593,35 @@ return null;
 }
 function smallTalk(raw, t, session) {
 if (has(t, ['انتحار', 'اموت نفسي', 'اقتل نفسي', 'اذي نفسي', 'مش عايز اعيش'])) return null;
+if (/^(صباح الفل|صباح الورد|صباح النور|صباح الخير)( يا \S+)?$/.test(t)) return { reply: 'صباح الفل والياسمين حبيبي ♥️ يومك حلو إن شاء الله. عامل إيه النهارده؟ تحب نبدأ بإيه؟' };
+if (/^(مساء النور|مساء الفل|مساء الورد|مساء الخير)( يا \S+)?$/.test(t)) return { reply: 'مساء النور حبيبي ♥️ نورت. عامل إيه؟ تحب ندردش ولا أعملك صورة أو فيديو؟' };
+if (/^(تصبح علي خير|تصبحوا علي خير|انا هنام|رايح انام)$/.test(t)) return { reply: 'وانت من أهله حبيبي ♥️ نوم هادي وأحلام حلوة، وأنا مستنيك بكره نكمل.' };
+if (/^(سلامات|اهلا وسهلا|يا هلا|نورت)( يا \S+)?$/.test(t)) return { reply: 'أهلًا وسهلًا حبيبي ♥️ نورت AIMIO. عامل إيه؟' };
+if (/^(شكرا|متشكر|تسلم|الف شكر)( يا \S+| ليك| لك| اوي| جدا)?$/.test(t)) return { reply: 'العفو حبيبي ♥️، أنا في خدمتك دايمًا.' };
+if (has(t, ['انت بتفهمني', 'بتفهمني', 'فاهمني'])) return { reply: 'أيوه فاهمك حبيبي ♥️ ولو حاجة وقعت مني قولي «بسطها» أو صيغها بكلمات تانية وأنا أظبطها على طول.' };
+if (has(t, ['مش فاهمك', 'كلامك صعب', 'كلامك معقد', 'مش فاهم كلامك'])) {
+if (session) { session.style = 'short'; session.simple = true; }
+return { reply: 'حقك عليا حبيبي ♥️ هبسّط كلامي من دلوقتي: جمل قصيرة ومصرية سهلة. قولي السؤال تاني وأجاوبك ببساطة.' };
+}
+if (has(t, ['اتكلم مصري', 'كلمني مصري', 'خليك بسيط', 'اتكلم بسيط'])) {
+if (session) { session.simple = true; }
+return { reply: 'حاضر حبيبي ♥️ من دلوقتي كلامي مصري بسيط وقريب منك.' };
+}
+if (has(t, ['رد عليا قصير', 'ردودك قصيره', 'اختصر'])) {
+if (session) session.style = 'short';
+return { reply: 'تمام حبيبي ♥️ ردودي هتبقى قصيرة ومباشرة.' };
+}
+if (has(t, ['اشرح بالتفصيل', 'ردودك مفصله', 'فصل اكتر']) && !(session && session.lastConcept)) {
+if (session) session.style = 'detailed';
+return { reply: 'تمام حبيبي ♥️ هشرح بالتفصيل وبأمثلة. اسألني عن أي موضوع.' };
+}
+if (has(t, ['انا جعان', 'جعان اوي', 'نفسي اكل']) && t.split(' ').length <= 8) return { reply: 'بالهنا مقدمًا حبيبي ♥️ تحب أكلة سريعة ولا طبخة بيت؟ قولي اللي عندك في التلاجة وأقترح لك وصفة.' };
+if (has(t, ['انا نعسان', 'عايز انام', 'نعسان اوي']) && t.split(' ').length <= 8) return { reply: 'النوم سلطان حبيبي ♥️ لو تقدر ريّح شوية، ولو لازم تكمل اشرب مية واتحرك دقيقتين. تحب أظبط لك منبه أو خطة نوم؟' };
+if (has(t, ['يوم طويل', 'النهارده طويل', 'يوم مرهق']) && t.split(' ').length <= 8) return { reply: 'حاسس بيك حبيبي ♥️ الأيام الطويلة بتخلص. خد بريك صغير، واحكيلي إيه أكتر حاجة تعبتك النهارده.' };
+if (has(t, ['عايز اضحك', 'ضحكني', 'قول نكته', 'نكته'])) {
+var jokes = ['مرة واحد اشترى ساعة ضد المية، حطها في الحوض وفضل مستنيها تعوم!', 'ليه القط ما بيحبش الكمبيوتر؟ عشان الماوس بيجري منه!', 'مرة واحد راح يشتري نضارة شمس، قال للبائع: عايزها تحجب الشمس بس ما تحجبش الرؤية!'];
+return { reply: jokes[((session ? session.turns : 0)) % jokes.length] + ' 😄' };
+}
 if (session && session.awaiting === 'moodReason' && t.split(' ').length <= 8 && !/(^| )(ارسم|ابحث|وقف|شغل|اعمل|علمني|افتح|قفل)( |$)/.test(t)) {
 session.awaiting = null;
 return { reply: 'فهمتك حبيبي ♥️، «' + clean(raw) + '» فعلًا ممكن تتعب. خد نفس وريّح شوية، ولو تحب أعملك صورة أو فيديو يغيّر مودك، أو نرتب اللي مضايقك خطوة خطوة.' };
@@ -12600,15 +12662,243 @@ return { reply: 'أهلًا بيك' + name + ' حبيبي ♥️' + like + ' ع�
 }
 return null;
 }
+function voiceControl(t) {
+if (has(t, ['صوتك رجالي', 'خلي صوتك رجالي', 'ازاي اخلي صوتك رجالي', 'صوت رجالي'])) {
+return { reply: 'تمام حبيبي ♥️ صوتي مضبوط رجالي: بختار صوت عربي رجالي من جهازك وأبعد عن النسائي، وبنبرة أعمق. وده أقرب صوت لصوتك الأساسي لحد ما نموذج صوتك المدرب يجهز.', voiceProfile: 'natural' };
+}
+if (has(t, ['صوتك اعمق', 'خلي صوتك اعمق', 'اتكلم بهدوء', 'صوتك اهدي', 'صوتك اهدى'])) {
+return { reply: 'حاضر حبيبي ♥️ خليت صوتي أعمق وأهدى، رجالي وهادي.', voiceProfile: 'calm' };
+}
+if (has(t, ['اتكلم اسرع', 'صوتك اسرع', 'سرع صوتك'])) {
+return { reply: 'تمام حبيبي ♥️ هتكلم أسرع شوية وبنفس النبرة الرجالية.', voiceProfile: 'fast' };
+}
+if (has(t, ['اتكلم ابطا', 'صوتك ابطا', 'بطا صوتك'])) {
+return { reply: 'حاضر حبيبي ♥️ هتكلم أبطأ وأوضح.', voiceProfile: 'calm' };
+}
+if (has(t, ['صوتك حماسي', 'اتكلم بحماس'])) {
+return { reply: 'يلا بينا حبيبي ♥️ صوتي بقى حماسي من غير ما يبقى حاد.', voiceProfile: 'enthusiastic' };
+}
+return null;
+}
 function detect(raw, session, ctx) {
 var t = norm(raw);
 if (session && session.awaiting && /(^| )(وقف|شغل|ارسم|ابحث)( |$)/.test(t)) session.awaiting = null;
 if (!t) return null;
-return mediaFollowUp(raw, t, session, ctx) || memory(raw, t, session) ||
+return mediaFollowUp(raw, t, session, ctx) || memory(raw, t, session) || voiceControl(t) ||
 conceptFollowUp(t, session, ctx) || smallTalk(raw, t, session);
 }
 function isChatRequest(raw, session, ctx) { return !!detect(raw, session, ctx); }
 return { detect: detect, isChatRequest: isChatRequest, norm: norm };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioWorld = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function norm(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+.replace(/[ً-ٰٟـ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+var CITIES = [
+['القاهرة', 30.0444, 31.2357, 2, ['قاهره', 'cairo']],
+['الإسكندرية', 31.2001, 29.9187, 2, ['اسكندريه', 'alexandria']],
+['الجيزة', 30.0131, 31.2089, 2, ['جيزه']],
+['المنصورة', 31.0409, 31.3785, 2, ['منصوره']],
+['الأقصر', 25.6872, 32.6396, 2, ['اقصر', 'luxor']],
+['أسوان', 24.0889, 32.8998, 2, ['اسوان', 'aswan']],
+['الغردقة', 27.2579, 33.8116, 2, ['غردقه']],
+['شرم الشيخ', 27.9158, 34.3310, 2, ['شرم']],
+['الرياض', 24.7136, 46.6753, 3, ['رياض', 'riyadh']],
+['جدة', 21.4858, 39.1925, 3, ['جده', 'jeddah']],
+['مكة المكرمة', 21.3891, 39.8579, 3, ['مكه', 'mecca']],
+['المدينة المنورة', 24.5247, 39.5692, 3, ['المدينه المنوره', 'مدينه منوره']],
+['دبي', 25.2048, 55.2708, 4, ['dubai']],
+['أبوظبي', 24.4539, 54.3773, 4, ['ابو ظبي', 'ابوظبي']],
+['الدوحة', 25.2854, 51.5310, 3, ['دوحه', 'doha']],
+['الكويت', 29.3759, 47.9774, 3, ['مدينه الكويت', 'kuwait']],
+['المنامة', 26.2285, 50.5860, 3, ['منامه']],
+['مسقط', 23.5880, 58.3829, 4, ['muscat']],
+['بغداد', 33.3152, 44.3661, 3, ['baghdad']],
+['دمشق', 33.5138, 36.2765, 3, ['damascus']],
+['بيروت', 33.8938, 35.5016, 2, ['beirut']],
+['عمّان', 31.9454, 35.9284, 3, ['عمان', 'amman']],
+['القدس', 31.7683, 35.2137, 2, ['jerusalem']],
+['غزة', 31.5017, 34.4668, 2, ['غزه', 'gaza']],
+['الخرطوم', 15.5007, 32.5599, 2, ['khartoum']],
+['طرابلس', 32.8966, 13.1938, 2, ['tripoli']],
+['تونس', 36.8065, 10.1815, 1, ['tunis']],
+['الجزائر', 36.7538, 3.0588, 1, ['algiers']],
+['الرباط', 34.0209, -6.8416, 1, ['rabat']],
+['الدار البيضاء', 33.5731, -7.5898, 1, ['كازابلانكا', 'casablanca']],
+['نواكشوط', 18.0858, -15.9785, 0, []],
+['صنعاء', 15.3694, 44.1910, 3, ['sanaa']],
+['إسطنبول', 41.0082, 28.9784, 3, ['اسطنبول', 'istanbul']],
+['أنقرة', 39.9334, 32.8597, 3, ['انقره', 'ankara']],
+['لندن', 51.5074, -0.1278, 0, ['london']],
+['باريس', 48.8566, 2.3522, 1, ['paris']],
+['برلين', 52.5200, 13.4050, 1, ['berlin']],
+['روما', 41.9028, 12.4964, 1, ['rome']],
+['مدريد', 40.4168, -3.7038, 1, ['madrid']],
+['أمستردام', 52.3676, 4.9041, 1, ['امستردام', 'amsterdam']],
+['فيينا', 48.2082, 16.3738, 1, ['vienna']],
+['أثينا', 37.9838, 23.7275, 2, ['اثينا', 'athens']],
+['موسكو', 55.7558, 37.6173, 3, ['moscow']],
+['نيويورك', 40.7128, -74.0060, -5, ['new york']],
+['واشنطن', 38.9072, -77.0369, -5, ['washington']],
+['لوس أنجلوس', 34.0522, -118.2437, -8, ['لوس انجلوس', 'los angeles']],
+['شيكاغو', 41.8781, -87.6298, -6, ['chicago']],
+['تورونتو', 43.6532, -79.3832, -5, ['toronto']],
+['طوكيو', 35.6762, 139.6503, 9, ['tokyo']],
+['بكين', 39.9042, 116.4074, 8, ['beijing']],
+['شنغهاي', 31.2304, 121.4737, 8, ['shanghai']],
+['سيول', 37.5665, 126.9780, 9, ['seoul']],
+['بانكوك', 13.7563, 100.5018, 7, ['bangkok']],
+['كوالالمبور', 3.1390, 101.6869, 8, ['kuala lumpur']],
+['سنغافورة', 1.3521, 103.8198, 8, ['سنغافوره', 'singapore']],
+['جاكرتا', -6.2088, 106.8456, 7, ['jakarta']],
+['نيودلهي', 28.6139, 77.2090, 5.5, ['دلهي', 'delhi']],
+['مومباي', 19.0760, 72.8777, 5.5, ['mumbai']],
+['كراتشي', 24.8608, 67.0011, 5, ['karachi']],
+['طهران', 35.6892, 51.3890, 3.5, ['tehran']],
+['سيدني', -33.8688, 151.2093, 10, ['sydney']],
+['جوهانسبرغ', -26.2041, 28.0473, 2, ['johannesburg']],
+['نيروبي', -1.2921, 36.8219, 3, ['nairobi']],
+['أديس أبابا', 8.9806, 38.7578, 3, ['اديس ابابا']],
+['لاغوس', 6.5244, 3.3792, 1, ['lagos']],
+['ساو باولو', -23.5505, -46.6333, -3, ['sao paulo']]
+];
+var KAABA = { lat: 21.4225, lon: 39.8262 };
+var COMPASS = ['الشمال', 'الشمال الشرقي', 'الشرق', 'الجنوب الشرقي', 'الجنوب', 'الجنوب الغربي', 'الغرب', 'الشمال الغربي'];
+function findCities(t) {
+var found = [];
+CITIES.forEach(function (c) {
+var names = [norm(c[0])].concat(c[4].map(norm));
+var best = -1;
+names.forEach(function (n) {
+var i = (' ' + t + ' ').indexOf(' ' + n + ' ');
+if (i >= 0 && (best < 0 || i < best)) best = i;
+else if (i < 0) { var j = t.indexOf(n); if (j >= 0 && (best < 0 || j < best)) best = j; }
+});
+if (best >= 0) found.push({ name: c[0], lat: c[1], lon: c[2], tz: c[3], at: best });
+});
+found.sort(function (a, b) { return a.at - b.at; });
+return found;
+}
+function rad(d) { return d * Math.PI / 180; }
+function distanceKm(a, b) {
+var dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+function bearing(a, b) {
+var dLon = rad(b.lon - a.lon);
+var y = Math.sin(dLon) * Math.cos(rad(b.lat));
+var x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(dLon);
+return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+function compass(deg) { return COMPASS[Math.round(deg / 45) % 8]; }
+function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function hoursText(h) {
+var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+if (mm === 60) { hh++; mm = 0; }
+if (hh === 0) return mm + ' دقيقة';
+return hh + (hh === 1 ? ' ساعة' : hh === 2 ? ' ساعتين' : ' ساعات') + (mm ? ' و' + mm + ' دقيقة' : '');
+}
+function flightText(km) { return hoursText(km / 800 + 0.5); }
+function tzText(tz) { return 'UTC' + (tz >= 0 ? '+' : '') + tz; }
+function clockText(h24) {
+var h = ((h24 % 24) + 24) % 24;
+var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+if (mm === 60) { hh = (hh + 1) % 24; mm = 0; }
+var label = hh === 0 ? '12 منتصف الليل' : hh < 12 ? hh + ' صباحًا' : hh === 12 ? '12 ظهرًا' : (hh - 12) + ' مساءً';
+return label + (mm ? ' و' + mm + ' دقيقة' : '');
+}
+var DST_NOTE = '\nملحوظة: دي الإزاحة القياسية؛ بعض الدول بتقدّم الساعة ساعة في الصيف فممكن الفرق يتغير ساعة حسب الموسم.';
+function detect(raw) {
+var t = norm(raw);
+if (!t) return null;
+if (/^(قدرات العالم|العالم والمدن|مدن تعرفها|ايه المدن اللي تعرفها|مسافات وتوقيت)$/.test(t)) {
+return 'أدوات العالم عندي (محلية من إحداثيات مدمجة، بلا إنترنت):\n' +
+'• المسافة بين مدينتين: «المسافة بين القاهرة ودبي»\n' +
+'• اتجاه مدينة من أخرى: «دبي في أي اتجاه من القاهرة؟»\n' +
+'• فرق التوقيت وتحويل الساعة: «لو الساعة 3 العصر في القاهرة تبقى كام في طوكيو؟»\n' +
+'• مدة الطيران التقديرية: «مدة الطيران من القاهرة للندن»\n' +
+'• أقرب مدينة من قائمة، واتجاه القبلة من مدينتك.\n' +
+'أعرف ' + CITIES.length + ' مدينة عربية وعالمية، منها: القاهرة، الرياض، دبي، لندن، طوكيو، نيويورك.';
+}
+var cities = findCities(t);
+var isQibla = /(^| )(القبله|قبله)( |$)/.test(t) && !/اللي قبله|الموضوع اللي قبله/.test(t);
+if (isQibla) {
+if (!cities.length) return 'اكتب اسم مدينتك وأحسب لك اتجاه القبلة منها، زي: «اتجاه القبلة من القاهرة».';
+var c0 = cities[0], deg = bearing(c0, KAABA), km = distanceKm(c0, KAABA);
+return 'اتجاه القبلة من ' + c0.name + ': نحو ' + compass(deg) + '، بزاوية ' + Math.round(deg) +
+'° من الشمال باتجاه عقارب الساعة.\nالمسافة في خط مستقيم لمكة المكرمة حوالي ' + fmt(km) + ' كم.' +
+'\nالحساب من إحداثيات المدينة والكعبة المشرفة، وهو اتجاه تقريبي يفيدك مع بوصلة أو تطبيق قبلة للتأكد على الأرض.';
+}
+var wantsDistance = /(المسافه|مسافه|بعد|كم كيلو|كام كيلو|كيلومتر)/.test(t);
+var wantsFlight = /(طيران|رحله|الرحله|سفر بالطياره|بالطائره)/.test(t) && /(مده|كم|كام|وقت|ساعه|تاخد|تستغرق)/.test(t);
+var wantsTzDiff = /فرق التوقيت|فرق الوقت|التوقيت بين/.test(t);
+var wantsClock = /(الساعه كام|تبقي كام|تبقى كام|كام الساعه)/.test(t);
+var wantsDirection = /(اي اتجاه|في اتجاه|اتجاه)/.test(t);
+var wantsNearest = /(اقرب|الأقرب)/.test(t) && cities.length >= 3;
+if (!wantsDistance && !wantsFlight && !wantsTzDiff && !wantsClock && !wantsDirection && !wantsNearest) return null;
+if (cities.length < 2) {
+if (/(الشمس|القمر|الارض|المريخ|النجم)/.test(t)) return null;
+if (!/(المسافه بين|فرق التوقيت بين|مده الطيران من|الساعه كام في)/.test(t)) return null;
+var explicitWorld = /المسافه بين|مسافه بين|فرق التوقيت بين|فرق الوقت بين|مده الطيران|مدة الطيران|تبقي كام في|تبقى كام في/.test(t);
+if (!explicitWorld) return null;
+return 'اكتب اسم مدينتين أعرفهما وأحسب لك على طول، زي: «المسافة بين القاهرة ودبي» أو «فرق التوقيت بين القاهرة ولندن». أعرف ' + CITIES.length + ' مدينة عربية وعالمية.';
+}
+var a = cities[0], b = cities[1];
+if (wantsNearest) {
+var rest = cities.slice(1).map(function (c) { return { c: c, km: distanceKm(a, c) }; })
+.sort(function (x, y) { return x.km - y.km; });
+return 'الأقرب إلى ' + a.name + ' هي ' + rest[0].c.name + ' (حوالي ' + fmt(rest[0].km) + ' كم في خط مستقيم).\n' +
+'الترتيب من الأقرب: ' + rest.map(function (r) { return r.c.name + ' ' + fmt(r.km) + ' كم'; }).join('، ') + '.';
+}
+if (wantsClock) {
+var m = t.match(/الساعه\s*(\d{1,2})(?:\s*[:.]\s*(\d{2}))?/) || t.match(/\b(\d{1,2})\s*(صباحا|مساء|العصر|الظهر|بالليل|الفجر|المغرب)/);
+if (!m) return 'اكتب الساعة والمدينتين، زي: «لو الساعة 3 العصر في القاهرة تبقى كام في طوكيو؟»';
+var hour = parseInt(m[1], 10), min = m[2] && /^\d+$/.test(m[2]) ? parseInt(m[2], 10) : 0;
+if (/(مساء|العصر|المغرب|بالليل)/.test(t) && hour < 12) hour += 12;
+if (/الظهر/.test(t) && hour < 12) hour = 12;
+var src = a, dst = b;
+var converted = hour + min / 60 + (dst.tz - src.tz);
+var dayNote = converted >= 24 ? ' (اليوم اللي بعده)' : converted < 0 ? ' (اليوم اللي قبله)' : '';
+return 'لو الساعة ' + clockText(hour + min / 60) + ' في ' + src.name + '، تبقى ' + clockText(converted) +
+' في ' + dst.name + dayNote + '.\nفرق التوقيت بينهما ' + hoursText(Math.abs(dst.tz - src.tz)) +
+(dst.tz === src.tz ? ' (نفس التوقيت)' : dst.tz > src.tz ? ' و' + dst.name + ' متقدمة' : ' و' + dst.name + ' متأخرة') + '.' + DST_NOTE;
+}
+if (wantsTzDiff) {
+var diff = b.tz - a.tz;
+return 'فرق التوقيت بين ' + a.name + ' (' + tzText(a.tz) + ') و' + b.name + ' (' + tzText(b.tz) + '): ' +
+(diff === 0 ? 'نفس التوقيت، مفيش فرق.' : hoursText(Math.abs(diff)) + '، و' + (diff > 0 ? b.name + ' متقدمة عن ' + a.name : b.name + ' متأخرة عن ' + a.name) + '.') + DST_NOTE;
+}
+var km2 = distanceKm(a, b), deg2 = bearing(a, b);
+if (wantsFlight) {
+return 'مدة الطيران التقديرية من ' + a.name + ' إلى ' + b.name + ': حوالي ' + flightText(km2) +
+' طيران مباشر.\nالمسافة في خط مستقيم حوالي ' + fmt(km2) + ' كم، والحساب على سرعة طيران متوسطة مع وقت الإقلاع والهبوط؛ الرحلة الفعلية بتختلف حسب شركة الطيران والترانزيت والرياح.';
+}
+if (wantsDirection && !wantsDistance) {
+var src2 = a, dst2 = b;
+if (t.indexOf('في اي اتجاه من') > 0 || t.indexOf('في اتجاه ايه من') > 0 || (t.indexOf('اتجاه') >= 0 && t.indexOf('اتجاه') < a.at)) { src2 = b; dst2 = a; }
+var deg3 = bearing(src2, dst2);
+return dst2.name + ' تقع في اتجاه ' + compass(deg3) + ' من ' + src2.name + ' (زاوية ' + Math.round(deg3) +
+'° من الشمال)، والمسافة بينهما حوالي ' + fmt(km2) + ' كم في خط مستقيم.';
+}
+return 'المسافة بين ' + a.name + ' و' + b.name + ' حوالي ' + fmt(km2) + ' كم في خط مستقيم (' +
+fmt(km2 * 0.621371) + ' ميل)، و' + b.name + ' في اتجاه ' + compass(deg2) + ' من ' + a.name + '.\n' +
+'طيران مباشر تقديريًا: حوالي ' + flightText(km2) + '.' +
+(km2 < 3500 ? '\nوبالعربية على طريق سريع (متوسط 90 كم/ساعة) حوالي ' + hoursText(km2 / 90) + ' من غير توقف، والطريق الفعلي أطول من الخط المستقيم.' : '') +
+'\nدي مسافة جوية مستقيمة من إحداثيات المدينتين، مش مسافة الطريق.';
+}
+function isWorldRequest(raw) { return !!detect(raw); }
+return { detect: detect, isWorldRequest: isWorldRequest, CITIES: CITIES, distanceKm: distanceKm, bearing: bearing };
 });
 </script>
 <script>
@@ -13254,6 +13544,7 @@ const Mind = window.AimioMind;
 const Planner = window.AimioPlanner;
 const Reason = window.AimioReason;
 const Chat = window.AimioChat;
+const World = window.AimioWorld;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB);
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -14707,7 +14998,7 @@ const qs = followUpQuestions(item);
 return qs.length ? `${text}\n\nتحب نكمل؟ ${qs.map(q => `«${q}»`).join(' أو ')}` : text;
 }
 function createSession() {
-return { name: null, color: null, food: null, city: null, hobby: null, age: null, lastKB: null, lastTopic: null, lastResult: null, turns: 0, history: [], facts: {}, topics: [], style: null, likes: [], dislikes: [], lastMedia: null, mood: null, awaiting: null };
+return { name: null, color: null, food: null, city: null, hobby: null, age: null, job: null, goal: null, simple: false, lastKB: null, lastTopic: null, lastResult: null, turns: 0, history: [], facts: {}, topics: [], style: null, likes: [], dislikes: [], lastMedia: null, mood: null, awaiting: null };
 }
 function sessionReply(t, raw, session) {
 if (!session) return null;
@@ -14796,7 +15087,7 @@ return { reply: 'الملخص:\n' + Analyze.summarizeSmart(raw.replace(/^.*?[:�
 if (/^(عامل ايه|عاملين ايه|اخبارك|اخباركم|ازيك|ازيكم|ايه الاخبار|اخبارك ايه|ازيك عامل ايه|عامل ايه النهارده|كيف ما|عاملين ما|حالك|كيف حالك|ما الاخبار|كيف حالك كيف ما)( يا \S+)?$/.test(t)) {
 return { reply: 'أنا تمام حبيبي ♥️ انت عامل ايه؟\nأنا AIMIO AI، مساعدك الشخصي: أدردش معاك، وأصنع لك صور وفيديوهات، وأساعدك في أي حاجة تحبها. تحب نبدأ بإيه؟' };
 }
-if (['شكرا','متشكر','تسلم','شكرا لك','الف شكر','شكرا جزيلا'].includes(t)) return { reply: 'العفو حبيبي ♥️، أنا في خدمتك دايمًا.' };
+if (/^(شكرا|متشكر|تسلم|الف شكر|شكرا جزيلا)( يا \S+| ليك| لك| اوي| جدا)?$/.test(t)) return { reply: 'العفو حبيبي ♥️، أنا في خدمتك دايمًا.' };
 const guard = Mind.truthGuard(raw, { KB }, session);
 if (guard) return { reply: guard.reply };
 const chat = Chat.detect(raw, session, { svgImage, planVideo, concepts: Mind.CONCEPTS });
@@ -14807,6 +15098,20 @@ const career = Career.detect(raw, session);
 if (career) return { reply: career };
 const design = Design.detect(raw);
 if (design) return design;
+if (!has(t, ['اشرح', 'ازاي', 'يعني ما', 'سكربت', 'عناوين', 'وصف فيديو'])) {
+if (has(t, ['اعمل فيديو', 'اصنع فيديو', 'انشئ فيديو', 'عايز فيديو', 'عاوز فيديو', 'فيديو عن'])) {
+const earlyPlan = planVideo(raw);
+if (earlyPlan) {
+if (session) session.lastMedia = { kind: 'video', prompt: earlyPlan.topic, seconds: earlyPlan.totalSeconds, title: earlyPlan.title };
+const mins = earlyPlan.totalSeconds >= 60 ? `${fmt(Math.round(earlyPlan.totalSeconds / 60 * 10) / 10)} دقيقة` : `${earlyPlan.totalSeconds} ثانية`;
+return { reply: `جهزت سيناريو فيديو «${earlyPlan.title}»: ${earlyPlan.scenes.length} مشهد، المدة ${mins}. بيتصنع دلوقتي بمشاهد أغنى وهيظهر تحت وتقدر تنزّله MP4.`, video: earlyPlan };
+}
+}
+if (/^(ارسم|اعمل صوره|اصنع صوره|صوره عن|خلفيه)/.test(t) || has(t, ['ارسم لي', 'اعمل لي صوره'])) {
+const earlyImg = svgImage(t);
+if (earlyImg) { if (session) session.lastMedia = { kind: 'image', prompt: raw }; return earlyImg; }
+}
+}
 const liveInfo = LiveInfo.detect(raw, session);
 if (liveInfo) {
 if (liveInfo.syncReply) return { reply: liveInfo.syncReply };
@@ -14820,6 +15125,8 @@ const planner = Planner.detect(raw);
 if (planner) return { reply: planner };
 const reason = Reason.detect(raw);
 if (reason) return { reply: reason };
+const world = World.detect(raw);
+if (world) return { reply: world };
 const learn = Learn.detect(raw, session);
 if (learn) return { reply: learn };
 const creator = Creator.detect(raw, session);
@@ -14942,7 +15249,7 @@ return { reply: 'فكرت في السؤال من معرفتي وملقيتش ع�
 function reply(input, opts = {}) {
 const raw = String(input || '').trim();
 const t = norm(raw);
-const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw) || Docs.isDocsRequest(raw) || LangKids.isLangKidsRequest(raw, opts.session) || Creator.isCreatorRequest(raw, opts.session) || Design.isDesignRequest(raw) || Career.isCareerRequest(raw, opts.session) || DeepStudy.isDeepStudyRequest(raw, opts.session) || SocialHome.isSocialHomeRequest(raw) || SportsCar.isSportsCarRequest(raw) || Brain.isBrainRequest(raw, { KB, searchKB, norm }, opts.session) || Safety.isSafetyRequest(raw) || Daily.isDailyRequest(raw) || Planner.isPlannerRequest(raw) || Reason.isReasonRequest(raw);
+const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw) || Docs.isDocsRequest(raw) || LangKids.isLangKidsRequest(raw, opts.session) || Creator.isCreatorRequest(raw, opts.session) || Design.isDesignRequest(raw) || Career.isCareerRequest(raw, opts.session) || DeepStudy.isDeepStudyRequest(raw, opts.session) || SocialHome.isSocialHomeRequest(raw) || SportsCar.isSportsCarRequest(raw) || Brain.isBrainRequest(raw, { KB, searchKB, norm }, opts.session) || Safety.isSafetyRequest(raw) || Daily.isDailyRequest(raw) || Planner.isPlannerRequest(raw) || Reason.isReasonRequest(raw) || World.isWorldRequest(raw);
 if (!isMedia) {
 let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
 if (parts.length < 2) {
@@ -16553,17 +16860,35 @@ var hadCode = /```/.test(t);
 t = t.replace(/```[\s\S]*?```/g, ' ');
 t = t.replace(/https?:\/\/\S+/g, ' ');
 t = t.replace(/<[^>]+>/g, ' ');
-t = t.replace(/[#*_`>|~]/g, ' ');
+t = t.replace(/\(المصدر:[^)]*\)/g, ' ');
+t = t.replace(/AIMIO AI/gi, 'ايميو').replace(/AIMIO/gi, 'ايميو');
+t = t.replace(/([0-9٠-٩]+(?:[.,][0-9٠-٩]+)?)\s*%/g, '$1 في المية');
+t = t.replace(/×/g, ' في ').replace(/÷/g, ' على ').replace(/=/g, ' يساوي ');
+t = t.replace(/[♥❤💪✨🎨🎬🎙️🧠✅⚠️✉️⚖️😄❤️]/g, ' ');
+t = t.replace(/[#*_`>|~•·]/g, ' ');
+t = t.replace(/^\s*\d+\)\s*/gm, '');
 t = t.replace(/\s+/g, ' ').trim();
 if (hadCode) t = (t ? t + '. ' : '') + 'الكود جاهز قدامك في المحادثة.';
 return t.slice(0, 1200);
 }
 function splitSentences(text) {
-var parts = text.match(/[^.!؟?…\n]+[.!؟?…]*/g) || [text];
-var out = [], buf = '';
-parts.forEach(function (p) {
+var rawParts = text.match(/[^.!؟?…\n]+[.!؟?…]*/g) || [text];
+var parts = [];
+rawParts.forEach(function (p) {
 p = p.trim();
 if (!p) return;
+if (p.length <= 190) { parts.push(p); return; }
+var buf = '';
+p.split(/(?<=،)|(?<=,)|(?<=؛)/).forEach(function (seg) {
+seg = seg.trim();
+if (!seg) return;
+if (buf && (buf + ' ' + seg).length > 170) { parts.push(buf); buf = seg; }
+else buf = buf ? buf + ' ' + seg : seg;
+});
+if (buf) parts.push(buf);
+});
+var out = [], buf = '';
+parts.forEach(function (p) {
 if (buf && (buf.length >= 12 || (buf + ' ' + p).trim().length > 180)) { out.push(buf.trim()); buf = p; }
 else buf = (buf + ' ' + p).trim();
 });
@@ -16635,6 +16960,19 @@ els.barLong.title = on ? 'بسمعك... اضغط للإيقاف' : 'محادثة
 if (on) status('بسمعك... اتكلم بالعربي أو المصري.');
 else if (!speaking) status('');
 }
+function chooseTranscript(result) {
+if (!result || !result.length) return '';
+var best = '', bestScore = -1;
+for (var i = 0; i < result.length; i++) {
+var alt = result[i] || {};
+var text = String(alt.transcript || '').trim();
+if (!text) continue;
+var arabic = (text.match(/[\u0600-\u06FF]/g) || []).length;
+var score = (alt.confidence || 0) * 100 + Math.min(45, arabic * 3) - i * 2;
+if (score > bestScore) { bestScore = score; best = text; }
+}
+return best;
+}
 function startListening(opts) {
 var auto = !!(opts && opts.auto); 
 if (!Recognition) {
@@ -16657,7 +16995,7 @@ var rec = recognition;
 rec.lang = 'ar-EG';
 rec.interimResults = true;
 rec.continuous = session;
-rec.maxAlternatives = 1;
+rec.maxAlternatives = 3;
 var state = {
 finalText: '', lastTranscript: '', settled: false,
 suppress: false, error: '', errorTimer: null, finish: null
@@ -16704,7 +17042,7 @@ rec.onresult = function (e) {
 if (state.settled) return;
 var interim = '', gotFinal = false;
 for (var i = e.resultIndex; i < e.results.length; i++) {
-var transcript = e.results[i][0].transcript;
+var transcript = chooseTranscript(e.results[i]);
 if (e.results[i].isFinal) {
 state.finalText += transcript;
 if (transcript.trim()) gotFinal = true;
@@ -16839,6 +17177,7 @@ stop: stopSpeaking,
 startListening: startListening,
 bestArabicVoice: bestArabicVoice,
 cleanForSpeech: cleanForSpeech,
+chooseTranscript: chooseTranscript,
 splitSentences: splitSentences,
 classifyVoice: classifyVoice,
 pickVoice: pickVoice,
@@ -17318,9 +17657,9 @@ clearInterval(vsLevelTimer);
 vsLevelTimer=setInterval(()=>{
 if(!voiceScreen||voiceScreen.hidden){clearInterval(vsLevelTimer);return;}
 const active=voiceScreen.classList.contains('listening')||voiceScreen.classList.contains('speaking');
-const level=active?(0.35+Math.random()*0.65):0.08;
+const level=active?(0.45+Math.random()*0.55):0;
 vsOrb.style.setProperty('--level',level.toFixed(2));
-},140);
+},420);
 }
 window.addEventListener('aimio-voice-state',e=>vsPaint(e.detail||{}));
 function openVoiceScreen(){
@@ -17552,7 +17891,7 @@ r={reply:web.title+'\n'+web.summary+'\nالمصدر: '+web.sourceName+'\n'+web.u
 r={reply:'دوّرت في المصادر الموثوقة المتاحة وملقيتش إجابة موثقة للسؤال ده، ومش هخترع إجابة. جرّب كلمات أبسط أو اكتب اسم الموضوع بالظبط.'};
 }
 }
-wait.remove(); const bubble=add('ai',r.reply,r.svg);
+wait.remove(); if(r.voiceProfile&&window.AimioVoice&&AimioVoice.setVoiceProfile)AimioVoice.setVoiceProfile(r.voiceProfile); const bubble=add('ai',r.reply,r.svg);
 store.addMessage('ai',r.reply);
 const patch={};['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(session[k]!==undefined)patch[k]=session[k];});
 if(Object.keys(patch).length)store.setProfile(patch);
