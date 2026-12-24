@@ -194,7 +194,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 
 <div id="voiceScreen" hidden role="dialog" aria-modal="true" aria-label="محادثة صوتية مع AIMIO">
 <div class="vs-top"><img src="icon.png" alt=""><div><b>AIMIO AI</b><small>محادثة صوتية • صوت أحمد الأساسي</small></div><button type="button" id="vsAhmed" title="اسمع عينة صوت أحمد الحقيقي">▶ صوت أحمد</button></div>
-<div class="vs-stage"><div id="vsOrb" aria-hidden="true"></div><div id="vsStatus" aria-live="polite">أنا سامعك حبيبي ♥️<small>اتكلم عادي، وأنا هرد عليك صوت</small></div></div>
+<div class="vs-stage"><div id="vsOrb" aria-hidden="true"></div><div id="vsStatus" aria-live="polite">أنا سامعك حبيبي ♥️</div></div>
 <div class="vs-bottom"><button type="button" id="vsClose" title="إغلاق المحادثة الصوتية" aria-label="إغلاق المحادثة الصوتية">✕</button><button type="button" id="vsMute" title="كتم الميكروفون" aria-label="كتم الميكروفون" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path class="vs-slash" d="M3 3l18 18" hidden/></svg></button><div class="vs-capsule"><input id="vsInput" placeholder="اكتب أو اتكلم..." autocomplete="off" aria-label="اكتب رسالتك في المحادثة الصوتية"><button type="button" id="vsPlus" title="إرفاق ملف أو صورة" aria-label="إرفاق ملف أو صورة">+</button></div></div>
 </div>
 <div class="composer-wrap">
@@ -1254,6 +1254,9 @@ return String(s || '')
 const has = (t, arr) => arr.some(w => t.includes(norm(w)));
 const COLORS = { 'ازرق': '#2563eb', 'احمر': '#ef4444', 'اخضر': '#22c55e', 'اصفر': '#eab308', 'بنفسجي': '#8b5cf6', 'وردي': '#ec4899', 'برتقالي': '#f97316', 'سماوي': '#38bdf8', 'دهبي': '#f59e0b', 'ذهبي': '#f59e0b' };
 const TYPE_WORDS = [
+['pyramids', ['اهرامات', 'أهرامات', 'هرم', 'ابو الهول', 'جيزه', 'جيزة']],
+['plane', ['طائره', 'طياره', 'مطار', 'طيران']],
+['library', ['مكتبه', 'رفوف كتب', 'كتب كثيره']],
 ['volcano', ['بركان', 'حمم', 'ثوران']],
 ['underwater', ['اعماق البحر', 'تحت الماء', 'تحت الميه', 'شعاب مرجانيه', 'غواصه']],
 ['island', ['جزيره', 'جزر', 'نخيل']],
@@ -1278,8 +1281,8 @@ const TYPE_WORDS = [
 ['sky', ['سماء', 'سحاب', 'طياره', 'طائره', 'طيور']],
 ['heart', ['قلب', 'حب']],
 ];
-const TYPE_TITLES = { sea: 'على شاطئ البحر', sky: 'في السماء الواسعة', city: 'في قلب المدينة', forest: 'وسط الغابة الخضراء', space: 'رحلة في الفضاء', moon: 'تحت ضوء القمر', sun: 'مع شروق الشمس', mountain: 'فوق قمم الجبال', heart: 'من القلب', orb: 'عالم AIMIO', desert: 'في قلب الصحراء', river: 'على ضفاف النهر', rain: 'تحت المطر', snow: 'في عالم الثلج', farm: 'في المزرعة الخضراء', school: 'في المدرسة', mosque: 'عند المسجد', rocket: 'لحظة الإقلاع', volcano: 'عند فوهة البركان', underwater: 'في أعماق البحر', island: 'على الجزيرة', castle: 'أمام القلعة', train: 'رحلة القطار', autumn: 'في فصل الخريف' };
-const CYCLE = ['sea', 'desert', 'sky', 'river', 'city', 'farm', 'forest', 'rain', 'space', 'rocket', 'sun', 'snow', 'mountain', 'school', 'moon', 'mosque', 'island', 'castle', 'train', 'autumn', 'underwater', 'volcano'];
+const TYPE_TITLES = { sea: 'على شاطئ البحر', sky: 'في السماء الواسعة', city: 'في قلب المدينة', forest: 'وسط الغابة الخضراء', space: 'رحلة في الفضاء', moon: 'تحت ضوء القمر', sun: 'مع شروق الشمس', mountain: 'فوق قمم الجبال', heart: 'من القلب', orb: 'عالم AIMIO', desert: 'في قلب الصحراء', river: 'على ضفاف النهر', rain: 'تحت المطر', snow: 'في عالم الثلج', farm: 'في المزرعة الخضراء', school: 'في المدرسة', mosque: 'عند المسجد', rocket: 'لحظة الإقلاع', volcano: 'عند فوهة البركان', underwater: 'في أعماق البحر', island: 'على الجزيرة', castle: 'أمام القلعة', train: 'رحلة القطار', autumn: 'في فصل الخريف', pyramids: 'أمام الأهرامات', plane: 'فوق السحاب', library: 'داخل المكتبة' };
+const CYCLE = ['sea', 'desert', 'sky', 'river', 'city', 'farm', 'forest', 'rain', 'space', 'rocket', 'sun', 'snow', 'mountain', 'school', 'moon', 'mosque', 'island', 'castle', 'train', 'autumn', 'underwater', 'volcano', 'pyramids', 'plane', 'library'];
 function sceneType(text, fallbackIdx) {
 const t = norm(text);
 for (const [type, words] of TYPE_WORDS) if (has(t, words)) return type;
@@ -1318,9 +1321,45 @@ return -1;
 }
 const STYLE_WORDS = [
 ['neon', ['نيون', 'neon']],
+['anime', ['انمي', 'أنمي', 'anime']],
+['watercolor', ['مائي', 'الوان مائيه', 'ألوان مائية', 'watercolor']],
+['pixel', ['بكسل', 'بيكسل', 'pixel']],
+['golden', ['ذهبي', 'دهبي', 'golden']],
+['minimal', ['بسيط', 'مينيمال', 'minimal']],
 ['cartoon', ['كرتوني', 'كرتون', 'cartoon']],
 ['natural', ['طبيعي', 'واقعي', 'natural', 'realistic']],
 ];
+function detectAspect(text) {
+const t = norm(text);
+if (has(t, ['ستوري', 'طولي', 'طوليه', '9:16', 'ريلز', 'reels', 'story', 'portrait'])) return 'story';
+if (has(t, ['مربع', 'مربعه', 'انستجرام', '1:1', 'square'])) return 'square';
+return 'wide';
+}
+function detectMood(text) {
+const t = norm(text);
+if (has(t, ['حزين', 'حزن', 'كئيب'])) return 'sad';
+if (has(t, ['سعيد', 'فرح', 'مبهج', 'احتفال'])) return 'joyful';
+if (has(t, ['هادئ', 'هادي', 'سلام', 'استرخاء'])) return 'calm';
+if (has(t, ['حماسي', 'مثير', 'اكشن', 'أكشن', 'مغامره'])) return 'exciting';
+if (has(t, ['رومانسي', 'حب'])) return 'romantic';
+if (has(t, ['مخيف', 'رعب', 'مرعب'])) return 'scary';
+return null;
+}
+function detectShot(text) {
+const t = norm(text);
+if (has(t, ['لقطه قريبه', 'قريب من', 'كلوز', 'close'])) return 'close-up';
+if (has(t, ['لقطه جويه', 'من فوق', 'درون', 'aerial'])) return 'aerial';
+if (has(t, ['لقطه واسعه', 'من بعيد', 'wide shot'])) return 'wide-shot';
+return null;
+}
+function detectProps(text) {
+const t = norm(text); const out = [];
+if (has(t, ['بالونات', 'بالونه'])) out.push('balloons');
+if (has(t, ['قوس قزح'])) out.push('rainbow');
+if (has(t, ['فوانيس', 'فانوس'])) out.push('lanterns');
+if (has(t, ['العاب ناريه', 'ألعاب نارية'])) out.push('fireworks');
+return out;
+}
 function detectStyle(text) {
 let best = null, bestPos = Infinity;
 for (const [style, words] of STYLE_WORDS) {
@@ -1348,7 +1387,7 @@ if (pos >= 0 && pos < bestPos) { best = character; bestPos = pos; }
 }
 return best;
 }
-const CHARACTER_SCENES = ['farm', 'school', 'city', 'sea', 'castle', 'island', 'train', 'autumn'];
+const CHARACTER_SCENES = ['farm', 'school', 'city', 'sea', 'castle', 'island', 'train', 'autumn', 'pyramids', 'library'];
 const CAMERAS = ['zoom-in', 'zoom-out', 'pan-left', 'pan-right'];
 const TRANSITIONS = ['fade', 'slide', 'zoom', 'wipe'];
 function parseDuration(t) {
@@ -1388,6 +1427,9 @@ underwater: ['في أعماق البحر عالم آخر، أسماك ملونة
 island: ['جزيرة صغيرة وسط البحر، نخيلها يميل مع النسيم وشاطئها ذهبي.', 'على الجزيرة يتوقف الزمن، ولا صوت إلا صوت الموج والطيور.', 'من بعيد تبدو الجزيرة حلمًا، ومن قريب هي جنة هادئة.'],
 castle: ['قلعة عظيمة تطل على الوادي، أبراجها تحكي قصص الفرسان والملوك.', 'بوابة القلعة تفتح على زمن آخر، زمن الشجاعة والمغامرات.', 'من أعلى برج في القلعة تُرى المملكة كلها في لوحة واحدة.'],
 train: ['القطار ينطلق في رحلته، والعجلات تغني على قضبان الحديد.', 'من نافذة القطار تمر الحقول والقرى كشريط سينمائي حي.', 'كل محطة حكاية، وكل رحلة بالقطار مغامرة لا تُنسى.'],
+pyramids: ['الأهرامات تقف شاهدة على عبقرية المصريين القدماء منذ آلاف السنين.', 'عند سفح الهرم يبدو الإنسان صغيرًا أمام عظمة التاريخ.', 'رمال الجيزة تحكي قصة حضارة علمت العالم البناء والفلك.'],
+plane: ['الطيارة تعبر فوق السحاب، والأرض تحتها لوحة بعيدة.', 'من نافذة الطيارة تبدو المدن نقاط ضوء وحكايات.', 'رحلة في السماء تفتح بابًا لبلد جديد ومغامرة جديدة.'],
+library: ['بين رفوف المكتبة تسكن عوالم كاملة تنتظر من يفتحها.', 'كل كتاب باب، وكل صفحة خطوة في رحلة عقل جديدة.', 'هدوء المكتبة يخلي الأفكار تتكلم بوضوح.'],
 autumn: ['أوراق الخريف تتساقط ذهبية، والأرض تلبس ثوبًا من الألوان الدافئة.', 'نسيم الخريف يحمل رائحة المطر الأول وذكريات الصيف.', 'في الخريف تستعد الطبيعة للنوم، على وعد بربيع جديد.'],
 };
 function cleanTopic(raw, t) {
@@ -1413,7 +1455,7 @@ function planVideo(rawInput) {
 const raw = String(rawInput || '').trim();
 const t = norm(raw);
 if (!has(t, ['فيديو', 'video', 'انيميشن'])) return null;
-if (!has(t, ['اعمل', 'انشئ', 'اصنع', 'ولد', 'صمم', 'عايز', 'عاوز', 'اريد', 'فيديو'])) return null;
+if (!has(t, ['اعمل', 'انشئ', 'اصنع', 'ولد', 'صمم', 'عايز فيديو', 'عاوز فيديو', 'اريد فيديو', 'فيديو عن', 'فيديو قصير', 'فيديو طويل', 'فيديو ستوري', 'make a video', 'create a video'])) return null;
 let color = '#6366f1';
 for (const [name, hex] of Object.entries(COLORS)) if (t.includes(norm(name))) { color = hex; break; }
 const titleMatch = raw.match(/[«"](.+?)[»"]/) || raw.match(/(?:مكتوب فيه|نصه|عنوانه)\s+(.+)$/);
@@ -1430,6 +1472,7 @@ if (count > 120) { count = 120; sceneSec = total / count; }
 if (story && count < story.length) count = Math.min(120, story.length);
 const globalStyle = detectStyle(raw) || 'natural';
 const globalCharacter = detectCharacter(raw);
+const aspect = detectAspect(raw), mood = detectMood(raw), shot = detectShot(raw), props = detectProps(raw);
 let suitableSeen = 0;
 const scenes = [];
 for (let i = 0; i < count; i++) {
@@ -1469,16 +1512,17 @@ style: detectStyle(narration) || globalStyle,
 camera: CAMERAS[i % CAMERAS.length],
 transition: TRANSITIONS[i % TRANSITIONS.length],
 character: character || null,
+aspect, mood, shot, props,
 });
 }
 const sum = scenes.reduce((a, s) => a + s.seconds, 0);
 scenes[scenes.length - 1].seconds = Math.max(1, Math.round((scenes[scenes.length - 1].seconds + (total - sum)) * 10) / 10);
 return {
-title, topic, totalSeconds: total, color, scenes,
+title, topic, totalSeconds: total, color, scenes, aspect, mood, shot, props, style: globalStyle,
 voice: has(t, ['تعليق صوتي', 'بصوت', 'نطق', 'يقرا', 'يقرأ']),
 };
 }
-return { planVideo, parseDuration, sceneType, TYPE_TITLES, norm, detectStyle, detectCharacter };
+return { planVideo, parseDuration, sceneType, TYPE_TITLES, norm, detectStyle, detectCharacter, detectAspect, detectMood, detectShot, detectProps };
 });
 </script>
 <script>
@@ -3808,7 +3852,8 @@ return { reply: dailyPlan(raw) };
 if (has(t, ['خطة دراسية', 'خطه دراسيه', 'خطة مذاكرة أسبوعية', 'جدول مذاكرة أسبوعي', 'خطة أسبوعية للمذاكرة', 'نظم مذاكرتي'])) {
 return { reply: weeklyStudyPlan(raw) };
 }
-if (has(t, ['خطة سفر', 'خطه سفر', 'رحلة الى', 'رحلة إلى', 'مسافر', 'اسافر', 'أسافر', 'سفر الى', 'سفر إلى', 'فسحة في', 'اجازة في', 'إجازة في'])) {
+if (has(t, ['خطة سفر', 'خطه سفر', 'رحلة الى', 'رحلة إلى', 'مسافر', 'اسافر', 'أسافر', 'سفر الى', 'سفر إلى', 'فسحة في', 'اجازة في', 'إجازة في']) ||
+(findDestination(t) && has(t, ['رحلة', 'رحله', 'سافر', 'رايح', 'اروح', 'أروح', 'زيارة', 'ازور', 'أزور', 'فسحة', 'اجازة', 'إجازة']))) {
 return { reply: travelPlan(raw) };
 }
 if (has(t, ['وصفة', 'وصفه', 'طريقة عمل', 'طريقه عمل', 'ازاي اعمل', 'كيف اعمل', 'طبخة', 'اكل ايه', 'أكل ايه'])) {
@@ -11138,6 +11183,78 @@ how: 'ألواح شمسية تحول الضوء لكهرباء، وتوربين�
 why: 'بتقلل انبعاثات الكربون واعتمادنا على وقود بينفد وأسعاره متقلبة.',
 ex: 'كل ساعة الشمس بتبعت للأرض طاقة تكفي احتياجات البشر فترة طويلة لو عرفنا نلتقطها.',
 pros: ['نظيفة ومصدرها لا ينفد'], cons: ['متقطعة حسب الطقس ومحتاجة تخزين'] }
+,{ k: ['نهر النيل', 'النيل'], title: 'نهر النيل', s: 'جغرافيا عامة',
+core: 'النيل من أطول أنهار العالم، حوالي 6650 كم، وبيمر بدول كتير لحد ما يصب في البحر المتوسط عند دلتا مصر.',
+how: 'رافداه الأساسيان النيل الأبيض من بحيرة فيكتوريا والنيل الأزرق من إثيوبيا، وبيتقابلوا في الخرطوم. فيضانه السنوي تاريخيًا كان بيجيب طمي خصب لزراعة مصر.',
+why: 'هو شريان حياة مصر: ماء شرب وزراعة وكهرباء من السد العالي ونقل وسياحة.',
+ex: 'حضارة الفراعنة قامت على ضفافه لأن الزراعة المستقرة عملت فائض غذاء ودولة.',
+pros: [], cons: [] }
+,{ k: ['اهرامات', 'أهرامات', 'هرم خوفو'], title: 'أهرامات الجيزة', s: 'موسوعات تاريخية عامة',
+core: 'أهرامات الجيزة مقابر ملكية ضخمة بناها المصريون القدماء من أكتر من 4500 سنة، وأكبرها هرم خوفو.',
+how: 'اتبنوا بكتل حجرية ضخمة اتنقلت واترفعت بمنحدرات وتنظيم عمال هائل، واتظبطت اتجاهاتهم بدقة فلكية مدهشة على الجهات الأصلية.',
+why: 'هم دليل على هندسة وإدارة ومعرفة فلكية متقدمة جدًا في زمنهم، ولسه من أعظم آثار العالم.',
+ex: 'هرم خوفو كان أطول بناء صنعه الإنسان لآلاف السنين.',
+pros: [], cons: [] }
+,{ k: ['سينما', 'صناعه الافلام', 'فيلم سينمائي'], title: 'السينما', s: 'فنون عامة',
+core: 'السينما فن بيحكي قصة بصور متحركة وصوت، وبيجمع كتابة وتمثيل وتصوير ومونتاج وموسيقى.',
+how: 'السيناريو بيتحول لمشاهد مصورة بلقطات وزوايا مختلفة، والمونتاج بيرتبها وبيتحكم في الإيقاع والمشاعر، والصوت والموسيقى بيكملوا الإحساس.',
+why: 'قوتها إنها بتخليك تعيش حياة ناس تانية وتشوف عوالم مستحيلة في ساعتين.',
+ex: 'لقطة قريبة على وش ممثل ممكن تقول مشاعر أكتر من صفحة حوار.',
+pros: ['تأثير عاطفي وثقافي واسع'], cons: ['صناعتها مكلفة ومعقدة'] }
+,{ k: ['موسيقى', 'الموسيقى'], title: 'الموسيقى', s: 'فنون عامة',
+core: 'الموسيقى تنظيم أصوات في لحن وإيقاع وهارموني بيأثر على المشاعر والذاكرة.',
+how: 'النغمات بتتردد بترددات معينة، والإيقاع بينظم الزمن، وتكرار الجمل اللحنية بيخلي المخ يتوقع ويستمتع بالمفاجأة الصغيرة.',
+why: 'بتساعد على التركيز عند ناس، وتخفيف توتر، وربط ذكريات ومشاعر ببعض.',
+ex: 'أغنية قديمة ممكن ترجعك لذكرى كاملة في ثواني.',
+pros: [], cons: [] }
+,{ k: ['تصوير فوتوغرافي', 'التصوير', 'ازاي اصور'], title: 'التصوير الفوتوغرافي', s: 'فنون بصرية عامة',
+core: 'التصوير رسم بالضوء: عدسة بتجمع الضوء وحساس أو فيلم بيسجله صورة.',
+how: 'الصورة الحلوة توازن بين ضوء وتكوين ولحظة: قرب من موضوعك، خلي الخلفية بسيطة، واستغل ضوء الصبح أو قبل الغروب الناعم، وراعي قاعدة الأثلاث.',
+why: 'الصورة بتوثق ذكريات وبتحكي قصة أسرع من الكلام أحيانًا.',
+ex: 'نفس المكان وقت الضهر قاسي، وقبل الغروب بيبقى دهبي ودافي.',
+pros: [], cons: [] }
+,{ k: ['صناعه الفيديو', 'صناعة الفيديو', 'اعمل فيديو حلو', 'مونتاج'], title: 'صناعة الفيديو', s: 'إنتاج مرئي عام',
+core: 'الفيديو الحلو فكرة واضحة ولقطات ثابتة وصوت نضيف ومونتاج بإيقاع ما يزهقش.',
+how: 'ابدأ بهوك في أول ثواني، قسم المحتوى لمشاهد قصيرة، ثبت الكاميرا، قرب الميكروفون منك، وحط ترجمة، واقص أي صمت أو تكرار في المونتاج.',
+why: 'الناس بتقرر تكمل أو تمشي في أول لحظات، فالبداية والصوت أهم من كاميرا غالية.',
+ex: 'موبايل ثابت جنب شباك وصوت واضح بيغلب كاميرا احترافية مهزوزة.',
+pros: [], cons: [] }
+,{ k: ['قهوه', 'القهوة', 'كافيين'], title: 'القهوة والكافيين', s: 'إرشادات صحية عامة',
+core: 'القهوة مشروب من حبوب محمصة، ومادتها المنبهة الكافيين بيقلل إحساس النعاس مؤقتًا.',
+how: 'الكافيين بيحجب مستقبلات الأدينوسين في المخ، وهي المادة اللي بتتراكم وتزود النعاس، فيزيد اليقظة والتركيز عند أغلب الناس.',
+why: 'الاعتدال مهم: زيادة الكافيين ممكن تعمل قلق وخفقان وأرق، خصوصًا قرب النوم.',
+ex: 'فنجان الصبح بينشط، وفنجان قبل النوم ممكن يبوظ نومك.',
+pros: ['يقظة وتركيز مؤقتان'], cons: ['أرق وقلق عند الإفراط'] }
+,{ k: ['عسل', 'العسل'], title: 'العسل', s: 'علوم أغذية عامة',
+core: 'العسل غذاء طبيعي بيصنعه النحل من رحيق الأزهار، وغالبه سكريات وماء قليل ومركبات نباتية.',
+how: 'النحل بيجمع الرحيق ويبخر أغلب ميته ويخزنه في أقراص شمعية. قلة الماء والحموضة بتخليه يقاوم الفساد مدة طويلة.',
+why: 'هو مصدر طاقة سريع وبيستخدم تقليديًا لتهدئة الكحة، لكنه سكر في النهاية فالاعتدال واجب، وممنوع للرضع أقل من سنة.',
+ex: 'معلقة عسل في مشروب دافي بتهدي الحلق عند ناس كتير.',
+pros: [], cons: [] }
+,{ k: ['زيتون', 'زيت الزيتون'], title: 'الزيتون وزيته', s: 'علوم أغذية عامة',
+core: 'الزيتون ثمرة شجرة متوسطية معمرة، وزيته غني بدهون أحادية غير مشبعة ومركبات مضادة للأكسدة.',
+how: 'العصر على البارد بيحتفظ بنكهة ومركبات أكتر من التكرير. الشجرة بتتحمل جفاف وبتعيش مئات السنين.',
+why: 'زيت الزيتون ركن في حمية البحر المتوسط المرتبطة بصحة قلب أفضل عند الاعتدال.',
+ex: 'معلقة زيت زيتون على سلطة بتحسن امتصاص فيتامينات الخضار.',
+pros: [], cons: [] }
+,{ k: ['تمر', 'التمر', 'بلح'], title: 'التمر', s: 'علوم أغذية عامة',
+core: 'التمر ثمرة نخلة غنية بسكر طبيعي وألياف وبوتاسيوم ومعادن.',
+how: 'بيجفف طبيعيًا على النخلة أو بعد الحصاد، فبيتركز سكره وبيعيش مدة طويلة من غير تلاجة.',
+why: 'طاقة سريعة وألياف تشبع، وعشان كده مناسب لكسر الصيام باعتدال.',
+ex: 'تلات تمرات مع ماء بداية لطيفة للمعدة بعد صيام.',
+pros: [], cons: [] }
+,{ k: ['لغه عربيه', 'اللغة العربية', 'العربيه لغه'], title: 'اللغة العربية', s: 'لغويات عامة',
+core: 'العربية لغة سامية بيتكلمها مئات الملايين، وجذور كلماتها غالبًا ثلاثية بتتولد منها عائلات معاني.',
+how: 'من جذر ك-ت-ب يطلع كاتب وكتاب ومكتبة ومكتوب، ونظام صرفها بيخلي المعنى يتبني بأنماط منتظمة.',
+why: 'هي لغة القرآن وتراث علمي وأدبي ضخم، ولهجاتها الحية غنية ومتنوعة من المغرب للخليج.',
+ex: 'كلمة واحدة بجذرها ممكن تفهم عيلة كاملة من الكلمات.',
+pros: [], cons: [] }
+,{ k: ['ذاكره', 'الذاكرة', 'ازاي افتكر', 'تقويه الذاكره'], title: 'الذاكرة', s: 'علوم أعصاب عامة',
+core: 'الذاكرة مش تسجيل فيديو؛ المخ بيخزن معاني وروابط وبيعاد بناء الذكرى كل مرة تفتكرها.',
+how: 'الانتباه بوابة الذاكرة، والتكرار المتباعد والاسترجاع النشط والنوم الكافي بيحولوا المعلومة لذاكرة طويلة. ربط الجديد بصورة أو قصة بيقويه.',
+why: 'فهمها بيخليك تذاكر أذكى: اختبر نفسك بدل إعادة القراءة بس.',
+ex: 'تفتكر اسم شخص لو ربطته بصورة أو موقف مضحك أسرع من تكراره عشر مرات.',
+pros: [], cons: [] }
 ];
 function conceptMatch(t) {
 var tToks = t.split(' ').map(stem);
@@ -12719,9 +12836,22 @@ for (const [name, hex] of Object.entries(en)) if (t.includes(name)) { main = hex
 }
 const STYLE_WORDS = [
 ['neon', ['نيون', 'neon']],
+['anime', ['انمي', 'أنمي', 'anime']],
+['watercolor', ['مائي', 'الوان مائيه', 'ألوان مائية', 'watercolor']],
+['pixel', ['بكسل', 'بيكسل', 'pixel']],
+['golden', ['ذهبي', 'دهبي', 'golden']],
+['minimal', ['بسيط', 'مينيمال', 'minimal']],
 ['cartoon', ['كرتوني', 'كرتون', 'cartoon']],
 ['natural', ['طبيعي', 'واقعي', 'natural']],
 ];
+const aspect = has(t, ['ستوري', 'طولي', 'طوليه', '9:16', 'story', 'portrait']) ? 'story'
+: has(t, ['مربع', 'مربعه', 'انستجرام', 'انستغرام', '1:1', 'square']) ? 'square' : 'wide';
+const PROPS = [
+['balloons', ['بالونات', 'بالونه', 'بالون'], 'بالونات ملونة'],
+['rainbow', ['قوس قزح', 'قوس المطر', 'rainbow'], 'قوس قزح'],
+['lanterns', ['فوانيس', 'فانوس', 'lantern'], 'فوانيس مضيئة'],
+['fireworks', ['العاب ناريه', 'ألعاب نارية', 'fireworks'], 'ألعاب نارية'],
+].filter(([, words]) => has(t, words));
 let style = null, styleAt = Infinity;
 for (const [name, words] of STYLE_WORDS)
 for (const w of words) {
@@ -12751,6 +12881,10 @@ const charList = characters
 .slice(0, 3);
 const CHAR_LABEL = { boy: 'ولد', girl: 'بنت', man: 'رجل', woman: 'امرأة', robot: 'روبوت', cat: 'قط', dog: 'كلب', person: 'شخصية' };
 const kind =
+has(t, ['اهرامات', 'أهرامات', 'هرم', 'ابو الهول', 'pyramid']) ? 'pyramids' :
+has(t, ['قطار', 'سكه حديد', 'train']) ? 'train' :
+has(t, ['طائره', 'طياره', 'مطار', 'plane', 'airport']) ? 'plane' :
+has(t, ['مكتبه', 'كتب كثيره', 'رفوف كتب', 'library']) ? 'library' :
 has(t, ['ملعب', 'استاد', 'مباراه', 'كوره قدم', 'stadium']) ? 'stadium' :
 has(t, ['سياره', 'عربيه رياضيه', 'عربيه', 'car']) ? 'car' :
 has(t, ['شلال', 'waterfall']) ? 'waterfall' :
@@ -13057,7 +13191,7 @@ const body = type === 'robot' ? robot() : type === 'cat' ? cat() : type === 'dog
 const filter = style === 'neon' ? ` filter="url(#${uid}neon)"` : '';
 return `<g transform="translate(${cx} 482) scale(${n(scale)})"${filter}>${body}</g>`;
 };
-const outdoor = !['space', 'rocket', 'heart', 'square', 'triangle', 'star', 'orb', 'gradient', 'underwater'].includes(kind);
+const outdoor = !['space', 'rocket', 'heart', 'square', 'triangle', 'star', 'orb', 'gradient', 'underwater', 'library'].includes(kind);
 let sky = '';
 if (PAL.starOp > 0 && kind !== 'snow') sky += stars(kind === 'space' || kind === 'rocket' ? 120 : 64, 340, PAL.starOp);
 if (outdoor && kind !== 'rain') sky += clouds(ri(3, 5), kind === 'city' || kind === 'mosque' ? 130 : 185);
@@ -13567,6 +13701,45 @@ Array.from({ length: 36 }, () => `<circle cx="${n(rr(20, 780))}" cy="${n(rr(36, 
 Array.from({ length: 9 }, (_, i) => { const x = 52 + i * 88 + rr(-16, 16);
 return `<path d="M${n(x)} 486 Q${n(x - 14)} 430 ${n(x + 4)} 392 M${n(x + 18)} 488 Q${n(x + 30)} 438 ${n(x + 14)} 404" stroke="${pick(['#f472b6', '#fb7185', '#22c55e', '#a78bfa'])}" stroke-width="10" fill="none" stroke-linecap="round"/>`; }).join('') +
 `<path d="M648 452 Q676 414 716 430 Q744 442 736 466 Q700 484 664 472Z" fill="#16a34a"/><circle cx="730" cy="442" r="13" fill="#22c55e"/><circle cx="734" cy="438" r="3" fill="#0f172a"/>`;
+} else if (kind === 'pyramids') {
+scene = skyBody(rr(640, 710), 94, 44) +
+`<rect y="392" width="800" height="108" fill="${tod === 'night' ? '#8a7350' : '#e8c98a'}"/>` +
+`<path d="M0 430 Q260 398 520 424 Q680 440 800 420 V500 H0Z" fill="${tod === 'night' ? '#6e5a3e' : '#d9b77c'}"/>` +
+`<polygon points="120,430 330,150 540,430" fill="${tod === 'night' ? '#a68a5c' : '#d9a960'}"/>` +
+`<polygon points="330,150 540,430 330,430" fill="#000" opacity=".16"/>` +
+`<polygon points="430,430 585,232 740,430" fill="${tod === 'night' ? '#977c52' : '#c99a52'}"/>` +
+`<polygon points="585,232 740,430 585,430" fill="#000" opacity=".18"/>` +
+`<polygon points="40,430 150,300 260,430" fill="${tod === 'night' ? '#8a7350' : '#e0b36a'}"/>` +
+Array.from({length:9},(_,i)=>`<line x1="${n(168+i*20)}" y1="${n(398-i*27)}" x2="${n(492-i*20)}" y2="${n(398-i*27)}" stroke="#8a5a24" stroke-width="2" opacity=".35"/>`).join('') +
+`<ellipse cx="612" cy="452" rx="76" ry="24" fill="${tod === 'night' ? '#977c52' : '#c99a52'}"/><rect x="664" y="398" width="34" height="48" rx="12" fill="${tod === 'night' ? '#a68a5c' : '#d9a960'}"/><circle cx="681" cy="392" r="19" fill="${tod === 'night' ? '#b59a6a' : '#e6bd7c'}"/><path d="M662 392 Q681 366 700 392 L706 420 L656 420Z" fill="#2563eb" opacity=".8"/>` +
+Array.from({length:16},()=>`<ellipse cx="${n(rr(20,780))}" cy="${n(rr(446,492))}" rx="${n(rr(5,13))}" ry="3.5" fill="#8a5a24" opacity=".35"/>`).join('');
+} else if (kind === 'train') {
+scene = skyBody(rr(640, 710), 92, 42) +
+`<path d="M0 360 Q240 310 480 348 Q660 376 800 340 V500 H0Z" fill="${PAL.hillNear}"/>` +
+tree(92, 414, 150, tod === 'night' ? '#14532d' : '#22c55e') + tree(712, 420, 164, tod === 'night' ? '#14532d' : '#16a34a') +
+`<rect y="428" width="800" height="72" fill="#3f3a34"/>` +
+[438, 466].map(y=>`<rect y="${y}" width="800" height="6" fill="#cbd5e1"/>`).join('') +
+Array.from({length:18},(_,i)=>`<rect x="${i*46+6}" y="430" width="28" height="42" fill="#5b4632"/>`).join('') +
+clouds(2, 150, '#e2e8f0', .55, .8) +
+[0,1,2].map(i=>{ const x=92+i*218, col=[main,'#2563eb','#0ea5e9'][i];
+return `<rect x="${x}" y="318" width="196" height="92" rx="18" fill="${col}"/><rect x="${x}" y="374" width="196" height="16" fill="#facc15"/>` +
+Array.from({length:4},(_,j)=>`<rect x="${x+18+j*44}" y="336" width="32" height="30" rx="6" fill="${tod==='day'?'#bae6fd':'#fde68a'}"/>`).join('') +
+`<circle cx="${x+42}" cy="424" r="19" fill="#111827"/><circle cx="${x+154}" cy="424" r="19" fill="#111827"/><circle cx="${x+42}" cy="424" r="7" fill="#94a3b8"/><circle cx="${x+154}" cy="424" r="7" fill="#94a3b8"/>`; }).join('') +
+`<path d="M730 318 L792 348 L792 410 L730 410Z" fill="${main}"/><circle cx="782" cy="386" r="9" fill="#fef9c3"/>`;
+} else if (kind === 'plane') {
+scene = skyBody(rr(96, 160), 92, 42) +
+clouds(6, 330) + birds(5) +
+`<g transform="translate(400 252) rotate(-7)"><ellipse cx="0" cy="0" rx="238" ry="42" fill="#f8fafc"/><path d="M-238 0 Q-258 -54 -206 -58 L-164 -8Z" fill="${main}"/><path d="M-30 18 L-138 118 L-62 122 L62 24Z" fill="${main}"/><path d="M-6 -20 L-92 -104 L-34 -108 L70 -24Z" fill="${shade(main,-24)}"/>` +
+Array.from({length:11},(_,i)=>`<circle cx="${-150+i*30}" cy="-12" r="9" fill="#38bdf8"/>`).join('') +
+`<path d="M168 -34 Q224 -28 238 0 Q224 30 168 36 Q196 0 168 -34Z" fill="#bae6fd"/><rect x="-238" y="16" width="430" height="10" fill="${main}" opacity=".85"/></g>` +
+`<path d="M40 420 Q260 382 520 410 Q680 428 800 404 V500 H0Z" fill="${PAL.hillNear}"/>` +
+Array.from({length:9},(_,i)=>pine(36+i*92, 478, 72, tod==='night'?'#0d2b1c':'#1e6b45')).join('');
+} else if (kind === 'library') {
+const shelf=(x)=>`<rect x="${x}" y="92" width="196" height="352" fill="#4a2f1a"/>`+[0,1,2,3].map(r=>`<rect x="${x+12}" y="${112+r*84}" width="172" height="8" fill="#2b1a0e"/>`+Array.from({length:9},(_,i)=>`<rect x="${x+18+i*19}" y="${n(72+r*84+rr(0,8))}" width="${n(rr(11,16))}" height="${n(rr(42,58))}" rx="2" fill="${pick(['#dc2626','#2563eb','#16a34a','#f59e0b','#7c3aed','#0ea5e9','#ec4899'])}"/>`).join('')).join('');
+scene = `<rect width="800" height="500" fill="#241610"/>` + shelf(36) + shelf(302) + shelf(568) +
+`<ellipse cx="400" cy="468" rx="250" ry="28" fill="#170d08"/><rect x="292" y="410" width="216" height="18" rx="8" fill="#6b4423"/><rect x="322" y="428" width="16" height="42" fill="#4a2f1a"/><rect x="462" y="428" width="16" height="42" fill="#4a2f1a"/>` +
+`<path d="M400 410 Q356 388 322 402 V374 Q356 360 400 380 Q444 360 478 374 V402 Q444 388 400 410Z" fill="#fef3c7"/><line x1="400" y1="380" x2="400" y2="410" stroke="#b45309" stroke-width="3"/>` +
+lamp(400, 402, 118) + sparkles(10, 60, 740, 50, 380, '#fde68a', .65);
 } else if (kind === 'gradient') {
 const c1 = mainChosen ? main : '#6366f1';
 scene = `<rect width="800" height="500" fill="${c1}"/>` +
@@ -13621,6 +13794,21 @@ const bigStar = (x, y, R, fill) =>
 styleLayer = bigStar(84, 88, 32, '#facc15') + bigStar(718, 92, 27, '#f472b6') + bigStar(676, 424, 24, '#38bdf8') +
 `<circle cx="72" cy="436" r="27" fill="#f472b6" stroke="#1f2937" stroke-width="5"/><circle cx="63" cy="427" r="8" fill="#fff" opacity=".75"/>` +
 `<circle cx="738" cy="452" r="21" fill="#facc15" stroke="#1f2937" stroke-width="5"/><circle cx="731" cy="445" r="6" fill="#fff" opacity=".75"/>`;
+} else if (style === 'anime') {
+styleLayer = `<rect width="800" height="500" fill="#7dd3fc" opacity=".10"/>` +
+Array.from({length:18},()=>`<line x1="${n(rr(0,800))}" y1="${n(rr(0,180))}" x2="${n(rr(0,800))}" y2="${n(rr(220,500))}" stroke="#fff" stroke-width="2" opacity=".16"/>`).join('') +
+sparkles(18, 36, 764, 30, 452, '#f9a8d4', .95) + sparkles(10, 36, 764, 30, 452, '#bae6fd', .9);
+} else if (style === 'watercolor') {
+styleLayer = Array.from({length:14},()=>`<ellipse cx="${n(rr(40,760))}" cy="${n(rr(30,470))}" rx="${n(rr(50,150))}" ry="${n(rr(24,70))}" fill="${pick(['#38bdf8','#f472b6','#facc15','#4ade80','#a78bfa'])}" opacity=".13" filter="url(#${uid}soft)"/>`).join('') +
+`<rect width="800" height="500" fill="#fff7ed" opacity=".12"/>`;
+} else if (style === 'pixel') {
+styleLayer = Array.from({length:110},()=>`<rect x="${n(Math.floor(rr(0,50))*16)}" y="${n(Math.floor(rr(0,31))*16)}" width="16" height="16" fill="${pick(['#38bdf8','#f472b6','#facc15','#22c55e','#fff'])}" opacity="${n(rr(.08,.28))}"/>`).join('');
+} else if (style === 'golden') {
+styleLayer = `<rect width="800" height="500" fill="#f59e0b" opacity=".14"/>` +
+sparkles(26, 30, 770, 26, 466, '#fde68a', 1) +
+`<rect x="22" y="22" width="756" height="456" rx="24" fill="none" stroke="#fbbf24" stroke-width="5" opacity=".9"/><rect x="34" y="34" width="732" height="432" rx="18" fill="none" stroke="#fff7cc" stroke-width="2" opacity=".7"/>`;
+} else if (style === 'minimal') {
+styleLayer = `<rect width="800" height="500" fill="#ffffff" opacity=".16"/><circle cx="400" cy="250" r="190" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>`;
 } else if (style === 'natural') {
 if (outdoor && kind !== 'rain') styleLayer += clouds(2, 150);
 if (outdoor && tod !== 'night' && !['rain', 'snow', 'city'].includes(kind)) styleLayer += birds(3);
@@ -13637,7 +13825,18 @@ if (kind === 'city' || kind === 'mosque') styleLayer += sparkles(6, 40, 760, 40,
 if (['space', 'orb', 'heart', 'square', 'triangle', 'star', 'rocket'].includes(kind))
 styleLayer += sparkles(10, 36, 764, 30, 452, '#fde68a', .75);
 }
-const charXs = charList.length === 1 ? [598] : charList.length === 2 ? [308, 492] : [218, 400, 582];
+let propsLayer = '';
+for (const [prop] of PROPS) {
+if (prop === 'balloons') propsLayer += Array.from({length:7},(_,i)=>{const x=90+i*104+rr(-22,22),y=rr(86,190),c=pick(['#ef4444','#38bdf8','#facc15','#ec4899','#22c55e','#a78bfa']);
+return `<path d="M${n(x)} ${n(y+42)} Q${n(x-14)} ${n(y+92)} ${n(x+4)} ${n(y+138)}" stroke="#fff" stroke-width="2" fill="none" opacity=".75"/><ellipse cx="${n(x)}" cy="${n(y)}" rx="31" ry="40" fill="${c}"/><ellipse cx="${n(x-11)}" cy="${n(y-14)}" rx="9" ry="15" fill="#fff" opacity=".45"/><polygon points="${n(x-6)},${n(y+40)} ${n(x+6)},${n(y+40)} ${n(x)},${n(y+50)}" fill="${shade(c,-34)}"/>`;}).join('');
+if (prop === 'rainbow') propsLayer += ['#ef4444','#f97316','#facc15','#22c55e','#38bdf8','#8b5cf6'].map((c,i)=>`<path d="M${118+i*17} 430 A${282-i*17} ${282-i*17} 0 0 1 ${682-i*17} 430" fill="none" stroke="${c}" stroke-width="15" opacity=".72"/>`).join('');
+if (prop === 'lanterns') propsLayer += Array.from({length:6},(_,i)=>{const x=76+i*130,y=74+((i%2)*26);
+return `<line x1="${x}" y1="0" x2="${x}" y2="${y}" stroke="#fde68a" stroke-width="2" opacity=".8"/><circle cx="${x}" cy="${y+34}" r="42" fill="url(#${uid}glow)"/><rect x="${x-19}" y="${y}" width="38" height="58" rx="14" fill="#f59e0b"/><rect x="${x-19}" y="${y+14}" width="38" height="7" fill="#b45309"/><rect x="${x-19}" y="${y+37}" width="38" height="7" fill="#b45309"/><circle cx="${x}" cy="${y+29}" r="8" fill="#fff7cc"/>`;}).join('');
+if (prop === 'fireworks') propsLayer += Array.from({length:5},(_,i)=>{const x=120+i*145,y=92+(i%3)*54,c=pick(['#f472b6','#38bdf8','#facc15','#4ade80','#a78bfa']);
+return Array.from({length:14},(_,j)=>{const a=j/14*Math.PI*2;return `<line x1="${n(x+Math.cos(a)*12)}" y1="${n(y+Math.sin(a)*12)}" x2="${n(x+Math.cos(a)*58)}" y2="${n(y+Math.sin(a)*58)}" stroke="${c}" stroke-width="3.4" stroke-linecap="round" opacity=".9"/><circle cx="${n(x+Math.cos(a)*64)}" cy="${n(y+Math.sin(a)*64)}" r="3.4" fill="#fff"/>`;}).join('');}).join('');
+}
+const charXs = aspect !== 'wide' ? (charList.length === 1 ? [400] : charList.length === 2 ? [330, 470] : [292, 400, 508])
+: charList.length === 1 ? [598] : charList.length === 2 ? [308, 492] : [218, 400, 582];
 const charLayer = charList.map((c, i) => characterSVG(c, charXs[i])).join('');
 const styleDefs =
 (style === 'neon'
@@ -13646,17 +13845,18 @@ const styleDefs =
 (style === 'cartoon'
 ? `<filter id="${uid}cartoon" x="-3%" y="-3%" width="106%" height="106%"><feColorMatrix type="saturate" values="1.6"/><feComponentTransfer><feFuncR type="linear" slope="1.07" intercept="-0.035"/><feFuncG type="linear" slope="1.07" intercept="-0.035"/><feFuncB type="linear" slope="1.07" intercept="-0.035"/></feComponentTransfer></filter>`
 : '');
+const crop = aspect === 'story' ? { x: 259, w: 281 } : aspect === 'square' ? { x: 150, w: 500 } : { x: 0, w: 800 };
 const frame = style === 'neon'
-? `<rect x="10" y="10" width="780" height="480" rx="22" fill="none" stroke="#22d3ee" stroke-width="4" filter="url(#${uid}neon)"/><rect x="18" y="18" width="764" height="464" rx="18" fill="none" stroke="#ec4899" stroke-width="2" opacity=".75" filter="url(#${uid}neon)"/>`
+? `<rect x="${crop.x + 10}" y="10" width="${crop.w - 20}" height="480" rx="22" fill="none" stroke="#22d3ee" stroke-width="4" filter="url(#${uid}neon)"/><rect x="${crop.x + 18}" y="18" width="${crop.w - 36}" height="464" rx="18" fill="none" stroke="#ec4899" stroke-width="2" opacity=".75" filter="url(#${uid}neon)"/>`
 : style === 'cartoon'
-? `<rect x="8" y="8" width="784" height="484" rx="22" fill="none" stroke="#1f2937" stroke-width="10"/>`
-: `<rect x="7" y="7" width="786" height="486" rx="20" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2"/>`;
+? `<rect x="${crop.x + 8}" y="8" width="${crop.w - 16}" height="484" rx="22" fill="none" stroke="#1f2937" stroke-width="10"/>`
+: `<rect x="${crop.x + 7}" y="7" width="${crop.w - 14}" height="486" rx="20" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2"/>`;
 const sceneLayer = style === 'cartoon'
 ? `<g filter="url(#${uid}cartoon)">${sky}${scene}${foreground}</g>`
 : `${sky}${scene}${foreground}`;
-const svgAttrs = (style ? ` data-style="${style}"` : '') +
+const svgAttrs = ` data-aspect="${aspect}" data-kind="${kind}"` + (style ? ` data-style="${style}"` : '') + (PROPS.length ? ` data-props="${PROPS.map(p => p[0]).join(',')}"` : '') +
 (charList.length ? ` data-characters="${charList.join(',')}"` : '');
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="صورة مولدة محليًا"${svgAttrs}>` +
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${crop.x} 0 ${crop.w} 500" role="img" aria-label="صورة مولدة محليًا"${svgAttrs}>` +
 `<defs>` +
 `<linearGradient id="${uid}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.sky[0]}"/><stop offset=".55" stop-color="${PAL.sky[1]}"/><stop offset="1" stop-color="${PAL.sky[2]}"/></linearGradient>` +
 `<linearGradient id="${uid}water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.water[0]}"/><stop offset="1" stop-color="${PAL.water[1]}"/></linearGradient>` +
@@ -13673,17 +13873,19 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role=
 `<filter id="${uid}soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>` +
 styleDefs +
 `</defs>` +
-`<rect width="800" height="500" fill="url(#${uid}bg)"/>${sceneLayer}${styleLayer}` +
+`<rect width="800" height="500" fill="url(#${uid}bg)"/>${sceneLayer}${styleLayer}${propsLayer}` +
 `<rect width="800" height="500" fill="url(#${uid}vig)"/>${charLayer}${frame}</svg>`;
-const styleLabel = { neon: 'نيون', natural: 'طبيعي', cartoon: 'كرتوني' }[style];
-const KIND_LABEL = { stadium: 'ملعب كورة بأضواء كاشفة', car: 'عربية رياضية على الطريق', waterfall: 'شلال وقوس قزح', island: 'جزيرة بنخيل', castle: 'قلعة بأبراج وعلم', volcano: 'بركان بحمم', autumn: 'خريف بأوراق متساقطة', underwater: 'أعماق بحر وسمك ملون', gradient: 'خلفية متدرجة الألوان' };
+const styleLabel = { neon: 'نيون', natural: 'طبيعي', cartoon: 'كرتوني', anime: 'أنمي', watercolor: 'ألوان مائية', pixel: 'بكسل', golden: 'ذهبي', minimal: 'بسيط' }[style];
+const KIND_LABEL = { stadium: 'ملعب كورة بأضواء كاشفة', car: 'عربية رياضية على الطريق', waterfall: 'شلال وقوس قزح', island: 'جزيرة بنخيل', castle: 'قلعة بأبراج وعلم', volcano: 'بركان بحمم', autumn: 'خريف بأوراق متساقطة', underwater: 'أعماق بحر وسمك ملون', gradient: 'خلفية متدرجة الألوان', pyramids: 'الأهرامات وأبو الهول', train: 'قطار ملون على القضبان', plane: 'طيارة فوق السحاب', library: 'مكتبة دافئة وكتاب مفتوح', sea: 'بحر وشاطئ ومنارة', city: 'مدينة مضيئة', forest: 'غابة خضراء', space: 'فضاء وكوكب بحلقات', mountain: 'جبال وبحيرة', moon: 'قمر وكوخ ليلي', sun: 'شمس وسماء', desert: 'صحراء وكثبان', rain: 'مطر وغيوم', snow: 'ثلج شتوي', river: 'نهر وضفاف', farm: 'مزرعة وحقول', mosque: 'مسجد ومئذنة', rocket: 'صاروخ ينطلق', school: 'مدرسة وكتب', flowers: 'ورد وزهور', heart: 'قلب متوهج' };
 let replyText = KIND_LABEL[kind] ? `دي صورتك حبيبي ♥️: ${KIND_LABEL[kind]}، اتولدت من وصفك` : 'دي صورتك، اتولدت من وصفك';
 if (style) replyText += ` بأسلوب ${styleLabel}`;
 if (charList.length) replyText += `، وفي مقدمتها ${charList.map(c => CHAR_LABEL[c]).join(' و')}`;
+if (PROPS.length) replyText += `، ومعها ${PROPS.map(p => p[2]).join(' و')}`;
+if (aspect !== 'wide') replyText += aspect === 'story' ? '، بمقاس ستوري طولي' : '، بمقاس مربع';
 replyText += ' وبتفاصيل أغنى. ';
 replyText += style
-? `لو عايز تجرب أسلوب تاني قولي: ${['نيون', 'طبيعي', 'كرتوني'].filter(s => s !== styleLabel).join(' أو ')}، أو غيّر اللون أو الوقت (نهار/غروب/ليل).`
-: 'لو عايز أسلوب معين قولي: نيون أو طبيعي أو كرتوني، أو غيّر اللون أو الوقت (نهار/غروب/ليل).';
+? `لو عايز تجرب أسلوب تاني قولي: ${['نيون', 'أنمي', 'مائي', 'ذهبي', 'كرتوني'].filter(s => s !== styleLabel).join(' أو ')}، أو غيّر اللون أو الوقت أو المقاس (ستوري/مربع).`
+: 'لو عايز أسلوب معين قولي: نيون أو أنمي أو مائي أو ذهبي أو كرتوني، أو غيّر اللون أو الوقت أو المقاس (ستوري/مربع).';
 return { svg, reply: replyText };
 }
 const STOP = new Set(['ما', 'من', 'في', 'الي', 'على', 'عن', 'هو', 'هي', 'كم', 'كيف', 'لماذا', 'متى', 'اين', 'هل', 'الذي', 'التي', 'مع', 'بين']);
@@ -13895,7 +14097,7 @@ return { reply: `أهلًا بيك${name} حبيبي ♥️! أنا AIMIO AI، �
 if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو حبيبي ♥️، أنا في خدمتك دايمًا.' };
 if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة حبيبي ♥️، أشوفك على خير.' };
 if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-return { reply: 'أنا AIMIO AI، مساعدك الشخصي اللي أنشأه وطوّره أحمد مصطفى: أدردش معاك، وأصنع لك صور وفيديوهات، وأساعدك في شغلك ويومك. أقدر دلوقتي: أجاوب من عقلي ومعرفتي المدمجة وأركّب شرح بصياغتي مع مثال وخلاصة، وأبحث حيًا بس لما المعلومة حديثة أو مش عندي، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...»)، ومساعد برمجة أعمق (10 مشاريع صغيرة خطوة بخطوة بالكود: «مشروع آلة حاسبة خطوة بخطوة» ثم «الخطوة اللي بعدها»، وتصحيح أخطاء شائعة SyntaxError وTypeError وCORS وغيرها، وخطط تعلم برمجة)، ومساعد يوتيوب وسوشيال (عناوين ووصف وسكربت بهوك وأفكار فيديوهات ونص صورة مصغرة وهاشتاجات وخطة محتوى أسبوع أو شهر — «عناوين فيديو عن الطبخ» و«سكربت فيديو عن تاريخ الأندلس 10 دقائق»)، ومصمم تصميمات محلي (بوستر إعلاني مربع وستوري وعريض بشارة سعر وأساليب نيون وذهبي وفاتح: «اعمل بوستر لتيشيرت قطن بسعر 299 جنيه»، صورة مصغرة يوتيوب 1280×720، شعار نصي، لوحة ألوان متناسقة وتدرج لوني مع كود CSS)، ومساعد مسار مهني أعمق (مقابلة تجريبية تفاعلية بسؤال سؤال وتقييم لإجاباتك حسب المجال: «مقابلة تجريبية تسويق»، أهم أسئلة المقابلة وإزاي تجاوبها، سيرة ذاتية احترافية من بياناتك مع نصائح أنظمة الفرز ATS، خطاب تقديم، تفاوض على الراتب، أسئلة ذكية تسألها للمحاور، خطة بحث عن شغل)، ودروسي التفاعلية كبرت لـ21 درسًا (جديد: النسبة المئوية، المساحة والمحيط، الأعداد الأولية، حالات المادة، المغناطيس، المبتدأ والخبر، همزة الوصل والقطع، القارات والمحيطات، المعادلات البسيطة، الجهاز الهضمي)، ومساعد دراسة أعمق (جدول مراجعة بالتكرار المتباعد: «جدول مراجعة رياضيات وفيزياء في 14 يوم»، خطة ليلة الامتحان، تلخيص درس بنقاط وكلمات مفتاحية وأسئلة مراجعة، نموذج امتحان مختلط اختيار من متعدد وصح/خطأ وأكمل ومقالي بمفتاح إجابات، امتحان تفاعلي سؤال سؤال بنتيجة: «امتحان تفاعلي عن الجاذبية»، وطرق مذاكرة مثبتة)، ومساعد قانوني عام بحذر (عقد إيجار وعمل، حقوق مستهلك وعامل، شيك وإيصال أمانة، حضانة ونفقة، ميراث، تأسيس شركة، علامة تجارية، نصب إلكتروني، محضر وتوكيل — معلومات عامة مش استشارة قانونية)، وفيديوهات بمشاهد أغنى (بركان وجزيرة وقلعة وقطار وأعماق بحر وخريف)، ومساعد علاقات وتواصل (حل خلاف مع شريك أو صاحب أو أهل، اعتذار صادق بصيغة ورسالة جاهزة، حدود صحية، محادثة صعبة، تكوين صداقات، أفكار هدايا حسب الشخص والميزانية، علامات خطر العلاقات: «متخانق مع صاحبي» و«أفكار هدية لأمي بميزانية 500»)، ومساعد منزلي وتنظيم (جدول تنظيف أسبوعي، ترتيب دولاب ومطبخ بطريقة 4 صناديق، إزالة بقع قهوة وزيت ودم وحبر بأمان، صيانة بيت دورية، قائمة نقل شقة، استقبال ضيوف، عناية بنباتات البيت، قائمة مشتريات أسبوعية، نصائح غسيل: «جدول تنظيف الشقة» و«إزالة بقعة قهوة»)، ومعرفتي كبرت لـ1000 معلومة موثقة، ومساعد رياضة ومباريات عام (قوانين كرة قدم وتسلل وخطط لعب وحساب نقاط دوري وتحليل مباراة وتدريب مبتدئين وشرح تنس وسباحة وجري وسلة ويد وطائرة — بلا نتائج حية مخترعة وبلا توقعات مراهنة: «قانون التسلل» و«حساب نقاط: فوز 10 تعادل 3»)، ومساعد سيارات وسفر بري (حساب بنزين ووقت رحلة، فحص عربية مستعملة، صيانة دورية، أعطال شائعة بخطوات أمان، تجهيز رحلة برية وقيادة آمنة: «حساب بنزين 600 كم استهلاك 8» و«رحلة برية»)، وصور وخلفيات بمشاهد جديدة (ملعب كورة بأضواء كاشفة، عربية رياضية، شلال، جزيرة بنخيل، قلعة، بركان، خريف، أعماق بحر، خلفية متدرجة — «ارسم ملعب كورة» و«اعمل خلفية شلال»)، وعقل أقوى في ربط السياق والاستنتاج (أسئلة متابعة زي «ليه؟» و«فين؟» على آخر موضوع، استنتاج منطقي وترتيب مقارنات، تحقق «صح ولا غلط» بالدليل، ربط على خطوتين زي «عاصمة الدولة اللي فيها الأهرامات»، حفظ حقائق من كلامك «افتكر إن مشروعي اسمه...» وحقائق متعددة في رسالة واحدة وتصحيحها ونسيانها «انسى مشروعي»، وتلخيص محادثتنا «اتكلمنا في ايه؟»، ورجوع للموضوع اللي قبله، وشرح دليلي «ليه قولت كده؟»، وحفظ أسلوب الرد اللي بتحبه قصير أو مفصل، واستنتاج شرطي وسلاسل مقارنات طويلة وحساب أيام وعمر وضعف ونص وباقي مجموعة)، ومساعد أمان رقمي وحسابات محلي بالكامل (فحص قوة كلمة مرور بمثال مشابه من غير حفظها ولا إرسالها: «قوة كلمة المرور: ...»، كشف تصيّد من نص الرسالة وشكل الرابط من غير فتحه: «الرسالة دي نصب؟ ...» و«الرابط ده آمن؟ ...»، خطة استرجاع حساب مخترق، مصادقة ثنائية، نسخ احتياطي 3-2-1، أمان واي فاي منزلي، مراجعة أذونات التطبيقات، خصوصية سوشيال ميديا، شراء آمن أونلاين، قفل الموبايل بالبصمة، مسح البيانات قبل بيع الموبايل، وأمان الأطفال على الإنترنت)، وحاسبات يومية عملية (زكاة مال بالنصاب: «زكاة مالي 400000 وسعر جرام الذهب 3500»، سعر نهائي بعد خصم متتالي وشحن، مقارنة سعر الوحدة «قارن سعر 500 جرام بـ60 و1 كيلو بـ110»، تسعير منتج بهامش مستهدف وعمولة، تحويل مقاسات أحذية وملابس، مقادير طبخ بالجرام، تقسيم مبلغ بنسبة، راتب باليوم والساعة، وزن حجمي للشحن)، وأدوات تخطيط وإنتاجية (جدول مذاكرة/عمل بجلسات 45 دقيقة وفواصل 10 دقائق، خطة ادخار لهدف شهريًا وأسبوعيًا ويوميًا، ميزانية 50/30/20، بومودورو، عدّ تنازلي وخطة امتحان على مراحل، نمو ادخار تقديري بعائد مركب — «أدوات التخطيط ايه؟») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة حبيبي ♥️.' };
+return { reply: 'أنا AIMIO AI، مساعدك الشخصي اللي أنشأه وطوّره أحمد مصطفى: أدردش معاك، وأصنع لك صور وفيديوهات، وأساعدك في شغلك ويومك. أقدر دلوقتي: أجاوب من عقلي ومعرفتي المدمجة وأركّب شرح بصياغتي مع مثال وخلاصة، وأبحث حيًا بس لما المعلومة حديثة أو مش عندي، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وأنمي ومائي وبكسل وذهبي وبسيط وطبيعي وكرتوني، بمقاس عريض أو مربع أو ستوري، ومشاهد أهرامات وقطار وطيارة ومكتبة وعناصر زي بالونات وقوس قزح وفوانيس وألعاب نارية، مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بنفس الأساليب والمقاسات وحركة كاميرا ولقطات قريبة وجوية وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...»)، ومساعد برمجة أعمق (10 مشاريع صغيرة خطوة بخطوة بالكود: «مشروع آلة حاسبة خطوة بخطوة» ثم «الخطوة اللي بعدها»، وتصحيح أخطاء شائعة SyntaxError وTypeError وCORS وغيرها، وخطط تعلم برمجة)، ومساعد يوتيوب وسوشيال (عناوين ووصف وسكربت بهوك وأفكار فيديوهات ونص صورة مصغرة وهاشتاجات وخطة محتوى أسبوع أو شهر — «عناوين فيديو عن الطبخ» و«سكربت فيديو عن تاريخ الأندلس 10 دقائق»)، ومصمم تصميمات محلي (بوستر إعلاني مربع وستوري وعريض بشارة سعر وأساليب نيون وذهبي وفاتح: «اعمل بوستر لتيشيرت قطن بسعر 299 جنيه»، صورة مصغرة يوتيوب 1280×720، شعار نصي، لوحة ألوان متناسقة وتدرج لوني مع كود CSS)، ومساعد مسار مهني أعمق (مقابلة تجريبية تفاعلية بسؤال سؤال وتقييم لإجاباتك حسب المجال: «مقابلة تجريبية تسويق»، أهم أسئلة المقابلة وإزاي تجاوبها، سيرة ذاتية احترافية من بياناتك مع نصائح أنظمة الفرز ATS، خطاب تقديم، تفاوض على الراتب، أسئلة ذكية تسألها للمحاور، خطة بحث عن شغل)، ودروسي التفاعلية كبرت لـ21 درسًا (جديد: النسبة المئوية، المساحة والمحيط، الأعداد الأولية، حالات المادة، المغناطيس، المبتدأ والخبر، همزة الوصل والقطع، القارات والمحيطات، المعادلات البسيطة، الجهاز الهضمي)، ومساعد دراسة أعمق (جدول مراجعة بالتكرار المتباعد: «جدول مراجعة رياضيات وفيزياء في 14 يوم»، خطة ليلة الامتحان، تلخيص درس بنقاط وكلمات مفتاحية وأسئلة مراجعة، نموذج امتحان مختلط اختيار من متعدد وصح/خطأ وأكمل ومقالي بمفتاح إجابات، امتحان تفاعلي سؤال سؤال بنتيجة: «امتحان تفاعلي عن الجاذبية»، وطرق مذاكرة مثبتة)، ومساعد قانوني عام بحذر (عقد إيجار وعمل، حقوق مستهلك وعامل، شيك وإيصال أمانة، حضانة ونفقة، ميراث، تأسيس شركة، علامة تجارية، نصب إلكتروني، محضر وتوكيل — معلومات عامة مش استشارة قانونية)، وفيديوهات بمشاهد أغنى (بركان وجزيرة وقلعة وقطار وأعماق بحر وخريف)، ومساعد علاقات وتواصل (حل خلاف مع شريك أو صاحب أو أهل، اعتذار صادق بصيغة ورسالة جاهزة، حدود صحية، محادثة صعبة، تكوين صداقات، أفكار هدايا حسب الشخص والميزانية، علامات خطر العلاقات: «متخانق مع صاحبي» و«أفكار هدية لأمي بميزانية 500»)، ومساعد منزلي وتنظيم (جدول تنظيف أسبوعي، ترتيب دولاب ومطبخ بطريقة 4 صناديق، إزالة بقع قهوة وزيت ودم وحبر بأمان، صيانة بيت دورية، قائمة نقل شقة، استقبال ضيوف، عناية بنباتات البيت، قائمة مشتريات أسبوعية، نصائح غسيل: «جدول تنظيف الشقة» و«إزالة بقعة قهوة»)، ومعرفتي كبرت لـ1000 معلومة موثقة، ومساعد رياضة ومباريات عام (قوانين كرة قدم وتسلل وخطط لعب وحساب نقاط دوري وتحليل مباراة وتدريب مبتدئين وشرح تنس وسباحة وجري وسلة ويد وطائرة — بلا نتائج حية مخترعة وبلا توقعات مراهنة: «قانون التسلل» و«حساب نقاط: فوز 10 تعادل 3»)، ومساعد سيارات وسفر بري (حساب بنزين ووقت رحلة، فحص عربية مستعملة، صيانة دورية، أعطال شائعة بخطوات أمان، تجهيز رحلة برية وقيادة آمنة: «حساب بنزين 600 كم استهلاك 8» و«رحلة برية»)، وصور وخلفيات بمشاهد جديدة (ملعب كورة بأضواء كاشفة، عربية رياضية، شلال، جزيرة بنخيل، قلعة، بركان، خريف، أعماق بحر، خلفية متدرجة — «ارسم ملعب كورة» و«اعمل خلفية شلال»)، وعقل أقوى في ربط السياق والاستنتاج (أسئلة متابعة زي «ليه؟» و«فين؟» على آخر موضوع، استنتاج منطقي وترتيب مقارنات، تحقق «صح ولا غلط» بالدليل، ربط على خطوتين زي «عاصمة الدولة اللي فيها الأهرامات»، حفظ حقائق من كلامك «افتكر إن مشروعي اسمه...» وحقائق متعددة في رسالة واحدة وتصحيحها ونسيانها «انسى مشروعي»، وتلخيص محادثتنا «اتكلمنا في ايه؟»، ورجوع للموضوع اللي قبله، وشرح دليلي «ليه قولت كده؟»، وحفظ أسلوب الرد اللي بتحبه قصير أو مفصل، واستنتاج شرطي وسلاسل مقارنات طويلة وحساب أيام وعمر وضعف ونص وباقي مجموعة)، ومساعد أمان رقمي وحسابات محلي بالكامل (فحص قوة كلمة مرور بمثال مشابه من غير حفظها ولا إرسالها: «قوة كلمة المرور: ...»، كشف تصيّد من نص الرسالة وشكل الرابط من غير فتحه: «الرسالة دي نصب؟ ...» و«الرابط ده آمن؟ ...»، خطة استرجاع حساب مخترق، مصادقة ثنائية، نسخ احتياطي 3-2-1، أمان واي فاي منزلي، مراجعة أذونات التطبيقات، خصوصية سوشيال ميديا، شراء آمن أونلاين، قفل الموبايل بالبصمة، مسح البيانات قبل بيع الموبايل، وأمان الأطفال على الإنترنت)، وحاسبات يومية عملية (زكاة مال بالنصاب: «زكاة مالي 400000 وسعر جرام الذهب 3500»، سعر نهائي بعد خصم متتالي وشحن، مقارنة سعر الوحدة «قارن سعر 500 جرام بـ60 و1 كيلو بـ110»، تسعير منتج بهامش مستهدف وعمولة، تحويل مقاسات أحذية وملابس، مقادير طبخ بالجرام، تقسيم مبلغ بنسبة، راتب باليوم والساعة، وزن حجمي للشحن)، وأدوات تخطيط وإنتاجية (جدول مذاكرة/عمل بجلسات 45 دقيقة وفواصل 10 دقائق، خطة ادخار لهدف شهريًا وأسبوعيًا ويوميًا، ميزانية 50/30/20، بومودورو، عدّ تنازلي وخطة امتحان على مراحل، نمو ادخار تقديري بعائد مركب — «أدوات التخطيط ايه؟») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة حبيبي ♥️.' };
 }
 if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
 const d = new Date();
@@ -14303,6 +14505,11 @@ function _lerp(a, b, p) { return a + (b - a) * p; }
 function _styleKind(scene) {
 const s = String((scene && scene.style) || '').toLowerCase();
 if (s === 'neon' || s.includes('نيون')) return 'neon';
+if (s === 'anime' || s.includes('انمي') || s.includes('أنمي')) return 'anime';
+if (s === 'watercolor' || s.includes('مائي')) return 'watercolor';
+if (s === 'pixel' || s.includes('بكسل') || s.includes('بيكسل')) return 'pixel';
+if (s === 'golden' || s.includes('ذهبي') || s.includes('دهبي')) return 'golden';
+if (s === 'minimal' || s.includes('بسيط')) return 'minimal';
 if (s === 'cartoon' || s.includes('كرتون')) return 'cartoon';
 return 'natural';
 }
@@ -14323,6 +14530,9 @@ const cam = String(scene.camera || '').toLowerCase().replace(/_/g, '-')
 .replace('panleft', 'pan-left').replace('panright', 'pan-right');
 const p = _ease(sp);
 let scale = 1, tx = 0;
+if (scene.shot === 'close-up') scale = 1.28;
+else if (scene.shot === 'aerial') { scale = 1.08; tx = _lerp(W * 0.05, -W * 0.05, p); }
+else if (scene.shot === 'wide-shot') scale = 0.96;
 if (cam === 'zoom-in') scale = _lerp(1.03, 1.2, p);
 else if (cam === 'zoom-out') scale = _lerp(1.2, 1.03, p);
 else if (cam === 'pan-left') { scale = 1.13; tx = _lerp(W * 0.04, -W * 0.04, p); }
@@ -14365,6 +14575,29 @@ ctx.strokeStyle = cols[i % 3]; ctx.shadowColor = cols[i % 3]; ctx.lineWidth = 1.
 ctx.beginPath(); ctx.moveTo(W / 2, H * 0.7);
 ctx.lineTo(W * (0.02 + i * 0.16), H); ctx.stroke();
 }
+} else if (style === 'anime') {
+ctx.fillStyle = 'rgba(125,211,252,.12)'; ctx.fillRect(0, 0, W, H);
+ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+for (let i = 0; i < 16; i++) { const x = (i * 97 + t * 130) % (W + 160) - 80;
+ctx.beginPath(); ctx.moveTo(x, (i * 53) % H); ctx.lineTo(x - 70, (i * 53) % H + 46); ctx.stroke(); }
+} else if (style === 'watercolor') {
+const cols = ['rgba(56,189,248,.16)','rgba(244,114,182,.14)','rgba(250,204,21,.13)','rgba(74,222,128,.13)'];
+for (let i = 0; i < 12; i++) { ctx.fillStyle = cols[i % 4];
+ctx.beginPath(); ctx.ellipse((i * 173) % W, (i * 89) % H, 90 + (i % 3) * 36, 42 + (i % 4) * 12, i, 0, 7); ctx.fill(); }
+ctx.fillStyle = 'rgba(255,247,237,.10)'; ctx.fillRect(0, 0, W, H);
+} else if (style === 'pixel') {
+const cols = ['#38bdf8','#f472b6','#facc15','#22c55e','#ffffff'];
+for (let i = 0; i < 90; i++) { ctx.globalAlpha = base * (0.10 + (i % 5) * 0.05); ctx.fillStyle = cols[i % 5];
+ctx.fillRect(((i * 137) % Math.max(1, W - 16)), ((i * 83) % Math.max(1, H - 16)), 16, 16); }
+} else if (style === 'golden') {
+ctx.fillStyle = 'rgba(245,158,11,.16)'; ctx.fillRect(0, 0, W, H);
+ctx.fillStyle = '#fde68a';
+for (let i = 0; i < 34; i++) { ctx.globalAlpha = base * (0.35 + 0.6 * Math.abs(Math.sin(t * 2 + i)));
+ctx.beginPath(); ctx.arc((i * 113) % W, (i * 67) % H, 2.4, 0, 7); ctx.fill(); }
+} else if (style === 'minimal') {
+ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(0, 0, W, H);
+ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3;
+ctx.beginPath(); ctx.arc(W / 2, H / 2, Math.min(W, H) * 0.36, 0, 7); ctx.stroke();
 } else { 
 ctx.fillStyle = 'rgba(255,140,0,.1)'; ctx.fillRect(0, 0, W, H);
 ctx.fillStyle = 'rgba(0,170,255,.07)'; ctx.fillRect(0, 0, W, H * 0.55);
@@ -14389,6 +14622,15 @@ ctx.shadowBlur = 16 + Math.sin(t * 3) * 5; ctx.shadowColor = '#22d3ee';
 ctx.beginPath(); ctx.rect(10, 10, W - 20, H - 20); ctx.stroke();
 ctx.globalAlpha = base * 0.65; ctx.lineWidth = 1.4; ctx.shadowColor = '#e879f9';
 ctx.beginPath(); ctx.rect(18, 18, W - 36, H - 36); ctx.stroke();
+} else if (style === 'golden') {
+ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5; ctx.shadowBlur = 14; ctx.shadowColor = '#f59e0b';
+ctx.beginPath(); ctx.rect(10, 10, W - 20, H - 20); ctx.stroke();
+ctx.strokeStyle = 'rgba(255,247,204,.85)'; ctx.lineWidth = 2;
+ctx.beginPath(); ctx.rect(19, 19, W - 38, H - 38); ctx.stroke();
+} else if (style === 'anime' || style === 'watercolor' || style === 'pixel' || style === 'minimal') {
+ctx.strokeStyle = style === 'anime' ? '#f9a8d4' : style === 'pixel' ? '#22c55e' : 'rgba(255,255,255,.75)';
+ctx.lineWidth = style === 'pixel' ? 8 : 3;
+ctx.beginPath(); ctx.rect(8, 8, W - 16, H - 16); ctx.stroke();
 } else { 
 ctx.strokeStyle = '#111827'; ctx.lineWidth = 10;
 ctx.beginPath(); ctx.rect(5, 5, W - 10, H - 10); ctx.stroke();
@@ -14604,6 +14846,7 @@ rain: ['#1e293b', '#475569'], snow: ['#334e7a', '#b8d4f0'], farm: ['#1d6fb8', '#
 school: ['#2563eb', '#93c5fd'], mosque: ['#1e1b4b', '#7c3a5a'], rocket: ['#020210', '#1e2a5a'],
 volcano: ['#1c0a06', '#7c2d12'], underwater: ['#082f49', '#0369a1'], island: ['#0c4a6e', '#38bdf8'],
 castle: ['#1e1b4b', '#5b3a6e'], train: ['#123524', '#3f7d5a'], autumn: ['#431407', '#b45309'],
+pyramids: ['#7c2d12', '#f2c14e'], plane: ['#183c8c', '#78b4f0'], library: ['#241610', '#6b4423'],
 };
 const [top, bottom] = palettes[scene.type] || palettes.orb;
 const seed = _sceneSeed(scene);
@@ -14625,7 +14868,7 @@ ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + 0.6 * Math.abs(Math.sin(t * 1.6 + i
 ctx.beginPath(); ctx.arc((i * 97) % W, (i * 57) % (H * 0.72), 1 + (i % 3) * 0.7, 0, 7); ctx.fill();
 }
 }
-if (['sea', 'sky', 'city', 'forest', 'moon', 'sun', 'mountain', 'desert', 'river', 'snow', 'farm', 'school', 'mosque', 'island', 'castle', 'train', 'autumn', 'volcano'].includes(scene.type))
+if (['sea', 'sky', 'city', 'forest', 'moon', 'sun', 'mountain', 'desert', 'river', 'snow', 'farm', 'school', 'mosque', 'island', 'castle', 'train', 'autumn', 'volcano', 'pyramids', 'plane'].includes(scene.type))
 _cloudLayer(ctx, W, H, t, seed, ['city', 'moon', 'mosque'].includes(scene.type));
 if (['sea', 'sky', 'forest', 'sun', 'mountain', 'desert', 'river', 'farm', 'school', 'island', 'autumn', 'train'].includes(scene.type))
 _birds(ctx, W, H, t, seed, ['sky', 'farm', 'school', 'sun', 'desert'].includes(scene.type)
@@ -15027,6 +15270,38 @@ ctx.save(); ctx.translate(lx + Math.sin(t * 2 + i) * 14, ly); ctx.rotate(t * 1.8
 ctx.fillStyle = leafCols[i % leafCols.length];
 ctx.beginPath(); ctx.ellipse(0, 0, 9, 5, 0, 0, 7); ctx.fill(); ctx.restore();
 }
+} else if (scene.type === 'pyramids') {
+ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(W * 0.84, H * 0.2, 38, 0, 7); ctx.fill();
+ctx.shadowBlur = 0; ctx.fillStyle = '#e8c98a'; ctx.fillRect(0, H * 0.78, W, H * 0.22);
+const pyr = (x, base, w, h, c) => { ctx.fillStyle = c; ctx.beginPath();
+ctx.moveTo(x - w / 2, base); ctx.lineTo(x, base - h); ctx.lineTo(x + w / 2, base); ctx.closePath(); ctx.fill();
+ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.moveTo(x, base - h); ctx.lineTo(x + w / 2, base); ctx.lineTo(x, base); ctx.closePath(); ctx.fill(); };
+pyr(W * 0.38, H * 0.84, W * 0.52, H * 0.56, '#d9a960');
+pyr(W * 0.72, H * 0.84, W * 0.38, H * 0.4, '#c99a52');
+pyr(W * 0.14, H * 0.84, W * 0.26, H * 0.27, '#e0b36a');
+ctx.fillStyle = '#c99a52'; ctx.beginPath(); ctx.ellipse(W * 0.8, H * 0.88, 58, 17, 0, 0, 7); ctx.fill();
+ctx.beginPath(); ctx.arc(W * 0.88, H * 0.8, 17, 0, 7); ctx.fill();
+} else if (scene.type === 'plane') {
+ctx.fillStyle = '#fef0aa'; ctx.beginPath(); ctx.arc(W * 0.86, H * 0.18, 36, 0, 7); ctx.fill();
+ctx.save(); ctx.translate(cx + Math.sin(t * 0.8) * 18, cy + Math.sin(t * 1.7) * 9); ctx.rotate(-0.07);
+ctx.shadowBlur = 18; ctx.fillStyle = '#f8fafc';
+ctx.beginPath(); ctx.ellipse(0, 0, 230, 40, 0, 0, 7); ctx.fill();
+ctx.fillStyle = scene.color || '#6366f1';
+ctx.beginPath(); ctx.moveTo(-228, 0); ctx.lineTo(-252, -58); ctx.lineTo(-196, -60); ctx.lineTo(-158, -6); ctx.closePath(); ctx.fill();
+ctx.beginPath(); ctx.moveTo(-28, 18); ctx.lineTo(-136, 116); ctx.lineTo(-60, 120); ctx.lineTo(64, 24); ctx.closePath(); ctx.fill();
+ctx.fillStyle = '#38bdf8';
+for (let i = 0; i < 11; i++) { ctx.beginPath(); ctx.arc(-148 + i * 29, -12, 8.5, 0, 7); ctx.fill(); }
+ctx.restore(); ctx.shadowBlur = 0; ctx.fillStyle = '#22783c'; ctx.fillRect(0, H * 0.88, W, H * 0.12);
+} else if (scene.type === 'library') {
+ctx.shadowBlur = 0; ctx.fillStyle = '#241610'; ctx.fillRect(0, 0, W, H);
+const cols = ['#dc2626','#2563eb','#16a34a','#f59e0b','#7c3aed','#0ea5e9','#ec4899'];
+for (let sh = 0; sh < 3; sh++) { const x = W * (0.06 + sh * 0.33);
+ctx.fillStyle = '#4a2f1a'; ctx.fillRect(x, H * 0.14, W * 0.26, H * 0.68);
+for (let r = 0; r < 4; r++) { ctx.fillStyle = '#2b1a0e'; ctx.fillRect(x + 8, H * (0.2 + r * 0.16), W * 0.26 - 16, 6);
+for (let i = 0; i < 9; i++) { ctx.fillStyle = cols[(i + r + sh) % 7];
+ctx.fillRect(x + 14 + i * (W * 0.024), H * (0.2 + r * 0.16) - 42, W * 0.017, 42); } } }
+ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.ellipse(cx, H * 0.88, 92, 20, 0, 0, 7); ctx.fill();
+ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(cx, H * 0.74, 15 + Math.sin(t * 3) * 2, 0, 7); ctx.fill();
 } else if (scene.type === 'heart') {
 ctx.fillStyle = '#e11d63'; ctx.translate(cx, cy); ctx.scale(pulse, pulse);
 ctx.beginPath(); ctx.moveTo(0, 92); ctx.bezierCurveTo(-145, 8, -116, -102, -53, -102);
@@ -15041,6 +15316,28 @@ ctx.beginPath(); ctx.ellipse(cx, cy, 152, 40, -0.27 + Math.sin(t) * 0.05, 0, 7);
 }
 ctx.restore();
 ctx.globalAlpha = fadeA; ctx.shadowBlur = 0;
+(scene.props || []).forEach(function (prop) {
+ctx.save(); ctx.globalAlpha = fadeA; ctx.shadowBlur = 0;
+if (prop === 'balloons') { const cols = ['#ef4444','#38bdf8','#facc15','#ec4899','#22c55e'];
+for (let i = 0; i < 6; i++) { const x = W * (0.12 + i * 0.15), y = H * 0.24 + Math.sin(t * 1.6 + i) * 12;
+ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.moveTo(x, y + 34); ctx.quadraticCurveTo(x - 10, y + 74, x + 4, y + 112); ctx.stroke();
+ctx.fillStyle = cols[i % 5]; ctx.beginPath(); ctx.ellipse(x, y, 27, 35, 0, 0, 7); ctx.fill(); } }
+if (prop === 'rainbow') { const cols = ['#ef4444','#f97316','#facc15','#22c55e','#38bdf8','#8b5cf6'];
+ctx.lineWidth = 13; cols.forEach(function (c, i) { ctx.strokeStyle = c; ctx.globalAlpha = fadeA * 0.72;
+ctx.beginPath(); ctx.arc(cx, H * 0.9, Math.min(W, H) * (0.62 - i * 0.045), Math.PI, 0); ctx.stroke(); }); }
+if (prop === 'lanterns') { for (let i = 0; i < 6; i++) { const x = W * (0.1 + i * 0.16), y = H * 0.13 + (i % 2) * 22;
+ctx.strokeStyle = 'rgba(253,230,138,.85)'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y); ctx.stroke();
+ctx.fillStyle = '#f59e0b'; ctx.shadowBlur = 22; ctx.shadowColor = '#f59e0b';
+ctx.beginPath(); ctx.roundRect(x - 17, y, 34, 52, 13); ctx.fill(); ctx.shadowBlur = 0;
+ctx.fillStyle = '#fff7cc'; ctx.beginPath(); ctx.arc(x, y + 26, 8, 0, 7); ctx.fill(); } }
+if (prop === 'fireworks') { const cols = ['#f472b6','#38bdf8','#facc15','#4ade80'];
+for (let i = 0; i < 5; i++) { const x = W * (0.16 + i * 0.17), y = H * (0.18 + (i % 3) * 0.1);
+ctx.strokeStyle = cols[i % 4]; ctx.lineWidth = 3;
+for (let j = 0; j < 12; j++) { const a = j / 12 * Math.PI * 2, r = 34 + Math.sin(t * 3 + i) * 7;
+ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9);
+ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.stroke(); } } }
+ctx.restore(); ctx.globalAlpha = fadeA;
+});
 _foreground(ctx, W, H, scene, t, seed);
 _styleWash(ctx, W, H, scene, style, t);
 ctx.globalAlpha = fadeA;
@@ -15140,7 +15437,8 @@ ctx.beginPath(); ctx.moveTo(W * e, 0); ctx.lineTo(W * e, H); ctx.stroke();
 ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
 }
 async function exportViaRecorder(plan, voiceOn) {
-const W = 854, H = 480, canvas = document.createElement('canvas');
+const dims = plan.aspect === 'story' ? [540, 960] : plan.aspect === 'square' ? [720, 720] : [854, 480];
+const W = dims[0], H = dims[1], canvas = document.createElement('canvas');
 canvas.width = W; canvas.height = H;
 const ctx = canvas.getContext('2d');
 const stream = canvas.captureStream(30);
@@ -15219,11 +15517,11 @@ var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition || 
 var recognition = null, listening = false, speaking = false;
 var els = {};
 var VOICE_PROFILES = {
-natural: { id: 'natural', label: 'طبيعي', rate: 0.98, pitch: 1.0, description: 'سرعة ونبرة طبيعية' },
-calm: { id: 'calm', label: 'هادئ', rate: 0.88, pitch: 0.92, description: 'أبطأ وأهدى' },
-enthusiastic: { id: 'enthusiastic', label: 'حماسي', rate: 1.08, pitch: 1.12, description: 'أسرع وحماسي أكتر' },
-formal: { id: 'formal', label: 'رسمي', rate: 0.94, pitch: 0.95, description: 'رسمي ومتزن' },
-fast: { id: 'fast', label: 'سريع', rate: 1.18, pitch: 1.0, description: 'سرعة عالية' }
+natural: { id: 'natural', label: 'طبيعي', rate: 0.95, pitch: 0.82, description: 'رجالي طبيعي هادئ' },
+calm: { id: 'calm', label: 'هادئ', rate: 0.87, pitch: 0.76, description: 'أبطأ وأعمق' },
+enthusiastic: { id: 'enthusiastic', label: 'حماسي', rate: 1.03, pitch: 0.88, description: 'حماسي من غير حدة' },
+formal: { id: 'formal', label: 'رسمي', rate: 0.92, pitch: 0.80, description: 'رسمي ومتزن وعميق' },
+fast: { id: 'fast', label: 'سريع', rate: 1.12, pitch: 0.85, description: 'سرعة عالية بنبرة رجالية' }
 };
 function currentVoiceProfile() {
 try {
@@ -15247,14 +15545,15 @@ var DIALECTS = [
 var FEMALE_VOICE_NAMES = ('salma hoda zeina fatma fatima mariam maryam laila layla leila amina ' +
 'noura nora hala rana dina sara sarah yasmin amira farida heba hiba mona rasha samira ' +
 'aisha khadija zainab nadia shadia wafa asma basma ghada hanan reem rima dima maya lina ' +
-'abeer najla arwa raghad layan jana lama dana zaynab maysa donia dunya sireen ' +
+'abeer najla arwa raghad layan jana lama dana zaynab maysa donia dunya sireen amany eman iman ' +
+'marwa shaymaa shaimaa doaa duaa israa esraa nermeen nermin wafaa alaa nour noor farah ' +
 'سلمى هدى زينة فاطمة مريم ليلى أمينة نورة هالة رنا دينا سارة ياسمين أميرة فريدة هبة منى رشا سميرة عائشة خديجة زينب نادية شادية وفاء أسماء بسمة غادة حنان ريم ريما ديما مايا لينا عبير نجلاء أروى رغد ليان جنى لمى دانا').split(' ');
 var MALE_VOICE_NAMES = ('naayf nayef shakir hamdan hamed maged majed majid tarik tarek tariq ahmed ahmad ' +
 'mohamed mohammed muhammad omar omarvoice ali khalid hassan hussein ibrahim youssef yusuf karim ' +
 'samir nabil adel hossam wael sherif amr mahmoud mustafa mostafa saeed ziad rami fadi bassam ' +
 'jamil walid waleed hani mazen tamer ehab ashraf ayman osama hatem fahd faisal sultan turki ' +
 'bandar rashid saif hamza bilal anas iyad laith samer hisham imad ghassan marwan nasser mansour ' +
-'talal yasser zakaria zayd salim ' +
+'talal yasser zakaria zayd salim bassel fares karam adham raed raedvoice tarekvoice ' +
 'نايف شاكر حمدان حامد ماجد طارق أحمد محمد عمر علي خالد حسن حسين إبراهيم يوسف كريم سمير نبيل عادل حسام وائل شريف عمرو محمود مصطفى سعيد زياد رامي فادي بسام جميل وليد هاني مازن تامر إيهاب أشرف أيمن أسامة حاتم فهد فيصل سلطان تركي بندر راشد سيف حمزة بلال أنس إياد ليث سامر هشام عماد غسان مروان ناصر منصور طلال ياسر زكريا زيد سالم').split(' ');
 function classifyVoice(v) {
 v = v || {};
@@ -15282,6 +15581,46 @@ quality: quality, isNatural: isNatural,
 gender: gender, genderLabel: genderLabel,
 label: parts.join(' • ')
 };
+}
+function voiceTuning(voice, profile) {
+profile = profile || VOICE_PROFILES.natural;
+var gender = voice ? classifyVoice(voice).gender : null;
+var pitch = profile.pitch, rate = profile.rate;
+if (gender === 'female') { pitch = Math.max(0.55, pitch * 0.72); rate = rate * 0.94; }
+else if (!gender) { pitch = Math.max(0.62, pitch * 0.82); rate = rate * 0.97; }
+return {
+rate: Math.round(rate * 1000) / 1000,
+pitch: Math.round(pitch * 1000) / 1000,
+gender: gender
+};
+}
+function pickVoice(voices, savedChoice) {
+var arabic = (voices || []).filter(function (v) {
+return v && v.lang && String(v.lang).toLowerCase().replace('_', '-').indexOf('ar') === 0;
+});
+if (!arabic.length) return null;
+if (savedChoice && String(savedChoice).indexOf('device:') === 0) {
+var wanted = String(savedChoice).slice(7);
+var picked = arabic.filter(function (v) { return (v.name + '|' + v.lang) === wanted; })[0];
+if (picked && classifyVoice(picked).gender !== 'female') return picked;
+}
+function score(v) {
+var lang = String(v.lang || '').toLowerCase().replace('_', '-');
+var name = String(v.name || '').toLowerCase();
+var gender = classifyVoice(v).gender;
+var s = 0;
+if (gender === 'male') s += 300;
+else if (gender === 'female') s -= 300;
+if (lang === 'ar-eg') s += 60;
+else if (lang.indexOf('ar-') === 0) s += 40;
+else s += 30;
+if (/natural|neural|premium|enhanced|human|wavenet|studio/.test(name)) s += 35;
+if (/compact|espeak|robot|synthetic|legacy/.test(name)) s -= 60;
+if (v.default) s += 5;
+if (v.localService) s += 3;
+return s;
+}
+return arabic.slice().sort(function (a, b) { return score(b) - score(a); })[0];
 }
 var continuousMode = false;
 try { continuousMode = localStorage.getItem('aimio-voice-continuous') === '1'; } catch (e) {   }
@@ -15348,33 +15687,9 @@ return continuousMode;
 function isContinuous() { return continuousMode; }
 function bestArabicVoice() {
 if (!synth) return null;
-var voices = synth.getVoices() || [];
-var arabic = voices.filter(function (v) {
-return v.lang && v.lang.toLowerCase().replace('_', '-').indexOf('ar') === 0;
-});
-if (!arabic.length) return null;
-try {
-var choice = localStorage.getItem('aimio-voice-choice') || '';
-if (choice.indexOf('device:') === 0) {
-var wanted = choice.slice(7);
-var picked = arabic.filter(function (v) { return (v.name + '|' + v.lang) === wanted; })[0];
-if (picked) return picked;
-}
-} catch (e) {   }
-function score(v) {
-var lang = (v.lang || '').toLowerCase().replace('_', '-');
-var name = (v.name || '').toLowerCase();
-var s = 0;
-if (lang === 'ar-eg') s += 60;
-else if (lang.indexOf('ar-') === 0) s += 40;
-else s += 30;
-if (/natural|neural|premium|enhanced|human|wavenet|studio/.test(name)) s += 35;
-if (/compact|espeak|robot|synthetic|legacy/.test(name)) s -= 40;
-if (v.default) s += 5;
-if (v.localService) s += 3;
-return s;
-}
-return arabic.slice().sort(function (a, b) { return score(b) - score(a); })[0];
+var choice = '';
+try { choice = localStorage.getItem('aimio-voice-choice') || ''; } catch (e) {   }
+return pickVoice(synth.getVoices() || [], choice);
 }
 function cleanForSpeech(text) {
 var t = String(text || '');
@@ -15418,7 +15733,7 @@ var speechId = ++speechSeq;
 activeSpeechId = speechId;
 if (opts.interrupt !== false) synth.cancel();
 var voice = bestArabicVoice();
-var profile = currentVoiceProfile();
+var profile = voiceTuning(voice, currentVoiceProfile());
 var sentences = splitSentences(clean);
 var doneCalled = false;
 function finishSpeech() {
@@ -15670,6 +15985,8 @@ bestArabicVoice: bestArabicVoice,
 cleanForSpeech: cleanForSpeech,
 splitSentences: splitSentences,
 classifyVoice: classifyVoice,
+pickVoice: pickVoice,
+voiceTuning: voiceTuning,
 VOICE_PROFILES: VOICE_PROFILES,
 getVoiceProfile: currentVoiceProfile,
 setVoiceProfile: setVoiceProfile,
@@ -15713,7 +16030,7 @@ try {
 var id = localStorage.getItem('aimio-voice-profile') || 'natural';
 if (profiles[id]) return profiles[id];
 } catch (e) {   }
-return profiles.natural || { rate: 0.98, pitch: 1.0 };
+return profiles.natural || { rate: 0.95, pitch: 0.82 };
 }
 var testSeq = 0, lastTestBtn = null;
 function restoreTestBtn() {
@@ -15732,7 +16049,8 @@ var seq = ++testSeq;
 lastTestBtn = btn;
 btn.disabled = true;
 btn.textContent = '▶ بيجرّب...';
-var profile = savedProfile();
+var profile = (window.AimioVoice && window.AimioVoice.voiceTuning)
+? window.AimioVoice.voiceTuning(v, savedProfile()) : savedProfile();
 var u = new SpeechSynthesisUtterance('أهلًا بيك في AIMIO، أنا جاهز أساعدك.');
 u.voice = v;
 u.lang = v.lang || 'ar-EG';
@@ -16137,7 +16455,7 @@ const slash=vsMute.querySelector('.vs-slash');if(slash){if(state.muted)slash.rem
 if(state.muted)vsStatus.innerHTML='الميكروفون مكتوم<small>شيل الكتم عشان أكلمك حبيبي ♥️</small>';
 else if(state.speaking)vsStatus.innerHTML='AIMIO بيكلمك...<small>اسمعني، وبعدها هسمعك على طول</small>';
 else if(state.transcript)vsStatus.textContent='«'+state.transcript+'»';
-else if(state.listening)vsStatus.innerHTML='أنا سامعك حبيبي ♥️<small>اتكلم عادي، وأنا هرد عليك صوت</small>';
+else vsStatus.textContent='أنا سامعك حبيبي ♥️';
 }
 function vsAnimate(){
 clearInterval(vsLevelTimer);
