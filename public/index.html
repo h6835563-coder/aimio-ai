@@ -3802,6 +3802,321 @@ return{detect,LESSONS,lessonList,startLesson,answerLesson,writingAssistant,progr
 });
 </script>
 <script>
+// وحدة التفكير وحل المشاكل في AIMIO Core — مسائل كلامية بخطوات، متتاليات،
+// مقارنة عروض، احتمال وتوافيق، قاسم/مضاعف مشترك، معادلتان، ومساعد قرار
+// وتحليل SWOT وخمسة لماذا وتقسيم مهام. تعمل في Node والمتصفح (UMD)،
+// بلا أي مفاتيح أو مكتبات أو اتصال خارجي. كل الحسابات بقواعد صريحة وخطوات
+// معروضة، وأطر القرار أسئلة تقييم للمستخدم لا حقائق مخترعة عن موضوعه.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioThink = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function digits(s) {
+    return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+  }
+  function norm(s) {
+    return digits(s)
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+  function fmt(v) {
+    if (!Number.isFinite(v)) return String(v);
+    var r = Math.round(v * 10000) / 10000;
+    return Number.isInteger(r) ? String(r) : String(r);
+  }
+  function nums(t) {
+    return (t.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  }
+  function after(t, re) { var m = t.match(re); return m ? parseFloat(m[1]) : null; }
+
+  // ---------- متتاليات وأنماط ----------
+  function sequence(raw, t) {
+    if (!has(t, ['متتاليه', 'النمط', 'الرقم التالي', 'العدد التالي', 'اكمل السلسله', 'سلسله الارقام', 'الحد التالي'])) return null;
+    var list = nums(t);
+    if (list.length < 3) return 'اكتب الأرقام مفصولة بفواصل، زي: «أكمل المتتالية: 2، 4، 8، 16» وأنا أكتشف النمط وأكملها.';
+    var n = list.length, next = null, why = '';
+    var diffs = []; for (var i = 1; i < n; i++) diffs.push(list[i] - list[i - 1]);
+    if (diffs.every(function (d) { return d === diffs[0]; })) {
+      next = list[n - 1] + diffs[0];
+      why = 'متتالية حسابية: كل حد يزيد عن اللي قبله بمقدار ثابت ' + fmt(diffs[0]) + '.';
+    } else if (list.every(function (v) { return v !== 0; }) &&
+               list.slice(1).every(function (v, j) { return Math.abs(v / list[j] - list[1] / list[0]) < 1e-9; })) {
+      var r = list[1] / list[0];
+      next = list[n - 1] * r;
+      why = 'متتالية هندسية: كل حد يساوي اللي قبله × ' + fmt(r) + '.';
+    } else if (n >= 3 && list.slice(2).every(function (v, j) { return v === list[j] + list[j + 1]; })) {
+      next = list[n - 1] + list[n - 2];
+      why = 'نمط فيبوناتشي: كل حد يساوي مجموع الحدين اللي قبله.';
+    } else if (list.every(function (v, j) { return Math.abs(Math.sqrt(Math.abs(v)) - Math.round(Math.sqrt(Math.abs(v)))) < 1e-9; })) {
+      var roots = list.map(function (v) { return Math.round(Math.sqrt(Math.abs(v))); });
+      var step = roots[1] - roots[0];
+      if (roots.slice(1).every(function (v, j) { return v - roots[j] === step; })) {
+        var nr = roots[n - 1] + step;
+        next = nr * nr;
+        why = 'مربعات كاملة: جذورها ' + roots.join('، ') + ' وتزيد بمقدار ' + fmt(step) + '، فالجذر التالي ' + nr + '.';
+      }
+    }
+    if (next === null && diffs.length >= 2) {
+      var dd = []; for (var k = 1; k < diffs.length; k++) dd.push(diffs[k] - diffs[k - 1]);
+      if (dd.every(function (d) { return d === dd[0]; })) {
+        next = list[n - 1] + diffs[diffs.length - 1] + dd[0];
+        why = 'الفروق بين الحدود (' + diffs.join('، ') + ') تزيد بمقدار ثابت ' + fmt(dd[0]) + '، فالفرق التالي ' + fmt(diffs[diffs.length - 1] + dd[0]) + '.';
+      }
+    }
+    if (next === null) {
+      return 'الأرقام: ' + list.join('، ') + '\nمش لاقي نمطًا بسيطًا مؤكدًا (حسابي/هندسي/فيبوناتشي/مربعات/فروق منتظمة)، ومش هخمن. لو النمط من نوع تاني قولي تلميح عنه.';
+    }
+    var more = [next];
+    // حدّان إضافيان بنفس القاعدة تقريبًا للتوضيح في الحالات البسيطة
+    return 'المتتالية: ' + list.join('، ') + '، ...\n' + why + '\nالحد التالي = ' + fmt(next) + '.';
+  }
+
+  // ---------- مسائل كلامية ----------
+  function discount(raw, t) {
+    if (!has(t, ['خصم', 'تخفيض'])) return null;
+    var price = after(t, /(?:سعر|ثمن|ب)\s*(?:هو\s*)?(\d+(?:\.\d+)?)/);
+    var pct = after(t, /(?:خصم|تخفيض)\s*(?:بنسبه\s*)?(\d+(?:\.\d+)?)\s*(?:%|٪|بالمائه|في المائه)?/);
+    if (price === null || pct === null) {
+      var ns = nums(t);
+      if (ns.length >= 2) { price = ns[0]; pct = ns[1]; }
+    }
+    if (price === null || pct === null || pct > 100) return null;
+    var saved = price * pct / 100, final = price - saved;
+    return 'خطوات الحل:\n1) قيمة الخصم = ' + fmt(price) + ' × ' + fmt(pct) + '% = ' + fmt(saved) + '.\n2) السعر بعد الخصم = ' + fmt(price) + ' − ' + fmt(saved) + ' = ' + fmt(final) + '.\nإذن تدفع ' + fmt(final) + ' وتوفّر ' + fmt(saved) + '.';
+  }
+
+  function profit(raw, t) {
+    if (!has(t, ['اشتريت', 'اشتري', 'شراء']) || !has(t, ['بعت', 'باع', 'بيع'])) return null;
+    var buy = after(t, /(?:اشتريت|اشتري|شراء)[^0-9]*(\d+(?:\.\d+)?)/);
+    var sell = after(t, /(?:بعت|باع|بيع)[^0-9]*(\d+(?:\.\d+)?)/);
+    if (buy === null || sell === null || buy === 0) return null;
+    var diff = sell - buy, pct = Math.abs(diff) / buy * 100;
+    if (diff > 0) return 'الربح = سعر البيع − سعر الشراء = ' + fmt(sell) + ' − ' + fmt(buy) + ' = ' + fmt(diff) + '.\nنسبة الربح = ' + fmt(diff) + ' ÷ ' + fmt(buy) + ' × 100 = ' + fmt(pct) + '%.';
+    if (diff < 0) return 'الخسارة = سعر الشراء − سعر البيع = ' + fmt(buy) + ' − ' + fmt(sell) + ' = ' + fmt(-diff) + '.\nنسبة الخسارة = ' + fmt(-diff) + ' ÷ ' + fmt(buy) + ' × 100 = ' + fmt(pct) + '%.';
+    return 'بعت بنفس سعر الشراء (' + fmt(buy) + ')، فلا ربح ولا خسارة.';
+  }
+
+  function ratioShare(raw, t) {
+    if (!has(t, ['بنسبه', 'بنسبة']) || !has(t, ['قسم', 'قسّم', 'وزع', 'وزّع', 'تقسيم', 'توزيع', 'مبلغ'])) return null;
+    var m = t.match(/(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)(?:\s*[:：]\s*(\d+(?:\.\d+)?))?(?:\s*[:：]\s*(\d+(?:\.\d+)?))?/);
+    if (!m) return null;
+    var parts = m.slice(1).filter(function (x) { return x !== undefined; }).map(Number);
+    var total = after(t, /(?:مبلغ|قسم|وزع|تقسيم|توزيع)\s*(?:قدره\s*)?(\d+(?:\.\d+)?)/);
+    if (total === null) {
+      var others = nums(t).filter(function (v) { return parts.indexOf(v) === -1; });
+      total = others.length ? others[0] : null;
+    }
+    if (total === null) return null;
+    var sum = parts.reduce(function (a, b) { return a + b; }, 0);
+    if (!sum) return null;
+    var unit = total / sum;
+    var shares = parts.map(function (p) { return fmt(p * unit); });
+    return 'مجموع أجزاء النسبة = ' + parts.join(' + ') + ' = ' + fmt(sum) + ' جزءًا.\nقيمة الجزء الواحد = ' + fmt(total) + ' ÷ ' + fmt(sum) + ' = ' + fmt(unit) + '.\nالأنصبة بالترتيب: ' + shares.join('، ') + ' (ومجموعها ' + fmt(total) + ').';
+  }
+
+  function speed(raw, t) {
+    if (!has(t, ['سرعه', 'سرعة'])) return null;
+    var dist = after(t, /(?:مسافه|مسافة|قطع|يسافر|سافر)\s*(?:قدرها\s*)?(\d+(?:\.\d+)?)\s*(?:كم|كيلومتر|كيلو|متر)?/);
+    var spd = after(t, /سرعه\s*(?:قدرها\s*)?(\d+(?:\.\d+)?)/);
+    var time = after(t, /(?:في|خلال|زمن|وقت)\s*(\d+(?:\.\d+)?)\s*(?:ساعه|ساعة|ساعات)/);
+    if (dist !== null && spd) {
+      var h = dist / spd, hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+      return 'الزمن = المسافة ÷ السرعة = ' + fmt(dist) + ' ÷ ' + fmt(spd) + ' = ' + fmt(h) + ' ساعة' +
+        (mm ? ' (أي ' + hh + ' ساعة و' + mm + ' دقيقة تقريبًا)' : '') + '.';
+    }
+    if (spd !== null && time !== null) {
+      return 'المسافة = السرعة × الزمن = ' + fmt(spd) + ' × ' + fmt(time) + ' = ' + fmt(spd * time) + ' كم.';
+    }
+    if (dist !== null && time) {
+      return 'السرعة = المسافة ÷ الزمن = ' + fmt(dist) + ' ÷ ' + fmt(time) + ' = ' + fmt(dist / time) + ' كم/ساعة.';
+    }
+    return null;
+  }
+
+  function workRate(raw, t) {
+    if (!has(t, ['معا', 'معًا', 'سوا', 'مع بعض']) || !has(t, ['ينجز', 'يخلص', 'ينهي', 'يبني', 'يحفر', 'يدهن'])) return null;
+    var ns = nums(t);
+    if (ns.length < 2 || !ns[0] || !ns[1]) return null;
+    var a = ns[0], b = ns[1], together = 1 / (1 / a + 1 / b);
+    return 'معدل الأول = 1/' + fmt(a) + ' من الشغل في اليوم، ومعدل التاني = 1/' + fmt(b) + '.\nمعًا: 1/' + fmt(a) + ' + 1/' + fmt(b) + ' = ' + fmt(1 / a + 1 / b) + ' من الشغل يوميًا.\nالزمن معًا = ' + fmt(together) + ' يوم.';
+  }
+
+  function unitPrice(raw, t) {
+    if (!has(t, ['اوفر', 'أوفر', 'ارخص', 'أرخص', 'عرض'])) return null;
+    var offers = [];
+    var re = /(\d+(?:\.\d+)?)\s*(?:قطعه|قطعة|حبه|حبة|وحدات|كيلو|لتر)?\s*(?:ب|مقابل)\s*(\d+(?:\.\d+)?)/g;
+    var m;
+    while ((m = re.exec(t)) !== null) offers.push({ qty: parseFloat(m[1]), price: parseFloat(m[2]) });
+    if (offers.length < 2) return null;
+    var lines = offers.map(function (o, i) {
+      return 'العرض ' + (i + 1) + ': ' + fmt(o.qty) + ' بـ' + fmt(o.price) + ' ← سعر الوحدة = ' + fmt(o.price / o.qty) + '.';
+    });
+    var best = offers.reduce(function (bi, o, i) { return o.price / o.qty < offers[bi].price / offers[bi].qty ? i : bi; }, 0);
+    return lines.join('\n') + '\nالأوفر هو العرض ' + (best + 1) + ' لأن سعر وحدته الأقل.';
+  }
+
+  function probability(raw, t) {
+    if (!has(t, ['احتمال'])) return null;
+    // «كيس فيه 3 كرات حمراء و5 زرقاء، احتمال حمراء؟»
+    var m = t.match(/(\d+)\s*(?:كرات|كره|كرة)?\s*([^\d،,و]+?)\s*و\s*(\d+)\s*(?:كرات|كره|كرة)?\s*([^\d،,؟?]+)/);
+    if (m) {
+      var a = parseInt(m[1], 10), b = parseInt(m[3], 10);
+      var askRed = has(t.split('احتمال')[1] || '', [norm(m[2]).trim().split(' ')[0]]);
+      var fav = askRed ? a : b;
+      var total = a + b;
+      return 'المجموع الكلي = ' + a + ' + ' + b + ' = ' + total + '.\nالاحتمال = الحالات المطلوبة ÷ الكل = ' + fav + '/' + total + ' = ' + fmt(fav / total) + ' أي ' + fmt(fav / total * 100) + '%.';
+    }
+    var ns = nums(t);
+    if (ns.length >= 2 && ns[1] > 0) {
+      return 'الاحتمال = ' + fmt(ns[0]) + '/' + fmt(ns[1]) + ' = ' + fmt(ns[0] / ns[1]) + ' أي ' + fmt(ns[0] / ns[1] * 100) + '%.';
+    }
+    return null;
+  }
+
+  function choose(raw, t) {
+    var m = t.match(/(?:اختيار|اختر|نختار|اختيار)\s*(\d+)\s*من\s*(\d+)/) ||
+            t.match(/توافيق\s*(\d+)\s*من\s*(\d+)/);
+    if (!m) return null;
+    var k = parseInt(m[1], 10), n = parseInt(m[2], 10);
+    if (k > n) return 'لا يمكن اختيار ' + k + ' من ' + n + ' لأن المطلوب أكبر من المتاح.';
+    function fact(x) { var v = 1; for (var i = 2; i <= x; i++) v *= i; return v; }
+    var ordered = has(t, ['ترتيب', 'تباديل', 'مرتبه', 'مرتبة']);
+    var v = ordered ? fact(n) / fact(n - k) : fact(n) / (fact(k) * fact(n - k));
+    return (ordered ? 'عدد التباديل (الترتيب مهم)' : 'عدد التوافيق (الترتيب غير مهم)') +
+      ' = ' + fmt(v) + ' طريقة لاختيار ' + k + ' من ' + n + '.';
+  }
+
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  function gcdLcm(raw, t) {
+    var isGcd = has(t, ['القاسم المشترك', 'قاسم مشترك', 'ع م ا']);
+    var isLcm = has(t, ['المضاعف المشترك', 'مضاعف مشترك', 'م م ا']);
+    if (!isGcd && !isLcm) return null;
+    var ns = nums(t).filter(function (v) { return Number.isInteger(v) && v > 0; });
+    if (ns.length < 2) return 'اكتب العددين، زي: «القاسم المشترك الأكبر بين 24 و36».';
+    var g = ns.reduce(gcd);
+    var l = ns.reduce(function (a, b) { return a / gcd(a, b) * b; });
+    if (isGcd && isLcm) return 'القاسم المشترك الأكبر لـ' + ns.join(' و') + ' = ' + g + '، والمضاعف المشترك الأصغر = ' + l + '.';
+    return isGcd
+      ? 'القاسم المشترك الأكبر لـ' + ns.join(' و') + ' = ' + g + '.'
+      : 'المضاعف المشترك الأصغر لـ' + ns.join(' و') + ' = ' + l + '.';
+  }
+
+  function twoEquations(raw, t) {
+    // س+ص=10 وس-ص=4  أو  x+y=10, x-y=4
+    var s = t.replace(/س/g, 'x').replace(/ص/g, 'y');
+    var eqs = [];
+    var re = /(-?\d*\.?\d*)\s*x\s*([+-])\s*(\d*\.?\d*)\s*y\s*=\s*(-?\d+\.?\d*)/g;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+      var a = m[1] === '' || m[1] === '-' ? (m[1] === '-' ? -1 : 1) : parseFloat(m[1]);
+      var b = (m[3] === '' ? 1 : parseFloat(m[3])) * (m[2] === '-' ? -1 : 1);
+      eqs.push([a, b, parseFloat(m[4])]);
+    }
+    if (eqs.length < 2) return null;
+    var e1 = eqs[0], e2 = eqs[1];
+    var det = e1[0] * e2[1] - e2[0] * e1[1];
+    if (Math.abs(det) < 1e-12) return 'المعادلتان لا تعطيان حلًا وحيدًا (متوازيتان أو منطبقتان)، فلا يوجد حل واحد محدد.';
+    var x = (e1[2] * e2[1] - e2[2] * e1[1]) / det;
+    var y = (e1[0] * e2[2] - e2[0] * e1[2]) / det;
+    return 'بالحذف والتعويض:\nمن المعادلتين نصل إلى س = ' + fmt(x) + '، ص = ' + fmt(y) + '.\nتحقق: ' +
+      fmt(e1[0]) + '×' + fmt(x) + ' + ' + fmt(e1[1]) + '×' + fmt(y) + ' = ' + fmt(e1[0] * x + e1[1] * y) + ' ✓';
+  }
+
+  function budget(raw, t) {
+    if (!has(t, ['ميزانيه', 'ميزانية', 'ادخار', 'ادخر', 'أدخر']) || !has(t, ['دخل', 'مرتب', 'راتب', 'بقبض', 'بكسب'])) return null;
+    var income = after(t, /(?:دخل|مرتب|راتب|بقبض|بكسب)[^0-9]*(\d+(?:\.\d+)?)/);
+    if (income === null) { var ns = nums(t); income = ns.length ? ns[0] : null; }
+    if (!income) return null;
+    return 'قاعدة 50/30/20 لدخل ' + fmt(income) + ':\n• احتياجات أساسية (50%) = ' + fmt(income * 0.5) + '\n• رغبات وترفيه (30%) = ' + fmt(income * 0.3) + '\n• ادخار وسداد ديون (20%) = ' + fmt(income * 0.2) + '\nدي نقطة بداية عامة، عدّل النسب حسب ظروفك (إيجار عالٍ مثلًا يقلل بند الرغبات).';
+  }
+
+  // ---------- أطر تفكير وقرار (أسئلة تقييم لا حقائق مخترعة) ----------
+  function topicAfter(raw, markers) {
+    var s = String(raw || '');
+    for (var i = 0; i < markers.length; i++) {
+      var idx = s.indexOf(markers[i]);
+      if (idx !== -1) return s.slice(idx + markers[i].length).replace(/^[:：\s]+/, '').replace(/[؟?!.]+$/, '').trim();
+    }
+    return '';
+  }
+
+  function decision(raw, t) {
+    if (!has(t, ['محتار بين', 'اقرر بين', 'أقرر بين', 'اختار بين', 'أختار بين', 'ساعدني اقرر', 'ساعدني أقرر'])) return null;
+    var body = topicAfter(raw, ['بين']);
+    var opts = body.split(/\s+(?:أو|ولا)\s+|\s+و(?=\S)|\s+(?=و\S)/).map(function (x) { return x.trim().replace(/^و/, ''); }).filter(Boolean);
+    if (opts.length < 2) opts = ['الاختيار الأول', 'الاختيار الثاني'];
+    var a = opts[0], b = opts[1];
+    return 'خلينا نقرر بين «' + a + '» و«' + b + '» بجدول تقييم. قيّم كل معيار من 1 لـ10 لكل اختيار:\n' +
+      '| المعيار | ' + a + ' | ' + b + ' |\n|---|---|---|\n' +
+      '| التكلفة | ? | ? |\n| الوقت والمجهود | ? | ? |\n| الفايدة على المدى الطويل | ? | ? |\n| المخاطرة | ? | ? |\n| راحتك النفسية له | ? | ? |\n\n' +
+      'ابعتلي درجاتك زي: «التكلفة 8 و5، الفايدة 7 و9...» وأنا أجمع وأرجّح. ولو معيار أهم عندك من الباقي قولي وزنه. ' +
+      'أنا مش هخترع مزايا أو عيوب لأي اختيار؛ التقييم لازم ييجي من معرفتك بظروفك.';
+  }
+
+  function swot(raw, t) {
+    if (!has(t, ['swot', 'تحليل رباعي', 'نقاط القوه والضعف', 'نقاط القوة والضعف'])) return null;
+    var topic = topicAfter(raw, ['SWOT لـ', 'SWOT ل', 'swot لـ', 'swot ل', 'عن', ':']) || 'مشروعك';
+    return 'تحليل SWOT لـ«' + topic + '» — جاوب على كل سؤال بنقطة أو اتنين:\n' +
+      '💪 نقاط القوة (داخلية): إيه اللي عندك ويميزك عن غيرك؟ (مهارة، خبرة، مورد، جمهور)\n' +
+      '⚠️ نقاط الضعف (داخلية): إيه اللي ناقصك أو بيبطّأك؟ (وقت، فلوس، خبرة، أدوات)\n' +
+      '🌱 الفرص (خارجية): إيه اللي في السوق/الظروف ممكن تستغله؟ (طلب متزايد، منافس ضعيف، موسم)\n' +
+      '🧱 التهديدات (خارجية): إيه اللي ممكن يضرك من بره؟ (منافسة، أسعار، قوانين، تغير ذوق)\n\n' +
+      'ابعت إجاباتك وأنا أرتبهالك في جدول وأطلع منها 3 خطوات عملية. مش هملأ الخانات من عندي عشان التحليل يبقى حقيقي عن وضعك انت.';
+  }
+
+  function fiveWhys(raw, t) {
+    if (!has(t, ['خمسه لماذا', 'خمسة لماذا', 'السبب الجذري', 'ليه بيحصل'])) return null;
+    var topic = topicAfter(raw, ['مشكلة', 'مشكله', ':', 'عن']) || 'المشكلة';
+    return 'طريقة «خمسة لماذا» للوصول لسبب «' + topic + '» الجذري:\n' +
+      '1) ليه بتحصل المشكلة؟ ← اكتب السبب المباشر.\n2) وليه السبب ده بيحصل؟\n3) وليه اللي قبله؟\n4) وليه؟\n5) وليه؟ ← هنا غالبًا السبب الجذري اللي لو اتصلح المشكلة ما تتكررش.\n\n' +
+      'ابعت إجابتك على أول «ليه» وأنا أكمل معاك سؤال بسؤال، أو ابعت الخمس إجابات مرة واحدة وأنا ألخص السبب الجذري وخطوة الإصلاح.';
+  }
+
+  function breakdown(raw, t) {
+    if (!has(t, ['قسم مهمه', 'قسّم مهمة', 'قسم المهمه', 'خطوات تنفيذ', 'ازاي انفذ', 'إزاي أنفذ', 'خطه تنفيذ'])) return null;
+    var topic = topicAfter(raw, [':', 'مهمة', 'مهمه', 'تنفيذ']) || 'المهمة';
+    return 'تقسيم «' + topic + '» لخطوات صغيرة قابلة للتنفيذ:\n' +
+      '1) حدّد النتيجة النهائية بجملة واحدة: إيه شكل «خلصت»؟\n' +
+      '2) اجمع اللي تحتاجه قبل ما تبدأ (أدوات، معلومات، أشخاص) عشان ما تقفش في النص.\n' +
+      '3) قسّم الشغل لأجزاء كل جزء يخلص في جلسة واحدة (25–50 دقيقة).\n' +
+      '4) رتّب الأجزاء: اللي غيره واقف عليه الأول، والصعب وانت في أنشط وقتك.\n' +
+      '5) ابدأ بأصغر خطوة دلوقتي (5 دقائق) لكسر التسويف.\n' +
+      '6) بعد كل جزء: علّم عليه وراجع اللي بعده، ولو جزء كبر قسّمه تاني.\n' +
+      '7) مراجعة أخيرة قبل التسليم/الإطلاق.\n\n' +
+      'قولي تفاصيل المهمة وموعدها النهائي وأنا أحوّل ده لجدول أيام بمهام محددة، وأقدر أحفظها لك في «المهام» لو طلبت «فكرني».';
+  }
+
+  function prosCons(raw, t) {
+    if (!has(t, ['مزايا وعيوب', 'مميزات وعيوب', 'ايجابيات وسلبيات', 'إيجابيات وسلبيات'])) return null;
+    var topic = topicAfter(raw, ['عيوب', 'سلبيات']) || 'الموضوع';
+    return 'إطار مزايا وعيوب «' + topic + '» — قيّم من واقعك:\n' +
+      '✅ اسأل عن المزايا: بيوفّر وقت/فلوس قد إيه؟ بيفتح فرص إيه؟ سهل تبدأه؟\n' +
+      '❌ اسأل عن العيوب: تكلفته الخفية؟ مخاطره؟ بياخد من وقت/طاقة إيه تاني؟\n' +
+      '⚖️ وبعدين: أنهي كفة أتقل عندك دلوقتي، وعلى المدى الطويل؟\n\n' +
+      'لو تبعتلي النقط اللي تعرفها عن «' + topic + '» أرتبهالك وأوزنها معاك. مش هخترع مزايا وعيوب من عندي عشان ما أضللكش.';
+  }
+
+  function detect(rawIn) {
+    var raw = String(rawIn || '').trim();
+    if (!raw) return null;
+    var t = norm(raw);
+    return sequence(raw, t) || twoEquations(raw, t) || gcdLcm(raw, t) ||
+      choose(raw, t) || probability(raw, t) || unitPrice(raw, t) ||
+      ratioShare(raw, t) || workRate(raw, t) || speed(raw, t) ||
+      discount(raw, t) || profit(raw, t) || budget(raw, t) ||
+      decision(raw, t) || swot(raw, t) || fiveWhys(raw, t) ||
+      breakdown(raw, t) || prosCons(raw, t) || null;
+  }
+
+  return { detect: detect, sequence: sequence, gcd: gcd };
+});
+</script>
+<script>
 // AIMIO Core — بحث حي بلا مفاتيح + تفكير منظم.
 // المصادر المعرفية فقط بلا مفاتيح: ويكيبيديا العربية/الإنجليزية، ثم مكتبة مفتوحة
 // وأرشيف الإنترنت وCrossref للأبحاث، وويكيداتا كبديل أخير.
@@ -4483,6 +4798,7 @@ const Spell = window.AimioSpell;
 const Study = window.AimioStudy;
 const Learn = window.AimioLearn;
 const Apps = window.AimioApps;
+const Think = window.AimioThink;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB);
 
 const DIALECT = {
@@ -5877,6 +6193,8 @@ function replySingle(input, opts = {}) {
   if (tool) return { reply: tool };
   const study = Study.detectStudyRequest(raw, { KB, searchKB, norm });
   if (study) return study; // { reply } أو { reply, svg } للرسم البياني
+  const think = Think.detect(raw);
+  if (think) return { reply: think };
 
   if (has(t, ['من مخترعك', 'من صنعك', 'من عملك', 'من طورك', 'من انشاك', 'صاحبك من', 'من انت', 'اسمك ما', 'انت من', 'who made you', 'who created you'])) {
     return { reply: 'أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.' };
@@ -5889,7 +6207,7 @@ function replySingle(input, opts = {}) {
   if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو، أنا في خدمتك دايمًا.' };
   if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة، أشوفك على خير.' };
   if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
+    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام) — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
   }
   if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
     const d = new Date();
@@ -5964,7 +6282,7 @@ function reply(input, opts = {}) {
   return replySingle(raw, opts);
 }
 
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, followUpQuestions };
 </script>
 <script>
 // محرك فيديو AIMIO في المتصفح — مشاهد متتابعة بكاميرا وانتقالات وشخصيات
