@@ -79,9 +79,14 @@ svg{width:20px;height:20px;flex:0 0 auto}
 
 /* المنطقة الرئيسية */
 #main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
-#topbar{display:flex;align-items:center;gap:10px;padding:12px 18px}
+#topbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
 .top-logo{border-radius:8px}
-#chatTitle{flex:1;font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.top-brand-text{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.top-brand-name{font-weight:800;font-size:1.02rem;letter-spacing:.2px}
+#chatTitle{font-size:.82rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-new{border:1px solid var(--border);border-radius:999px;width:40px;padding:0;color:var(--text);background:var(--surface)}
+.top-new:hover{background:var(--hover)}
 .icon-btn{background:transparent;border:0;border-radius:10px;min-width:40px;height:40px;
   display:inline-flex;align-items:center;justify-content:center;padding:0 8px;color:var(--muted);
   transition:background .15s ease,color .15s ease}

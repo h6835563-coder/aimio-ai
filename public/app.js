@@ -25,7 +25,7 @@ let currentUser = null;
 let currentUsage = null;
 let syncTimer = null;
 let googleInitTries = 0;
-let currentMode = 'chat'; // chat | image | video — نوع الوسائط فقط، لا مزود ولا نموذج
+let currentMode = 'chat';
 
 /* BYOK: مفتاح المستخدم في متصفحه فقط (localStorage)، لا يدخل state ولا المزامنة. */
 function loadByok() {
@@ -250,21 +250,21 @@ function renderModeHint() {
   const label = currentMode === 'image' ? 'الصورة' : 'الفيديو';
   const ready = media && (currentMode === 'image' ? media.imageReady : media.videoReady);
   if (currentMode === 'image' && media && media.freeClassicImage && !activeByok()) {
-    hint.textContent = 'صورة مجانية عبر Pollinations: حتى 768×768 وقد تحمل شعارًا صغيرًا، ووصفك يُرسل إلى Pollinations، وقد تنتظر دورك (طلب كل 45 ثانية).';
+    hint.textContent = 'اوصف الصورة اللي عايزها، وممكن تاخد شوية وقت.';
     return;
   }
   if (media && !media.enabled) {
-    hint.textContent = `إنشاء ${label} غير مربوط بعد — هتظهر رسالة واضحة عند الطلب.`;
+    hint.textContent = `إنشاء ${label} مش متاح دلوقتي.`;
   } else if (!ready && !activeByok()) {
-    hint.textContent = `إنشاء ${label} غير مربوط بعد على الخادم.`;
+    hint.textContent = `إنشاء ${label} مش متاح دلوقتي.`;
   } else if (activeByok()) {
-    hint.textContent = `بمفتاحك الخاص: على حصتك انت، مش على حد الخطة المجانية.`;
+    hint.textContent = 'بمفتاحك الخاص: الاستخدام على حسابك انت.';
   } else if (currentUser && currentUsage) {
     const u = currentMode === 'image' ? currentUsage.images : currentUsage.videos;
     hint.textContent = u ? `المتبقي النهاردة: ${u.remaining} من ${u.limit}` : '';
   } else if (media) {
     const limit = currentMode === 'image' ? media.imageDailyLimit : media.videoDailyLimit;
-    hint.textContent = `الخطة المجانية: ${limit} ${currentMode === 'image' ? 'صورة' : 'فيديو'} في اليوم لكل حساب.`;
+    hint.textContent = `حدك اليومي: ${limit} ${currentMode === 'image' ? 'صورة' : 'فيديو'} في اليوم.`;
   }
 }
 
@@ -477,12 +477,12 @@ function renderAuth() {
     if (currentUser.picture) { pic.src = currentUser.picture; pic.hidden = false; }
     else pic.hidden = true;
     usageBox.textContent = activeByok()
-      ? 'بتستخدم مفتاحك الخاص: الرسائل والصور والفيديو على حصتك انت ومش بتتحسب على حدود الخطة المجانية.'
+      ? 'بتستخدم مفتاحك الخاص، والاستخدام بيتحسب على حسابك انت.'
       : currentUsage
         ? `المتبقي النهاردة: ${currentUsage.remaining} رسالة` +
           (currentUsage.images ? ` · ${currentUsage.images.remaining} صورة` : '') +
           (currentUsage.videos ? ` · ${currentUsage.videos.remaining} فيديو` : '') +
-          ' (خطة مجانية بحدود يومية)'
+          ''
         : '';
     renderModeHint();
     return;
@@ -494,16 +494,14 @@ function renderAuth() {
     note.textContent = 'جارٍ التحقق من تسجيل الدخول…';
     usageBox.textContent = '';
   } else if (!appConfig.googleClientId) {
-    note.textContent = 'تسجيل الدخول بجوجل غير مربوط بعد. صاحب التطبيق محتاج يضبط GOOGLE_CLIENT_ID على الخادم (الطريقة في README).';
-    usageBox.textContent = appConfig.requireLogin
-      ? 'المحادثة متوقفة لحد ما تسجيل الدخول يتربط.'
-      : 'وضع ضيف للتجربة المحلية فقط — النشر العام لازم يكون بتسجيل دخول وحد يومي.';
+    note.textContent = 'سجل دخول بحساب جوجل عشان محادثاتك تتزامن وتتحفظ في حسابك.';
+    usageBox.textContent = '';
   } else {
     note.textContent = appConfig.requireLogin
       ? 'سجل دخول بحساب جوجل عشان تستخدم المحادثة وتتزامن محادثاتك.'
       : 'سجل دخول بحساب جوجل عشان محادثاتك تتزامن وتتحفظ في حسابك.';
     const media = appConfig.media;
-    usageBox.textContent = `الخطة المجانية لكل حساب: ${appConfig.freeDailyLimit} رسالة` +
+    usageBox.textContent = `حدك اليومي: ${appConfig.freeDailyLimit} رسالة` +
       (media ? ` و${media.imageDailyLimit} صورة و${media.videoDailyLimit} فيديو` : '') + ' في اليوم.';
   }
   renderModeHint();
@@ -548,6 +546,8 @@ $('#logoutBtn').onclick = async () => {
 
 // ---- الأحداث ----
 $('#newChatBtn').onclick = newChat;
+const newChatTopBtn = $('#newChatTopBtn');
+if (newChatTopBtn) newChatTopBtn.onclick = newChat;
 $('#searchInput').oninput = renderChatList;
 $('#openSidebar').onclick = () => { $('#sidebar').classList.add('open'); $('#scrim').hidden = false; };
 $('#closeSidebar').onclick = closeSidebarMobile;
@@ -665,9 +665,8 @@ renderAll();
 fetch('/api/config').then((r) => r.json()).then(async (cfg) => {
   appConfig = cfg;
   window.__appName = cfg.appName;
-  $('#demoBanner').hidden = !cfg.demoMode;
-  // إفصاح واضح: بدون مفاتيح صاحب التطبيق، الرد مجاني محدود عبر Pollinations
-  $('#freeBanner').hidden = !(cfg.freeClassicChat && !cfg.providersConfigured && !activeByok());
+  $('#demoBanner').hidden = true;
+  $('#freeBanner').hidden = true;
   renderBrand(); renderAuth(); renderModeHint(); initGoogleButton();
   try {
     const me = await (await fetch('/api/me')).json();
@@ -677,7 +676,7 @@ fetch('/api/config').then((r) => r.json()).then(async (cfg) => {
       renderAuth();
       await pullOrPushState();
     }
-  } catch { /* بدون جلسة — وضع ضيف أو تسجيل يدوي */ }
+  } catch { /* بدون جلسة */ }
 }).catch(() => {
   $('#authNote').textContent = 'تعذّر الوصول للخادم للتحقق من تسجيل الدخول.';
 });
