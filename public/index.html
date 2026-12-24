@@ -3579,11 +3579,9 @@ var weeks = d.match(/(\d+)\s*(?:أسابيع|اسابيع)/);
 if (weeks) days = parseInt(weeks[1], 10) * 7;
 if (!days) days = 7;
 days = Math.max(1, Math.min(60, days));
-var subject = null;
-SUBJECTS.forEach(function (s) {
-if (!subject && s.keys.some(function (k) { return t.indexOf(norm(k)) !== -1; })) subject = s;
-});
-var subjectName = subject ? subject.name : null;
+var subjectsFound = SUBJECTS.filter(function (s) { return s.keys.some(function (k) { return t.indexOf(norm(k)) !== -1; }); });
+var subject = subjectsFound[0] || null;
+var subjectName = subjectsFound.length ? subjectsFound.map(function (s) { return s.name; }).join(' و') : null;
 if (!subjectName) {
 var sm = raw.match(/(?:مذاكرة|دراسة)\s+([^\dفيخلال]+?)(?:\s+في|\s+خلال|\s*$)/);
 subjectName = sm && sm[1].trim() ? sm[1].trim() : 'المادة';
@@ -3606,7 +3604,8 @@ focus = 'مراجعة وتثبيت';
 tasks = 'حل أسئلة من كل الدروس مخلوطة + إعادة حل اللي غلطت فيه';
 review = 'بطاقات مراجعة لأهم التعريفات';
 } else {
-focus = topics[(day - 1) % topics.length];
+var daySubject = subjectsFound.length > 1 ? subjectsFound[(day - 1) % subjectsFound.length] : null;
+focus = (daySubject ? daySubject.name + ': ' : '') + (daySubject ? daySubject.topics[Math.floor((day - 1) / subjectsFound.length) % daySubject.topics.length] : topics[(day - 1) % topics.length]);
 tasks = 'جلسة فهم + جلسة حل تدريبات + تلخيص في 5 سطور';
 review = day === 1 ? '—' : 'أسئلة سريعة على يوم ' + (day - 1) + ' قبل ما تبدأ';
 }
@@ -10322,28 +10321,28 @@ if (!session || !session.lastKB) return null;
 var item = session.lastKB;
 var words = t.split(' ').length;
 if (words > 7) return null;
-if (has(t, ['ليه', 'لماذا', 'السبب'])) {
+if (/^(طب )?(ليه|لماذا|السبب ايه|ليه كده|ليه ده)[؟?!.]*$/.test(t)) {
 return 'ليه؟ لأن: ' + (item.more || item.a) + '\n(المصدر: ' + item.s + ')';
 }
-if (has(t, ['ازاي', 'كيف', 'بيحصل ازاي', 'طريقته'])) {
+if (/^(طب )?(ازاي|كيف|بيحصل ازاي|طريقته ايه|ازاي كده)[؟?!.]*$/.test(t)) {
 return 'إزاي؟ التفاصيل اللي عندي: ' + (item.more || item.a) + '\n(المصدر: ' + item.s + ')';
 }
-if (has(t, ['فين', 'اين', 'مكانها', 'مكانه'])) {
+if (/^(طب )?(فين|اين|مكانها فين|مكانه فين)[؟?!.]*$/.test(t)) {
 var placeHit = (item.a + ' ' + (item.more || '')).match(/(في|بـ|داخل|على|عند)\s+([^\s،.]+(?:\s+[^\s،.]+)?)/);
 return placeHit
 ? 'من كلامنا اللي فات: ' + item.a + '\n(المصدر: ' + item.s + ')'
 : 'المعلومة اللي عندي عن الموضوع ده مش محددة مكان بعينه: ' + item.a + ' لو عايز مكان محدد اسألني باسمه.';
 }
-if (has(t, ['امتي', 'متي', 'وقتها', 'تاريخها'])) {
+if (/^(طب )?(امتي|متي|وقتها امتي|تاريخها ايه)[؟?!.]*$/.test(t)) {
 var timeHit = (item.a + ' ' + (item.more || '')).match(/\d{3,4}/);
 return timeHit
 ? 'من كلامنا اللي فات: ' + item.a + ' ' + (item.more || '') + '\n(المصدر: ' + item.s + ')'
 : 'المعلومة اللي عندي مش مذكور فيها تاريخ محدد: ' + item.a;
 }
-if (has(t, ['مين', 'من هو', 'من هي', 'صاحبها', 'مخترعها', 'مؤسسها'])) {
+if (/^(طب )?(مين|من هو|من هي|صاحبها مين|مخترعها مين|مؤسسها مين)[؟?!.]*$/.test(t)) {
 return 'من سياق كلامنا: ' + item.a + ' ' + (item.more || '') + '\n(المصدر: ' + item.s + ')';
 }
-if (has(t, ['وايه كمان', 'واي كمان', 'كمل عليه', 'زودني'])) {
+if (/^(وايه كمان|واي كمان|كمل عليه|زودني|كمل)[؟?!.]*$/.test(t) && !(session && session.lastConcept)) {
 return (item.more || item.a) + '\n(المصدر: ' + item.s + ')';
 }
 return null;
@@ -11675,7 +11674,7 @@ return { reply: body, answered: true, needsLive: false, intent: intent, source: 
 }
 var concept = matches[0] || null;
 if (concept) {
-if (session) { session.lastTopic = concept.title; session.lastConcept = concept.title; session.conceptDepth = 0; }
+if (session) { session.lastTopic = concept.title; session.lastConcept = concept.title; session.conceptDepth = 0; session.lastKB = null; }
 var replyText = composeConcept(concept, intent, session);
 if (has(t, ['يفيدني', 'استخدمه', 'استفيد', 'في شغلي', 'في حياتي'])) {
 var jobBit = session && session.job ? ' وبما إنك بتشتغل ' + session.job + '، جرّبه في مهمة صغيرة من شغلك الأول وقيس الوقت اللي وفره.' : ' جرّبه في مهمة صغيرة من يومك الأول وقيس أثره قبل ما تعتمد عليه في الكبير.';
@@ -11685,7 +11684,7 @@ return { reply: replyText, answered: true, needsLive: false, intent: intent, sou
 }
 var hits = retrieve(raw, ctx.KB);
 if (hits.length) {
-if (session) { session.lastKB = hits[0].item; session.lastTopic = (hits[0].item.k || [])[0] || session.lastTopic; }
+if (session) { session.lastKB = hits[0].item; session.lastConcept = null; session.lastTopic = (hits[0].item.k || [])[0] || session.lastTopic; }
 return { reply: composeKB(hits, intent, session), answered: true, needsLive: false, intent: intent, source: 'mind-kb', factsUsed: hits.length };
 }
 return null;
@@ -11703,7 +11702,7 @@ var FALSE_CLAIMS = [
 { k: ['الارض مربعه', 'الارض مثلثه', 'الارض مستطيله', 'شكل الارض مربع'], fix: 'الأرض شبه كروية مفلطحة قليلًا عند القطبين، وليست مربعة ولا مثلثة؛ وده مثبت بالصور من الفضاء وقياسات الجاذبية والملاحة.', s: 'وكالة ناسا' },
 { k: ['القمر مربع', 'القمر مثلث', 'القمر مستطيل'], fix: 'القمر شبه كروي، واللي بيتغير هو الجزء المضيء منه اللي بنشوفه من الأرض، مش شكله نفسه.', s: 'وكالة ناسا' },
 { k: ['الشمس بارده', 'الشمس ساقعه', 'الشمس مثلجه'], fix: 'الشمس نجم حار جدًا؛ حرارة سطحها حوالي 5500 درجة مئوية، وقلبها ملايين الدرجات.', s: 'وكالة ناسا' },
-{ k: ['الشمس بتلف حول الارض', 'الشمس تدور حول الأرض', 'الشمس تلف حوالين الارض'], fix: 'الأرض هي اللي بتلف حوالين الشمس في سنة، وبتدور حوالين نفسها في يوم.', s: 'وكالة ناسا' },
+{ k: ['الشمس بتلف حول الارض', 'الشمس تدور حول الأرض', 'الشمس تلف حوالين الارض', 'الشمس بتلف حوالين الارض', 'الشمس بتدور حوالين الارض', 'الشمس تدور حوالين الارض', 'الشمس تلف حول الارض'], fix: 'الأرض هي اللي بتلف حوالين الشمس في سنة، وبتدور حوالين نفسها في يوم.', s: 'وكالة ناسا' },
 { k: ['القمر مصنوع من جبن', 'القمر جبن'], fix: 'القمر جسم صخري، وسطحه تراب وصخور، وزارته مركبات وبشر.', s: 'وكالة ناسا' },
 { k: ['الماء بيغلي عند 50', 'الماء يغلي عند 50', 'غليان الماء 50'], fix: 'الماء بيغلي عند 100 درجة مئوية عند مستوى سطح البحر.', s: 'فيزياء عامة' },
 { k: ['بنستخدم 10% من مخنا', 'نستخدم 10% من الدماغ', 'عشره في الميه من المخ'], fix: 'بنستخدم أجزاء المخ كلها تقريبًا على مدار اليوم، وخرافة الـ10% مالهاش أساس علمي.', s: 'علوم أعصاب عامة' },
@@ -12451,6 +12450,7 @@ return list.length !== before;
 }
 function mediaFollowUp(raw, t, session, ctx) {
 if (/^(اتكلم|صوتك|خلي صوتك)/.test(t)) return null;
+if (/^(ارسم|اعمل صوره|اصنع صوره|اعمل فيديو|اصنع فيديو|انشئ فيديو)/.test(t) && !has(t, ['زيها', 'زيه', 'نفسها', 'نفسه'])) return null;
 var modify = has(t, ['خليها', 'خليه', 'غير الاسلوب', 'غيري الاسلوب', 'اعمل زيها', 'اعمل زيه', 'نفسها بس', 'نفسه بس', 'اطول', 'اقصر', 'بالليل', 'بالنهار', 'ستوري', 'مربع', 'غيره ل', 'غيرها ل', 'ضيف', 'زود', 'كبر الصوره', 'كبرها', 'صغر الصوره', 'صغرها', 'ابطا', 'اسرع', 'غير اللون']);
 if (!modify || t.split(' ').length > 9) return null;
 if (!session || !session.lastMedia) {
@@ -12593,8 +12593,11 @@ return null;
 }
 function smallTalk(raw, t, session) {
 if (has(t, ['انتحار', 'اموت نفسي', 'اقتل نفسي', 'اذي نفسي', 'مش عايز اعيش'])) return null;
-if (/^(صباح الفل|صباح الورد|صباح النور|صباح الخير)( يا \S+)?$/.test(t)) return { reply: 'صباح الفل والياسمين حبيبي ♥️ يومك حلو إن شاء الله. عامل إيه النهارده؟ تحب نبدأ بإيه؟' };
-if (/^(مساء النور|مساء الفل|مساء الورد|مساء الخير)( يا \S+)?$/.test(t)) return { reply: 'مساء النور حبيبي ♥️ نورت. عامل إيه؟ تحب ندردش ولا أعملك صورة أو فيديو؟' };
+if (has(t, ['اذكار الصباح', 'اذكار المساء'])) return null; 
+if (/^(يا )?(صباح|صباحو)( الفل| الورد| النور| الخير| الجمال| الياسمين| الهنا| السعاده| الخيرات)?( والياسمين| والورد)?( يا \S+)?( عامل ايه| اخبارك ايه| اخبارك| ازيك)?$/.test(t) && has(t, ['صباح'])) return { reply: 'صباح الفل والياسمين حبيبي ♥️ يومك حلو إن شاء الله. أنا تمام، انت عامل إيه النهارده؟ تحب نبدأ بإيه؟' };
+if (/^(يا )?(مساء|مسا|مساءو)( الفل| الورد| النور| الخير| الجمال| الياسمين| الهنا| السعاده)?( والياسمين| والورد)?( يا \S+)?( عامل ايه| اخبارك ايه| اخبارك| ازيك)?$/.test(t) && has(t, ['مسا'])) return { reply: 'مساء النور حبيبي ♥️ نورت. أنا تمام، انت عامل إيه؟ تحب ندردش ولا أعملك صورة أو فيديو؟' };
+if (/^(ايه الدنيا|اخبار الدنيا ايه|الدنيا عامله ايه|ايه الاخبار|اخبارك ايه)( يا \S+)?$/.test(t)) return { reply: 'الدنيا تمام حبيبي ♥️ وأنا جاهز ليك. انت أخبارك إيه؟ تحب ندردش ولا أعملك صورة أو فيديو؟' };
+if (/^(تمام|كويس|بخير|الحمد لله|تمام الحمد لله|الحمد لله تمام|انا تمام|انا كويس|بخير الحمد لله|زي الفل|تمام وانت|كويس وانت)( يا \S+)?$/.test(t)) return { reply: 'الحمد لله حبيبي ♥️ مبسوط إنك تمام. تحب نعمل إيه دلوقتي؟ دردشة ولا صورة ولا فيديو؟' };
 if (/^(تصبح علي خير|تصبحوا علي خير|انا هنام|رايح انام)$/.test(t)) return { reply: 'وانت من أهله حبيبي ♥️ نوم هادي وأحلام حلوة، وأنا مستنيك بكره نكمل.' };
 if (/^(سلامات|اهلا وسهلا|يا هلا|نورت)( يا \S+)?$/.test(t)) return { reply: 'أهلًا وسهلًا حبيبي ♥️ نورت AIMIO. عامل إيه؟' };
 if (/^(شكرا|متشكر|تسلم|الف شكر)( يا \S+| ليك| لك| اوي| جدا)?$/.test(t)) return { reply: 'العفو حبيبي ♥️، أنا في خدمتك دايمًا.' };
@@ -13666,6 +13669,12 @@ const UNITS = [
 [/ميل/, 'كيلومتر', 1.60934], [/قدم/, 'سنتيمتر', 30.48],
 ];
 if (has(t, ['حول', 'يساوي كم', 'فيها كم', 'كم'])) {
+const LEN = { 'مليمتر': .001, 'سنتيمتر': .01, 'متر': 1, 'كيلومتر': 1000, 'كم': 1000, 'ميل': 1609.344, 'ياردة': .9144, 'قدم': .3048, 'بوصة': .0254 };
+const lm = t.match(/(\d+\.?\d*)\s*(مليمتر|سنتيمتر|كيلومتر|كم|ميل|ياردة|ياردة|قدم|بوصة|متر)\s*(?:الي|إلى|الى|ل|في)\s*(مليمتر|سنتيمتر|كيلومتر|كم|ميل|ياردة|ياردة|قدم|بوصة|متر)/);
+if (lm && LEN[lm[2]] && LEN[lm[3]]) {
+const v = num(lm[1]) * LEN[lm[2]] / LEN[lm[3]];
+return `${fmt(num(lm[1]))} ${lm[2]} = ${fmt(Math.round(v * 1000000) / 1000000)} ${lm[3]}`;
+}
 m = t.match(/(\d+\.?\d*)\s*([^\d]+)/);
 if (m) {
 const v = num(m[1]), rest = m[2];
@@ -15073,6 +15082,29 @@ const t = norm(raw);
 const session = opts.session || null;
 if (session) session.turns++;
 if (!raw) return { reply: 'اكتب رسالتك وأنا أرد عليك.' };
+if (t.split(' ').length <= 8 && has(t, ['من مخترعك', 'من صنعك', 'من عملك', 'من طورك', 'من انشاك', 'صاحبك من', 'من انت', 'اسمك ما', 'انت من', 'مين اللي عملك', 'مين عملك', 'مين صنعك', 'مين طورك', 'مين انشاك', 'مين برمجك', 'مين صممك', 'مين اخترعك', 'اللي عملك مين', 'اللي صنعك مين', 'صاحب التطبيق مين', 'مين صاحبك', 'انت تبع مين', 'who made you', 'who created you', 'who built you'])) {
+return { reply: 'أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.' };
+}
+const greetM = t.match(/^(يا )?(صباح الفل|صباح الورد|صباح النور|صباح الخير|صباح الجمال|صباحو|مساء الفل|مساء الورد|مساء النور|مساء الخير|مساء الجمال|مسا الفل|اهلا وسهلا|اهلا|مرحبا|هاي|السلام عليكم|سلام عليكم)( يا \S+)?\s+(.+)$/);
+if (greetM && !has(t, ['اذكار'])) {
+const rest = greetM[4].trim();
+const isMorning = /صباح/.test(greetM[2]);
+const isEvening = /مسا/.test(greetM[2]);
+const hello = isMorning ? 'صباح الفل والياسمين حبيبي ♥️' : isEvening ? 'مساء النور حبيبي ♥️' : 'أهلًا بيك حبيبي ♥️';
+if (/^(عامل ايه|كيف ما|اخبارك|اخبارك ايه|ازيك|ايه الاخبار|ايه الدنيا)$/.test(rest)) {
+return { reply: hello + ' أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟' };
+}
+if (rest.split(' ').length >= 2) {
+const inner = replySingle(rest, opts);
+if (inner && inner.reply) inner.reply = hello + '\n' + inner.reply;
+return inner;
+}
+}
+if (session && /^(اعمل|اصنع|انشئ|ارسم|اكتب|علمني|اشرح|ابحث|افتح|عناوين|اعلان|جدول|خطة|قارن|لخص|ترجم)/.test(t)) {
+session.lesson = null; session.exam = null; session.interview = null; session.game = null; session.awaiting = null;
+}
+if (/^(فكرني|ذكرني)( |$)/.test(t)) return { reply: 'حاضر حبيبي ♥️ سجلتها لك تذكيرًا في مهامك، وتقدر تشوفها وتديرها من ☰ «محادثاتي ومهامي ومشاريعي».' };
+if (/^(مهامي ايه|مهامي ما|ايه مهامي|ما مهامي|قائمه مهامي)$/.test(t)) return { reply: 'مهامك وتذكيراتك محفوظة عندك حبيبي ♥️ افتح ☰ «محادثاتي ومهامي ومشاريعي» وهتلاقيها هناك، أو قولي «فكرني ...» وأضيف لك واحدة.' };
 const deepStudy = DeepStudy.detect(raw, { KB, searchKB, norm }, session);
 if (deepStudy) return { reply: deepStudy };
 if (opts.text && has(t, ['لخص', 'تلخيص', 'ملخص'])) {
