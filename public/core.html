@@ -40,6 +40,9 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 .note{margin:9px auto 0;width:fit-content;max-width:100%;text-align:center;color:#c4b5fd;font-size:12.5px;line-height:1.7;background:rgba(5,8,28,.62);border:1px solid rgba(99,102,241,.28);border-radius:999px;padding:5px 14px}
 #mic{width:42px;height:42px;border-radius:50%;border:1px solid rgba(56,189,248,.7);background:rgba(37,99,235,.18);color:#7dd3fc;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;margin-left:8px}
 #mic.listening{background:linear-gradient(135deg,#dc2626,#9333ea);color:#fff;border-color:#fda4af;box-shadow:0 0 20px rgba(220,38,38,.85);animation:pulse 1.2s ease-in-out infinite}
+#deepBtn{border:1.5px solid rgba(56,189,248,.75);background:rgba(8,15,40,.72);color:#bae6fd;border-radius:999px;padding:4px 14px;cursor:pointer;font-size:12.5px;font-family:inherit}
+#deepBtn.on{background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff;border-color:#c4b5fd;box-shadow:0 0 16px rgba(99,102,241,.85)}
+.msg a{color:#7dd3fc;word-break:break-all}
 #stopVoice{border:1px solid rgba(253,164,175,.8);background:rgba(220,38,38,.2);color:#fecdd3;border-radius:999px;padding:3px 12px;cursor:pointer;font-size:12.5px}
 #voiceStatus{display:block;min-height:0;color:#7dd3fc}
 #voiceStatus:not(:empty){min-height:18px}
@@ -47,6 +50,13 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 @keyframes pulse{0%,100%{transform:scale(.55)}50%{transform:scale(1.15)}}
 @media(max-width:560px){header{padding:12px 14px}.brand img{width:40px;height:40px}.brand b{font-size:19px}.welcome{margin-top:3vh}.welcome img{width:132px;height:132px;border-radius:32px}.welcome h1{font-size:38px}.welcome .hello{font-size:19px}.welcome .ask{font-size:17px}#plus{width:50px;height:50px}#send{width:52px;height:52px}.composer-wrap{padding-inline:10px}form{gap:8px}.msg{max-width:94%}}
 @media(prefers-reduced-motion:reduce){.welcome img{animation:none}.circle{animation-duration:2.6s}}
+#voicesBtn{border:1.5px solid rgba(56,189,248,.75);background:rgba(8,15,40,.72);color:#bae6fd;border-radius:999px;padding:4px 14px;cursor:pointer;font-size:12.5px;font-family:inherit}
+#voicesPanel{margin:9px auto 0;max-width:520px;text-align:right;background:rgba(5,8,28,.78);border:1px solid rgba(99,102,241,.4);border-radius:18px;padding:13px 16px;backdrop-filter:blur(10px)}
+#voicesPanel h3{margin:0 0 9px;font-size:15px;color:#e0e7ff}
+.voice-row{display:flex;align-items:center;gap:9px;padding:7px 0;color:#e2e8f0;font-size:14px;cursor:pointer}
+#playAhmed{border:1px solid rgba(56,189,248,.8);background:linear-gradient(135deg,rgba(14,165,233,.35),rgba(124,58,237,.35));color:#e0f2fe;border-radius:999px;padding:5px 14px;cursor:pointer;font-size:13px;font-family:inherit;margin-inline-start:auto}
+.voices-note{margin:8px 0 2px;color:#a5b4fc;font-size:12.5px;line-height:1.8}
+.voices-empty{color:#a5b4fc;font-size:13px;line-height:1.8;margin:6px 0}
 </style>
 </head>
 <body>
@@ -68,7 +78,13 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
   <div id="box"><input id="in" placeholder="اكتب رسالتك هنا..." autocomplete="off"><button type="button" id="mic" title="اتكلم مع AIMIO" aria-label="اتكلم مع AIMIO" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button></div>
   <button id="send" title="إرسال" aria-label="إرسال">↑</button>
 </form>
-<div class="note"><label style="cursor:pointer"><input type="checkbox" id="speakToggle" checked> رد صوتي</label> · <label style="cursor:pointer"><input type="checkbox" id="voice"> تعليق صوتي للفيديو</label> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span>قد يخطئ AIMIO أحيانًا، تحقق من المعلومات المهمة.</div>
+<div class="note"><button type="button" id="voicesBtn" aria-expanded="false" title="اختر صوت AIMIO">🎙️ الأصوات</button> · <button type="button" id="deepBtn" aria-pressed="false" title="تحليل بخطوات ومقارنة ومراجعة">🧠 فكّر بعمق</button> · <label style="cursor:pointer"><input type="checkbox" id="speakToggle" checked> رد صوتي</label> · <label style="cursor:pointer"><input type="checkbox" id="voice"> تعليق صوتي للفيديو</label> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span>قد يخطئ AIMIO أحيانًا، تحقق من المعلومات المهمة.</div>
+<div id="voicesPanel" hidden>
+<h3>🎙️ أصوات AIMIO</h3>
+<label class="voice-row"><input type="radio" name="aimioVoice" id="voiceAhmed" value="ahmed" checked><span>صوت أحمد (الأساسي)</span><button type="button" id="playAhmed">▶ اسمع العينة</button></label>
+<div id="deviceVoices"></div>
+<p class="voices-note">صوت أحمد هو الصوت الأساسي لـAIMIO، والعينة دي صوته الحقيقي. لحد ما يجهز صوته المدرب، الردود الصوتية بتتنطق بأقرب صوت عربي على جهازك.</p>
+</div>
 </div>
 <input type="file" id="file" accept=".txt,.md,image/*,video/*" hidden>
 <script>
@@ -1321,7 +1337,618 @@ window.AIMIO_KB.push(...[
 });
 </script>
 <script>
-// AIMIO Core — محرك مستقل تمامًا: لا API خارجي، لا مكتبات، لا اتصال بالشبكة.
+// AIMIO Core — بحث حي بلا مفاتيح + تفكير منظم.
+// المصادر المعرفية فقط: ويكيبيديا العربية ثم الإنجليزية (Action API العام،
+// origin=* ليعمل من المتصفح)، وويكيداتا كبديل أخير عبر wbsearchentities.
+// يعمل في Node والمتصفح (UMD): module.exports أو window.AimioLive.
+// الصدق أولًا: إن لم توجد نتيجة موثقة نرجع found:false ولا نخترع معلومة.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioLive = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ---------- تطبيع عربي للمطابقة فقط (لا يغيّر نص الاستعلام المرسل) ----------
+  function norm(s) {
+    return String(s || '')
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '')
+      .replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function tokens(s) { return norm(s).split(' ').filter(Boolean); }
+  // مطابقة عبارة بحدود كلمات على النص المطبّع (حتى لا تطابق «دور» داخل «دورة»)
+  function hasPhrase(normText, phrase) {
+    var p = norm(phrase);
+    if (!p) return false;
+    return (' ' + normText + ' ').indexOf(' ' + p + ' ') !== -1;
+  }
+  function hasAny(normText, phrases) {
+    for (var i = 0; i < phrases.length; i++) if (hasPhrase(normText, phrases[i])) return true;
+    return false;
+  }
+
+  // ================= تنظيف الاستعلام =================
+  // عبارات تُحذف من البداية (الأطول أولًا)، بمطابقة مطبّعة مع إبقاء كلمات الأصل.
+  var LEAD_PHRASES = [
+    'فكر بعمق في', 'فكر بعمق عن', 'فكر بعمق', 'تفكير عميق في', 'فكر جيدا في', 'فكر في',
+    'ابحث لي عن', 'ابحث لي في', 'ابحث عن', 'ابحث في', 'ابحث',
+    'دور لي على', 'دور لي علي', 'دور على', 'دور علي', 'دور عن', 'دور',
+    'فتش لي عن', 'فتش عن', 'فتش في', 'فتش',
+    'عايز معلومات عن', 'عاوز معلومات عن', 'اريد معلومات عن', 'هات معلومات عن',
+    'معلومات عن', 'معلومات حول', 'كلمني عن', 'حدثني عن', 'تحدث عن',
+    'عايز اعرف', 'عاوز اعرف', 'اريد ان اعرف', 'عايز تعرفني', 'عرفني على', 'عرفني عن',
+    'ما الفرق بين', 'ايه الفرق بين', 'الفرق بين', 'فرق بين', 'مقارنة بين', 'مقارنه بين',
+    'أيهما أفضل', 'ايهما افضل', 'أيهما أحسن', 'ايهما احسن', 'أيهما', 'ايهما',
+    'ما هي', 'ما هو', 'ما معنى', 'من هي', 'من هو', 'من الذي', 'من التي',
+    'ايه هي', 'ايه هو', 'ايه معنى', 'مين هي', 'مين هو',
+    'اشرح لي', 'اشرح', 'وضح لي', 'وضح', 'قولي', 'قول لي', 'قل لي', 'هات لي', 'هات',
+    'من فضلك', 'لو سمحت', 'بسرعة', 'يا ريت',
+    'ما', 'ماذا', 'من', 'متى', 'اين', 'كيف', 'لماذا', 'كم', 'هل', 'ايه', 'ليه',
+    'ازاي', 'امتى', 'فين', 'كام', 'مين', 'اي', 'أي'
+  ].map(tokens).sort(function (a, b) { return b.length - a.length; });
+
+  var TAIL_PHRASES = [
+    'في ويكيبيديا', 'من ويكيبيديا', 'على ويكيبيديا', 'ويكيبيديا',
+    'على النت', 'من النت', 'على الانترنت', 'من الانترنت', 'على الويب', 'من الويب',
+    'مع المصدر', 'بالمصدر', 'مع مصدر', 'من فضلك', 'لو سمحت'
+  ].map(tokens).sort(function (a, b) { return b.length - a.length; });
+
+  // يحذف أوامر البحث/التفكير وأدوات الاستفهام الشائعة من الطرفين،
+  // ويعيد قلب الموضوع كما كتبه المستخدم (بإملائه الأصلي) صالحًا للبحث.
+  function cleanQuery(input) {
+    var words = String(input || '')
+      .replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+      .replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+    var changed = true, guard = 0;
+    while (changed && words.length && guard++ < 12) {
+      changed = false;
+      var nw = words.map(norm);
+      for (var i = 0; i < LEAD_PHRASES.length; i++) {
+        var p = LEAD_PHRASES[i];
+        if (p.length <= words.length && p.every(function (w, j) { return nw[j] === w; })) {
+          words = words.slice(p.length); changed = true; break;
+        }
+      }
+      if (changed) continue;
+      nw = words.map(norm);
+      for (var k = 0; k < TAIL_PHRASES.length; k++) {
+        var t = TAIL_PHRASES[k], off = words.length - t.length;
+        if (off > 0 && t.every(function (w, j) { return nw[off + j] === w; })) {
+          words = words.slice(0, off); changed = true; break;
+        }
+      }
+    }
+    // حرف جر يتيم في البداية بعد الحذف («عن الجاذبية» ← «الجاذبية»)
+    while (words.length > 1 && ['عن', 'على', 'علي', 'في', 'حول'].indexOf(norm(words[0])) !== -1)
+      words = words.slice(1);
+    return words.join(' ').trim();
+  }
+
+  // ================= هل يطلب المستخدم بحثًا حيًا؟ =================
+  var WEB_PHRASES = [
+    'ابحث', 'دور', 'فتش', 'بحث على', 'بحث في', 'ابحث عن', 'دور على', 'دور علي',
+    'على النت', 'على الانترنت', 'على الإنترنت', 'على الويب', 'في ويكيبيديا',
+    'من ويكيبيديا', 'ويكيبيديا', 'هات مصدر', 'مع المصدر', 'بالمصدر', 'رابط المصدر',
+    'احدث', 'أحدث', 'اخر الاخبار', 'آخر الأخبار', 'اخبار اليوم', 'أخبار اليوم',
+    'مستجدات', 'اخر تحديث', 'آخر تحديث', 'جديد عن', 'سعر اليوم', 'اسعار اليوم',
+    'أسعار اليوم', 'طقس اليوم', 'نتيجه المباراه', 'حاليًا', 'حاليا', 'مؤخرًا', 'مؤخرا'
+  ];
+  function wantsWeb(input) {
+    var t = norm(input);
+    return !!t && hasAny(t, WEB_PHRASES);
+  }
+
+  // ================= هل الرد المحلي «لا أعرف»؟ =================
+  var UNKNOWN_PHRASES = [
+    'لا اعرف', 'لا أعرف', 'مش عارف', 'ما اعرفش', 'معرفش', 'لا علم لي',
+    'ليس لدي معلومات', 'ليس عندي معلومات', 'مفيش معلومات', 'لا توجد معلومات',
+    'لا توجد لدي معلومات', 'غير متاكد', 'غير متأكد', 'مش متاكد', 'مش متأكد',
+    'لم اجد', 'لم أجد', 'ما لقيتش', 'خارج معرفتي', 'لا استطيع الاجابه',
+    'لا أستطيع الإجابة', 'معلومه غير متوفره', 'معلومة غير متوفرة',
+    'لا املك معلومه', 'لا أملك معلومة', 'غير معروف لدي', 'مش موجوده عندي'
+  ];
+  function isUnknown(replyText) {
+    var t = norm(replyText);
+    if (!t) return true; // لا رد أصلًا = لا إجابة
+    return hasAny(t, UNKNOWN_PHRASES);
+  }
+
+  // ================= تلخيص وترتيب النتائج =================
+  var DISAMBIG = ['قد تشير', 'صفحه توضيح', 'صفحة توضيح', 'may refer to', 'disambiguation'];
+  function isDisambig(title, extract) {
+    var t = norm(title) + ' ' + norm(String(extract || '').slice(0, 200));
+    return hasAny(t, DISAMBIG);
+  }
+  // أول جمل مفيدة من مقدمة المقال: حتى ٣ جمل / ~٥٠٠ حرف، بلا جمل توضيحية.
+  function summarize(extract) {
+    var text = String(extract || '').replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    var parts = text.match(/[^.!؟?…]+[.!؟?…]+|[^.!؟?…]+$/g) || [text];
+    var out = [];
+    for (var i = 0; i < parts.length && out.length < 3; i++) {
+      var s = parts[i].trim();
+      if (s.length < 12) continue;
+      if (hasAny(norm(s), DISAMBIG)) continue;
+      out.push(s);
+      if (out.join(' ').length >= 420) break;
+    }
+    var summary = out.join(' ').trim();
+    if (!summary) summary = text.slice(0, 420).trim();
+    if (summary.length > 520) {
+      summary = summary.slice(0, 520);
+      var cut = summary.lastIndexOf(' ');
+      if (cut > 200) summary = summary.slice(0, cut);
+      summary += '…';
+    }
+    return summary;
+  }
+
+  function stripAl(w) { return w.replace(/^ال/, ''); }
+  function scoreResult(query, title, extract, index) {
+    var q = norm(query), qt = tokens(query).map(stripAl).filter(function (w) { return w.length > 1; });
+    var nt = norm(title), ne = norm(String(extract || '').slice(0, 1200));
+    var score = 0;
+    if (q && nt === q) score += 60;
+    else if (q && nt.indexOf(q) !== -1) score += 40;
+    qt.forEach(function (w) {
+      if (hasPhrase(nt, w) || nt.indexOf(w) !== -1) score += 12;
+      if (ne.indexOf(w) !== -1) score += 3;
+    });
+    score += Math.min(String(extract || '').length / 200, 5);
+    score -= (index || 0) * 2; // احترام ترتيب محرك البحث الأصلي جزئيًا
+    if (!extract) score -= 30;
+    if (isDisambig(title, extract)) score -= 40;
+    return Math.round(score * 10) / 10;
+  }
+  function rankResults(query, results) {
+    return results
+      .map(function (r, i) {
+        var copy = {};
+        for (var k in r) copy[k] = r[k];
+        copy.score = scoreResult(query, r.title, r.summary || r.extract || '', r.index != null ? r.index : i);
+        return copy;
+      })
+      .sort(function (a, b) { return b.score - a.score; });
+  }
+
+  // ================= جلب بمهلة =================
+  function fetchJson(fetchImpl, url, timeoutMs) {
+    var controller = null, signal;
+    if (typeof AbortController !== 'undefined') {
+      controller = new AbortController();
+      signal = controller.signal;
+    }
+    var timer = null;
+    var timeout = new Promise(function (_, reject) {
+      timer = setTimeout(function () {
+        if (controller) { try { controller.abort(); } catch (e) { /* تجاهل */ } }
+        var err = new Error('timeout');
+        err.code = 'timeout';
+        reject(err);
+      }, timeoutMs);
+    });
+    var request = Promise.resolve()
+      .then(function () {
+        return fetchImpl(url, { signal: signal, headers: { Accept: 'application/json' } });
+      })
+      .then(function (res) {
+        if (!res || res.ok === false) {
+          var err = new Error('http-' + (res && res.status ? res.status : 'error'));
+          err.code = 'http';
+          throw err;
+        }
+        return res.json();
+      });
+    return Promise.race([request, timeout]).then(
+      function (v) { clearTimeout(timer); return v; },
+      function (e) { clearTimeout(timer); throw e; }
+    );
+  }
+
+  function buildUrl(base, params) {
+    var pairs = [];
+    for (var k in params) pairs.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
+    return base + '?' + pairs.join('&');
+  }
+
+  function wikipediaUrl(lang, query) {
+    return buildUrl('https://' + lang + '.wikipedia.org/w/api.php', {
+      action: 'query',
+      generator: 'search',
+      gsrsearch: query,
+      gsrnamespace: 0,
+      gsrlimit: 5,
+      prop: 'extracts|info',
+      exintro: 1,
+      explaintext: 1,
+      exlimit: 'max',
+      inprop: 'url',
+      redirects: 1,
+      format: 'json',
+      formatversion: 2,
+      origin: '*'
+    });
+  }
+  function wikidataUrl(lang, query) {
+    return buildUrl('https://www.wikidata.org/w/api.php', {
+      action: 'wbsearchentities',
+      search: query,
+      language: lang,
+      uselang: lang,
+      type: 'item',
+      limit: 5,
+      format: 'json',
+      formatversion: 2,
+      origin: '*'
+    });
+  }
+
+  var SOURCE_NAMES = { ar: 'ويكيبيديا العربية', en: 'ويكيبيديا الإنجليزية' };
+
+  function parseWikipedia(data, lang, query) {
+    var pages = (data && data.query && data.query.pages) || [];
+    var results = pages
+      .filter(function (p) { return p && p.title && !p.missing; })
+      .map(function (p) {
+        return {
+          title: p.title,
+          summary: summarize(p.extract),
+          url: p.fullurl || ('https://' + lang + '.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_'))),
+          sourceName: SOURCE_NAMES[lang],
+          lang: lang,
+          index: typeof p.index === 'number' ? p.index : 99
+        };
+      });
+    return rankResults(query, results);
+  }
+
+  function parseWikidata(data, lang, query) {
+    var items = (data && data.search) || [];
+    var results = items
+      .filter(function (it) { return it && (it.label || it.id); })
+      .map(function (it, i) {
+        return {
+          title: it.label || it.id,
+          summary: String(it.description || '').trim(),
+          url: it.concepturi || ('https://www.wikidata.org/wiki/' + it.id),
+          sourceName: 'ويكيداتا',
+          lang: lang,
+          index: i
+        };
+      });
+    return rankResults(query, results);
+  }
+
+  function foundResult(query, results) {
+    var best = results[0];
+    return {
+      found: true,
+      query: query,
+      title: best.title,
+      summary: best.summary,
+      sourceName: best.sourceName,
+      url: best.url,
+      lang: best.lang,
+      results: results
+    };
+  }
+  function notFound(query, reason, message) {
+    return {
+      found: false,
+      query: query,
+      title: null,
+      summary: '',
+      sourceName: null,
+      url: null,
+      lang: null,
+      results: [],
+      reason: reason,
+      message: message
+    };
+  }
+
+  // بحث حي: ويكيبيديا العربية ← الإنجليزية ← ويكيداتا (عربي ثم إنجليزي).
+  // «مفيدة» = نتيجة لها ملخص فعلي؛ العنوان وحده لا يكفي للادعاء بالعثور.
+  function searchWeb(query, options) {
+    options = options || {};
+    var q = cleanQuery(query); // أمر بحث وحده بلا موضوع = لا شيء نبحث عنه
+    if (!q) return Promise.resolve(notFound('', 'empty-query', 'لا يوجد موضوع واضح للبحث عنه.'));
+    var fetchImpl = options.fetchImpl ||
+      (typeof fetch !== 'undefined' ? fetch : null);
+    if (!fetchImpl)
+      return Promise.resolve(notFound(q, 'no-fetch', 'لا تتوفر وسيلة اتصال للبحث الحي في هذه البيئة.'));
+    var timeoutMs = Math.min(Math.max(options.timeoutMs || 8000, 100), 30000);
+    var deadline = Date.now() + timeoutMs; // مهلة إجمالية لكل المحاولات
+    var sawTimeout = false, sawError = false;
+
+    function attempt(url, parse) {
+      var remaining = deadline - Date.now();
+      if (remaining <= 0) { sawTimeout = true; return Promise.resolve([]); }
+      return fetchJson(fetchImpl, url, remaining).then(parse, function (err) {
+        if (err && (err.code === 'timeout' || err.name === 'AbortError')) sawTimeout = true;
+        else sawError = true;
+        return [];
+      });
+    }
+    function useful(results) {
+      return results.filter(function (r) { return r.summary; });
+    }
+
+    return attempt(wikipediaUrl('ar', q), function (d) { return parseWikipedia(d, 'ar', q); })
+      .then(function (ar) {
+        if (useful(ar).length) return foundResult(q, ar);
+        return attempt(wikipediaUrl('en', q), function (d) { return parseWikipedia(d, 'en', q); })
+          .then(function (en) {
+            if (useful(en).length) return foundResult(q, en);
+            return attempt(wikidataUrl('ar', q), function (d) { return parseWikidata(d, 'ar', q); })
+              .then(function (wdAr) {
+                if (useful(wdAr).length) return foundResult(q, wdAr);
+                return attempt(wikidataUrl('en', q), function (d) { return parseWikidata(d, 'en', q); })
+                  .then(function (wdEn) {
+                    if (useful(wdEn).length) return foundResult(q, wdEn);
+                    if (sawTimeout)
+                      return notFound(q, 'timeout', 'انتهت مهلة البحث قبل وصول نتيجة موثقة عن «' + q + '».');
+                    if (sawError)
+                      return notFound(q, 'network-error', 'تعذّر الوصول إلى مصادر البحث الآن، فلا أملك نتيجة موثقة عن «' + q + '».');
+                    return notFound(q, 'not-found', 'لم أجد نتيجة موثقة عن «' + q + '» في ويكيبيديا أو ويكيداتا.');
+                  });
+              });
+          });
+      });
+  }
+
+  // ================= تحليل السؤال وخطوات التفكير =================
+  function comparisonSides(input) {
+    var raw = String(input || '').replace(/[؟?!.،,؛:]/g, ' ').replace(/\s+/g, ' ').trim();
+    var m = raw.match(/(?:الفرق|فرق|مقارنة|مقارنه)\s+بين\s+(.+?)\s+و\s*(.+)$/i) ||
+            raw.match(/(?:أيهما|ايهما|أيهم|ايهم)\s+(?:أفضل|افضل|أحسن|احسن|أقوى|اقوي|أسرع|اسرع)?\s*(.+?)\s+(?:أم|ام|ولا|أو|او)\s+(.+)$/i) ||
+            raw.match(/^(.+?)\s+(?:ولا)\s+(.+?)(?:\s+(?:أفضل|افضل|أحسن|احسن))?$/i);
+    if (!m) return [];
+    return [cleanQuery(m[1]), cleanQuery(m[2])].filter(Boolean);
+  }
+
+  var TYPE_LABELS = {
+    comparison: 'سؤال مقارنة',
+    definition: 'سؤال تعريف',
+    cause: 'سؤال عن السبب',
+    how: 'سؤال عن الطريقة',
+    when: 'سؤال عن الزمان',
+    where: 'سؤال عن المكان',
+    who: 'سؤال عن شخص أو جهة',
+    quantity: 'سؤال عن عدد أو مقدار',
+    latest: 'سؤال عن الأحدث',
+    yesno: 'سؤال نعم/لا',
+    general: 'سؤال عام'
+  };
+  var TYPE_STEPS = {
+    comparison: [
+      'تحديد طرفي المقارنة بدقة من صياغة السؤال.',
+      'جمع معلومة موثقة عن كل طرف من مصدر معرفي.',
+      'المقارنة على نفس المعايير دون تفضيل بلا دليل.',
+      'إعلان النتيجة بحدودها: الأفضل يختلف باختلاف المعيار.'
+    ],
+    definition: [
+      'استخراج المصطلح المطلوب تعريفه من السؤال.',
+      'البحث عن تعريفه في مصدر معرفي موثق.',
+      'تلخيص التعريف في جمل واضحة دون إضافة من عندي.',
+      'ذكر المصدر حتى يمكن التحقق.'
+    ],
+    cause: [
+      'تحديد الظاهرة المطلوب تفسيرها.',
+      'جمع الأسباب الموثقة من المصدر المتاح.',
+      'التمييز بين السبب المباشر والعوامل المساعدة إن وُجدت في المصدر.',
+      'عرض التفسير بحدوده دون ادعاء حسم غير موثق.'
+    ],
+    how: [
+      'تحديد الهدف النهائي المطلوب الوصول إليه.',
+      'تقسيم الطريقة إلى خطوات مرتبة من الأساس إلى التطبيق.',
+      'التنبيه إلى الشروط أو الأدوات اللازمة إن ذُكرت في المصدر.',
+      'ختم بخلاصة عملية قصيرة.'
+    ],
+    when: [
+      'تحديد الحدث المطلوب تاريخه.',
+      'البحث عن التاريخ في مصدر معرفي موثق.',
+      'عرض التاريخ كما ورد مع سياقه المختصر.',
+      'التنبيه إن كان التاريخ تقريبيًا أو مختلفًا عليه في المصدر.'
+    ],
+    where: [
+      'تحديد المكان أو الجهة المطلوب موقعها.',
+      'البحث عن الموقع في مصدر معرفي موثق.',
+      'عرض الموقع مع وصف مختصر يساعد على تحديده.',
+      'ذكر المصدر للتحقق.'
+    ],
+    who: [
+      'تحديد الشخص أو الجهة من صياغة السؤال.',
+      'البحث عن نبذة موثقة عنه في مصدر معرفي.',
+      'تلخيص أهم ما ورد دون إضافات غير موثقة.',
+      'ذكر المصدر للتحقق.'
+    ],
+    quantity: [
+      'تحديد العدد أو المقدار المطلوب بدقة.',
+      'البحث عن الرقم في مصدر معرفي موثق مع وحدته وسياقه.',
+      'عرض الرقم كما ورد دون تقريب مضلّل.',
+      'التنبيه إن كان الرقم قابلًا للتغيّر مع الوقت.'
+    ],
+    latest: [
+      'تحديد الموضوع المطلوب أحدث معلومة عنه.',
+      'البحث الحي في المصادر المعرفية المتاحة.',
+      'عرض أحدث ما وُجد مع ذكر مصدره وتاريخه إن توفر.',
+      'التنبيه صراحة إلى حدود حداثة المعلومة.'
+    ],
+    yesno: [
+      'صياغة الادعاء المطلوب التحقق منه بوضوح.',
+      'البحث عن دليل موثق يؤيده أو ينفيه.',
+      'الحكم بنعم أو لا بقدر قوة الدليل فقط.',
+      'ذكر المصدر وحدود الحكم.'
+    ],
+    general: [
+      'فهم مقصود السؤال واستخراج موضوعه الأساسي.',
+      'جمع المعلومة المتاحة محليًا أو من مصدر معرفي.',
+      'ترتيب المعلومة من الأهم إلى الأقل أهمية.',
+      'الختم بخلاصة واضحة وذكر حدود المعلومة.'
+    ]
+  };
+
+  function analyzeQuestion(input) {
+    var raw = String(input || '');
+    var t = norm(raw);
+    var sides = comparisonSides(raw);
+    var type = 'general';
+    if (sides.length === 2 || hasAny(t, ['الفرق بين', 'مقارنه بين', 'مقارنة بين', 'ايهما', 'أيهما', 'ايهم أفضل', 'مين افضل', 'من افضل']))
+      type = 'comparison';
+    else if (hasAny(t, ['احدث', 'أحدث', 'اخر الاخبار', 'آخر الأخبار', 'اخبار اليوم', 'مستجدات', 'اخر تحديث', 'آخر تحديث']))
+      type = 'latest';
+    else if (hasAny(t, ['ما هي', 'ما هو', 'ما معنى', 'ايه هي', 'ايه هو', 'ايه معنى', 'عرف', 'تعريف', 'معنى كلمه', 'معنى كلمة']))
+      type = 'definition';
+    else if (hasAny(t, ['لماذا', 'ليه', 'ما سبب', 'ايه سبب', 'سبب']))
+      type = 'cause';
+    else if (hasAny(t, ['كيف', 'ازاي', 'طريقه', 'طريقة', 'خطوات', 'ازاي اعمل', 'كيف اعمل']))
+      type = 'how';
+    else if (hasAny(t, ['متى', 'امتى', 'امتي', 'في اي سنه', 'في أي سنة', 'تاريخ']))
+      type = 'when';
+    else if (hasAny(t, ['اين', 'أين', 'فين', 'مكان', 'موقع']))
+      type = 'where';
+    else if (hasAny(t, ['من هو', 'من هي', 'مين هو', 'مين هي', 'من الذي']))
+      type = 'who';
+    else if (hasAny(t, ['كم', 'كام', 'عدد', 'مقدار']))
+      type = 'quantity';
+    else if (/^\s*(هل)\b/.test(raw) || hasPhrase(t.split(' ').slice(0, 2).join(' '), 'هل'))
+      type = 'yesno';
+
+    var factual = ['comparison', 'definition', 'when', 'where', 'who', 'quantity', 'latest', 'yesno', 'cause'];
+    return {
+      type: type,
+      typeLabel: TYPE_LABELS[type],
+      query: cleanQuery(raw),
+      sides: type === 'comparison' ? sides : [],
+      isComparison: type === 'comparison',
+      wantsWeb: wantsWeb(raw),
+      needsSource: factual.indexOf(type) !== -1 || wantsWeb(raw),
+      steps: TYPE_STEPS[type].slice()
+    };
+  }
+
+  // ================= تركيب رد عميق منظم =================
+  function firstLine(text) {
+    var s = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    var m = s.match(/^[^.!؟?…]+[.!؟?…]?/);
+    return (m ? m[0] : s).trim();
+  }
+
+  function deepCompose(args) {
+    args = args || {};
+    var input = String(args.input || '').trim();
+    var localReply = String(args.localReply || '').trim();
+    var web = args.web || null;
+    var analysis = analyzeQuestion(input);
+    var hasLocal = !!localReply && !isUnknown(localReply);
+    var hasWeb = !!(web && web.found && web.summary);
+    var lines = [];
+
+    lines.push('🧠 فهم السؤال');
+    lines.push('سؤالك ' + analysis.typeLabel +
+      (analysis.query ? ' عن «' + analysis.query + '»' : '') + '.');
+    if (analysis.isComparison && analysis.sides.length === 2)
+      lines.push('طرفا المقارنة: «' + analysis.sides[0] + '» و«' + analysis.sides[1] + '».');
+    lines.push('');
+
+    lines.push('🪜 خطوات التفكير');
+    analysis.steps.forEach(function (s, i) { lines.push((i + 1) + '. ' + s); });
+    lines.push('');
+
+    lines.push('📚 الأدلة والمصدر');
+    if (hasWeb) {
+      lines.push(web.summary);
+      lines.push('المصدر: ' + web.sourceName + ' — «' + web.title + '»' +
+        (web.url ? '\n' + web.url : ''));
+      var extra = (web.results || []).filter(function (r) {
+        return r.title !== web.title && r.summary;
+      }).slice(0, 2);
+      extra.forEach(function (r) {
+        lines.push('• نتيجة مرتبطة: «' + r.title + '» (' + r.sourceName + ')' +
+          (r.url ? ' — ' + r.url : ''));
+      });
+    } else if (web && !web.found) {
+      lines.push(web.message || 'بحثت في ويكيبيديا وويكيداتا ولم أجد نتيجة موثقة عن هذا الموضوع.');
+    }
+    if (hasLocal) {
+      if (hasWeb || web) lines.push('');
+      lines.push('ومن المعرفة المتاحة لديّ:');
+      lines.push(localReply);
+    }
+    if (!hasWeb && !hasLocal && !web)
+      lines.push('لا توجد لديّ معلومة موثقة جاهزة عن هذا الموضوع بعد.');
+    lines.push('');
+
+    if (analysis.isComparison) {
+      lines.push('⚖️ المقارنة');
+      if (analysis.sides.length === 2 && hasWeb) {
+        var results = web.results || [];
+        var covered = analysis.sides.map(function (side) {
+          var ns = norm(side);
+          return results.some(function (r) {
+            return norm(r.title).indexOf(ns) !== -1 || ns.indexOf(norm(r.title)) !== -1;
+          });
+        });
+        lines.push('• «' + analysis.sides[0] + '»: ' +
+          (covered[0] ? 'وردت عنه معلومة في النتائج أعلاه.' : 'لم ترد عنه نتيجة مستقلة في البحث الحالي.'));
+        lines.push('• «' + analysis.sides[1] + '»: ' +
+          (covered[1] ? 'وردت عنه معلومة في النتائج أعلاه.' : 'لم ترد عنه نتيجة مستقلة في البحث الحالي.'));
+        lines.push(covered[0] && covered[1]
+          ? 'الحكم بينهما يتوقف على المعيار الذي يهمّك (الأداء، السعر، السهولة…)؛ قارن على نفس المعيار قبل الاختيار.'
+          : 'لأن الدليل المتاح لا يغطي الطرفين معًا، لا أستطيع إعلان فائز بصدق؛ يلزم بحث مستقل عن الطرف الناقص.');
+      } else if (hasLocal) {
+        lines.push('اعتمدت المقارنة على المعلومة المتاحة لديّ أعلاه، ويتوقف الأفضل على المعيار الذي يهمّك.');
+      } else {
+        lines.push('لا يتوفر دليل كافٍ عن طرفي المقارنة، فلا أخترع فروقًا غير موثقة.');
+      }
+      lines.push('');
+    }
+
+    lines.push('✅ الاستنتاج');
+    if (hasWeb)
+      lines.push('بحسب ' + web.sourceName + '، ' + firstLine(web.summary));
+    else if (hasLocal)
+      lines.push(firstLine(localReply));
+    else
+      lines.push('لا أملك إجابة موثقة عن هذا السؤال حاليًا، والأصح أن أقول ذلك بدل اختراع معلومة. جرّب صياغة أدق أو اسمًا آخر للموضوع.');
+    lines.push('');
+
+    lines.push('🔎 مراجعة قبل العرض');
+    lines.push('• المصدر: ' + (hasWeb
+      ? 'مذكور أعلاه (' + web.sourceName + ') ويمكنك فتحه للتحقق.'
+      : hasLocal ? 'معرفة محلية متاحة لديّ، بلا رابط خارجي.'
+      : 'لا مصدر متاح، لذلك لم أقدّم معلومة على أنها حقيقة.'));
+    lines.push('• الحدود: ' + (hasWeb
+      ? 'الملخص مأخوذ من مقدمة المقال فقط، والمعلومات قد تتغيّر مع الوقت.'
+      : 'الإجابة محدودة بما هو متاح حاليًا وقد تحتاج تحديثًا.'));
+    lines.push('• عدم الاختراع: لم أضف أي معلومة بلا مصدر أو أساس متاح.');
+    lines.push('');
+
+    lines.push('📌 الخلاصة');
+    if (hasWeb) lines.push(firstLine(web.summary));
+    else if (hasLocal) lines.push(firstLine(localReply));
+    else lines.push('لا إجابة موثقة بعد عن «' + (analysis.query || input) + '»؛ أعد الصياغة أو حدّد الموضوع أكثر وسأبحث مجددًا.');
+
+    return lines.join('\n');
+  }
+
+  return {
+    cleanQuery: cleanQuery,
+    wantsWeb: wantsWeb,
+    isUnknown: isUnknown,
+    searchWeb: searchWeb,
+    analyzeQuestion: analyzeQuestion,
+    deepCompose: deepCompose
+  };
+});
+</script>
+<script>
+// AIMIO Core — نواة AIMIO: معرفة مدمجة وقواعد، وبحث حي من مصادر معرفية موثوقة عند الحاجة (live.js)، بلا مفاتيح.
 // فهم عربي/مصري بقواعد، ذاكرة جلسة، أسئلة مركبة، رياضيات بخطوات،
 // قوالب كود، تلخيص استخراجي، صور SVG إجرائية، وسيناريو فيديو متعدد المشاهد.
 const KB = window.AIMIO_KB;
@@ -1626,80 +2253,679 @@ function summarize(text, maxSentences = 3) {
 // ---------- صور SVG إجرائية ----------
 const COLORS = { 'ازرق': '#2563eb', 'احمر': '#ef4444', 'اخضر': '#22c55e', 'اصفر': '#eab308', 'بنفسجي': '#8b5cf6', 'وردي': '#ec4899', 'برتقالي': '#f97316', 'اسود': '#111827', 'ابيض': '#f8fafc', 'سماوي': '#38bdf8', 'دهبي': '#f59e0b', 'ذهبي': '#f59e0b' };
 function svgImage(t) {
+  t = norm(t);
   if (!has(t, ['صوره', 'ارسم', 'رسم', 'image', 'draw'])) return null;
-  let main = '#6366f1';
-  for (const [name, hex] of Object.entries(COLORS)) if (t.includes(norm(name))) { main = hex; break; }
-  const stars = Array.from({ length: 40 }, (_, i) =>
-    `<circle cx="${(i * 97) % 800}" cy="${(i * 57) % 300}" r="${1 + (i % 3)}" fill="#fff" opacity="${0.4 + (i % 5) / 10}"/>`).join('');
-  let scene = '';
-  if (has(t, ['بحر', 'شاطئ', 'موج'])) {
-    scene = `<rect y="320" width="800" height="180" fill="#0ea5e9"/><path d="M0 340 Q100 310 200 340 T400 340 T600 340 T800 340 V500 H0Z" fill="#0284c7" opacity=".7"/><circle cx="650" cy="110" r="55" fill="#fde68a"/>`;
-  } else if (has(t, ['مدينه', 'عمارات'])) {
-    scene = Array.from({ length: 8 }, (_, i) => {
-      const h = 140 + (i * 53) % 200, x = i * 100 + 8;
-      let win = '';
-      for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++)
-        if ((i + r + c) % 3) win += `<rect x="${x + 12 + c * 26}" y="${500 - h + 18 + r * 30}" width="14" height="16" fill="#fde68a" opacity=".9"/>`;
-      return `<rect x="${x}" y="${500 - h}" width="84" height="${h}" fill="#1e293b"/>${win}`;
-    }).join('') + `<circle cx="700" cy="80" r="38" fill="#fef9c3"/>`;
-  } else if (has(t, ['غابه', 'شجره', 'اشجار'])) {
-    scene = `<rect y="440" width="800" height="60" fill="#14532d"/>` + Array.from({ length: 6 }, (_, i) => {
-      const x = 70 + i * 130, h = 150 + (i * 47) % 110;
-      return `<rect x="${x - 8}" y="${500 - h}" width="16" height="${h - 40}" fill="#92400e"/><circle cx="${x}" cy="${470 - h}" r="${52 + (i % 3) * 12}" fill="${main === '#6366f1' ? '#22c55e' : main}" opacity=".92"/>`;
-    }).join('');
-  } else if (has(t, ['فضاء', 'كوكب', 'مجره'])) {
-    scene = `${stars}<circle cx="400" cy="250" r="110" fill="${main}"/><ellipse cx="400" cy="250" rx="215" ry="52" fill="none" stroke="#a78bfa" stroke-width="7" transform="rotate(-14 400 250)"/><circle cx="150" cy="120" r="26" fill="#38bdf8"/><circle cx="660" cy="360" r="18" fill="#f472b6"/>`;
-  } else if (has(t, ['جبل', 'جبال'])) {
-    scene = `<polygon points="0,500 260,180 520,500" fill="#334155"/><polygon points="300,500 560,140 800,500" fill="#1e293b"/><polygon points="560,140 510,220 610,220" fill="#f8fafc"/><circle cx="140" cy="100" r="45" fill="#fde68a"/>`;
-  } else if (has(t, ['قمر', 'ليل', 'نجوم'])) {
-    scene = `${stars}<circle cx="620" cy="120" r="60" fill="#fef9c3"/><circle cx="595" cy="105" r="52" fill="#04061a"/>`;
-  } else if (has(t, ['شمس', 'غروب', 'شروق'])) {
-    scene = `<circle cx="400" cy="300" r="90" fill="#fb923c"/><rect y="380" width="800" height="120" fill="#1e1b4b"/>`;
-  } else if (has(t, ['قلب'])) {
-    scene = `<path d="M400 420 C200 300 180 140 300 110 C370 95 400 150 400 180 C400 150 430 95 500 110 C620 140 600 300 400 420Z" fill="${main === '#6366f1' ? '#ef4444' : main}"/>`;
-  } else if (has(t, ['صحراء', 'رمال', 'جمل'])) {
-    scene = `<circle cx="650" cy="100" r="55" fill="#fde68a"/><path d="M0 380 Q200 300 420 380 T800 360 V500 H0Z" fill="#d97706"/><path d="M0 440 Q260 370 520 440 T800 430 V500 H0Z" fill="#b45309" opacity=".85"/>`;
-  } else if (has(t, ['مطر', 'ممطر'])) {
-    scene = `<ellipse cx="300" cy="110" rx="170" ry="60" fill="#334155"/><ellipse cx="520" cy="95" rx="150" ry="55" fill="#475569"/>` +
-      Array.from({length:36},(_,i)=>`<line x1="${60+(i*53)%700}" y1="${180+(i*37)%180}" x2="${48+(i*53)%700}" y2="${215+(i*37)%180}" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" opacity=".8"/>`).join('') +
-      `<rect y="450" width="800" height="50" fill="#0c4a6e"/>`;
-  } else if (has(t, ['ثلج', 'شتاء', 'جليد'])) {
-    scene = `${stars}<path d="M0 400 Q260 330 520 400 T800 390 V500 H0Z" fill="#e2e8f0"/>` +
-      Array.from({length:44},(_,i)=>`<circle cx="${(i*71)%800}" cy="${(i*43)%380}" r="${2+(i%4)}" fill="#fff" opacity=".9"/>`).join('') +
-      `<circle cx="400" cy="360" r="52" fill="#fff"/><circle cx="400" cy="278" r="36" fill="#fff"/><circle cx="388" cy="270" r="4" fill="#111827"/><circle cx="412" cy="270" r="4" fill="#111827"/><polygon points="400,278 432,286 400,294" fill="#f97316"/>`;
-  } else if (has(t, ['نهر'])) {
-    scene = `<rect y="330" width="800" height="170" fill="#14532d"/><path d="M0 500 C200 400 300 470 430 400 C560 330 660 380 800 320 L800 500Z" fill="#0ea5e9"/><circle cx="130" cy="290" r="58" fill="#22c55e"/><circle cx="680" cy="260" r="66" fill="#16a34a"/><rect x="122" y="330" width="16" height="70" fill="#92400e"/><rect x="672" y="310" width="16" height="70" fill="#92400e"/><circle cx="650" cy="90" r="42" fill="#fde68a"/>`;
-  } else if (has(t, ['مزرعه', 'حقل', 'ريف'])) {
-    scene = `<circle cx="140" cy="90" r="45" fill="#fde68a"/><rect y="330" width="800" height="170" fill="#16a34a"/>` +
-      Array.from({length:7},(_,i)=>`<path d="M${i*120} 500 L${330+i*22} 340" stroke="#15803d" stroke-width="10"/>`).join('') +
-      `<rect x="560" y="230" width="150" height="105" fill="#b91c1c"/><polygon points="545,230 635,165 725,230" fill="#7f1d1d"/><rect x="615" y="275" width="42" height="60" fill="#451a03"/>`;
-  } else if (has(t, ['مسجد', 'مئذنه', 'قبه'])) {
-    scene = `${stars}<circle cx="660" cy="90" r="34" fill="#fef9c3"/><rect x="230" y="300" width="340" height="200" fill="#1e293b"/><path d="M400 165 C480 230 520 260 530 305 L270 305 C280 260 320 230 400 165Z" fill="${main}"/><rect x="392" y="120" width="16" height="55" fill="#f59e0b"/><rect x="140" y="190" width="42" height="310" fill="#1e293b"/><polygon points="132,190 161,120 190,190" fill="${main}"/><rect x="618" y="190" width="42" height="310" fill="#1e293b"/><polygon points="610,190 639,120 668,190" fill="${main}"/>` +
-      Array.from({length:5},(_,i)=>`<rect x="${275+i*58}" y="360" width="30" height="62" rx="15" fill="#fde68a"/>`).join('');
-  } else if (has(t, ['صاروخ'])) {
-    scene = `${stars}<path d="M400 60 C460 150 470 260 450 350 L350 350 C330 260 340 150 400 60Z" fill="#e2e8f0"/><circle cx="400" cy="200" r="34" fill="#38bdf8" stroke="#64748b" stroke-width="7"/><path d="M350 320 L285 430 L355 400Z" fill="#ef4444"/><path d="M450 320 L515 430 L445 400Z" fill="#ef4444"/><path d="M365 355 Q400 500 435 355Z" fill="#f97316"/><path d="M382 355 Q400 450 418 355Z" fill="#fde68a"/>`;
-  } else if (has(t, ['مدرسه', 'كتاب', 'تعليم'])) {
-    scene = `<rect x="190" y="230" width="420" height="270" fill="#334155"/><polygon points="165,230 400,120 635,230" fill="#b45309"/><rect x="365" y="380" width="70" height="120" fill="#451a03"/>` +
-      Array.from({length:6},(_,i)=>`<rect x="${230+(i%3)*140}" y="${275+Math.floor(i/3)*85}" width="62" height="52" fill="#fde68a"/>`).join('') +
-      `<circle cx="400" cy="180" r="30" fill="#fef9c3"/><path d="M400 180 L400 160 M400 180 L416 188" stroke="#111827" stroke-width="5" stroke-linecap="round"/>`;
-  } else if (has(t, ['ورد', 'زهور', 'ورده'])) {
-    scene = `<rect y="430" width="800" height="70" fill="#14532d"/>` + Array.from({length:7},(_,i)=>{
-      const x=80+i*105, y=300+(i%3)*35;
-      return `<path d="M${x} 450 Q${x+14} 380 ${x} ${y+30}" stroke="#22c55e" stroke-width="7" fill="none"/>`+
-      Array.from({length:6},(_,p)=>{const a=p*Math.PI/3;return `<circle cx="${x+Math.cos(a)*30}" cy="${y+Math.sin(a)*30}" r="24" fill="${main}"/>`;}).join('')+
-      `<circle cx="${x}" cy="${y}" r="17" fill="#fde68a"/>`;
-    }).join('');
-  } else if (has(t, ['مربع'])) {
-    scene = `<rect x="250" y="120" width="300" height="300" rx="24" fill="${main}"/>`;
-  } else if (has(t, ['مثلث'])) {
-    scene = `<polygon points="400,90 650,430 150,430" fill="${main}"/>`;
-  } else if (has(t, ['نجمه'])) {
-    scene = `<polygon points="400,60 460,240 650,240 500,350 555,540 400,430 245,540 300,350 150,240 340,240" fill="${main === '#6366f1' ? '#facc15' : main}" transform="scale(.85) translate(70,-10)"/>`;
-  } else {
-    scene = `${stars}<circle cx="400" cy="250" r="120" fill="${main}"/><ellipse cx="400" cy="250" rx="210" ry="55" fill="none" stroke="#a78bfa" stroke-width="6" transform="rotate(-15 400 250)"/>`;
+
+  // --- بذرة حتمية من نص الوصف: نفس الوصف = نفس الصورة، ووصف مختلف = تنويع مختلف ---
+  let seed = 2166136261;
+  for (let i = 0; i < t.length; i++) seed = Math.imul(seed ^ t.charCodeAt(i), 16777619);
+  let state = seed >>> 0;
+  const rnd = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296; };
+  const rr = (a, b) => a + rnd() * (b - a);
+  const ri = (a, b) => Math.floor(rr(a, b + 1));
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const n = v => Math.round(v * 10) / 10;
+  const uid = 'a' + (seed >>> 0).toString(36);
+  const shade = (hex, amt) => {
+    const c = [1, 3, 5].map(i => Math.max(0, Math.min(255, parseInt(hex.slice(i, i + 2), 16) + amt)));
+    return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+  };
+
+  let main = '#6366f1', mainChosen = false;
+  for (const [name, hex] of Object.entries(COLORS)) if (t.includes(norm(name))) { main = hex; mainChosen = true; break; }
+  if (!mainChosen) {
+    const en = { blue: '#2563eb', red: '#ef4444', green: '#22c55e', yellow: '#eab308', purple: '#8b5cf6', pink: '#ec4899', orange: '#f97316', gold: '#f59e0b', teal: '#14b8a6' };
+    for (const [name, hex] of Object.entries(en)) if (t.includes(name)) { main = hex; mainChosen = true; break; }
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#04061a"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient></defs><rect width="800" height="500" fill="url(#bg)"/>${scene}</svg>`;
-  return { svg, reply: 'دي صورتك، اتولدت محليًا من وصفك من غير أي اتصال خارجي. لو عايز لون أو شكل تاني قولي.' };
+
+  // --- نوع المشهد (نفس ترتيب الأولوية الأصلي) ---
+  const kind =
+    has(t, ['بحر', 'شاطئ', 'موج', 'sea', 'beach']) ? 'sea' :
+    has(t, ['مدينه', 'عمارات', 'city']) ? 'city' :
+    has(t, ['غابه', 'شجره', 'اشجار', 'forest', 'tree']) ? 'forest' :
+    has(t, ['فضاء', 'كوكب', 'مجره', 'space', 'planet']) ? 'space' :
+    has(t, ['جبل', 'جبال', 'mountain']) ? 'mountain' :
+    has(t, ['قمر', 'ليل', 'نجوم', 'moon', 'night']) ? 'moon' :
+    has(t, ['شمس', 'غروب', 'شروق', 'sun', 'sunset']) ? 'sun' :
+    has(t, ['قلب', 'heart']) ? 'heart' :
+    has(t, ['صحراء', 'رمال', 'جمل', 'desert', 'camel']) ? 'desert' :
+    has(t, ['مطر', 'ممطر', 'rain']) ? 'rain' :
+    has(t, ['ثلج', 'شتاء', 'جليد', 'snow', 'winter']) ? 'snow' :
+    has(t, ['نهر', 'river']) ? 'river' :
+    has(t, ['مزرعه', 'حقل', 'ريف', 'farm']) ? 'farm' :
+    has(t, ['مسجد', 'مئذنه', 'قبه', 'mosque']) ? 'mosque' :
+    has(t, ['صاروخ', 'rocket']) ? 'rocket' :
+    has(t, ['مدرسه', 'كتاب', 'تعليم', 'school']) ? 'school' :
+    has(t, ['مربع', 'square']) ? 'square' :
+    has(t, ['مثلث', 'triangle']) ? 'triangle' :
+    has(t, ['نجمه', 'star']) ? 'star' :
+    has(t, ['ورد', 'زهور', 'ورده', 'flower']) ? 'flowers' : 'orb';
+
+  // --- وقت اليوم: صريح في الوصف أولًا، وإلا افتراضي مناسب للمشهد ---
+  let tod = null;
+  if (has(t, ['غروب', 'مغرب', 'شروق', 'sunset', 'sunrise', 'dusk'])) tod = 'sunset';
+  else if (has(t, ['ليل', 'بالليل', 'منتصف الليل', 'night', 'midnight'])) tod = 'night';
+  else if (has(t, ['نهار', 'صباح', 'ظهر', 'day', 'morning', 'noon'])) tod = 'day';
+  if (!tod) tod = ['space', 'moon', 'city', 'mosque', 'rocket', 'heart', 'orb'].includes(kind) ? 'night'
+    : kind === 'sun' ? 'sunset' : 'day';
+  if (kind === 'space' || kind === 'rocket') tod = 'night';
+  if (kind === 'moon' && tod === 'day') tod = 'night';
+
+  const PAL = {
+    day:    { sky: ['#2f9be8', '#7dd3fc', '#e0f2fe'], cloud: '#ffffff', cloudOp: .92, bird: 'rgba(30,41,59,.55)', hillFar: '#7fb98a', hillNear: '#3f8f57', ground: ['#4caf6d', '#1e6b3c'], water: ['#4cc3f7', '#0369a1'], starOp: 0 },
+    sunset: { sky: ['#2e1065', '#c2410c', '#fbbf24'], cloud: '#fecdd3', cloudOp: .5, bird: 'rgba(30,10,40,.75)', hillFar: '#6d4c7d', hillNear: '#3b2a52', ground: ['#5b4a68', '#241a38'], water: ['#7c3aed', '#0c2d4d'], starOp: .45 },
+    night:  { sky: ['#020617', '#101a3a', '#1e1b4b'], cloud: '#3b4a6b', cloudOp: .45, bird: 'rgba(226,232,240,.35)', hillFar: '#1c2b45', hillNear: '#0f1d2e', ground: ['#17301f', '#08150d'], water: ['#155e8a', '#06263f'], starOp: 1 },
+  }[tod];
+  if (kind === 'rain') { PAL.sky = tod === 'night' ? ['#0b1220', '#1e293b', '#334155'] : ['#475569', '#64748b', '#94a3b8']; PAL.cloud = '#334155'; PAL.cloudOp = .95; }
+  if (kind === 'snow' && tod === 'day') { PAL.sky = ['#7fb2e0', '#b8d4f0', '#eef6ff']; }
+  const litProb = tod === 'night' ? .72 : tod === 'sunset' ? .5 : .16;
+
+  // --- مساعدات رسم صغيرة (داخل الدالة فقط) ---
+  const stars = (count, maxY = 330, op = 1) => Array.from({ length: count }, () => {
+    const x = rr(4, 796), y = rr(4, maxY), r = rr(.7, 2.6);
+    return `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="#fff" opacity="${n(rr(.35, 1) * op)}"/>`;
+  }).join('');
+  const sparkles = (count, x0 = 30, x1 = 770, y0 = 30, y1 = 430, color = '#fde68a', op = .9) =>
+    Array.from({ length: count }, () => {
+      const x = rr(x0, x1), y = rr(y0, y1), s = rr(4, 10);
+      return `<path d="M${n(x)} ${n(y - s)} Q${n(x + s * .18)} ${n(y - s * .18)} ${n(x + s)} ${n(y)} Q${n(x + s * .18)} ${n(y + s * .18)} ${n(x)} ${n(y + s)} Q${n(x - s * .18)} ${n(y + s * .18)} ${n(x - s)} ${n(y)} Q${n(x - s * .18)} ${n(y - s * .18)} ${n(x)} ${n(y - s)}Z" fill="${color}" opacity="${n(rr(.4, 1) * op)}"/>`;
+    }).join('');
+  const clouds = (count, yMax = 190, color = PAL.cloud, op = PAL.cloudOp, scale = 1) =>
+    Array.from({ length: count }, () => {
+      const x = rr(40, 760), y = rr(38, yMax), s = rr(.65, 1.25) * scale;
+      return `<g fill="${color}" opacity="${n(op * rr(.7, 1))}"><ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(58 * s)}" ry="${n(19 * s)}"/><ellipse cx="${n(x - 34 * s)}" cy="${n(y + 5 * s)}" rx="${n(36 * s)}" ry="${n(14 * s)}"/><ellipse cx="${n(x + 36 * s)}" cy="${n(y + 4 * s)}" rx="${n(40 * s)}" ry="${n(15 * s)}"/><ellipse cx="${n(x + 4 * s)}" cy="${n(y - 13 * s)}" rx="${n(34 * s)}" ry="${n(16 * s)}"/></g>`;
+    }).join('');
+  const birds = (count, color = PAL.bird) => Array.from({ length: count }, () => {
+    const x = rr(60, 720), y = rr(55, 215), s = rr(9, 17);
+    return `<path d="M${n(x - s)} ${n(y)} Q${n(x - s * .45)} ${n(y - s * .62)} ${n(x)} ${n(y)} Q${n(x + s * .45)} ${n(y - s * .62)} ${n(x + s)} ${n(y)}" fill="none" stroke="${color}" stroke-width="${n(s * .16)}" stroke-linecap="round"/>`;
+  }).join('');
+  const shadow = (cx, cy, rx, op = .28) =>
+    `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(rx * .16)}" fill="#000" opacity="${op}"/>`;
+  const sunAt = (x, y, r) => {
+    let rays = '';
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6 + rr(-.04, .04), r1 = r * 1.18, r2 = r * rr(1.42, 1.62);
+      rays += `<line x1="${n(x + Math.cos(a) * r1)}" y1="${n(y + Math.sin(a) * r1)}" x2="${n(x + Math.cos(a) * r2)}" y2="${n(y + Math.sin(a) * r2)}" stroke="#fbbf24" stroke-width="${n(r * .09)}" stroke-linecap="round" opacity=".65"/>`;
+    }
+    return `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 2.5)}" fill="url(#${uid}glow)"/>${rays}<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="url(#${uid}warm)"/><circle cx="${n(x - r * .3)}" cy="${n(y - r * .32)}" r="${n(r * .34)}" fill="#fff7cc" opacity=".8"/>`;
+  };
+  const moonAt = (x, y, r) =>
+    `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 2.4)}" fill="url(#${uid}glow)"/><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="url(#${uid}moon)"/>` +
+    [[-.32, -.18, .16], [.22, .08, .12], [-.05, .38, .1], [.38, -.34, .09], [-.48, .28, .08]]
+      .map(([dx, dy, dr]) => `<circle cx="${n(x + dx * r)}" cy="${n(y + dy * r)}" r="${n(dr * r)}" fill="#d9d3ae" opacity=".65"/>`).join('') +
+    `<circle cx="${n(x + r * .42)}" cy="${n(y - r * .1)}" r="${n(r * .86)}" fill="#0f172a" opacity="${tod === 'night' ? .14 : .05}"/>`;
+  const skyBody = (x = rr(600, 690), yDay = 102, r = 44) =>
+    tod === 'night' ? moonAt(x, Math.min(yDay, 118), r * .82)
+      : tod === 'sunset' ? sunAt(x, 292, r * 1.25) : sunAt(x, yDay, r);
+  const tree = (x, base, h, leaf) => {
+    const topY = base - h, cr = h * .34;
+    let canopy = '';
+    for (const [dx, dy, s] of [[0, 0, 1], [-.62, .34, .72], [.62, .34, .72], [-.3, -.42, .68], [.34, -.4, .66]])
+      canopy += `<circle cx="${n(x + dx * cr + rr(-4, 4))}" cy="${n(topY + dy * cr)}" r="${n(cr * s)}" fill="${leaf}"/>`;
+    canopy += Array.from({ length: 5 }, () =>
+      `<circle cx="${n(x + rr(-cr, cr) * .8)}" cy="${n(topY + rr(-cr, cr) * .55)}" r="${n(rr(3, 6))}" fill="#ffffff" opacity="${tod === 'night' ? .07 : .2}"/>`).join('');
+    return `${shadow(x, base + 4, cr * .95, .22)}<path d="M${n(x - 7)} ${n(base)} L${n(x - 3)} ${n(base - h * .52)} L${n(x + 3)} ${n(base - h * .52)} L${n(x + 7)} ${n(base)}Z" fill="#7c4a21"/>` +
+      `<path d="M${n(x)} ${n(base - h * .42)} Q${n(x - cr * .7)} ${n(base - h * .62)} ${n(x - cr * .85)} ${n(topY + cr * .3)} M${n(x)} ${n(base - h * .46)} Q${n(x + cr * .7)} ${n(base - h * .66)} ${n(x + cr * .85)} ${n(topY + cr * .3)}" stroke="#7c4a21" stroke-width="6" fill="none" stroke-linecap="round"/>${canopy}`;
+  };
+  const pine = (x, base, h, color, snowy = false) => {
+    let s = `<rect x="${n(x - 4)}" y="${n(base - h * .14)}" width="8" height="${n(h * .15)}" fill="#6b4423"/>`;
+    for (let k = 0; k < 3; k++) {
+      const w = h * (.52 - k * .12), yb = base - h * .1 - k * h * .27, yt = yb - h * .42;
+      s += `<polygon points="${n(x - w / 2)},${n(yb)} ${n(x)},${n(yt)} ${n(x + w / 2)},${n(yb)}" fill="${color}"/>`;
+      if (snowy) s += `<polygon points="${n(x - w * .17)},${n(yt + h * .13)} ${n(x)},${n(yt)} ${n(x + w * .17)},${n(yt + h * .13)}" fill="#f8fafc" opacity=".92"/>`;
+    }
+    return s;
+  };
+  const grass = (yBase, count = 46, color = tod === 'night' ? '#14532d' : '#22c55e', flowerDots = false) => {
+    let s = Array.from({ length: count }, () => {
+      const x = rr(6, 794), h = rr(12, 30), bend = rr(-9, 9);
+      return `<path d="M${n(x)} ${n(yBase)} Q${n(x + bend * .4)} ${n(yBase - h * .6)} ${n(x + bend)} ${n(yBase - h)}" stroke="${color}" stroke-width="3" fill="none" stroke-linecap="round" opacity="${n(rr(.55, 1))}"/>`;
+    }).join('');
+    if (flowerDots) s += Array.from({ length: 26 }, () =>
+      `<circle cx="${n(rr(12, 788))}" cy="${n(yBase - rr(2, 26))}" r="${n(rr(2.4, 4.6))}" fill="${pick(['#f472b6', '#facc15', '#fff', '#c084fc', '#fb923c'])}" opacity=".95"/>`).join('');
+    return s;
+  };
+  const flowerAt = (x, y, s, petal) => {
+    let p = '';
+    for (let i = 0; i < 6; i++)
+      p += `<ellipse cx="${n(x)}" cy="${n(y - 17 * s)}" rx="${n(10.5 * s)}" ry="${n(17 * s)}" fill="${petal}" transform="rotate(${i * 60} ${n(x)} ${n(y)})"/>`;
+    return p + `<circle cx="${n(x)}" cy="${n(y)}" r="${n(8.5 * s)}" fill="#fde047"/><circle cx="${n(x - 2.5 * s)}" cy="${n(y - 2.5 * s)}" r="${n(2.6 * s)}" fill="#fff7cc"/>`;
+  };
+  const butterfly = (x, y, s, color) =>
+    `<g opacity=".95"><ellipse cx="${n(x - 11 * s)}" cy="${n(y - 6 * s)}" rx="${n(12 * s)}" ry="${n(7.5 * s)}" fill="${color}" transform="rotate(-32 ${n(x - 11 * s)} ${n(y - 6 * s)})"/><ellipse cx="${n(x + 11 * s)}" cy="${n(y - 6 * s)}" rx="${n(12 * s)}" ry="${n(7.5 * s)}" fill="${color}" transform="rotate(32 ${n(x + 11 * s)} ${n(y - 6 * s)})"/><ellipse cx="${n(x - 9 * s)}" cy="${n(y + 7 * s)}" rx="${n(9 * s)}" ry="${n(6 * s)}" fill="${shade(color, -28)}" transform="rotate(28 ${n(x - 9 * s)} ${n(y + 7 * s)})"/><ellipse cx="${n(x + 9 * s)}" cy="${n(y + 7 * s)}" rx="${n(9 * s)}" ry="${n(6 * s)}" fill="${shade(color, -28)}" transform="rotate(-28 ${n(x + 9 * s)} ${n(y + 7 * s)})"/><rect x="${n(x - 2 * s)}" y="${n(y - 11 * s)}" width="${n(4 * s)}" height="${n(23 * s)}" rx="${n(2 * s)}" fill="#1f2937"/></g>`;
+  const heartPath = (cx, cy, s, fill, op = 1) =>
+    `<path d="M0 95 C-150 8 -118 -105 -54 -105 C-15 -105 0 -70 0 -42 C0 -70 15 -105 54 -105 C118 -105 150 8 0 95Z" fill="${fill}" opacity="${op}" transform="translate(${n(cx)} ${n(cy)}) scale(${n(s)})"/>`;
+  const waveLayer = (y, amp, color, op) => {
+    let d = `M0 ${n(y)}`;
+    for (let x = 0; x < 800; x += 100) d += ` Q${x + 50} ${n(y - amp)} ${x + 100} ${n(y)}`;
+    return `<path d="${d} V500 H0Z" fill="${color}" opacity="${op}"/>`;
+  };
+  const reflection = (x, yTop, width, rows, color) => Array.from({ length: rows }, (_, i) => {
+    const w = width * (0.35 + i / rows) * rr(.7, 1.15), y = yTop + i * ((492 - yTop) / rows);
+    return `<rect x="${n(x - w / 2 + rr(-7, 7))}" y="${n(y)}" width="${n(w)}" height="${n(rr(2.5, 4.5))}" rx="2" fill="${color}" opacity="${n(rr(.28, .68))}"/>`;
+  }).join('');
+  const mist = (y, op = .16) => Array.from({ length: 4 }, () =>
+    `<ellipse cx="${n(rr(80, 720))}" cy="${n(y + rr(-12, 12))}" rx="${n(rr(120, 230))}" ry="${n(rr(13, 24))}" fill="#fff" opacity="${op}" filter="url(#${uid}soft)"/>`).join('');
+  const fireflies = (count = 22) => Array.from({ length: count }, () =>
+    `<circle cx="${n(rr(20, 780))}" cy="${n(rr(300, 475))}" r="${n(rr(1.8, 3.4))}" fill="#fde68a" opacity="${n(rr(.45, 1))}"/>`).join('');
+  const boat = (x, y, s, sail = '#f8fafc') =>
+    `<g>${shadow(x, y + 30 * s, 62 * s, .2)}<line x1="${n(x)}" y1="${n(y - 96 * s)}" x2="${n(x)}" y2="${n(y + 8 * s)}" stroke="#6b4423" stroke-width="${n(5 * s)}" stroke-linecap="round"/>` +
+    `<path d="M${n(x + 5 * s)} ${n(y - 92 * s)} L${n(x + 5 * s)} ${n(y - 8 * s)} L${n(x + 58 * s)} ${n(y - 8 * s)}Z" fill="${sail}"/>` +
+    `<path d="M${n(x - 5 * s)} ${n(y - 80 * s)} L${n(x - 5 * s)} ${n(y - 8 * s)} L${n(x - 44 * s)} ${n(y - 8 * s)}Z" fill="${mainChosen ? main : '#fbbf24'}"/>` +
+    `<polygon points="${n(x)},${n(y - 98 * s)} ${n(x + 26 * s)},${n(y - 90 * s)} ${n(x)},${n(y - 82 * s)}" fill="#ef4444"/>` +
+    `<path d="M${n(x - 66 * s)} ${n(y)} L${n(x + 66 * s)} ${n(y)} L${n(x + 46 * s)} ${n(y + 28 * s)} L${n(x - 46 * s)} ${n(y + 28 * s)}Z" fill="#92400e"/>` +
+    `<rect x="${n(x - 66 * s)}" y="${n(y - 4 * s)}" width="${n(132 * s)}" height="${n(8 * s)}" rx="${n(4 * s)}" fill="#b45309"/>` +
+    `<ellipse cx="${n(x)}" cy="${n(y + 38 * s)}" rx="${n(54 * s)}" ry="${n(5 * s)}" fill="#fff" opacity=".35"/></g>`;
+  const lighthouse = (x, base, h) => {
+    const wTop = h * .17, wBot = h * .26, top = base - h;
+    let stripes = '';
+    for (let i = 0; i < 4; i++) {
+      const y1 = top + 34 + i * (h - 34) / 4, y2 = top + 34 + (i + 1) * (h - 34) / 4;
+      const wa = wTop + (wBot - wTop) * i / 4, wb = wTop + (wBot - wTop) * (i + 1) / 4;
+      stripes += `<polygon points="${n(x - wa / 2)},${n(y1)} ${n(x + wa / 2)},${n(y1)} ${n(x + wb / 2)},${n(y2)} ${n(x - wb / 2)},${n(y2)}" fill="${i % 2 ? '#f8fafc' : '#dc2626'}"/>`;
+    }
+    const beam = tod === 'day' ? '' :
+      `<polygon points="${n(x)},${n(top + 16)} ${n(x + (x < 400 ? 300 : -300))},${n(top - 26)} ${n(x + (x < 400 ? 300 : -300))},${n(top + 66)}" fill="#fde68a" opacity=".22"/>`;
+    return `${beam}<ellipse cx="${n(x)}" cy="${n(base + 6)}" rx="${n(h * .42)}" ry="17" fill="#334155"/><polygon points="${n(x - h * .34)},${n(base + 8)} ${n(x - h * .1)},${n(base - 20)} ${n(x + h * .16)},${n(base + 8)}" fill="#475569"/>${stripes}` +
+      `<rect x="${n(x - wTop * .72)}" y="${n(top + 26)}" width="${n(wTop * 1.44)}" height="9" rx="3" fill="#1f2937"/>` +
+      `<rect x="${n(x - 13)}" y="${n(top + 2)}" width="26" height="26" rx="4" fill="#fde68a"/><circle cx="${n(x)}" cy="${n(top + 15)}" r="26" fill="url(#${uid}glow)"/>` +
+      `<polygon points="${n(x - 20)},${n(top + 4)} ${n(x)},${n(top - 24)} ${n(x + 20)},${n(top + 4)}" fill="#1f2937"/>` +
+      `<rect x="${n(x - 6)}" y="${n(base - 34)}" width="12" height="34" rx="6" fill="#1f2937"/>`;
+  };
+  const lamp = (x, base, h = 74) =>
+    `<line x1="${n(x)}" y1="${n(base)}" x2="${n(x)}" y2="${n(base - h)}" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/>` +
+    (tod === 'day' ? '' : `<circle cx="${n(x)}" cy="${n(base - h - 4)}" r="30" fill="url(#${uid}glow)"/>`) +
+    `<circle cx="${n(x)}" cy="${n(base - h - 4)}" r="8" fill="${tod === 'day' ? '#e2e8f0' : '#fde68a'}"/>`;
+  const starPoints = (cx, cy, R, r, rot = -Math.PI / 2) => Array.from({ length: 10 }, (_, i) => {
+    const a = rot + i * Math.PI / 5, rad = i % 2 ? r : R;
+    return `${n(cx + Math.cos(a) * rad)},${n(cy + Math.sin(a) * rad)}`;
+  }).join(' ');
+
+  // --- طبقة السماء المشتركة ---
+  const outdoor = !['space', 'rocket', 'heart', 'square', 'triangle', 'star', 'orb'].includes(kind);
+  let sky = '';
+  if (PAL.starOp > 0 && kind !== 'snow') sky += stars(kind === 'space' || kind === 'rocket' ? 120 : 64, 340, PAL.starOp);
+  if (outdoor && kind !== 'rain') sky += clouds(ri(3, 5), kind === 'city' || kind === 'mosque' ? 130 : 185);
+  if (outdoor && tod !== 'night' && !['rain', 'snow', 'city'].includes(kind)) sky += birds(ri(3, 6));
+  if (!outdoor && kind !== 'space' && kind !== 'rocket') sky += sparkles(14, 30, 770, 26, 450, '#e9d5ff', .55);
+
+  let scene = '';
+  if (kind === 'sea') {
+    const horizon = 318, lightX = rnd() < .5 ? 98 : 702;
+    const bodyX = lightX < 400 ? rr(580, 680) : rr(120, 220);
+    scene = skyBody(bodyX, 104, 46) +
+      `<rect y="${horizon}" width="800" height="${500 - horizon}" fill="url(#${uid}water)"/>` +
+      reflection(bodyX, horizon + 12, tod === 'night' ? 46 : 74, 13, tod === 'day' ? '#fef9c3' : '#fdba74') +
+      waveLayer(horizon + 26, 9, '#ffffff', .18) + waveLayer(horizon + 62, 12, tod === 'night' ? '#0b3a5c' : '#0284c7', .5) +
+      waveLayer(horizon + 104, 14, tod === 'night' ? '#072a45' : '#0369a1', .55) +
+      Array.from({ length: 26 }, () => `<path d="M${n(rr(10, 740))} ${n(rr(horizon + 18, 478))} q16 -7 32 0" stroke="#e0f2fe" stroke-width="3" fill="none" stroke-linecap="round" opacity="${n(rr(.3, .75))}"/>`).join('') +
+      boat(rr(285, 480), rr(378, 402), rr(.92, 1.12)) +
+      boat(lightX < 400 ? rr(600, 665) : rr(135, 200), horizon + 34, .42, '#e2e8f0') +
+      lighthouse(lightX, 448, rr(168, 196)) +
+      `<path d="M0 500 L0 474 Q210 448 430 472 Q640 494 800 468 L800 500Z" fill="${tod === 'night' ? '#8a7350' : '#f2d492'}"/>` +
+      `<path d="M0 476 Q210 450 430 474 Q640 496 800 470" stroke="#fff" stroke-width="5" fill="none" opacity=".75"/>` +
+      Array.from({ length: 7 }, () => `<ellipse cx="${n(rr(30, 770))}" cy="${n(rr(478, 494))}" rx="${n(rr(5, 9))}" ry="${n(rr(3, 5))}" fill="${pick(['#fda4af', '#fff', '#fdba74'])}" opacity=".9"/>`).join('') +
+      sparkles(8, 40, 760, horizon + 16, 455, '#bae6fd', .7);
+  } else if (kind === 'city') {
+    scene = skyBody(rr(650, 720), 92, 40);
+    // طبقة خلفية أفتح
+    let bx = -16;
+    while (bx < 800) {
+      const w = rr(64, 104), h = rr(150, 300);
+      scene += `<rect x="${n(bx)}" y="${n(448 - h)}" width="${n(w)}" height="${n(h)}" fill="${tod === 'day' ? '#7d94ad' : '#232c4a'}" opacity=".8"/>`;
+      bx += w + rr(4, 14);
+    }
+    // طبقة أمامية بنوافذ مضيئة وتفاصيل أسطح
+    let x = -8;
+    while (x < 800) {
+      const w = rr(76, 112), h = rr(175, 335), top = 448 - h;
+      scene += `<rect x="${n(x)}" y="${n(top)}" width="${n(w)}" height="${n(h)}" fill="${tod === 'day' ? '#3c4c63' : '#141b31'}"/>` +
+        `<rect x="${n(x)}" y="${n(top)}" width="${n(w * .16)}" height="${n(h)}" fill="#ffffff" opacity="${tod === 'day' ? .14 : .05}"/>`;
+      if (rnd() < .65) scene += `<line x1="${n(x + w * rr(.25, .75))}" y1="${n(top)}" x2="${n(x + w * rr(.25, .75))}" y2="${n(top - rr(20, 42))}" stroke="#0f172a" stroke-width="4"/><circle cx="${n(x + w / 2)}" cy="${n(top - 24)}" r="3.4" fill="#ef4444" opacity="${tod === 'day' ? .35 : .95}"/>`;
+      if (rnd() < .45) scene += `<rect x="${n(x + w * .58)}" y="${n(top - 20)}" width="${n(w * .3)}" height="20" rx="4" fill="${tod === 'day' ? '#5b6b82' : '#1f2947'}"/>`;
+      for (let wy = top + 16; wy < 448 - 20; wy += 27)
+        for (let wx = x + 11; wx < x + w - 16; wx += 23) {
+          const lit = rnd() < litProb;
+          scene += `<rect x="${n(wx)}" y="${n(wy)}" width="13" height="16" rx="2" fill="${lit ? pick(['#fde68a', '#fcd34d', '#fff3c4']) : (tod === 'day' ? '#a8d4f0' : '#26314f')}" opacity="${lit ? rr(.75, 1) : .85}"/>`;
+        }
+      if (tod !== 'day' && rnd() < .4)
+        scene += `<rect x="${n(x + w - 15)}" y="${n(top + 34)}" width="9" height="${n(rr(52, 96))}" rx="4" fill="${pick([main, '#ec4899', '#22d3ee', '#a78bfa'])}" opacity=".9"/>`;
+      x += w + rr(5, 13);
+    }
+    // رصيف وطريق وأعمدة وسيارات
+    scene += `<rect y="448" width="800" height="10" fill="${tod === 'day' ? '#94a3b8' : '#2b3552'}"/><rect y="458" width="800" height="42" fill="${tod === 'day' ? '#475569' : '#0b1020'}"/>`;
+    for (let dx = 14; dx < 800; dx += 64) scene += `<rect x="${dx}" y="477" width="34" height="5" rx="2" fill="#facc15" opacity=".85"/>`;
+    for (let i = 0; i < 6; i++) scene += `<rect x="${n(330 + i * 26)}" y="460" width="15" height="38" fill="#f8fafc" opacity=".28"/>`;
+    for (const lx of [70, 265, 520, 725]) scene += lamp(lx + rr(-14, 14), 452, 66);
+    for (let i = 0; i < 3; i++) {
+      const cx = [150, 430, 660][i] + rr(-34, 34), cy = i % 2 ? 484 : 468, s = i % 2 ? 1 : .78;
+      const col = pick(['#dc2626', '#2563eb', '#e2e8f0', '#f59e0b', main]);
+      scene += `${shadow(cx, cy + 13 * s, 52 * s, .35)}<path d="M${n(cx - 52 * s)} ${n(cy + 8 * s)} Q${n(cx - 50 * s)} ${n(cy - 8 * s)} ${n(cx - 28 * s)} ${n(cy - 10 * s)} L${n(cx - 14 * s)} ${n(cy - 24 * s)} Q${n(cx)} ${n(cy - 29 * s)} ${n(cx + 18 * s)} ${n(cy - 23 * s)} L${n(cx + 34 * s)} ${n(cy - 10 * s)} Q${n(cx + 52 * s)} ${n(cy - 6 * s)} ${n(cx + 52 * s)} ${n(cy + 8 * s)}Z" fill="${col}"/>` +
+        `<path d="M${n(cx - 12 * s)} ${n(cy - 21 * s)} L${n(cx + 14 * s)} ${n(cy - 20 * s)} L${n(cx + 24 * s)} ${n(cy - 11 * s)} L${n(cx - 20 * s)} ${n(cy - 11 * s)}Z" fill="#bae6fd" opacity=".9"/>` +
+        `<circle cx="${n(cx - 32 * s)}" cy="${n(cy + 9 * s)}" r="${n(9 * s)}" fill="#111827"/><circle cx="${n(cx + 34 * s)}" cy="${n(cy + 9 * s)}" r="${n(9 * s)}" fill="#111827"/>` +
+        (tod === 'day' ? '' : `<polygon points="${n(cx + 52 * s)},${n(cy)} ${n(cx + 118 * s)},${n(cy - 7 * s)} ${n(cx + 118 * s)},${n(cy + 13 * s)}" fill="#fde68a" opacity=".2"/><circle cx="${n(cx + 50 * s)}" cy="${n(cy + 2 * s)}" r="${n(4 * s)}" fill="#fef9c3"/>`);
+    }
+  } else if (kind === 'forest') {
+    const leaf = mainChosen ? main : null;
+    scene = skyBody(rr(105, 175), 96, 42) +
+      `<path d="M0 330 Q200 268 420 322 Q640 372 800 306 V500 H0Z" fill="${PAL.hillFar}"/>` +
+      Array.from({ length: 11 }, (_, i) => pine(28 + i * 74 + rr(-14, 14), rr(348, 378), rr(74, 118), tod === 'night' ? '#123524' : '#2e7d4f')).join('') +
+      `<rect y="392" width="800" height="108" fill="url(#${uid}ground)"/>` +
+      `<path d="M356 500 Q386 442 372 402 Q366 378 388 360 L424 360 Q408 392 424 428 Q442 468 468 500Z" fill="${tod === 'night' ? '#6b5a43' : '#d9b77c'}"/>` +
+      Array.from({ length: 9 }, () => `<ellipse cx="${n(rr(382, 438))}" cy="${n(rr(382, 490))}" rx="${n(rr(6, 13))}" ry="${n(rr(3, 6))}" fill="#9a8a76" opacity=".8"/>`).join('') +
+      (tod === 'day' ? `<polygon points="120,60 330,500 470,500 210,60" fill="#fff7cc" opacity=".13"/><polygon points="60,90 190,500 280,500 130,90" fill="#fff7cc" opacity=".1"/>` : '');
+    const slots = [66, 162, 256, 548, 644, 736];
+    slots.forEach((sx, i) => {
+      scene += tree(sx + rr(-16, 16), rr(462, 492), rr(190, 285),
+        leaf && i % 2 ? leaf : pick(tod === 'night' ? ['#14532d', '#166534', '#0f4028'] : ['#22c55e', '#16a34a', '#2fbf71', '#15803d']));
+    });
+    scene += Array.from({ length: 6 }, () => {
+      const x = rr(40, 760), y = rr(452, 486);
+      return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rr(24, 42))}" ry="${n(rr(13, 20))}" fill="${tod === 'night' ? '#123524' : '#1e8a4c'}"/>`;
+    }).join('') +
+      Array.from({ length: 4 }, () => {
+        const x = pick([rr(300, 350), rr(455, 510)]), y = rr(452, 488);
+        return `<rect x="${n(x - 3)}" y="${n(y - 12)}" width="6" height="13" rx="3" fill="#fef3c7"/><path d="M${n(x - 13)} ${n(y - 10)} Q${n(x)} ${n(y - 30)} ${n(x + 13)} ${n(y - 10)}Z" fill="#dc2626"/><circle cx="${n(x - 5)}" cy="${n(y - 17)}" r="2.2" fill="#fff"/><circle cx="${n(x + 5)}" cy="${n(y - 14)}" r="1.8" fill="#fff"/>`;
+      }).join('') +
+      grass(498, 54, tod === 'night' ? '#166534' : '#22c55e', true) +
+      (tod === 'night' ? fireflies(26) : butterfly(rr(180, 300), rr(250, 330), 1, '#f472b6') + butterfly(rr(500, 640), rr(220, 310), .8, '#38bdf8'));
+  } else if (kind === 'space' || kind === 'orb') {
+    const cx = rr(365, 435), cy = rr(228, 262), R = kind === 'space' ? rr(98, 116) : rr(104, 122);
+    scene =
+      `<ellipse cx="${n(rr(150, 300))}" cy="${n(rr(90, 170))}" rx="240" ry="90" fill="${main}" opacity=".22" filter="url(#${uid}soft)"/>` +
+      `<ellipse cx="${n(rr(520, 680))}" cy="${n(rr(330, 420))}" rx="260" ry="100" fill="#7c3aed" opacity=".2" filter="url(#${uid}soft)"/>` +
+      `<ellipse cx="${n(rr(560, 700))}" cy="${n(rr(70, 140))}" rx="170" ry="70" fill="#0ea5e9" opacity=".16" filter="url(#${uid}soft)"/>` +
+      sparkles(16, 24, 776, 22, 468, '#e9d5ff', .8) +
+      // مذنّب
+      (() => { const x = rr(560, 690), y = rr(58, 110);
+        return `<path d="M${n(x)} ${n(y)} L${n(x - 150)} ${n(y + 62)} L${n(x - 128)} ${n(y + 30)} L${n(x - 168)} ${n(y + 88)}Z" fill="#bae6fd" opacity=".35"/><circle cx="${n(x)}" cy="${n(y)}" r="9" fill="#e0f2fe"/><circle cx="${n(x)}" cy="${n(y)}" r="30" fill="url(#${uid}glow)"/>`; })() +
+      // كوكب صغير وقمر
+      (() => { const x = rr(105, 165), y = rr(95, 150), r = rr(24, 34);
+        return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r * 1.9)}" ry="${n(r * .42)}" fill="none" stroke="#7dd3fc" stroke-width="4" opacity=".8" transform="rotate(-16 ${n(x)} ${n(y)})"/><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="url(#${uid}planet2)"/><circle cx="${n(x - r * .35)}" cy="${n(y - r * .35)}" r="${n(r * .3)}" fill="#fff" opacity=".35"/>`; })() +
+      moonAt(rr(640, 705), rr(345, 400), rr(26, 36)) +
+      Array.from({ length: 7 }, () => {
+        const x = rr(40, 760), y = rr(40, 460), s = rr(5, 13);
+        return `<polygon points="${n(x - s)},${n(y)} ${n(x - s * .3)},${n(y - s * .8)} ${n(x + s)},${n(y - s * .4)} ${n(x + s * .6)},${n(y + s * .7)} ${n(x - s * .5)},${n(y + s * .8)}" fill="#64748b" opacity=".85"/>`;
+      }).join('') +
+      `<g transform="rotate(-14 ${n(cx)} ${n(cy)})"><ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(R * 1.95)}" ry="${n(R * .46)}" fill="none" stroke="#a78bfa" stroke-width="${n(R * .09)}" opacity=".55"/></g>` +
+      `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(R * 1.55)}" fill="url(#${uid}glow)" opacity=".7"/>` +
+      `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(R)}" fill="url(#${uid}planet)"/>` +
+      `<clipPath id="${uid}pc"><circle cx="${n(cx)}" cy="${n(cy)}" r="${n(R)}"/></clipPath><g clip-path="url(#${uid}pc)">` +
+      [-.55, -.18, .2, .58].map((dy, i) =>
+        `<path d="M${n(cx - R)} ${n(cy + dy * R)} Q${n(cx)} ${n(cy + dy * R + (i % 2 ? 16 : -16))} ${n(cx + R)} ${n(cy + dy * R)} L${n(cx + R)} ${n(cy + dy * R + R * .2)} Q${n(cx)} ${n(cy + dy * R + R * .2 + (i % 2 ? 16 : -16))} ${n(cx - R)} ${n(cy + dy * R + R * .2)}Z" fill="${i % 2 ? '#ffffff' : '#1e1b4b'}" opacity="${i % 2 ? .16 : .22}"/>`).join('') +
+      Array.from({ length: 6 }, () => `<circle cx="${n(cx + rr(-.7, .7) * R)}" cy="${n(cy + rr(-.7, .7) * R)}" r="${n(rr(6, 17))}" fill="#000" opacity=".14"/>`).join('') +
+      `<ellipse cx="${n(cx - R * .38)}" cy="${n(cy - R * .42)}" rx="${n(R * .42)}" ry="${n(R * .24)}" fill="#fff" opacity=".38" transform="rotate(-28 ${n(cx - R * .38)} ${n(cy - R * .42)})"/>` +
+      `<circle cx="${n(cx + R * .55)}" cy="${n(cy + R * .18)}" r="${n(R * .95)}" fill="#020617" opacity=".34"/></g>` +
+      `<g transform="rotate(-14 ${n(cx)} ${n(cy)})"><path d="M${n(cx - R * 1.95)} ${n(cy)} A${n(R * 1.95)} ${n(R * .46)} 0 0 0 ${n(cx + R * 1.95)} ${n(cy)}" fill="none" stroke="#c4b5fd" stroke-width="${n(R * .09)}" opacity=".95"/><path d="M${n(cx - R * 1.68)} ${n(cy + 4)} A${n(R * 1.68)} ${n(R * .38)} 0 0 0 ${n(cx + R * 1.68)} ${n(cy + 4)}" fill="none" stroke="#f0abfc" stroke-width="${n(R * .04)}" opacity=".8"/></g>`;
+  } else if (kind === 'mountain') {
+    const peakX = rr(520, 590), peakY = rr(128, 162);
+    scene = skyBody(rr(105, 165), 98, 44) +
+      `<polygon points="0,500 170,${n(rr(235, 275))} 340,500" fill="${PAL.hillFar}" opacity=".75"/>` +
+      `<polygon points="430,500 640,${n(rr(215, 255))} 800,500" fill="${PAL.hillFar}" opacity=".65"/>` +
+      `<polygon points="0,500 268,${n(rr(185, 220))} 545,500" fill="${tod === 'night' ? '#24344d' : '#4a6285'}"/>` +
+      `<polygon points="268,${n(200)} 545,500 340,500" fill="#000" opacity=".16"/>` +
+      `<polygon points="300,500 ${n(peakX)},${n(peakY)} 800,500" fill="${tod === 'night' ? '#16233a' : '#334e73'}"/>` +
+      `<polygon points="${n(peakX)},${n(peakY)} 800,500 585,500" fill="#000" opacity=".18"/>` +
+      `<polygon points="${n(peakX - 58)},${n(peakY + 86)} ${n(peakX)},${n(peakY)} ${n(peakX + 58)},${n(peakY + 86)} ${n(peakX + 30)},${n(peakY + 70)} ${n(peakX + 8)},${n(peakY + 92)} ${n(peakX - 18)},${n(peakY + 68)} ${n(peakX - 34)},${n(peakY + 88)}" fill="#f8fafc"/>` +
+      `<polygon points="${n(268 - 42)},${n(262)} 268,${n(200)} ${n(268 + 42)},${n(262)} ${n(268 + 16)},${n(248)} 268,${n(268)} ${n(268 - 20)},${n(246)}" fill="#eef6ff" opacity=".95"/>` +
+      mist(peakY + 118, .2) + mist(345, .13) +
+      Array.from({ length: 13 }, (_, i) => pine(24 + i * 63 + rr(-13, 13), rr(452, 478), rr(58, 96), tod === 'night' ? '#0d2b1c' : '#1e6b45')).join('') +
+      `<ellipse cx="400" cy="474" rx="255" ry="30" fill="url(#${uid}water)" opacity=".92"/>` +
+      `<polygon points="${n(peakX - 120)},486 ${n(peakX - 40)},448 ${n(peakX + 55)},486" fill="#dbeafe" opacity=".28"/>` +
+      reflection(400, 456, 190, 5, '#e0f2fe') +
+      grass(499, 40, tod === 'night' ? '#14532d' : '#2f9e5f', tod !== 'night');
+  } else if (kind === 'moon') {
+    const mx = rr(545, 645), my = rr(105, 140);
+    scene = moonAt(mx, my, rr(58, 70)) +
+      (() => { const x = rr(120, 250), y = rr(70, 120);
+        return `<line x1="${n(x)}" y1="${n(y)}" x2="${n(x + 105)}" y2="${n(y + 44)}" stroke="#e0f2fe" stroke-width="3.4" stroke-linecap="round" opacity=".85"/><line x1="${n(x)}" y1="${n(y)}" x2="${n(x + 66)}" y2="${n(y + 28)}" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="${n(x)}" cy="${n(y)}" r="5" fill="#fff"/>`; })() +
+      `<path d="M0 372 Q190 308 400 362 Q610 414 800 348 V500 H0Z" fill="#16263f"/>` +
+      `<path d="M0 428 Q230 378 460 424 Q650 460 800 420 V500 H0Z" fill="#0a1728"/>` +
+      Array.from({ length: 9 }, (_, i) => pine(36 + i * 92 + rr(-18, 18), rr(438, 472), rr(78, 128), '#07182b')).join('') +
+      // كوخ بنوافذ مضيئة ودخان
+      (() => { const x = rr(120, 185), y = 452;
+        return `${shadow(x + 55, y + 6, 78, .4)}<rect x="${n(x)}" y="${n(y - 78)}" width="112" height="78" fill="#2b2118"/><polygon points="${n(x - 14)},${n(y - 78)} ${n(x + 56)},${n(y - 132)} ${n(x + 126)},${n(y - 78)}" fill="#171008"/>` +
+          `<rect x="${n(x + 82)}" y="${n(y - 128)}" width="17" height="36" fill="#3a2c1e"/>` +
+          [0, 1, 2].map(i => `<circle cx="${n(x + 92 + i * 9)}" cy="${n(y - 140 - i * 17)}" r="${n(8 + i * 4)}" fill="#cbd5e1" opacity="${.34 - i * .08}"/>`).join('') +
+          `<rect x="${n(x + 16)}" y="${n(y - 58)}" width="30" height="32" rx="3" fill="#fde68a"/><line x1="${n(x + 31)}" y1="${n(y - 58)}" x2="${n(x + 31)}" y2="${n(y - 26)}" stroke="#92400e" stroke-width="3"/><line x1="${n(x + 16)}" y1="${n(y - 42)}" x2="${n(x + 46)}" y2="${n(y - 42)}" stroke="#92400e" stroke-width="3"/>` +
+          `<rect x="${n(x + 64)}" y="${n(y - 52)}" width="30" height="52" rx="4" fill="#4a2f1a"/><circle cx="${n(x + 87)}" cy="${n(y - 26)}" r="3.4" fill="#fbbf24"/>` +
+          `<ellipse cx="${n(x + 31)}" cy="${n(y + 12)}" rx="42" ry="6" fill="#fde68a" opacity=".22"/>`;
+      })() +
+      `<path d="M250 500 Q330 452 430 462 Q560 474 660 500Z" fill="#1c2c42"/>` +
+      fireflies(24) + mist(438, .1);
+  } else if (kind === 'sun') {
+    const sx = rr(350, 450), sy = tod === 'day' ? rr(150, 190) : tod === 'night' ? 130 : rr(292, 322);
+    scene = (tod === 'night' ? moonAt(sx, sy, 56) : sunAt(sx, sy, tod === 'sunset' ? 88 : 66)) +
+      clouds(4, 210, tod === 'sunset' ? '#fda4af' : PAL.cloud, tod === 'sunset' ? .55 : PAL.cloudOp, 1.15) +
+      (tod === 'night' ? '' : birds(6, tod === 'sunset' ? 'rgba(40,16,50,.8)' : PAL.bird)) +
+      `<path d="M0 392 Q200 332 420 382 Q630 428 800 368 V500 H0Z" fill="${PAL.hillFar}"/>` +
+      `<path d="M0 448 Q240 402 480 442 Q660 470 800 438 V500 H0Z" fill="${PAL.hillNear}"/>` +
+      tree(rr(88, 135), 470, rr(165, 205), tod === 'day' ? '#1e8a4c' : '#1d2b26') +
+      tree(rr(665, 720), 478, rr(140, 180), tod === 'day' ? '#22a35a' : '#16241f') +
+      Array.from({ length: 7 }, (_, i) => `<path d="M${n(60 + i * 112)} 500 Q${n(120 + i * 96)} 462 ${n(190 + i * 82)} 448" stroke="${tod === 'day' ? '#157347' : '#0d2018'}" stroke-width="5" fill="none" opacity=".55"/>`).join('') +
+      grass(499, 58, tod === 'day' ? '#22c55e' : '#173d2a', true) +
+      (tod === 'night' ? fireflies(20) : sparkles(9, 60, 740, 330, 470, '#fde68a', .65));
+  } else if (kind === 'heart') {
+    const fill = mainChosen ? `url(#${uid}main)` : `url(#${uid}heart)`;
+    scene = Array.from({ length: 22 }, () =>
+      `<circle cx="${n(rr(24, 776))}" cy="${n(rr(24, 476))}" r="${n(rr(7, 30))}" fill="${pick(['#f472b6', '#c084fc', main, '#fda4af'])}" opacity="${n(rr(.07, .2))}"/>`).join('') +
+      shadow(400, 448, 150, .38) +
+      heartPath(400, 248, 1.42, fill) +
+      heartPath(400, 248, 1.42, 'none') .replace('fill="none"', `fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2.4"`) +
+      `<ellipse cx="332" cy="168" rx="52" ry="27" fill="#fff" opacity=".34" transform="rotate(-32 332 168)"/>` +
+      Array.from({ length: 9 }, () =>
+        heartPath(rr(60, 740), rr(55, 430), rr(.1, .3), pick(['#f472b6', '#fb7185', '#c084fc', main]), rr(.5, .95))).join('') +
+      sparkles(18, 40, 760, 30, 460, '#fbcfe8', .9);
+  } else if (kind === 'desert') {
+    scene = skyBody(rr(620, 700), 100, 50) +
+      `<path d="M0 356 Q210 292 430 350 Q640 402 800 338 V500 H0Z" fill="${tod === 'night' ? '#7a5a34' : '#e8a84c'}"/>` +
+      `<path d="M0 356 Q210 292 430 350 Q640 402 800 338" stroke="${tod === 'night' ? '#a37f4a' : '#fcd9a0'}" stroke-width="5" fill="none" opacity=".8"/>` +
+      `<path d="M0 438 Q260 376 520 432 Q680 464 800 428 V500 H0Z" fill="${tod === 'night' ? '#5d4426' : '#d98a2b'}"/>` +
+      Array.from({ length: 8 }, (_, i) =>
+        `<path d="M${n(rr(0, 120) + i * 8)} ${n(452 + i * 5)} Q400 ${n(408 + i * 9)} ${n(800 - rr(0, 90))} ${n(446 + i * 5)}" stroke="${tod === 'night' ? '#4a351e' : '#b96f1e'}" stroke-width="3" fill="none" opacity=".5"/>`).join('') +
+      // واحة ونخلة
+      (() => { const x = rr(105, 150);
+        return `<ellipse cx="${n(x + 26)}" cy="466" rx="86" ry="17" fill="url(#${uid}water)"/><ellipse cx="${n(x + 8)}" cy="462" rx="34" ry="5" fill="#e0f2fe" opacity=".55"/>` +
+          `<path d="M${n(x)} 462 Q${n(x + 14)} 386 ${n(x + 34)} 322" stroke="#8a5a2b" stroke-width="13" fill="none" stroke-linecap="round"/>` +
+          Array.from({ length: 7 }, (_, i) => { const a = -2.75 + i * .46;
+            return `<path d="M${n(x + 34)} 322 Q${n(x + 34 + Math.cos(a) * 58)} ${n(322 + Math.sin(a) * 44 - 16)} ${n(x + 34 + Math.cos(a) * 104)} ${n(322 + Math.sin(a) * 62 + 26)}" stroke="${tod === 'night' ? '#14532d' : '#1e9e57'}" stroke-width="7" fill="none" stroke-linecap="round"/>`; }).join('') +
+          `<circle cx="${n(x + 26)}" cy="334" r="8" fill="#b45309"/><circle cx="${n(x + 44)}" cy="336" r="7" fill="#92400e"/>`;
+      })() +
+      // جمل
+      (() => { const x = rr(505, 575), y = 438, c = tod === 'night' ? '#2a1d12' : '#8a5a2b';
+        return `${shadow(x, y + 34, 92, .3)}<g stroke="${c}" stroke-linecap="round" fill="none">` +
+          `<path d="M${n(x - 52)} ${n(y - 6)} L${n(x - 58)} ${n(y + 32)} M${n(x - 34)} ${n(y - 4)} L${n(x - 28)} ${n(y + 32)} M${n(x + 38)} ${n(y - 4)} L${n(x + 34)} ${n(y + 32)} M${n(x + 56)} ${n(y - 8)} L${n(x + 64)} ${n(y + 32)}" stroke-width="11"/>` +
+          `<path d="M${n(x + 62)} ${n(y - 34)} Q${n(x + 92)} ${n(y - 78)} ${n(x + 104)} ${n(y - 104)}" stroke-width="19"/>` +
+          `<path d="M${n(x - 74)} ${n(y - 30)} Q${n(x - 92)} ${n(y - 4)} ${n(x - 86)} ${n(y + 20)}" stroke-width="7"/></g>` +
+          `<ellipse cx="${n(x)}" cy="${n(y - 34)}" rx="80" ry="34" fill="${c}"/>` +
+          `<path d="M${n(x - 36)} ${n(y - 58)} Q${n(x)} ${n(y - 96)} ${n(x + 36)} ${n(y - 58)}Z" fill="${c}"/>` +
+          `<rect x="${n(x - 27)}" y="${n(y - 82)}" width="54" height="24" rx="7" fill="${mainChosen ? main : '#b91c1c'}"/>` +
+          `<ellipse cx="${n(x + 116)}" cy="${n(y - 108)}" rx="24" ry="13" fill="${c}" transform="rotate(18 ${n(x + 116)} ${n(y - 108)})"/>` +
+          `<circle cx="${n(x + 112)}" cy="${n(y - 112)}" r="3.2" fill="#120a04"/>`;
+      })() +
+      // صبّارة وصخور وآثار أقدام
+      (() => { const x = rr(700, 745), y = 478, c = tod === 'night' ? '#14532d' : '#1e9e57';
+        return `${shadow(x, y + 4, 34, .25)}<g fill="${c}"><rect x="${n(x - 11)}" y="${n(y - 104)}" width="22" height="104" rx="11"/><rect x="${n(x - 38)}" y="${n(y - 76)}" width="16" height="42" rx="8"/><rect x="${n(x - 38)}" y="${n(y - 44)}" width="30" height="15" rx="7"/><rect x="${n(x + 22)}" y="${n(y - 88)}" width="16" height="48" rx="8"/><rect x="${n(x + 8)}" y="${n(y - 52)}" width="30" height="15" rx="7"/></g>${flowerAt(x, y - 112, .55, '#f472b6')}`;
+      })() +
+      Array.from({ length: 6 }, () => `<ellipse cx="${n(rr(30, 770))}" cy="${n(rr(458, 492))}" rx="${n(rr(9, 22))}" ry="${n(rr(5, 9))}" fill="#9a7b52" opacity=".8"/>`).join('') +
+      Array.from({ length: 7 }, (_, i) => `<ellipse cx="${n(300 + i * 34)}" cy="${n(478 - (i % 2) * 9)}" rx="9" ry="4" fill="#a96f24" opacity=".55" transform="rotate(-14 ${n(300 + i * 34)} ${n(478 - (i % 2) * 9)})"/>`).join('');
+  } else if (kind === 'rain') {
+    scene =
+      Array.from({ length: 6 }, (_, i) => pine(50 + i * 138 + rr(-20, 20), 448, rr(110, 165), '#22303f')).join('') +
+      `<rect y="442" width="800" height="58" fill="${tod === 'night' ? '#0d1622' : '#334155'}"/>` +
+      Array.from({ length: 6 }, () => {
+        const x = rr(70, 730), y = rr(456, 488), rx = rr(42, 82);
+        return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(rx * .16)}" fill="#7dd3fc" opacity=".34"/>` +
+          [0.35, 0.62, 0.9].map(k => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx * k)}" ry="${n(rx * .16 * k)}" fill="none" stroke="#bae6fd" stroke-width="2" opacity=".5"/>`).join('');
+      }).join('') +
+      (has(t, ['برق', 'رعد', 'lightning']) || rnd() < .3
+        ? `<polygon points="618,118 566,238 606,238 548,352 652,214 608,214 656,118" fill="#fde047" opacity=".92"/><polygon points="618,118 566,238 606,238 548,352 652,214 608,214 656,118" fill="url(#${uid}glow)" opacity=".6"/>` : '') +
+      clouds(6, 128, tod === 'night' ? '#1e293b' : '#3d4c63', .97, 1.5) +
+      clouds(4, 168, tod === 'night' ? '#2b3a52' : '#54677f', .9, 1.2) +
+      // شخص بمظلة
+      (() => { const x = rr(360, 440);
+        return `${shadow(x, 470, 74, .4)}<path d="M${n(x - 128)} 218 A128 128 0 0 1 ${n(x + 128)} 218 Q${n(x + 96)} 198 ${n(x + 64)} 218 Q${n(x + 32)} 198 ${n(x)} 218 Q${n(x - 32)} 198 ${n(x - 64)} 218 Q${n(x - 96)} 198 ${n(x - 128)} 218Z" fill="${mainChosen ? main : '#dc2626'}"/>` +
+          `<path d="M${n(x - 128)} 218 A128 128 0 0 1 ${n(x)} 90 L${n(x)} 218 Q${n(x - 32)} 198 ${n(x - 64)} 218 Q${n(x - 96)} 198 ${n(x - 128)} 218Z" fill="#fff" opacity=".16"/>` +
+          `<line x1="${n(x)}" y1="86" x2="${n(x)}" y2="338" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/><path d="M${n(x)} 338 q0 24 -24 20" stroke="#1f2937" stroke-width="6" fill="none" stroke-linecap="round"/>` +
+          `<circle cx="${n(x - 4)}" cy="272" r="25" fill="#f2c49b"/><path d="M${n(x - 30)} 268 a26 26 0 0 1 52 0 l0 -8 a26 20 0 0 0 -52 0Z" fill="#3b2a1a"/>` +
+          `<path d="M${n(x - 34)} 300 Q${n(x)} 284 ${n(x + 30)} 300 L${n(x + 40)} 408 L${n(x - 42)} 408Z" fill="#1e3a5f"/>` +
+          `<path d="M${n(x + 24)} 316 Q${n(x + 44)} 330 ${n(x + 26)} 344" stroke="#1e3a5f" stroke-width="15" fill="none" stroke-linecap="round"/>` +
+          `<path d="M${n(x - 18)} 408 L${n(x - 24)} 462 M${n(x + 18)} 408 L${n(x + 28)} 462" stroke="#17263c" stroke-width="16" stroke-linecap="round"/>` +
+          `<path d="M${n(x - 40)} 466 h34 M${n(x + 14)} 466 h36" stroke="#facc15" stroke-width="11" stroke-linecap="round"/>`;
+      })() +
+      Array.from({ length: 86 }, () => {
+        const x = rr(-10, 810), y = rr(120, 470), len = rr(24, 42);
+        return `<line x1="${n(x)}" y1="${n(y)}" x2="${n(x - len * .28)}" y2="${n(y + len)}" stroke="#bae6fd" stroke-width="${n(rr(1.8, 3.2))}" stroke-linecap="round" opacity="${n(rr(.35, .85))}"/>`;
+      }).join('') +
+      Array.from({ length: 18 }, () => `<path d="M${n(rr(20, 780))} ${n(rr(452, 492))} q7 -10 14 0" stroke="#e0f2fe" stroke-width="2.4" fill="none" opacity=".65"/>`).join('');
+  } else if (kind === 'snow') {
+    scene = (tod === 'night' ? moonAt(672, 96, 42) : sunAt(672, 96, 40)) +
+      `<path d="M0 392 Q220 332 460 384 Q650 424 800 378 V500 H0Z" fill="${tod === 'night' ? '#b9c9de' : '#eef6ff'}"/>` +
+      `<path d="M0 452 Q260 412 520 448 Q680 468 800 444 V500 H0Z" fill="${tod === 'night' ? '#93a9c4' : '#ffffff'}"/>` +
+      Array.from({ length: 8 }, (_, i) => pine(42 + i * 100 + rr(-22, 22), rr(430, 466), rr(105, 168), tod === 'night' ? '#123a2a' : '#1e6b45', true)).join('') +
+      // كوخ
+      (() => { const x = rr(575, 625), y = 458;
+        return `${shadow(x + 62, y + 6, 86, .22)}<rect x="${n(x)}" y="${n(y - 84)}" width="124" height="84" fill="#7c4a21"/><polygon points="${n(x - 16)},${n(y - 84)} ${n(x + 62)},${n(y - 142)} ${n(x + 140)},${n(y - 84)}" fill="#5b3413"/>` +
+          `<polygon points="${n(x - 16)},${n(y - 84)} ${n(x + 62)},${n(y - 142)} ${n(x + 140)},${n(y - 84)} ${n(x + 122)},${n(y - 84)} ${n(x + 62)},${n(y - 128)} ${n(x + 2)},${n(y - 84)}" fill="#fff"/>` +
+          `<rect x="${n(x + 90)}" y="${n(y - 136)}" width="17" height="38" fill="#6b4423"/>` +
+          [0, 1, 2].map(i => `<circle cx="${n(x + 100 + i * 10)}" cy="${n(y - 148 - i * 18)}" r="${n(8 + i * 4.5)}" fill="#fff" opacity="${.55 - i * .13}"/>`).join('') +
+          `<rect x="${n(x + 18)}" y="${n(y - 62)}" width="32" height="34" rx="3" fill="#fde68a"/><line x1="${n(x + 34)}" y1="${n(y - 62)}" x2="${n(x + 34)}" y2="${n(y - 28)}" stroke="#7c4a21" stroke-width="3"/>` +
+          `<rect x="${n(x + 70)}" y="${n(y - 56)}" width="32" height="56" rx="4" fill="#4a2f1a"/><circle cx="${n(x + 94)}" cy="${n(y - 28)}" r="3.4" fill="#fbbf24"/>`;
+      })() +
+      // رجل الثلج
+      (() => { const x = rr(255, 330);
+        return `${shadow(x, 476, 66, .2)}<circle cx="${n(x)}" cy="428" r="50" fill="#fff"/><circle cx="${n(x)}" cy="352" r="37" fill="#fff"/><circle cx="${n(x)}" cy="292" r="27" fill="#fff"/>` +
+          `<circle cx="${n(x - 16)}" cy="414" r="13" fill="#dbeafe" opacity=".7"/><circle cx="${n(x - 10)}" cy="340" r="9" fill="#dbeafe" opacity=".7"/>` +
+          `<path d="M${n(x - 34)} 366 Q${n(x - 84)} 338 ${n(x - 102)} 300 M${n(x + 34)} 366 Q${n(x + 82)} 344 ${n(x + 104)} 312" stroke="#7c4a21" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+          `<circle cx="${n(x - 9)}" cy="286" r="3.6" fill="#111827"/><circle cx="${n(x + 9)}" cy="286" r="3.6" fill="#111827"/><polygon points="${n(x)},292 ${n(x + 36)},299 ${n(x)},306" fill="#f97316"/>` +
+          `<path d="M${n(x - 13)} 308 Q${n(x)} 316 ${n(x + 13)} 308" stroke="#334155" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+          `<rect x="${n(x - 30)}" y="316" width="60" height="15" rx="7" fill="${mainChosen ? main : '#dc2626'}"/><rect x="${n(x + 12)}" y="326" width="16" height="42" rx="6" fill="${mainChosen ? main : '#b91c1c'}"/>` +
+          [344, 366, 420, 444].map(y => `<circle cx="${n(x)}" cy="${y}" r="4.4" fill="#1f2937"/>`).join('') +
+          `<rect x="${n(x - 27)}" y="258" width="54" height="10" rx="5" fill="#1f2937"/><rect x="${n(x - 18)}" y="222" width="36" height="38" rx="4" fill="#1f2937"/><rect x="${n(x - 18)}" y="248" width="36" height="10" fill="${mainChosen ? main : '#dc2626'}"/>`;
+      })() +
+      Array.from({ length: 9 }, (_, i) => `<ellipse cx="${n(120 + i * 62)}" cy="${n(482 - (i % 2) * 10)}" rx="11" ry="4.4" fill="#b8cadd" opacity=".75"/>`).join('') +
+      Array.from({ length: 78 }, () => `<circle cx="${n(rr(4, 796))}" cy="${n(rr(4, 486))}" r="${n(rr(1.6, 4.6))}" fill="#fff" opacity="${n(rr(.5, 1))}"/>`).join('') +
+      sparkles(10, 30, 770, 360, 485, '#ffffff', .8);
+  } else if (kind === 'river') {
+    scene = skyBody(rr(640, 705), 94, 42) +
+      `<path d="M0 316 Q210 262 430 308 Q640 350 800 300 V500 H0Z" fill="${PAL.hillFar}"/>` +
+      `<rect y="352" width="800" height="148" fill="url(#${uid}ground)"/>` +
+      `<path d="M322 500 C348 438 306 402 338 356 C356 330 352 318 360 300 L452 300 C446 332 486 366 472 410 C458 452 500 476 528 500Z" fill="url(#${uid}water)"/>` +
+      `<path d="M322 500 C348 438 306 402 338 356 C356 330 352 318 360 300 M452 300 C446 332 486 366 472 410 C458 452 500 476 528 500" stroke="${tod === 'night' ? '#6b5a43' : '#e6cf9a'}" stroke-width="9" fill="none" opacity=".85"/>` +
+      [-34, 0, 34].map(off =>
+        `<path d="M${n(408 + off)} 312 C${n(392 + off)} 360 ${n(372 + off)} 404 ${n(398 + off)} 488" stroke="#e0f2fe" stroke-width="4" fill="none" stroke-dasharray="20 24" stroke-linecap="round" opacity=".65"/>`).join('') +
+      sparkles(12, 320, 500, 320, 485, '#bae6fd', .8) +
+      // جسر مقوّس
+      `<path d="M238 402 Q400 332 562 402 L562 426 Q400 360 238 426Z" fill="#8a5a2b"/>` +
+      Array.from({ length: 9 }, (_, i) => { const x = 262 + i * 35, y = 398 - Math.sin(i / 8 * Math.PI) * 34;
+        return `<line x1="${n(x)}" y1="${n(y - 34)}" x2="${n(x)}" y2="${n(y + 8)}" stroke="#6b4423" stroke-width="6" stroke-linecap="round"/>`; }).join('') +
+      `<path d="M246 376 Q400 308 554 376" stroke="#a9713a" stroke-width="8" fill="none" stroke-linecap="round"/>` +
+      Array.from({ length: 7 }, (_, i) => `<line x1="${n(282 + i * 40)}" y1="${n(404 - Math.sin(i / 6 * Math.PI) * 30)}" x2="${n(282 + i * 40)}" y2="${n(424 - Math.sin(i / 6 * Math.PI) * 30)}" stroke="#5b3a17" stroke-width="4" opacity=".6"/>`).join('') +
+      [92, 196, 618, 716].map((x, i) => tree(x + rr(-14, 14), rr(458, 490), rr(150, 215), pick(tod === 'night' ? ['#14532d', '#166534'] : ['#22c55e', '#16a34a', '#2fbf71']))).join('') +
+      Array.from({ length: 10 }, () => {
+        const x = pick([rr(286, 330), rr(478, 522)]), y = rr(420, 492);
+        return `<path d="M${n(x)} ${n(y)} Q${n(x + rr(-6, 6))} ${n(y - 34)} ${n(x + rr(-10, 10))} ${n(y - 58)}" stroke="#1e8a4c" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="${n(x - 4)}" y="${n(y - 72)}" width="8" height="24" rx="4" fill="#7c4a21"/>`;
+      }).join('') +
+      // بطتان
+      [[352, 452], [452, 472]].map(([x, y]) =>
+        `<ellipse cx="${n(x)}" cy="${n(y + 10)}" rx="30" ry="5" fill="#e0f2fe" opacity=".45"/><ellipse cx="${n(x)}" cy="${n(y)}" rx="25" ry="14" fill="#f8fafc"/><circle cx="${n(x + 20)}" cy="${n(y - 13)}" r="10" fill="#f8fafc"/><polygon points="${n(x + 28)},${n(y - 14)} ${n(x + 42)},${n(y - 10)} ${n(x + 28)},${n(y - 6)}" fill="#f59e0b"/><circle cx="${n(x + 23)}" cy="${n(y - 15)}" r="2" fill="#111827"/><path d="M${n(x - 14)} ${n(y - 4)} Q${n(x + 2)} ${n(y - 14)} ${n(x + 12)} ${n(y - 2)}" stroke="#cbd5e1" stroke-width="4" fill="none"/>`).join('') +
+      grass(499, 48, tod === 'night' ? '#166534' : '#22c55e', true) +
+      (tod === 'night' ? fireflies(18) : '');
+  } else if (kind === 'farm') {
+    scene = skyBody(rr(105, 160), 96, 44) +
+      `<path d="M0 330 Q220 282 450 322 Q650 356 800 314 V500 H0Z" fill="${PAL.hillFar}"/>` +
+      `<rect y="356" width="800" height="144" fill="url(#${uid}ground)"/>` +
+      Array.from({ length: 13 }, (_, i) =>
+        `<path d="M${n(400 + (i - 6) * 24)} 360 L${n(400 + (i - 6) * 118)} 500" stroke="${tod === 'night' ? '#0d2b1c' : '#157347'}" stroke-width="6" opacity=".6"/>`).join('') +
+      Array.from({ length: 52 }, () => {
+        const y = rr(372, 492), spread = (y - 356) * 2.1;
+        return `<circle cx="${n(400 + rr(-spread, spread))}" cy="${n(y)}" r="${n(rr(2.6, 5))}" fill="${pick(['#facc15', '#fde047', '#fff7cc'])}" opacity=".92"/>`;
+      }).join('') +
+      `<path d="M368 500 Q392 448 470 420 L540 420 Q470 456 452 500Z" fill="${tod === 'night' ? '#5d4a33' : '#d9b77c'}"/>` +
+      // صومعة وحظيرة
+      (() => { const x = rr(552, 588), y = 424;
+        return `${shadow(x + 78, y + 6, 104, .26)}<rect x="${n(x - 58)}" y="${n(y - 150)}" width="46" height="150" fill="#c3ccd8"/><path d="M${n(x - 58)} ${n(y - 150)} A23 23 0 0 1 ${n(x - 12)} ${n(y - 150)}Z" fill="#8fa0b5"/>` +
+          [0, 1, 2, 3].map(i => `<line x1="${n(x - 58)}" y1="${n(y - 116 + i * 34)}" x2="${n(x - 12)}" y2="${n(y - 116 + i * 34)}" stroke="#8fa0b5" stroke-width="3"/>`).join('') +
+          `<rect x="${n(x)}" y="${n(y - 118)}" width="168" height="118" fill="#b91c1c"/><rect x="${n(x)}" y="${n(y - 118)}" width="168" height="118" fill="#000" opacity="${tod === 'night' ? .3 : 0}"/>` +
+          `<polygon points="${n(x - 16)},${n(y - 118)} ${n(x + 84)},${n(y - 188)} ${n(x + 184)},${n(y - 118)}" fill="#7f1d1d"/>` +
+          `<rect x="${n(x + 58)}" y="${n(y - 76)}" width="54" height="76" fill="#fef3c7"/><path d="M${n(x + 58)} ${n(y - 76)} L${n(x + 112)} ${n(y)} M${n(x + 112)} ${n(y - 76)} L${n(x + 58)} ${n(y)}" stroke="#b91c1c" stroke-width="6"/>` +
+          `<rect x="${n(x + 66)}" y="${n(y - 142)}" width="38" height="34" fill="#fef3c7"/><line x1="${n(x + 85)}" y1="${n(y - 142)}" x2="${n(x + 85)}" y2="${n(y - 108)}" stroke="#b91c1c" stroke-width="4"/>` +
+          `<rect x="${n(x + 16)}" y="${n(y - 84)}" width="28" height="28" fill="${tod === 'day' ? '#bae6fd' : '#fde68a'}"/><rect x="${n(x + 126)}" y="${n(y - 84)}" width="28" height="28" fill="${tod === 'day' ? '#bae6fd' : '#fde68a'}"/>`;
+      })() +
+      tree(rr(84, 128), 452, rr(165, 205), tod === 'night' ? '#14532d' : '#22a35a') +
+      // سور وبالات قش
+      `<g fill="#8a5a2b"><rect x="0" y="442" width="330" height="8"/><rect x="0" y="468" width="330" height="8"/>` +
+      Array.from({ length: 7 }, (_, i) => `<rect x="${n(16 + i * 50)}" y="428" width="11" height="62" rx="4"/>`).join('') + `</g>` +
+      [[392, 470, 25], [452, 484, 19]].map(([x, y, r]) =>
+        `${shadow(x, y + r * .8, r * 1.1, .24)}<circle cx="${n(x)}" cy="${n(y)}" r="${r}" fill="#eab308"/><circle cx="${n(x)}" cy="${n(y)}" r="${n(r * .66)}" fill="none" stroke="#b45309" stroke-width="3.4"/><circle cx="${n(x)}" cy="${n(y)}" r="${n(r * .34)}" fill="none" stroke="#b45309" stroke-width="3"/>`).join('') +
+      grass(499, 42, tod === 'night' ? '#166534' : '#22c55e', true);
+  } else if (kind === 'mosque') {
+    const wallC = tod === 'day' ? '#f3e5c3' : tod === 'sunset' ? '#d9b48f' : '#b8a888';
+    const domeC = mainChosen ? main : '#0f766e';
+    const minaret = x =>
+      `${shadow(x, 462, 40, .3)}<rect x="${n(x - 17)}" y="196" width="34" height="264" fill="${wallC}"/><rect x="${n(x - 17)}" y="196" width="10" height="264" fill="#fff" opacity=".22"/>` +
+      `<rect x="${n(x - 27)}" y="252" width="54" height="15" rx="5" fill="${shade(wallC, -34)}"/><rect x="${n(x - 27)}" y="338" width="54" height="13" rx="5" fill="${shade(wallC, -34)}"/>` +
+      `<polygon points="${n(x - 24)},198 ${n(x)},104 ${n(x + 24)},198" fill="${domeC}"/><circle cx="${n(x)}" cy="94" r="7" fill="#fbbf24"/>` +
+      `<path d="M${n(x + 7)} 78 A11 11 0 1 0 ${n(x + 7)} 100 A8.6 8.6 0 1 1 ${n(x + 7)} 78Z" fill="#fde68a"/>` +
+      [286, 372].map(y => `<path d="M${n(x - 8)} ${y + 30} L${n(x - 8)} ${y + 8} Q${n(x)} ${y - 6} ${n(x + 8)} ${y + 8} L${n(x + 8)} ${y + 30}Z" fill="${tod === 'day' ? '#7dd3fc' : '#fde68a'}"/>`).join('');
+    scene = skyBody(rr(655, 715), 92, 38) +
+      `<rect y="456" width="800" height="44" fill="${tod === 'night' ? '#14102e' : tod === 'sunset' ? '#4a3350' : '#c9b18a'}"/>` +
+      Array.from({ length: 7 }, (_, i) => `<ellipse cx="${n(90 + i * 104)}" cy="${n(474 + (i % 2) * 12)}" rx="34" ry="5" fill="#fde68a" opacity="${tod === 'day' ? .12 : .24}"/>`).join('') +
+      minaret(132) + minaret(668) +
+      `${shadow(400, 464, 215, .32)}<rect x="218" y="300" width="364" height="160" fill="${wallC}"/><rect x="218" y="300" width="52" height="160" fill="#fff" opacity=".2"/>` +
+      `<rect x="206" y="288" width="388" height="17" rx="6" fill="${shade(wallC, -40)}"/>` +
+      `<path d="M400 150 C478 214 524 248 532 292 L268 292 C276 248 322 214 400 150Z" fill="${domeC}"/>` +
+      [-120, -72, -30, 30, 72, 120].map(dx =>
+        `<path d="M400 158 Q${n(400 + dx * .72)} 224 ${n(400 + dx)} 290" stroke="#ffffff" stroke-width="3" fill="none" opacity=".22"/>`).join('') +
+      `<ellipse cx="356" cy="218" rx="42" ry="66" fill="#fff" opacity=".14" transform="rotate(-18 356 218)"/>` +
+      `<line x1="400" y1="150" x2="400" y2="112" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/><circle cx="400" cy="106" r="8" fill="#fbbf24"/>` +
+      `<path d="M412 76 A19 19 0 1 0 412 114 A15 15 0 1 1 412 76Z" fill="#fde68a"/>` +
+      Array.from({ length: 5 }, (_, i) => {
+        const x = 272 + i * 64;
+        if (i === 2) return '';
+        return `<path d="M${x - 17} 414 L${x - 17} 356 Q${x} 330 ${x + 17} 356 L${x + 17} 414Z" fill="${tod === 'day' ? '#7dd3fc' : '#fde68a'}"/><line x1="${x}" y1="342" x2="${x}" y2="414" stroke="${shade(wallC, -60)}" stroke-width="3.4"/>`;
+      }).join('') +
+      `<path d="M368 460 L368 372 Q400 338 432 372 L432 460Z" fill="#134e4a"/><line x1="400" y1="352" x2="400" y2="460" stroke="#0b3532" stroke-width="4"/><circle cx="388" cy="416" r="4" fill="#fbbf24"/><circle cx="412" cy="416" r="4" fill="#fbbf24"/>` +
+      `<rect x="338" y="460" width="124" height="10" fill="${shade(wallC, -52)}"/><rect x="322" y="470" width="156" height="10" fill="${shade(wallC, -70)}"/>` +
+      // نخلتان وفوانيس
+      [196, 604].map(x =>
+        `<path d="M${x} 462 Q${n(x + 8)} 402 ${n(x + 20)} 352" stroke="#7c4a21" stroke-width="10" fill="none" stroke-linecap="round"/>` +
+        Array.from({ length: 6 }, (_, i) => { const a = -2.8 + i * .5;
+          return `<path d="M${n(x + 20)} 352 Q${n(x + 20 + Math.cos(a) * 42)} ${n(352 + Math.sin(a) * 34 - 12)} ${n(x + 20 + Math.cos(a) * 76)} ${n(352 + Math.sin(a) * 48 + 20)}" stroke="${tod === 'night' ? '#14532d' : '#1e9e57'}" stroke-width="6" fill="none" stroke-linecap="round"/>`; }).join('')).join('') +
+      (tod === 'day' ? '' : Array.from({ length: 9 }, (_, i) => {
+        const x = 238 + i * 41, y = 322 + Math.sin(i / 8 * Math.PI) * 16;
+        return `<circle cx="${n(x)}" cy="${n(y)}" r="17" fill="url(#${uid}glow)"/><rect x="${n(x - 5)}" y="${n(y - 8)}" width="10" height="16" rx="4" fill="#fbbf24"/>`;
+      }).join(''));
+  } else if (kind === 'rocket') {
+    const cx = rr(370, 430), top = rr(66, 92);
+    scene =
+      `<ellipse cx="180" cy="130" rx="230" ry="86" fill="${main}" opacity=".18" filter="url(#${uid}soft)"/>` +
+      `<ellipse cx="650" cy="380" rx="240" ry="96" fill="#7c3aed" opacity=".18" filter="url(#${uid}soft)"/>` +
+      sparkles(15, 24, 776, 20, 440, '#e9d5ff', .85) +
+      moonAt(rr(645, 705), rr(82, 118), rr(30, 40)) +
+      // قمر صناعي
+      (() => { const x = rr(105, 150), y = rr(92, 130);
+        return `<g transform="rotate(-18 ${n(x)} ${n(y)})"><rect x="${n(x - 72)}" y="${n(y - 13)}" width="52" height="26" rx="4" fill="#2563eb"/><rect x="${n(x + 20)}" y="${n(y - 13)}" width="52" height="26" rx="4" fill="#2563eb"/>` +
+          [-58, -42, 34, 50].map(dx => `<line x1="${n(x + dx)}" y1="${n(y - 13)}" x2="${n(x + dx)}" y2="${n(y + 13)}" stroke="#93c5fd" stroke-width="2.4"/>`).join('') +
+          `<rect x="${n(x - 17)}" y="${n(y - 18)}" width="34" height="36" rx="6" fill="#cbd5e1"/><circle cx="${n(x)}" cy="${n(y)}" r="8" fill="#38bdf8"/></g>`;
+      })() +
+      // كوكب أسفل الإطار ومنصة
+      `<circle cx="400" cy="760" r="330" fill="url(#${uid}planet2)" opacity=".9"/>` +
+      `<path d="M70 478 Q400 420 730 478 L730 500 L70 500Z" fill="#0b2a4a" opacity=".55"/>` +
+      `<rect x="${n(cx - 108)}" y="452" width="216" height="15" rx="6" fill="#475569"/>` +
+      Array.from({ length: 10 }, () => {
+        const x = cx + rr(-150, 150), y = rr(438, 478), r = rr(24, 52);
+        return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r)}" ry="${n(r * .48)}" fill="#cbd5e1" opacity="${n(rr(.35, .7))}"/>`;
+      }).join('') +
+      // لهب متعدد الطبقات وشرارات
+      `<path d="M${n(cx - 30)} 392 Q${n(cx)} 500 ${n(cx + 30)} 392Z" fill="#f97316"/><path d="M${n(cx - 19)} 392 Q${n(cx)} 472 ${n(cx + 19)} 392Z" fill="#fbbf24"/><path d="M${n(cx - 10)} 392 Q${n(cx)} 440 ${n(cx + 10)} 392Z" fill="#fff7cc"/>` +
+      Array.from({ length: 20 }, () => `<circle cx="${n(cx + rr(-72, 72))}" cy="${n(rr(396, 486))}" r="${n(rr(1.8, 4))}" fill="${pick(['#fdba74', '#fde68a', '#fff'])}" opacity="${n(rr(.5, 1))}"/>`).join('') +
+      Array.from({ length: 8 }, () => { const x = cx + pick([-1, 1]) * rr(74, 150), y = rr(120, 360);
+        return `<line x1="${n(x)}" y1="${n(y)}" x2="${n(x)}" y2="${n(y + rr(34, 66))}" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" opacity=".45"/>`; }).join('') +
+      // جسم الصاروخ
+      `<path d="M${n(cx - 42)} 330 L${n(cx - 96)} 428 L${n(cx - 40)} 404Z" fill="#dc2626"/><path d="M${n(cx + 42)} 330 L${n(cx + 96)} 428 L${n(cx + 40)} 404Z" fill="#dc2626"/>` +
+      `<path d="M${n(cx - 46)} 398 C${n(cx - 52)} 300 ${n(cx - 34)} ${n(top + 92)} ${n(cx)} ${n(top)} C${n(cx + 34)} ${n(top + 92)} ${n(cx + 52)} 300 ${n(cx + 46)} 398Z" fill="url(#${uid}body)"/>` +
+      `<path d="M${n(cx - 27)} ${n(top + 74)} C${n(cx - 17)} ${n(top + 34)} ${n(cx)} ${n(top)} ${n(cx)} ${n(top)} C${n(cx)} ${n(top)} ${n(cx + 17)} ${n(top + 34)} ${n(cx + 27)} ${n(top + 74)} Q${n(cx)} ${n(top + 92)} ${n(cx - 27)} ${n(top + 74)}Z" fill="${mainChosen ? main : '#dc2626'}"/>` +
+      `<circle cx="${n(cx)}" cy="${n(top + 150)}" r="31" fill="#38bdf8" stroke="#94a3b8" stroke-width="8"/><ellipse cx="${n(cx - 11)}" cy="${n(top + 139)}" rx="13" ry="8" fill="#fff" opacity=".75" transform="rotate(-28 ${n(cx - 11)} ${n(top + 139)})"/>` +
+      `<rect x="${n(cx - 47)}" y="338" width="94" height="19" fill="${mainChosen ? main : '#2563eb'}"/>` +
+      `<rect x="${n(cx - 47)}" y="368" width="94" height="8" fill="#94a3b8" opacity=".7"/>` +
+      `<ellipse cx="${n(cx - 24)}" cy="268" rx="11" ry="86" fill="#fff" opacity=".5"/>`;
+  } else if (kind === 'school') {
+    scene = skyBody(rr(655, 715), 92, 40) +
+      `<rect y="420" width="800" height="80" fill="url(#${uid}ground)"/>` +
+      `<path d="M352 500 L386 430 L414 430 L452 500Z" fill="${tod === 'night' ? '#6b5a43' : '#e2cf9f'}"/>` +
+      Array.from({ length: 5 }, (_, i) => `<line x1="${n(368 - i * 3)}" y1="${n(442 + i * 13)}" x2="${n(436 + i * 3)}" y2="${n(442 + i * 13)}" stroke="#b49b62" stroke-width="3" opacity=".6"/>`).join('') +
+      `${shadow(400, 438, 238, .26)}<rect x="196" y="238" width="408" height="196" fill="${tod === 'night' ? '#a89878' : '#fef3c7'}"/><rect x="196" y="238" width="56" height="196" fill="#fff" opacity=".25"/>` +
+      `<polygon points="168,240 400,126 632,240" fill="#b45309"/><polygon points="168,240 400,126 400,240" fill="#fff" opacity=".13"/>` +
+      Array.from({ length: 6 }, (_, i) => `<line x1="${n(214 + i * 36)}" y1="${n(224 - i * 15)}" x2="${n(586 - i * 36)}" y2="${n(224 - i * 15)}" stroke="#92400e" stroke-width="3" opacity=".45"/>`).join('') +
+      `<line x1="400" y1="126" x2="400" y2="66" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/>` +
+      `<path d="M400 66 Q432 56 462 68 Q432 82 400 92Z" fill="${mainChosen ? main : '#2563eb'}"/>` +
+      `<circle cx="400" cy="196" r="31" fill="#fff" stroke="#92400e" stroke-width="6"/>` +
+      Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6;
+        return `<circle cx="${n(400 + Math.cos(a) * 23)}" cy="${n(196 + Math.sin(a) * 23)}" r="2.2" fill="#334155"/>`; }).join('') +
+      `<path d="M400 196 L400 178 M400 196 L414 204" stroke="#111827" stroke-width="5" stroke-linecap="round"/>` +
+      `<rect x="330" y="252" width="140" height="26" rx="8" fill="#92400e"/><rect x="344" y="261" width="112" height="8" rx="4" fill="#fde68a" opacity=".85"/>` +
+      Array.from({ length: 6 }, (_, i) => {
+        const x = 232 + (i % 3) * 138, y = 292 + Math.floor(i / 3) * 76;
+        if (i === 4) return '';
+        return `<rect x="${x - 4}" y="${y - 4}" width="76" height="60" rx="5" fill="#92400e"/><rect x="${x}" y="${y}" width="68" height="52" fill="${tod === 'day' ? '#7dd3fc' : '#fde68a'}"/><line x1="${x + 34}" y1="${y}" x2="${x + 34}" y2="${y + 52}" stroke="#92400e" stroke-width="4"/><polygon points="${x + 6},${y + 46} ${x + 30},${y + 6} ${x + 44},${y + 6} ${x + 20},${y + 46}" fill="#fff" opacity=".4"/>`;
+      }).join('') +
+      `<path d="M362 434 L362 356 Q400 330 438 356 L438 434Z" fill="#7c4a21"/><line x1="400" y1="344" x2="400" y2="434" stroke="#5b3413" stroke-width="4"/><circle cx="388" cy="398" r="4" fill="#fbbf24"/><circle cx="412" cy="398" r="4" fill="#fbbf24"/>` +
+      `<rect x="344" y="434" width="112" height="9" fill="#b49b62"/><rect x="330" y="443" width="140" height="9" fill="#9a8252"/>` +
+      tree(104, 452, 178, tod === 'night' ? '#14532d' : '#22a35a') + tree(696, 452, 178, tod === 'night' ? '#14532d' : '#16a34a') +
+      Array.from({ length: 8 }, () => `<ellipse cx="${n(rr(180, 620))}" cy="${n(rr(430, 446))}" rx="${n(rr(22, 38))}" ry="13" fill="${tod === 'night' ? '#123524' : '#1e8a4c'}"/>`).join('') +
+      // كتب وقلم في المقدمة
+      `<g><rect x="96" y="462" width="86" height="17" rx="4" fill="#2563eb"/><rect x="104" y="446" width="74" height="16" rx="4" fill="#dc2626"/><rect x="112" y="431" width="62" height="15" rx="4" fill="#f59e0b"/><rect x="104" y="449" width="58" height="4" fill="#fff" opacity=".75"/></g>` +
+      `<g transform="rotate(24 668 462)"><rect x="658" y="414" width="17" height="76" fill="#facc15"/><polygon points="658,490 666,514 675,490" fill="#f2c49b"/><polygon points="663,503 666,514 670,503" fill="#111827"/><rect x="658" y="414" width="17" height="13" fill="#f472b6"/></g>` +
+      grass(499, 44, tod === 'night' ? '#166534' : '#22c55e', true);
+  } else if (kind === 'flowers') {
+    const petals = mainChosen ? [main, shade(main, 42), shade(main, -30), '#f472b6', '#c084fc'] : ['#ef4444', '#ec4899', '#8b5cf6', '#f97316', '#38bdf8', '#facc15'];
+    scene = skyBody(rr(640, 705), 94, 42) +
+      `<path d="M0 356 Q220 306 450 348 Q650 384 800 340 V500 H0Z" fill="${PAL.hillFar}"/>` +
+      `<rect y="404" width="800" height="96" fill="url(#${uid}ground)"/>` +
+      Array.from({ length: 70 }, () =>
+        `<circle cx="${n(rr(10, 790))}" cy="${n(rr(366, 492))}" r="${n(rr(2.4, 5.2))}" fill="${pick(petals)}" opacity="${n(rr(.65, 1))}"/>`).join('') +
+      grass(499, 72, tod === 'night' ? '#166534' : '#22c55e', false);
+    for (let i = 0; i < 8; i++) {
+      const x = 66 + i * 96 + rr(-18, 18), y = rr(272, 348), s = rr(.95, 1.35);
+      scene += `<path d="M${n(x)} 492 Q${n(x + rr(-16, 16))} ${n((y + 492) / 2)} ${n(x)} ${n(y + 24 * s)}" stroke="${tod === 'night' ? '#166534' : '#1e9e57'}" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+        `<ellipse cx="${n(x - 22 * s)}" cy="${n(y + 74 * s)}" rx="${n(24 * s)}" ry="${n(10 * s)}" fill="${tod === 'night' ? '#14532d' : '#22c55e'}" transform="rotate(-28 ${n(x - 22 * s)} ${n(y + 74 * s)})"/>` +
+        `<ellipse cx="${n(x + 22 * s)}" cy="${n(y + 96 * s)}" rx="${n(24 * s)}" ry="${n(10 * s)}" fill="${tod === 'night' ? '#166534' : '#16a34a'}" transform="rotate(28 ${n(x + 22 * s)} ${n(y + 96 * s)})"/>` +
+        flowerAt(x, y, s, pick(petals));
+    }
+    scene += tod === 'night' ? fireflies(22)
+      : butterfly(rr(170, 280), rr(190, 260), 1.05, '#f472b6') + butterfly(rr(520, 650), rr(170, 245), .85, '#38bdf8') +
+        Array.from({ length: 4 }, () => { const x = rr(90, 710), y = rr(180, 300);
+          return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="11" ry="8" fill="#facc15"/><path d="M${n(x - 4)} ${n(y - 7)} L${n(x - 4)} ${n(y + 7)} M${n(x + 3)} ${n(y - 8)} L${n(x + 3)} ${n(y + 8)}" stroke="#111827" stroke-width="3.4"/><ellipse cx="${n(x - 2)}" cy="${n(y - 12)}" rx="9" ry="5" fill="#fff" opacity=".75" transform="rotate(-24 ${n(x - 2)} ${n(y - 12)})"/>`; }).join('');
+  } else if (kind === 'square' || kind === 'triangle' || kind === 'star') {
+    const fill = kind === 'star' && !mainChosen ? `url(#${uid}warm)` : `url(#${uid}main)`;
+    const shape = (op, transform) => kind === 'square'
+      ? `<rect x="252" y="102" width="296" height="296" rx="30" fill="${fill}" opacity="${op}" transform="${transform}"/>`
+      : kind === 'triangle'
+        ? `<polygon points="400,78 652,424 148,424" fill="${fill}" opacity="${op}" transform="${transform}" stroke="${fill}" stroke-width="26" stroke-linejoin="round"/>`
+        : `<polygon points="${starPoints(400, 252, 196, 82)}" fill="${fill}" opacity="${op}" transform="${transform}" stroke="${fill}" stroke-width="18" stroke-linejoin="round"/>`;
+    scene = Array.from({ length: 20 }, () =>
+      `<circle cx="${n(rr(24, 776))}" cy="${n(rr(24, 476))}" r="${n(rr(6, 26))}" fill="${pick([main, '#38bdf8', '#c084fc', '#f472b6'])}" opacity="${n(rr(.07, .18))}"/>`).join('') +
+      shadow(400, 452, 168, .36) +
+      shape(.16, 'translate(0 550) scale(1 -0.28)') +
+      `<circle cx="400" cy="252" r="238" fill="url(#${uid}glow)" opacity=".65"/>` +
+      shape(1, '') +
+      (kind === 'square'
+        ? `<rect x="292" y="142" width="216" height="216" rx="22" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="5"/><polygon points="252,132 420,102 330,398 252,398" fill="#fff" opacity=".14"/>`
+        : kind === 'triangle'
+          ? `<polygon points="400,150 576,398 224,398" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="5" stroke-linejoin="round"/><polygon points="400,78 470,424 330,424" fill="#fff" opacity=".13"/>`
+          : `<polygon points="${starPoints(400, 252, 138, 57)}" fill="#fff" opacity=".22"/><circle cx="352" cy="196" r="17" fill="#fff" opacity=".5"/>`) +
+      Array.from({ length: 7 }, (_, i) => {
+        const a = i / 7 * Math.PI * 2 + rr(-.15, .15), x = 400 + Math.cos(a) * rr(238, 292), y = 252 + Math.sin(a) * rr(168, 205);
+        return i % 2
+          ? `<circle cx="${n(x)}" cy="${n(y)}" r="${n(rr(7, 13))}" fill="${pick(['#38bdf8', '#f472b6', '#facc15', main])}"/>`
+          : `<polygon points="${starPoints(x, y, rr(13, 20), rr(5.5, 8.5))}" fill="${pick(['#fde68a', '#f9a8d4', '#bae6fd'])}"/>`;
+      }).join('') +
+      sparkles(16, 36, 764, 28, 462, '#fde68a', .85);
+  }
+
+  const foreground = outdoor && tod === 'night' && !['city', 'mosque', 'rain', 'snow', 'sea'].includes(kind)
+    ? '' : sparkles(6, 36, 764, 34, 440, tod === 'night' ? '#e9d5ff' : '#ffffff', .5);
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="صورة مولدة محليًا">` +
+    `<defs>` +
+    `<linearGradient id="${uid}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.sky[0]}"/><stop offset=".55" stop-color="${PAL.sky[1]}"/><stop offset="1" stop-color="${PAL.sky[2]}"/></linearGradient>` +
+    `<linearGradient id="${uid}water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.water[0]}"/><stop offset="1" stop-color="${PAL.water[1]}"/></linearGradient>` +
+    `<linearGradient id="${uid}ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.ground[0]}"/><stop offset="1" stop-color="${PAL.ground[1]}"/></linearGradient>` +
+    `<linearGradient id="${uid}main" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(main, 58)}"/><stop offset=".52" stop-color="${main}"/><stop offset="1" stop-color="${shade(main, -52)}"/></linearGradient>` +
+    `<radialGradient id="${uid}warm" cx=".38" cy=".34" r=".85"><stop offset="0" stop-color="#fff7cc"/><stop offset=".45" stop-color="#fbbf24"/><stop offset="1" stop-color="#ea580c"/></radialGradient>` +
+    `<radialGradient id="${uid}moon" cx=".36" cy=".32" r=".9"><stop offset="0" stop-color="#fffef2"/><stop offset=".65" stop-color="#fef3c7"/><stop offset="1" stop-color="#d9c98f"/></radialGradient>` +
+    `<radialGradient id="${uid}heart" cx=".34" cy=".26" r=".95"><stop offset="0" stop-color="#fda4af"/><stop offset=".48" stop-color="#e11d48"/><stop offset="1" stop-color="#881337"/></radialGradient>` +
+    `<radialGradient id="${uid}planet" cx=".34" cy=".3" r=".95"><stop offset="0" stop-color="${shade(main, 96)}"/><stop offset=".52" stop-color="${main}"/><stop offset="1" stop-color="${shade(main, -74)}"/></radialGradient>` +
+    `<radialGradient id="${uid}planet2" cx=".34" cy=".3" r=".95"><stop offset="0" stop-color="#bae6fd"/><stop offset=".55" stop-color="#0284c7"/><stop offset="1" stop-color="#0c2d57"/></radialGradient>` +
+    `<linearGradient id="${uid}body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#94a3b8"/><stop offset=".3" stop-color="#f8fafc"/><stop offset=".72" stop-color="#e2e8f0"/><stop offset="1" stop-color="#7d8ca3"/></linearGradient>` +
+    `<radialGradient id="${uid}glow"><stop offset="0" stop-color="#fde68a" stop-opacity=".75"/><stop offset=".45" stop-color="#fde68a" stop-opacity=".26"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="${uid}vig" cx=".5" cy=".46" r=".78"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>` +
+    `<filter id="${uid}soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>` +
+    `</defs>` +
+    `<rect width="800" height="500" fill="url(#${uid}bg)"/>${sky}${scene}${foreground}` +
+    `<rect width="800" height="500" fill="url(#${uid}vig)"/><rect x="7" y="7" width="786" height="486" rx="20" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2"/></svg>`;
+  return { svg, reply: 'دي صورتك، اتولدت من وصفك بتفاصيل أغنى. لو عايز لون أو شكل أو وقت تاني (نهار/غروب/ليل) قولي.' };
 }
 
 // ---------- بحث قاعدة المعرفة (مطابقة كاملة أو جزئية ذكية) ----------
@@ -1816,7 +3042,7 @@ function replySingle(input, opts = {}) {
       ? `${fmt(Math.round(plan.totalSeconds / 60 * 10) / 10)} دقيقة`
       : `${plan.totalSeconds} ثانية`;
     return {
-      reply: `جهزت سيناريو فيديو «${plan.title}»: ${plan.scenes.length} مشهد، المدة ${mins}. بيتصنع محليًا دلوقتي وهيظهر تحت وتقدر تنزّله MP4.`,
+      reply: `جهزت سيناريو فيديو «${plan.title}»: ${plan.scenes.length} مشهد، المدة ${mins}. بيتصنع دلوقتي بمشاهد أغنى وهيظهر تحت وتقدر تنزّله MP4.`,
       video: plan,
     };
   }
@@ -1838,12 +3064,12 @@ function replySingle(input, opts = {}) {
   if (has(t, ['السلام عليكم', 'سلام عليكم'])) return { reply: 'وعليكم السلام ورحمة الله وبركاته، أهلًا بيك. إزاي أقدر أساعدك؟' };
   if (/^(مرحبا|هاي|صباح الخير|مساء الخير|كيف حالك|كيف حال|حالك)/.test(t)) {
     const name = session && session.name ? ` يا ${session.name}` : '';
-    return { reply: `أهلًا بيك${name}! أنا AIMIO، شغال محليًا ومستقل. اسألني، أو اطلب حساب أو كود أو صورة أو فيديو.` };
+    return { reply: `أهلًا بيك${name}! أنا AIMIO. اسألني وأبحث لك في مصادر موثوقة، أو اطلب حساب أو كود أو صورة أو فيديو، وفعّل «فكّر بعمق» لتحليل أعمق.` };
   }
   if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو، أنا في خدمتك دايمًا.' };
   if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة، أشوفك على خير.' };
   if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-    return { reply: 'أقدر دلوقتي: أرد على أسئلة عامة موثقة المصدر من قاعدة معرفتي، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور، وأصنع فيديوهات متعددة المشاهد بترجمة وتعليق صوتي اختياري — وكل ده محليًا من غير أي اتصال خارجي. ولسه بكبر مرحلة مرحلة.' };
+    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور أغنى بالتفاصيل، وأصنع فيديوهات متعددة المشاهد بترجمة وتعليق صوتي اختياري. ولسه بكبر مرحلة مرحلة.' };
   }
   if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
     const d = new Date();
@@ -1887,7 +3113,7 @@ function replySingle(input, opts = {}) {
     if (session) session.lastKB = item;
     return { reply: `${item.a}\n(المصدر: ${item.s})` };
   }
-  return { reply: 'لسه بتعلم ومش عارف إجابة السؤال ده من قاعدة معرفتي المحلية، ومش هخترع إجابة. جرّب تسألني في العلوم أو التاريخ أو الجغرافيا أو الدين أو التقنية، أو اطلب حساب أو كود أو صورة أو فيديو — وكل ما قاعدة معرفتي تكبر هجاوب على أكتر.' };
+  return { reply: 'مش عارف إجابة موثقة للسؤال ده، ومش هخترع إجابة. جرّب تصيغه بكلمات أبسط أو اكتب «ابحث عن ...» وأنا أدور في مصادر موثوقة.' };
 }
 
 // أسئلة مركبة: «سؤال؟ وسؤال تاني؟» أو «... وكمان ...» تُجاب كلها مرقمة
@@ -1918,6 +3144,333 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
 // وإلا MediaRecorder (MP4 إن دعمه المتصفح، وإلا WebM). بلا أي API خارجي.
 (function () {
   'use strict';
+
+  // ---------- طبقات إثراء بصرية (helpers داخل نفس الملف) ----------
+  // كلها حتمية من بذرة المشهد، بلا ظلال مكلفة، وبأعداد صغيرة حفاظًا على الأداء.
+  function _rand(seed, i) {
+    const v = Math.sin(seed * 127.1 + i * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  }
+  function _sceneSeed(scene) {
+    const s = String(scene.type || '') + '|' + String(scene.title || '') + '|' +
+      String(scene.subtitle || '') + '|' + String(scene.color || '');
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return (h >>> 0) % 100000 / 997;
+  }
+  function _shade(hex, amt) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return hex;
+    const c = [1, 3, 5].map(i => Math.max(0, Math.min(255, parseInt(hex.slice(i, i + 2), 16) + amt)));
+    return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  function _rgba(hex, a) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return 'rgba(255,255,255,' + a + ')';
+    const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  }
+  function _wrap(v, span) { return ((v % span) + span) % span; }
+
+  function _cloud(ctx, x, y, s, color, alpha) {
+    ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color;
+    ctx.beginPath(); ctx.ellipse(x, y, 58 * s, 19 * s, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x - 34 * s, y + 5 * s, 36 * s, 14 * s, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 36 * s, y + 4 * s, 40 * s, 15 * s, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 4 * s, y - 13 * s, 34 * s, 16 * s, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function _cloudLayer(ctx, W, H, t, seed, dark) {
+    const k = W / 854;
+    for (let i = 0; i < 5; i++) {
+      const speed = 6 + _rand(seed, i * 3 + 1) * 11;
+      const x = _wrap(_rand(seed, i * 3) * (W + 340) + t * speed, W + 340) - 170;
+      const y = H * (0.07 + _rand(seed, i * 3 + 2) * 0.2);
+      const s = (0.55 + _rand(seed, i * 7 + 4) * 0.75) * k;
+      _cloud(ctx, x, y, s, dark ? '#3b4a6b' : '#ffffff', dark ? 0.42 : 0.78);
+    }
+  }
+  function _birds(ctx, W, H, t, seed, color) {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const speed = 20 + _rand(seed, i * 5 + 1) * 16;
+      const x = _wrap(_rand(seed, i * 5) * (W + 160) + t * speed, W + 160) - 80;
+      const y = H * (0.12 + _rand(seed, i * 5 + 2) * 0.22) + Math.sin(t * 1.7 + i * 2.1) * 7;
+      const s = 9 + _rand(seed, i * 5 + 3) * 8, flap = Math.sin(t * 7.5 + i * 1.9) * s * 0.5;
+      ctx.lineWidth = Math.max(1.8, s * 0.17);
+      ctx.beginPath();
+      ctx.moveTo(x - s, y - flap);
+      ctx.quadraticCurveTo(x - s * 0.45, y - s * 0.55 - flap * 0.4, x, y);
+      ctx.quadraticCurveTo(x + s * 0.45, y - s * 0.55 - flap * 0.4, x + s, y - flap);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function _sparkle(ctx, x, y, s, alpha, color) {
+    ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y - s);
+    ctx.quadraticCurveTo(x + s * 0.18, y - s * 0.18, x + s, y);
+    ctx.quadraticCurveTo(x + s * 0.18, y + s * 0.18, x, y + s);
+    ctx.quadraticCurveTo(x - s * 0.18, y + s * 0.18, x - s, y);
+    ctx.quadraticCurveTo(x - s * 0.18, y - s * 0.18, x, y - s);
+    ctx.fill(); ctx.restore();
+  }
+  // جسيمات: بريق / حبوب لقاح / يراعات / غبار / بتلات / أوراق — حسب النوع
+  function _particles(ctx, W, H, t, seed, kind, color) {
+    const base = ctx.globalAlpha, count = 32;
+    for (let i = 0; i < count; i++) {
+      const r1 = _rand(seed, i * 4), r2 = _rand(seed, i * 4 + 1), r3 = _rand(seed, i * 4 + 2);
+      let x, y;
+      if (kind === 'leaf' || kind === 'petal' || kind === 'flake') {
+        x = _wrap(r1 * W + Math.sin(t * 1.3 + i * 1.7) * 26 + t * 9, W + 40) - 20;
+        y = _wrap(r2 * (H + 50) + t * (26 + r3 * 34), H + 50) - 25;
+      } else if (kind === 'dust') {
+        x = _wrap(r1 * (W + 80) + t * (26 + r3 * 38), W + 80) - 40;
+        y = H * (0.45 + r2 * 0.5) + Math.sin(t * 1.8 + i) * 9;
+      } else { // sparkle / pollen / firefly: انجراف بطيء لأعلى مع وميض
+        x = _wrap(r1 * W + Math.sin(t * 0.7 + i * 2.3) * 18, W);
+        y = _wrap(r2 * H - t * (7 + r3 * 13), H);
+      }
+      const tw = 0.3 + 0.7 * Math.abs(Math.sin(t * 1.9 + i * 1.37));
+      if (i % 6 === 0 && (kind === 'sparkle' || kind === 'firefly')) {
+        _sparkle(ctx, x, y, 5 + r3 * 6, tw * 0.9, color);
+        continue;
+      }
+      ctx.globalAlpha = base * tw * (kind === 'flake' ? 0.55 : 0.85);
+      ctx.fillStyle = color;
+      if (kind === 'firefly') { // هالة رخيصة بدل shadowBlur
+        ctx.globalAlpha = base * tw * 0.22;
+        ctx.beginPath(); ctx.arc(x, y, 7 + r3 * 5, 0, 7); ctx.fill();
+        ctx.globalAlpha = base * tw;
+      }
+      ctx.beginPath();
+      if (kind === 'leaf' || kind === 'petal')
+        ctx.ellipse(x, y, 6 + r3 * 5, 3.4 + r3 * 2.6, t * 1.6 + i, 0, 7);
+      else
+        ctx.arc(x, y, kind === 'flake' ? 2.6 + r3 * 3.2 : 1.6 + r3 * 2.4, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = base;
+  }
+  function _grassForeground(ctx, W, H, t, seed, dark, flowers) {
+    const base = ctx.globalAlpha;
+    ctx.save(); ctx.lineCap = 'round';
+    for (let i = 0; i < 44; i++) {
+      const x = _rand(seed, i * 3) * W, h = 15 + _rand(seed, i * 3 + 1) * 30;
+      const sway = Math.sin(t * 1.7 + i * 0.9) * 5;
+      ctx.strokeStyle = dark ? (i % 2 ? '#14532d' : '#0f4028') : (i % 2 ? '#22c55e' : '#16a34a');
+      ctx.globalAlpha = base * (0.55 + _rand(seed, i * 3 + 2) * 0.45);
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x, H + 2);
+      ctx.quadraticCurveTo(x + sway * 0.4, H - h * 0.6, x + sway, H - h);
+      ctx.stroke();
+    }
+    if (flowers) {
+      const cols = ['#f472b6', '#facc15', '#ffffff', '#c084fc', '#fb923c'];
+      for (let i = 0; i < 16; i++) {
+        const x = _rand(seed, 200 + i * 3) * W, y = H - 4 - _rand(seed, 201 + i * 3) * 26;
+        ctx.globalAlpha = base * 0.95; ctx.fillStyle = cols[i % cols.length];
+        ctx.beginPath(); ctx.arc(x + Math.sin(t * 1.7 + i) * 3, y, 3.2, 0, 7); ctx.fill();
+      }
+    }
+    ctx.restore(); ctx.globalAlpha = base;
+  }
+  function _mist(ctx, W, H, t, seed, yFrac, alpha) {
+    for (let i = 0; i < 4; i++) {
+      const x = _wrap(_rand(seed, 300 + i * 3) * (W + 420) + t * (8 + i * 4), W + 420) - 210;
+      _cloud(ctx, x, H * yFrac + Math.sin(t * 0.6 + i * 2) * 6, 2.1 + _rand(seed, 301 + i * 3), '#ffffff', alpha);
+    }
+  }
+  function _vignette(ctx, W, H) {
+    ctx.save(); ctx.shadowBlur = 0;
+    const g = ctx.createRadialGradient(W / 2, H * 0.46, Math.min(W, H) * 0.42, W / 2, H * 0.52, Math.max(W, H) * 0.74);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.36)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const top = ctx.createLinearGradient(0, 0, 0, H * 0.2);
+    top.addColorStop(0, 'rgba(0,0,0,.24)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = top; ctx.fillRect(0, 0, W, H * 0.2);
+    ctx.restore();
+  }
+  function _miniHeart(ctx, x, y, s, color, alpha) {
+    ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color;
+    ctx.translate(x, y); ctx.scale(s, s);
+    ctx.beginPath(); ctx.moveTo(0, 30);
+    ctx.bezierCurveTo(-46, 2, -37, -33, -17, -33);
+    ctx.bezierCurveTo(-5, -33, 0, -22, 0, -14);
+    ctx.bezierCurveTo(0, -22, 5, -33, 17, -33);
+    ctx.bezierCurveTo(37, -33, 46, 2, 0, 30);
+    ctx.fill(); ctx.restore();
+  }
+  // عناصر أمامية متحركة حسب نوع المشهد — تُرسم قبل العنوان والترجمة
+  function _foreground(ctx, W, H, scene, t, seed) {
+    const type = scene.type, base = ctx.globalAlpha;
+    ctx.save(); ctx.shadowBlur = 0;
+    if (type === 'sea') {
+      ctx.strokeStyle = 'rgba(224,242,254,.8)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (let i = 0; i < 14; i++) {
+        const x = _wrap(_rand(seed, i * 3) * (W + 90) + t * (16 + i * 2), W + 90) - 45;
+        const y = H * (0.7 + _rand(seed, i * 3 + 1) * 0.26);
+        ctx.globalAlpha = base * (0.3 + _rand(seed, i * 3 + 2) * 0.5);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 17, y - 7, x + 34, y); ctx.stroke();
+      }
+      ctx.globalAlpha = base;
+      // قارب صغير يتمايل في المقدمة
+      const bx = W * 0.13 + Math.sin(t * 0.45) * 16, by = H * 0.8 + Math.sin(t * 1.9) * 4;
+      ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(bx, by - 62); ctx.lineTo(bx, by + 4); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.moveTo(bx + 4, by - 58); ctx.lineTo(bx + 4, by - 4); ctx.lineTo(bx + 40, by - 4); ctx.fill();
+      ctx.fillStyle = scene.color || '#fbbf24';
+      ctx.beginPath(); ctx.moveTo(bx - 4, by - 48); ctx.lineTo(bx - 4, by - 4); ctx.lineTo(bx - 31, by - 4); ctx.fill();
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath(); ctx.moveTo(bx - 46, by); ctx.lineTo(bx + 46, by);
+      ctx.lineTo(bx + 32, by + 19); ctx.lineTo(bx - 32, by + 19); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.4)';
+      ctx.beginPath(); ctx.ellipse(bx, by + 26, 40, 4, 0, 0, 7); ctx.fill();
+      _particles(ctx, W, H, t, seed, 'sparkle', '#bae6fd');
+    } else if (type === 'city') {
+      ctx.fillStyle = 'rgba(5,8,20,.88)'; ctx.fillRect(0, H * 0.925, W, H * 0.075);
+      ctx.fillStyle = 'rgba(250,204,21,.85)';
+      const off = _wrap(t * 110, 72);
+      for (let x = -72 + off; x < W; x += 72) ctx.fillRect(x, H * 0.962, 36, 4);
+      for (let i = 0; i < 4; i++) { // أعمدة إنارة بهالة
+        const x = W * (0.1 + i * 0.27), y = H * 0.925;
+        ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 52); ctx.stroke();
+        ctx.fillStyle = 'rgba(253,230,138,.2)';
+        ctx.beginPath(); ctx.arc(x, y - 56, 24, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.arc(x, y - 56, 6, 0, 7); ctx.fill();
+      }
+      for (let i = 0; i < 3; i++) { // خطوط أضواء سيارات عابرة
+        const dir = i % 2 ? -1 : 1;
+        const x = dir > 0 ? _wrap(_rand(seed, i * 7) * (W + 220) + t * 190, W + 220) - 110
+                          : W + 110 - _wrap(_rand(seed, i * 7) * (W + 220) + t * 160, W + 220);
+        ctx.strokeStyle = dir > 0 ? 'rgba(254,249,195,.9)' : 'rgba(248,113,113,.9)';
+        ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x, H * (0.945 + i * 0.02)); ctx.lineTo(x + dir * 54, H * (0.945 + i * 0.02)); ctx.stroke();
+      }
+      _particles(ctx, W, H, t, seed, 'sparkle', '#fde68a');
+    } else if (type === 'forest') {
+      _particles(ctx, W, H, t, seed, 'leaf', '#4ade80');
+      _particles(ctx, W, H, t + 40, seed + 9, 'firefly', '#fde68a');
+      _grassForeground(ctx, W, H, t, seed, false, true);
+    } else if (type === 'space' || type === 'orb') {
+      for (const [fx, fy, col] of [[0.24, 0.3, 'rgba(99,102,241,.30)'], [0.78, 0.72, 'rgba(168,85,247,.26)']]) {
+        const g = ctx.createRadialGradient(W * fx, H * fy, 8, W * fx, H * fy, W * 0.34);
+        g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      }
+      const ph = (t % 7) / 7; // شهاب عابر كل 7 ثوانٍ
+      if (ph < 0.16) {
+        const p = ph / 0.16, x = W * (0.18 + p * 0.55), y = H * (0.1 + p * 0.3);
+        ctx.strokeStyle = 'rgba(224,242,254,.9)'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 92, y - 48); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
+      }
+      _particles(ctx, W, H, t, seed, 'sparkle', '#e9d5ff');
+    } else if (type === 'moon') {
+      _mist(ctx, W, H, t, seed, 0.82, 0.1);
+      _particles(ctx, W, H, t, seed, 'firefly', '#fde68a');
+      _grassForeground(ctx, W, H, t, seed, true, false);
+    } else if (type === 'sun' || type === 'sky' || type === 'farm' || type === 'school') {
+      _particles(ctx, W, H, t, seed, type === 'school' ? 'petal' : 'pollen',
+        type === 'school' ? '#f9a8d4' : '#fde68a');
+      if (type === 'farm') for (let i = 0; i < 3; i++) { // فراشات
+        const x = W * (0.2 + i * 0.28) + Math.sin(t * 0.8 + i * 2.4) * 46;
+        const y = H * (0.52 + i * 0.1) + Math.sin(t * 2.2 + i * 3) * 15;
+        const flap = 0.45 + Math.abs(Math.sin(t * 11 + i * 2)) * 0.55;
+        ctx.fillStyle = ['#f472b6', '#38bdf8', '#c084fc'][i];
+        ctx.beginPath(); ctx.ellipse(x - 9 * flap, y, 10 * flap, 6.5, -0.5, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(x + 9 * flap, y, 10 * flap, 6.5, 0.5, 0, 7); ctx.fill();
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(x - 1.6, y - 8, 3.2, 16);
+      }
+      _grassForeground(ctx, W, H, t, seed, false, true);
+    } else if (type === 'mountain') {
+      _mist(ctx, W, H, t, seed, 0.42, 0.16);
+      _mist(ctx, W, H, t + 30, seed + 5, 0.68, 0.11);
+      _particles(ctx, W, H, t, seed, 'sparkle', '#e0f2fe');
+      _grassForeground(ctx, W, H, t, seed, false, true);
+    } else if (type === 'heart') {
+      for (let i = 0; i < 10; i++) {
+        const x = _rand(seed, i * 3) * W + Math.sin(t * 1.1 + i * 2) * 16;
+        const y = H + 36 - _wrap(_rand(seed, i * 3 + 1) * (H + 90) + t * (22 + _rand(seed, i * 3 + 2) * 26), H + 90);
+        _miniHeart(ctx, x, y, 0.34 + _rand(seed, i * 5) * 0.5,
+          ['#f472b6', '#fb7185', '#c084fc'][i % 3], 0.5 + _rand(seed, i * 7) * 0.45);
+      }
+      _particles(ctx, W, H, t, seed, 'sparkle', '#fbcfe8');
+    } else if (type === 'desert') {
+      _particles(ctx, W, H, t, seed, 'dust', '#fcd9a0');
+      const x = _wrap(t * 58, W + 140) - 70; // نبتة متدحرجة
+      const y = H * 0.9 - Math.abs(Math.sin(t * 3.2)) * 15;
+      ctx.strokeStyle = 'rgba(146,64,14,.85)'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); ctx.stroke();
+      for (let i = 0; i < 5; i++) {
+        const a = t * 3.4 + i * Math.PI * 2 / 5;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a) * 17, y + Math.sin(a) * 17);
+        ctx.quadraticCurveTo(x, y, x + Math.cos(a + 2.2) * 17, y + Math.sin(a + 2.2) * 17);
+        ctx.stroke();
+      }
+    } else if (type === 'river') {
+      _particles(ctx, W, H, t, seed, 'sparkle', '#bae6fd');
+      ctx.strokeStyle = '#1e8a4c'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      for (let i = 0; i < 12; i++) { // بوص على الحواف
+        const x = (i < 6 ? W * 0.03 + i * 13 : W * 0.97 - (i - 6) * 13);
+        const sway = Math.sin(t * 1.6 + i * 1.3) * 6, h = 52 + _rand(seed, i * 3) * 44;
+        ctx.beginPath(); ctx.moveTo(x, H);
+        ctx.quadraticCurveTo(x + sway * 0.4, H - h * 0.6, x + sway, H - h); ctx.stroke();
+        ctx.fillStyle = '#7c4a21';
+        ctx.beginPath(); ctx.ellipse(x + sway, H - h - 9, 4.4, 12, sway * 0.02, 0, 7); ctx.fill();
+      }
+      _grassForeground(ctx, W, H, t, seed, false, true);
+    } else if (type === 'rain') {
+      ctx.strokeStyle = 'rgba(186,230,253,.75)'; ctx.lineWidth = 2.2;
+      for (let i = 0; i < 16; i++) { // حلقات رذاذ على الأرض
+        const p = (t * 1.35 + _rand(seed, i * 3)) % 1;
+        const x = _rand(seed, i * 3 + 1) * W, y = H * (0.9 + _rand(seed, i * 3 + 2) * 0.09);
+        ctx.globalAlpha = base * (1 - p) * 0.8;
+        ctx.beginPath(); ctx.ellipse(x, y, 6 + p * 30, (6 + p * 30) * 0.26, 0, 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = base;
+      _mist(ctx, W, H, t, seed, 0.86, 0.09);
+    } else if (type === 'snow') {
+      _particles(ctx, W, H, t, seed, 'flake', '#ffffff'); // طبقة ثلج قريبة أكبر
+      _particles(ctx, W, H, t + 25, seed + 4, 'sparkle', '#ffffff');
+    } else if (type === 'mosque') {
+      for (let i = 0; i < 9; i++) { // فوانيس معلقة تتمايل وتومض
+        const x = W * (0.16 + i * 0.085);
+        const y = H * 0.6 + Math.sin(i / 8 * Math.PI) * H * 0.045 + Math.sin(t * 1.8 + i) * 3;
+        const flick = 0.75 + 0.25 * Math.sin(t * 5 + i * 2.7);
+        ctx.fillStyle = 'rgba(251,191,36,' + (0.16 * flick) + ')';
+        ctx.beginPath(); ctx.arc(x, y, 21, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(x, y, 5.4, 0, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(253,230,138,.55)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x, y - 26); ctx.lineTo(x, y - 6); ctx.stroke();
+      }
+      _particles(ctx, W, H, t, seed, 'sparkle', '#fde68a');
+    } else if (type === 'rocket') {
+      for (let i = 0; i < 26; i++) { // شرارات صاعدة
+        const p = (t * (0.55 + _rand(seed, i * 3) * 0.6) + _rand(seed, i * 3 + 1)) % 1;
+        const x = W / 2 + (_rand(seed, i * 3 + 2) - 0.5) * W * (0.1 + p * 0.34);
+        const y = H * (0.96 - p * 0.42);
+        ctx.globalAlpha = base * (1 - p);
+        ctx.fillStyle = ['#fdba74', '#fde68a', '#ffffff'][i % 3];
+        ctx.beginPath(); ctx.arc(x, y, 2 + (1 - p) * 2.6, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = base;
+      for (let i = 0; i < 6; i++) { // نفثات دخان جانبية
+        const p = (t * 0.4 + i / 6) % 1, dir = i % 2 ? 1 : -1;
+        _cloud(ctx, W / 2 + dir * (50 + p * W * 0.3), H * (0.9 - p * 0.05),
+          0.7 + p * 1.5, '#cbd5e1', 0.34 * (1 - p));
+      }
+      _particles(ctx, W, H, t, seed, 'sparkle', '#e9d5ff');
+    } else {
+      _particles(ctx, W, H, t, seed, 'sparkle', '#fde68a');
+    }
+    ctx.restore(); ctx.globalAlpha = base;
+  }
+
   function drawScene(ctx, W, H, scene, t, progress, fade) {
     const palettes = {
       sea: ['#0a1e46', '#1e5aa0'], sky: ['#183c8c', '#78b4f0'], city: ['#080a28', '#321e5a'],
@@ -1928,16 +3481,30 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
       school: ['#2563eb', '#93c5fd'], mosque: ['#1e1b4b', '#7c3a5a'], rocket: ['#020210', '#1e2a5a'],
     };
     const [top, bottom] = palettes[scene.type] || palettes.orb;
+    const seed = _sceneSeed(scene);
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, top); g.addColorStop(1, bottom);
+    g.addColorStop(0, top); g.addColorStop(0.58, bottom); g.addColorStop(1, _shade(bottom, -36));
     ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = fade;
+    // توهّج لوني ناعم خلف بؤرة المشهد
+    const glowX = scene.type === 'sea' ? W * 0.8 : W / 2;
+    const glowY = ['sun', 'heart', 'space', 'orb', 'moon'].includes(scene.type) ? H * 0.46 : H * 0.24;
+    const glow = ctx.createRadialGradient(glowX, glowY, 10, glowX, glowY, W * 0.58);
+    glow.addColorStop(0, _rgba(scene.color || '#6366f1', 0.3));
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
     if (['space', 'moon', 'city', 'orb', 'heart', 'mosque', 'rocket'].includes(scene.type)) {
       for (let i = 0; i < 90; i++) {
         ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + 0.6 * Math.abs(Math.sin(t * 1.6 + i))) + ')';
         ctx.beginPath(); ctx.arc((i * 97) % W, (i * 57) % (H * 0.72), 1 + (i % 3) * 0.7, 0, 7); ctx.fill();
       }
     }
+    // سحب منجرفة وطيور خلف العنصر الرئيسي
+    if (['sea', 'sky', 'city', 'forest', 'moon', 'sun', 'mountain', 'desert', 'river', 'snow', 'farm', 'school', 'mosque'].includes(scene.type))
+      _cloudLayer(ctx, W, H, t, seed, ['city', 'moon', 'mosque'].includes(scene.type));
+    if (['sea', 'sky', 'forest', 'sun', 'mountain', 'desert', 'river', 'farm', 'school'].includes(scene.type))
+      _birds(ctx, W, H, t, seed, ['sky', 'farm', 'school', 'sun', 'desert'].includes(scene.type)
+        ? 'rgba(30,41,59,.6)' : 'rgba(255,255,255,.72)');
     const cx = W / 2, cy = H / 2 - 26, pulse = 1 + Math.sin(t * 2.4) * 0.05;
     ctx.save(); ctx.shadowBlur = 42; ctx.shadowColor = scene.color || '#6366f1';
     if (scene.type === 'sea') {
@@ -2222,6 +3789,10 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
       ctx.beginPath(); ctx.ellipse(cx, cy, 152, 40, -0.27 + Math.sin(t) * 0.05, 0, 7); ctx.stroke();
     }
     ctx.restore();
+    // مقدمة حية + تدرّج أطراف، قبل العنوان والترجمة حتى يبقيا واضحين
+    ctx.globalAlpha = fade; ctx.shadowBlur = 0;
+    _foreground(ctx, W, H, scene, t, seed);
+    _vignette(ctx, W, H);
     // عنوان المشهد + ترجمة
     ctx.globalAlpha = fade; ctx.textAlign = 'center';
     ctx.fillStyle = '#fff'; ctx.font = 'bold 34px system-ui,sans-serif';
@@ -2353,6 +3924,17 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
       return v.lang && v.lang.toLowerCase().replace('_', '-').indexOf('ar') === 0;
     });
     if (!arabic.length) return null;
+    // إن اختار المستخدم صوت جهاز بعينه من قسم الأصوات، يُستخدم هو.
+    // اختيار «صوت أحمد (الأساسي)» يعني صوته المرجعي، والردود تُنطق بأقرب
+    // صوت عربي على الجهاز حتى يجهز نموذج صوته المدرب.
+    try {
+      var choice = localStorage.getItem('aimio-voice-choice') || '';
+      if (choice.indexOf('device:') === 0) {
+        var wanted = choice.slice(7);
+        var picked = arabic.filter(function (v) { return (v.name + '|' + v.lang) === wanted; })[0];
+        if (picked) return picked;
+      }
+    } catch (e) { /* التخزين اختياري */ }
     function score(v) {
       var lang = (v.lang || '').toLowerCase().replace('_', '-');
       var name = (v.name || '').toLowerCase();
@@ -2540,11 +4122,100 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
     synthesisSupported: !!synth
   };
 })();
+
+// قسم الأصوات: «صوت أحمد (الأساسي)» بعينة مرجعية مسموعة، وأصوات الجهاز
+// العربية كبدائل، مع حفظ الاختيار على الجهاز. العينة مرجعية للتشغيل
+// وللتدريب لاحقًا؛ نطق أي نص جديد بصوت أحمد يحتاج نموذج صوت مدربًا.
+(function () {
+  'use strict';
+  var KEY = 'aimio-voice-choice';
+  var sample = null;
+  function choice() {
+    try { return localStorage.getItem(KEY) || 'ahmed'; } catch (e) { return 'ahmed'; }
+  }
+  function save(value) {
+    try { localStorage.setItem(KEY, value); } catch (e) { /* التخزين اختياري */ }
+  }
+  function arabicVoices() {
+    if (!window.speechSynthesis) return [];
+    return (speechSynthesis.getVoices() || []).filter(function (v) {
+      return v.lang && v.lang.toLowerCase().replace('_', '-').indexOf('ar') === 0;
+    });
+  }
+  function fillDeviceVoices() {
+    var box = document.getElementById('deviceVoices');
+    if (!box) return;
+    var current = choice();
+    var voices = arabicVoices();
+    box.innerHTML = '';
+    if (!voices.length) {
+      var p = document.createElement('p');
+      p.className = 'voices-empty';
+      p.textContent = 'لا توجد أصوات عربية على جهازك دلوقتي، فالردود الصوتية هتكون بأقرب صوت متاح.';
+      box.appendChild(p);
+      return;
+    }
+    voices.forEach(function (v) {
+      var value = 'device:' + v.name + '|' + v.lang;
+      var label = document.createElement('label');
+      label.className = 'voice-row';
+      var radio = document.createElement('input');
+      radio.type = 'radio'; radio.name = 'aimioVoice'; radio.value = value;
+      radio.checked = current === value;
+      radio.onchange = function () { if (radio.checked) save(value); };
+      var span = document.createElement('span');
+      span.textContent = v.name + ' (' + v.lang + ')';
+      label.appendChild(radio); label.appendChild(span);
+      box.appendChild(label);
+    });
+  }
+  function init() {
+    var btn = document.getElementById('voicesBtn');
+    var panel = document.getElementById('voicesPanel');
+    var ahmed = document.getElementById('voiceAhmed');
+    var play = document.getElementById('playAhmed');
+    if (!btn || !panel) return;
+    btn.onclick = function () {
+      panel.hidden = !panel.hidden;
+      btn.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+      if (!panel.hidden) fillDeviceVoices();
+    };
+    if (ahmed) {
+      ahmed.checked = choice() === 'ahmed';
+      ahmed.onchange = function () { if (ahmed.checked) save('ahmed'); };
+    }
+    if (play) {
+      play.onclick = function () {
+        if (sample && !sample.paused) { sample.pause(); play.textContent = '▶ اسمع العينة'; return; }
+        if (!sample) {
+          sample = new Audio('voice/ahmed-voice.mp3');
+          sample.onended = function () { play.textContent = '▶ اسمع العينة'; };
+        }
+        sample.play();
+        play.textContent = '⏸ إيقاف العينة';
+      };
+    }
+    fillDeviceVoices();
+    if (window.speechSynthesis && speechSynthesis.onvoiceschanged !== undefined) {
+      var prev = speechSynthesis.onvoiceschanged;
+      speechSynthesis.onvoiceschanged = function () { if (prev) prev(); fillDeviceVoices(); };
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  window.AimioVoices = { choice: choice };
+})();
 </script>
 <script>
 const chat=document.getElementById('chat'),input=document.getElementById('in');
 let attachedText='';
 const session=AimioCore.createSession();
+let deepMode=false;
+try{deepMode=localStorage.getItem('aimio-deep')==='1';}catch(e){}
+const deepBtn=document.getElementById('deepBtn');
+function paintDeep(){deepBtn.classList.toggle('on',deepMode);deepBtn.setAttribute('aria-pressed',deepMode?'true':'false');}
+paintDeep();
+deepBtn.onclick=()=>{deepMode=!deepMode;try{localStorage.setItem('aimio-deep',deepMode?'1':'0');}catch(e){}paintDeep();};
 document.getElementById('voice').onchange=e=>{window.AIMIO_VOICE=e.target.checked;};
 document.getElementById('plus').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').onchange=async e=>{
@@ -2565,7 +4236,8 @@ function add(cls,text,svg){
   document.querySelector('.welcome')?.remove();
   const d=document.createElement('div'); d.className='msg '+cls;
   d.innerHTML=text.replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    .replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>'<pre>'+c+'</pre>');
+    .replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>'<pre>'+c+'</pre>')
+    .replace(/https?:\/\/[^\s<]+/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>');
   if(svg) d.innerHTML+=svg;
   chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d;
 }
@@ -2575,7 +4247,37 @@ document.getElementById('f').onsubmit=async e=>{
   input.value=''; add('me',msg);
   const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';
   await new Promise(res=>setTimeout(res,350));
-  const r=AimioCore.reply(msg,{session,text:attachedText});
+  let r=AimioCore.reply(msg,{session,text:attachedText});
+  const deep=deepMode||/فكّر بعمق|فكر بعمق|تفكير عميق|حلّل بعمق|حلل بعمق/.test(msg);
+  const explicit=AimioLive.wantsWeb(msg);
+  const unknown=AimioLive.isUnknown(r.reply);
+  if(!r.video&&!r.svg&&(explicit||unknown||deep)){
+    const an=AimioLive.analyzeQuestion(msg);
+    let web=null;
+    const needSearch=explicit||unknown||(deep&&an.needsSource&&(an.isComparison||unknown));
+    if(needSearch){
+      try{
+        if(an.isComparison&&an.sides.length===2){
+          const both=await Promise.all(an.sides.map(s=>AimioLive.searchWeb(s)));
+          const f=both.find(x=>x&&x.found);
+          if(f){
+            const other=both.find(x=>x&&x.found&&x!==f);
+            web=Object.assign({},f,{results:[...(f.results||[]),...((other&&other.results)||[])],
+              summary:f.summary+(other?'\n'+other.title+': '+other.summary:'')});
+          }else web=both[0];
+        }else{
+          web=await AimioLive.searchWeb(AimioLive.cleanQuery(msg)||msg);
+        }
+      }catch(e){ web={found:false}; }
+    }
+    if(deep){
+      r={reply:AimioLive.deepCompose({input:msg,localReply:unknown?'':r.reply,web})};
+    }else if(web&&web.found){
+      r={reply:web.title+'\n'+web.summary+'\nالمصدر: '+web.sourceName+'\n'+web.url};
+    }else if(explicit||unknown){
+      r={reply:'دوّرت في المصادر الموثوقة المتاحة وملقيتش إجابة موثقة للسؤال ده، ومش هخترع إجابة. جرّب كلمات أبسط أو اكتب اسم الموضوع بالظبط.'};
+    }
+  }
   wait.remove(); const bubble=add('ai',r.reply,r.svg);
   AimioVoice.speakReply(r.reply);
   if(r.video) AimioVideoEngine.makeVideo(r.video,bubble);
