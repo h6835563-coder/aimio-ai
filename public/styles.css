@@ -323,3 +323,22 @@ body.avatar-typing .avatar-top,body.avatar-typing .avatar-side,
 @keyframes avatar-typing{0%,100%{transform:translateY(0) rotate(-2deg) scale(1.03)}
   50%{transform:translateY(-2px) rotate(2deg) scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.avatar,body.avatar-typing .avatar{animation:none}}
+
+/* خلفية من صورة المستخدم المرجعية نفسها، بطبقة تعتيم للقراءة */
+body{background:
+  linear-gradient(180deg,rgba(4,6,26,.45),rgba(4,6,26,.72) 55%,rgba(4,6,26,.88)),
+  url("bg.webp") center top/cover no-repeat fixed,
+  linear-gradient(180deg,var(--bg-2),var(--bg))}
+html[data-theme="light"] body{background:
+  linear-gradient(180deg,rgba(223,232,255,.55),rgba(223,232,255,.8)),
+  url("bg.webp") center top/cover no-repeat fixed,
+  linear-gradient(180deg,var(--bg-2),var(--bg))}
+.msg-text{overflow-wrap:anywhere}
+.msg-text strong{color:#fff;font-weight:800}
+html[data-theme="light"] .msg-text strong{color:var(--text)}
+.msg-text .md-head{display:block;margin:.35em 0 .15em;font-size:1.05em}
+.msg-text ul,.msg-text ol{margin:.3em 0;padding-inline-start:1.4em}
+.msg-text li{margin:.15em 0}
+.msg-text code{background:rgba(34,184,255,.16);border:1px solid var(--border-soft);
+  border-radius:6px;padding:0 .35em;font-size:.92em}
+.hint{text-align:center;font-size:.78rem}

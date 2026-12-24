@@ -148,6 +148,46 @@ function renderChatList() {
   }
 }
 
+
+/* تحويل Markdown بسيط وآمن لردود المساعد: تعقيم HTML أولًا ثم
+   العريض والمائل والكود والعناوين والقوائم، فلا تظهر ** كنص. */
+function escapeHtml(t) {
+  return String(t).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+function inlineMd(t) {
+  return escapeHtml(t)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+}
+function renderMarkdown(text) {
+  const lines = String(text || '').split(/\r?\n/);
+  let html = ''; let list = null;
+  const closeList = () => { if (list) { html += list === 'ul' ? '</ul>' : '</ol>'; list = null; } };
+  for (const raw of lines) {
+    const line = raw.trim();
+    const ul = line.match(/^[-*•]\s+(.*)$/);
+    const ol = line.match(/^\d+[.)]\s+(.*)$/);
+    const head = line.match(/^#{1,4}\s+(.*)$/);
+    if (ul || ol) {
+      const kind = ul ? 'ul' : 'ol';
+      if (list !== kind) { closeList(); html += '<' + kind + '>'; list = kind; }
+      html += '<li>' + inlineMd((ul || ol)[1]) + '</li>';
+    } else if (head) {
+      closeList(); html += '<strong class="md-head">' + inlineMd(head[1]) + '</strong>';
+    } else if (!line) {
+      closeList(); html += '<br>';
+    } else {
+      closeList(); html += inlineMd(line) + '<br>';
+    }
+  }
+  closeList();
+  return html.replace(/(<br>)+$/, '');
+}
+
 function renderMessages() {
   const chat = activeChat();
   const box = $('#messages');
@@ -167,7 +207,7 @@ function messageEl(m) {
   if (m.role === 'assistant') {
     const av = document.createElement('img');
     av.className = 'avatar msg-avatar';
-    av.src = 'avatar.webp';
+    av.src = 'avatar.webp?v=9';
     av.alt = '';
     av.width = 36; av.height = 36;
     el.appendChild(av);
@@ -193,7 +233,9 @@ function messageEl(m) {
     el.appendChild(vid);
   }
   const text = document.createElement('div');
-  text.textContent = m.content;
+  text.className = 'msg-text';
+  if (m.role === 'assistant' && !m.error) text.innerHTML = renderMarkdown(m.content);
+  else text.textContent = m.content;
   el.appendChild(text);
   if (m.role === 'assistant' && !m.error) {
     const actions = document.createElement('div');
@@ -419,7 +461,7 @@ async function send(text) {
   $('#sendBtn').disabled = true;
   const typing = document.createElement('div');
   typing.className = 'msg assistant typing';
-  typing.innerHTML = '<img class="avatar msg-avatar avatar-typing" src="avatar.webp" alt="" width="36" height="36"><i></i><i></i><i></i>';
+  typing.innerHTML = '<img class="avatar msg-avatar avatar-typing" src="avatar.webp?v=9" alt="" width="36" height="36"><i></i><i></i><i></i>';
   document.body.classList.add('avatar-typing');
   $('#messages').appendChild(typing);
   $('#messages').scrollTop = $('#messages').scrollHeight;
