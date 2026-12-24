@@ -1435,9 +1435,9 @@ autumn: ['أوراق الخريف تتساقط ذهبية، والأرض تلب�
 function cleanTopic(raw, t) {
 let topic = raw
 .replace(/^(?:اعمل|انشئ|اصنع|ولّد|ولد|صمم|عايز|عاوز|اريد|أريد)?\s*(?:لي)?\s*فيديو\s*/i, '')
-.replace(/\d+(?:\.\d+)?\s*(?:دقيقة|دقائق|دقايق|ثانية|ثواني|ساعة|ساعات)/g, '')
+.replace(/\d+(?:\.\d+)?\s*(?:دقيقة|دقائق|دقايق|دقيقه|ثانية|ثواني|ثانيه|ساعة|ساعات|ساعه)/g, '')
 .replace(/(?:نص|نصف)?\s*ساعة|دقيقتين|دقيقة/g, '').trim()
-.replace(/^(?:طويل(?:\s+جدا)?\s*)?(?:عن|حول|في)?\s*/i, '')
+.replace(/^(?:طويل(?:\s+جدا)?\s*)?(?:عن|حول|في)?\s*/i, '').replace(/\s+(?:عن|حول)\s+/i, ' ')
 .replace(/بتعليق صوتي|مع تعليق صوتي|بصوت/g, '').replace(/\s+/g, ' ').trim();
 if (!topic || norm(topic).length < 2) topic = 'رحلة AIMIO';
 return topic.slice(0, 80);
@@ -4684,7 +4684,7 @@ out += left >= save ? ' ممتاز، انت فوق هدف الادخار الم�
 }
 return out + '\nدي قاعدة إرشادية عامة، عدّلها حسب ظروفك.';
 }
-if (has(t, ['اوفر', 'ادخر', 'هدف ادخار', 'اجمع مبلغ']) && !has(t, ['نمو ادخاري', 'فايده مركبه', 'عائد سنوي'])) {
+if (has(t, ['اوفر', 'ادخر', 'هدف ادخار', 'اجمع مبلغ']) && !has(t, ['نمو ادخاري', 'فايده مركبه', 'عائد سنوي', 'ايهما', 'ايهم', 'انهي اوفر', 'مين اوفر'])) {
 var goal = amountAfter(t, ['اوفر', 'ادخر', 'اجمع', 'هدف']);
 var months = amountAfter(t, ['في', 'خلال', 'علي']);
 var yearsM = t.match(/(\d+(?:\.\d+)?)\s*(?:سنه|سنين|عام)/);
@@ -4735,7 +4735,7 @@ return games(raw, t, session, rng) || health(raw, t) || finance(raw, t, session)
 function isLifeRequest(raw, session) {
 if (session && session.game) return true;
 var t = norm(raw);
-return has(t, ['لعبه', 'العب', 'سؤال ذكاء', 'سعراتي', 'ميزانيتي', 'اوفر', 'ادخر', 'مصروف', 'صندوق طوارئ']);
+return has(t, ['لعبه', 'العب', 'سؤال ذكاء', 'سعراتي', 'ميزانيتي', 'ادخر', 'مصروف', 'صندوق طوارئ']) || (has(t, ['اوفر']) && !has(t, ['ايهما', 'ايهم', 'انهي اوفر', 'مين اوفر']));
 }
 return { detect: detect, isLifeRequest: isLifeRequest, _games: games, _health: health, _finance: finance };
 });
@@ -11288,7 +11288,10 @@ lines.push(c.core + ' ' + c.why);
 } else if (intent === 'types' || intent === 'effect') {
 lines.push(c.core, c.how, 'والأثر الأهم: ' + c.why, 'مثال: ' + c.ex);
 } else if (intent === 'advice') {
-lines.push(c.core, c.how, 'نصيحتي: ابدأ بخطوة صغيرة قابلة للاستمرار وقيس نتيجتها، وعدّل على أساسها.');
+lines.push(c.core, c.how);
+if (c.pros.length) lines.push('اللي يشجع: ' + c.pros.join('، ') + '.');
+if (c.cons.length) lines.push('واللي تخلي بالك منه: ' + c.cons.join('، ') + '.');
+lines.push('رأيي حبيبي ♥️: ' + c.why + ' جرّب باعتدال وقيس أثره عليك، وعدّل على أساس تجربتك.');
 } else {
 lines.push(c.core);
 if (!short) lines.push(c.how, 'وأهمية ده: ' + c.why, 'مثال: ' + c.ex);
@@ -11868,6 +11871,505 @@ return null;
 }
 function isPlannerRequest(raw) { return !!detect(raw); }
 return { detect: detect, isPlannerRequest: isPlannerRequest };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioReason = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function norm(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+.replace(/[ً-ٰٟـ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+function fmt(n) {
+var r = Math.round(n * 100) / 100;
+return String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function cleanPhrase(s) {
+return String(s || '').replace(/[؟?.,،؛:«»"']/g, ' ')
+.replace(/\b(هم|هن|هي|هو|يكون|تكون|يبقى|يبقي|اذن|إذن|النتيجه|النتيجة|استنتج|ما|ايه|إيه)\b/g, ' ')
+.replace(/\s+/g, ' ').trim();
+}
+function key(s) {
+return norm(s).split(' ').map(function (w) {
+w = w.replace(/^ال/, '');
+w = w.replace(/(ات|ون|ين|ان)$/, '');
+return w;
+}).join(' ').trim();
+}
+function syllogism(raw, t) {
+var m = t.match(/(?:كل|جميع)\s+(.+?)\s+(?:هم\s+|هي\s+)?(.+?)\s+و\s*(?:كل|جميع)\s+(.+?)\s+(?:هم\s+|هي\s+)?(.+?)(?:[،,؟?]|$)/);
+if (m) {
+var A = cleanPhrase(m[1]), B = cleanPhrase(m[2]), B2 = cleanPhrase(m[3]), C = cleanPhrase(m[4]);
+C = C.replace(/\s+(يبقي|يبقى|النتيجه|استنتج).*$/, '').trim();
+if (A && B && C && (key(B) === key(B2) || key(B2).indexOf(key(B)) !== -1 || key(B).indexOf(key(B2)) !== -1)) {
+return '🧠 نفكر خطوة خطوة من كلامك نفسه:\n' +
+'1) كل ' + A + ' هم ' + B + '.\n' +
+'2) وكل ' + B2 + ' هم ' + C + '.\n' +
+'يبقى بالضرورة: كل ' + A + ' هم ' + C + '.\n' +
+'دي نتيجة لازمة من المقدمتين، لو المقدمتين صح النتيجة صح أكيد.';
+}
+if (A && B && B2 && C) {
+return '🧠 المقدمتين مش مربوطين بحد أوسط واحد: الأولى بتتكلم عن «' + B + '» والتانية عن «' + B2 + '»، فمش أقدر أطلع نتيجة لازمة منهم لوحدهم. اربطهم بعنصر مشترك وأستنتج لك فورًا.';
+}
+}
+m = t.match(/لا\s+(?:احد|واحد)\s+من\s+(.+?)\s+(.+?)\s+و\s*(?:كل|جميع)\s+(.+?)\s+(.+?)(?:[،,؟?]|$)/);
+if (m) {
+var A2 = cleanPhrase(m[1]), B3 = cleanPhrase(m[2]), C2 = cleanPhrase(m[3]), A3 = cleanPhrase(m[4]);
+A3 = A3.replace(/\s+(يبقي|يبقى|النتيجه).*$/, '').trim();
+if (A2 && B3 && C2 && (key(A2) === key(A3) || key(A3).indexOf(key(A2)) !== -1)) {
+return '🧠 خطوة خطوة:\n1) لا أحد من ' + A2 + ' هو ' + B3 + '.\n2) وكل ' + C2 + ' من ' + A3 + '.\nيبقى بالضرورة: لا أحد من ' + C2 + ' هو ' + B3 + '.';
+}
+}
+m = t.match(/بعض\s+(.+?)\s+(.+?)\s+و\s*(?:كل|جميع)\s+(.+?)\s+(.+?)(?:[،,؟?]|$)/);
+if (m) {
+var A4 = cleanPhrase(m[1]), B4 = cleanPhrase(m[2]), B5 = cleanPhrase(m[3]), C3 = cleanPhrase(m[4]);
+C3 = C3.replace(/\s+(يبقي|يبقى|النتيجه).*$/, '').trim();
+if (A4 && B4 && C3 && (key(B4) === key(B5) || key(B5).indexOf(key(B4)) !== -1 || key(B4).indexOf(key(B5)) !== -1)) {
+return '🧠 خطوة خطوة:\n1) بعض ' + A4 + ' هم ' + B4 + '.\n2) وكل ' + B5 + ' هم ' + C3 + '.\nيبقى: بعض ' + A4 + ' هم ' + C3 + ' — لاحظ «بعض» مش «كل»، لأن المقدمة الأولى عن بعض بس.';
+}
+}
+m = t.match(/بعض\s+(.+?)\s+(.+?)\s+و\s*(?:كل|جميع)\s+(.+?)\s+(.+?)(?:[،,؟?]|$)/);
+if (m) {
+var A5 = cleanPhrase(m[1]), A6 = cleanPhrase(m[3]), C4 = cleanPhrase(m[4]);
+C4 = C4.replace(/\s+(يبقي|يبقى|النتيجه).*$/, '').trim();
+if (A5 && C4 && (key(A5) === key(A6) || key(A6).indexOf(key(A5)) !== -1 || key(A5).indexOf(key(A6)) !== -1)) {
+return '🧠 خطوة خطوة:\n1) بعض ' + A5 + ' موجودين فعلًا في المقدمة الأولى.\n2) وكل ' + A6 + ' هم ' + C4 + '.\nيبقى: بعض ' + A5 + ' هم ' + C4 + ' — «بعض» مش «كل».';
+}
+}
+return null;
+}
+function conditional(raw, t) {
+var m = t.match(/^(?:لو|اذا|إذا)\s+(.+?)[،,]\s*(?:يبقي|يبقى|فان|فإن|ف)\s*(.+?)[،,]\s*و\s*(.+?)(?:[،,؟?]|$)/);
+if (!m) m = t.match(/^(?:لو|اذا|إذا)\s+(.+?)\s+(?:يبقي|يبقى)\s+(.+?)[،,]\s*و\s*(.+?)(?:[،,؟?]|$)/);
+if (!m) return null;
+var cond = cleanPhrase(m[1]), result = cleanPhrase(m[2]), fact = cleanPhrase(m[3]);
+fact = fact.replace(/\s+(يبقي|يبقى|النتيجه|ايه|ما).*$/, '').trim();
+if (!cond || !result || !fact) return null;
+var ck = key(cond), fk = key(fact);
+var neg = has(m[3], ['ما نزلش', 'محصلش', 'ما حصلش', 'لم يحدث', 'مش حاصل', 'ما حصل', 'لم ينزل']) || /\b(ما|لم|مش)\s+\S+(ش|ًا)?\b/.test(m[3]) && has(m[3], ['ش']);
+if (!neg && (fk.indexOf(ck) !== -1 || ck.indexOf(fk) !== -1 ||
+ck.split(' ').filter(function (w) { return w.length > 2 && fk.indexOf(w) !== -1; }).length >= 2)) {
+return '🧠 استنتاج شرطي:\nالقاعدة: لو ' + cond + ' يبقى ' + result + '.\nوالشرط حصل فعلًا: ' + fact + '.\nيبقى النتيجة لازمة: ' + result + '.';
+}
+if (neg) {
+return '🧠 خلي بالك: من «لو ' + cond + ' يبقى ' + result + '» ومن إن الشرط محصلش، مش أقدر أجزم إن النتيجة محصلتش؛ ممكن تحصل لسبب تاني. ده خطأ منطقي شائع اسمه نفي المقدم.';
+}
+return null;
+}
+var COMPS = {
+'اطول': ['الأطول', 'الأقصر'], 'اقصر': ['الأقصر', 'الأطول'],
+'اكبر': ['الأكبر', 'الأصغر'], 'اصغر': ['الأصغر', 'الأكبر'],
+'اسرع': ['الأسرع', 'الأبطأ'], 'ابطا': ['الأبطأ', 'الأسرع'],
+'اثقل': ['الأثقل', 'الأخف'], 'اخف': ['الأخف', 'الأثقل'],
+'اذكي': ['الأذكى', 'الأقل ذكاءً'], 'اقوي': ['الأقوى', 'الأضعف'],
+'اضعف': ['الأضعف', 'الأقوى'], 'اغني': ['الأغنى', 'الأفقر'],
+'افقر': ['الأفقر', 'الأغنى'], 'اعلي': ['الأعلى', 'الأقل'],
+'اكثر': ['الأكثر', 'الأقل'], 'اقدم': ['الأقدم', 'الأحدث'],
+'احدث': ['الأحدث', 'الأقدم'], 'ابعد': ['الأبعد', 'الأقرب'],
+'اقرب': ['الأقرب', 'الأبعد']
+};
+function ordering(raw, t) {
+var src = String(raw || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+var re = /([^\s،,؟?]+)\s+(أطول|اطول|أقصر|اقصر|أكبر|اكبر|أصغر|اصغر|أسرع|اسرع|أبطأ|ابطأ|ابطا|أثقل|اثقل|أخف|اخف|أذكى|اذكى|اذكي|أقوى|اقوى|اقوي|أضعف|اضعف|أغنى|اغنى|اغني|أفقر|افقر|أعلى|اعلى|اعلي|أكثر|اكثر|أقدم|اقدم|أحدث|احدث|أبعد|ابعد|أقرب|اقرب)\s+من\s+([^\s،,؟?]+)/g;
+var edges = [], comp = null, m;
+while ((m = re.exec(src)) !== null) {
+var a = m[1].replace(/^و/, ''), b = m[3].replace(/[؟?.،,]+$/, '');
+var c = norm(m[2]);
+if (!comp) comp = c;
+if (c !== comp) continue;
+if (a && b && a !== b) edges.push([a, b]);
+}
+if (edges.length < 2) return null;
+var names = [];
+edges.forEach(function (e) { if (names.indexOf(e[0]) === -1) names.push(e[0]); if (names.indexOf(e[1]) === -1) names.push(e[1]); });
+var order = [], rest = names.slice(), guard = 0;
+while (rest.length && guard++ < 50) {
+var next = rest.filter(function (n) {
+return !edges.some(function (e) { return e[1] === n && rest.indexOf(e[0]) !== -1; });
+})[0];
+if (!next) return '🧠 المقارنات دي فيها دايرة متناقضة (كل واحد متفوق على التاني في حلقة)، فمش ليها ترتيب منطقي. راجع المقارنات وأرتبها لك.';
+order.push(next); rest.splice(rest.indexOf(next), 1);
+}
+var labels = COMPS[comp] || ['الأول', 'الأخير'];
+var askMin = has(t, ['الاقصر', 'الاصغر', 'الابطا', 'الاخف', 'الاضعف', 'الافقر', 'الاقل', 'الاحدث', 'الاقرب', 'الاخير']);
+var chain = order.join(' ← ');
+if (has(t, ['رتب', 'الترتيب', 'ترتيبهم'])) {
+return '🧠 بالاستنتاج من مقارناتك، الترتيب من ' + labels[0] + ' لـ' + labels[1] + ':\n' + chain + '\nلأن كل واحد فيهم متفوق على اللي بعده، فالتفوق بيتنقل عبر السلسلة.';
+}
+var winner = askMin ? order[order.length - 1] : order[0];
+var loser = askMin ? order[0] : order[order.length - 1];
+return '🧠 ' + (askMin ? labels[1] : labels[0]) + ' فيهم هو ' + winner + '.\nالترتيب الكامل من مقارناتك: ' + chain + '\nلأن التفوق بيتنقل عبر السلسلة: اللي يتفوق على المتفوق على غيره، يتفوق على غيره كمان. و' + labels[1] + ' فيهم هو ' + loser + '.';
+}
+function offerCompare(raw, t) {
+if (!has(t, ['ايهما اوفر', 'ايهم اوفر', 'انهي اوفر', 'مين اوفر', 'ايهما ارخص', 'ايهم ارخص'])) return null;
+var re = /(\d+(?:\.\d+)?)?\s*(كيلو|جرام|غرام|لتر|مل|مليلتر)?\s*(?:بـ|ب|بسعر)\s*(\d+(?:\.\d+)?)/g;
+var offers = [], m;
+while ((m = re.exec(t)) !== null) {
+var qty = m[1] ? parseFloat(m[1]) : 1;
+var unit = m[2] || '';
+var base = qty * (unit === 'كيلو' || unit === 'لتر' ? 1000 : 1);
+var price = parseFloat(m[3]);
+if (base > 0 && price > 0) offers.push({ label: (m[1] || '1') + ' ' + (unit || 'وحدة'), base: base, price: price, per: price / base });
+}
+if (offers.length < 2) return '🧠 أقارن لك بسعر الوحدة: اكتب العرضين زي «أيهما أوفر: 500 جرام بـ60 ولا كيلو بـ110؟»';
+offers.sort(function (a, b) { return a.per - b.per; });
+var lines = offers.map(function (o, i) {
+return (i + 1) + ') ' + o.label + ' بـ' + fmt(o.price) + ' — سعر كل 100 وحدة أساسية ≈ ' + fmt(Math.round(o.per * 100 * 100) / 100);
+});
+return '🧠 قارنت بسعر الوحدة من عقلي:\n' + lines.join('\n') + '\nالأوفر هو عرض «' + offers[0].label + ' بـ' + fmt(offers[0].price) + '» لأن سعر وحدته الأقل، حتى لو سعره الكلي أكبر.';
+}
+var ANALOGIES = [
+['الماء', 'العطش', 'الطعام', 'الجوع'], ['الطبيب', 'المستشفى', 'المعلم', 'المدرسة'],
+['العين', 'البصر', 'الأذن', 'السمع'], ['القلب', 'الجسم', 'المحرك', 'السيارة'],
+['النحل', 'العسل', 'الدجاجة', 'البيض'], ['الكتاب', 'القراءة', 'القلم', 'الكتابة'],
+['الشمس', 'النهار', 'القمر', 'الليل'], ['المفتاح', 'الباب', 'كلمة المرور', 'الحساب'],
+['الطيار', 'الطائرة', 'القبطان', 'السفينة'], ['الجذر', 'الشجرة', 'الأساس', 'المبنى'],
+['الدم', 'الأوعية', 'الماء', 'الأنابيب'], ['الدماغ', 'التفكير', 'القلب', 'ضخ الدم'],
+['السمكة', 'الماء', 'الطائر', 'الهواء'], ['المطر', 'السحاب', 'الثلج', 'البرد الشديد'],
+['السكر', 'الحلاوة', 'الليمون', 'الحموضة'], ['النار', 'الحرارة', 'الثلج', 'البرودة'],
+['الخياط', 'الإبرة', 'النجار', 'المنشار'], ['الساعة', 'الوقت', 'الميزان', 'الوزن'],
+['الترمومتر', 'الحرارة', 'البوصلة', 'الاتجاه'], ['الورقة', 'الشجرة', 'الريشة', 'الطائر']
+];
+function analogy(raw, t) {
+if (!has(t, ['بالنسبه', 'مثل', 'كما ان', 'علاقه'])) return null;
+var found = null;
+ANALOGIES.forEach(function (p) {
+var idx = [0, 1, 2, 3].filter(function (i) { var w = norm(p[i]).replace(/^ال/, ''); return t.indexOf(w) !== -1; });
+if (idx.length === 3 && !found) {
+var missing = [0, 1, 2, 3].filter(function (i) { return idx.indexOf(i) === -1; })[0];
+found = { p: p, missing: missing };
+}
+});
+if (!found) return null;
+var p = found.p;
+return '🧠 الإجابة: «' + p[found.missing] + '».\nلأن العلاقة واحدة: ' + p[0] + ' بالنسبة لـ' + p[1] + '، زي ' + p[2] + ' بالنسبة لـ' + p[3] + '. التشبيه بيقيس علاقة بعلاقة، مش كلمة بكلمة.';
+}
+var CATS = [
+['فواكه', ['تفاح', 'موز', 'برتقال', 'عنب', 'مانجو', 'بطيخ', 'خوخ', 'كمثري', 'فراوله', 'اناناس', 'ليمون', 'رمان', 'تين', 'مشمش']],
+['خضروات', ['بطاطس', 'طماطم', 'خيار', 'جزر', 'بصل', 'ثوم', 'كوسه', 'باذنجان', 'فلفل', 'خس', 'سبانخ', 'باميه']],
+['حيوانات', ['قطه', 'كلب', 'حصان', 'اسد', 'فيل', 'بقره', 'خروف', 'ماعز', 'ذئب', 'ثعلب', 'ارنب', 'جمل', 'نمر', 'قرد']],
+['طيور', ['عصفور', 'حمامه', 'بطه', 'دجاجه', 'نسر', 'بومه', 'بطريق', 'صقر', 'غراب']],
+['كواكب', ['عطارد', 'الزهره', 'الارض', 'المريخ', 'المشتري', 'زحل', 'اورانوس', 'نبتون']],
+['ألوان', ['احمر', 'ازرق', 'اخضر', 'اصفر', 'اسود', 'ابيض', 'برتقالي', 'بنفسجي', 'وردي', 'بني', 'رمادي']],
+['وسائل نقل', ['سياره', 'طائره', 'قطار', 'سفينه', 'دراجه', 'اتوبيس', 'مترو', 'موتوسيكل']],
+['معادن', ['حديد', 'نحاس', 'ذهب', 'فضه', 'الومنيوم', 'رصاص', 'زنك', 'قصدير']],
+['أعضاء الجسم', ['قلب', 'كبد', 'رئه', 'مخ', 'كليه', 'معده', 'عين', 'اذن', 'لسان']],
+['قارات', ['افريقيا', 'اسيا', 'اوروبا', 'امريكا الشماليه', 'امريكا الجنوبيه', 'استراليا', 'انتاركتيكا']],
+['أشكال هندسية', ['مربع', 'مثلث', 'دائره', 'مستطيل', 'معين', 'سداسي', 'خماسي', 'مكعب']],
+['مهن', ['طبيب', 'مهندس', 'معلم', 'محامي', 'نجار', 'حداد', 'خباز', 'ممرض', 'صيدلي']]
+];
+function oddOne(raw, t) {
+if (!has(t, ['المختلف', 'الشاذ', 'لا ينتمي', 'مش منهم', 'الغريب بينهم', 'مين الغريب'])) return null;
+var part = t.replace(/.*?(المختلف|الشاذ|لا ينتمي|مش منهم|الغريب بينهم|مين الغريب)\s*:?\s*/, '');
+var items = part.split(/\s*[،,]\s*|\s+و\s+/).map(function (s) { return s.replace(/[؟?]/g, '').replace(/^و\s+/, '').trim(); })
+.filter(function (s) { return s && s.length > 1; });
+if (items.length < 3) return '🧠 اكتب لي العناصر وأقولك المختلف وليه. مثال: «ايه المختلف: تفاح، موز، برتقال، سيارة؟»';
+var best = null;
+CATS.forEach(function (c) {
+var inside = items.filter(function (it) {
+return c[1].some(function (w) { return norm(it) === norm(w) || norm(it).indexOf(norm(w)) !== -1; });
+});
+if (inside.length === items.length - 1 && (!best || inside.length > best.inside.length)) {
+best = { cat: c[0], inside: inside, out: items.filter(function (it) { return inside.indexOf(it) === -1; })[0] };
+}
+});
+if (!best) return '🧠 فكرت في العناصر دي وملقيتش تصنيف واحد بيجمع الكل ما عدا واحد بشكل واضح عندي، ومش هخمّن. جرّب عناصر من مجموعة أوضح أو قولي التصنيف اللي في بالك.';
+return '🧠 المختلف هو «' + best.out + '».\nلأن الباقيين (' + best.inside.join('، ') + ') كلهم من ' + best.cat + '، وهو مش منهم.';
+}
+var WHY = [
+[['برق', 'رعد'], 'بنحس بالبرق قبل الرعد لأن سرعة الضوء أكبر بكتير من سرعة الصوت: الضوء بيوصلك لحظيًا تقريبًا، والصوت بياخد حوالي 3 ثواني لكل كيلومتر. عشان كده عدد الثواني بين البرق والرعد مقسوم على 3 يديلك بُعد العاصفة بالكيلومتر تقريبًا.'],
+[['الثلج', 'يطفو'], 'الثلج بيطفو لأن كثافته أقل من المية السائلة: لما المية بتتجمد جزيئاتها بتترتب في شكل بلوري فيه فراغات، فبيزيد حجمها وبتقل كثافتها. دي خاصية نادرة ومهمة للحياة، لأن طبقة الثلج اللي على السطح بتعزل المية اللي تحتها وبتحمي الكائنات في الشتا.'],
+[['البحر', 'مالح'], 'مية البحر مالحة لأن المطر والأنهار على مدى ملايين السنين دابت أملاح من الصخور وحملتها للبحار، والمية بتتبخر وتسيب الملح وراها، فتراكمت الأملاح مع الزمن.'],
+[['النبات', 'اخضر'], 'النبات أخضر بسبب صبغة الكلوروفيل اللي بتمتص الضوء الأحمر والأزرق لعملية البناء الضوئي وبتعكس الأخضر، فعينك بتشوف اللون المنعكس وهو الأخضر.'],
+[['القمر', 'اشكال'], 'أشكال القمر بتتغير لأننا بنشوف الجزء المضاء من الشمس من زوايا مختلفة وهو بيدور حوالين الأرض كل حوالي 29.5 يوم، فبيبان هلال ثم بدر ثم يتناقص، وهو نفسه مش بيتغير.'],
+[['القمر', 'يتبعنا'], 'القمر بيبان كأنه بيتبعنا لأننا بنتحرك مسافة صغيرة جدًا مقارنة ببعده عنا (حوالي 384 ألف كيلومتر)، فزاوية رؤيتنا له تقريبًا ثابتة، على عكس الحاجات القريبة اللي بتعدي بسرعة.'],
+[['الفصول'], 'الفصول بتتغير بسبب ميل محور الأرض حوالي 23.5 درجة وهي بتدور حوالين الشمس: لما نصف الكرة الشمالي يميل ناحية الشمس بياخد ضوء وحرارة أكتر فيبقى صيف عنده وشتا في الجنوب، والعكس بعد نص سنة. مش بسبب قرب الأرض من الشمس.'],
+[['قوس قزح'], 'قوس قزح بيظهر لما ضوء الشمس يدخل قطرات المطر وينكسر وينعكس جواها ويخرج متحلل لألوانه، لأن كل لون بينكسر بزاوية مختلفة شوية، فبتشوف الألوان مرتبة في قوس.'],
+[['المطر'], 'المطر بينزل لما بخار المية في السحاب يتكثف على قطرات صغيرة وتكبر وتتقل لحد ما الجاذبية تشدها لتحت أسرع من التيارات الصاعدة اللي شايلاها.'],
+[['المد والجزر'], 'المد والجزر سببهم أساسًا جاذبية القمر: بيشد مية البحر اللي ناحيته فتنتفخ، وبيحصل انتفاخ تاني في الجهة المقابلة، ومع دوران الأرض بتعدي الشواطئ على مناطق الانتفاخ والانخفاض مرتين تقريبًا في اليوم.'],
+[['الشمس', 'تشرق'], 'الشمس بتشرق من الشرق لأن الأرض بتلف حوالين محورها من الغرب للشرق، فبيبان لنا إن الشمس بتتحرك في السما من الشرق للغرب، والحقيقة إن احنا اللي بنلف.'],
+[['النجوم', 'النهار'], 'النجوم موجودة في النهار لكن ضوء الشمس المنتشر في الغلاف الجوي بيغطي على ضوئها الضعيف، زي ما صوت همس بيضيع جنب صوت عالي. أول ما الشمس تغيب بيبان ضوئها.'],
+[['الصدي'], 'الصدى بيحصل لما موجات الصوت تخبط في سطح بعيد زي جبل أو حيطة وترجع لودنك بعد زمن ملحوظ، فتسمع الصوت متكرر. لو السطح قريب أوي الصدى بيندمج مع الصوت الأصلي ومش بتميزه.'],
+[['الظل'], 'الظل بيحصل لأن الضوء بيمشي في خطوط مستقيمة، فلو جسم معتم وقف في طريقه بيحجب الضوء عن المنطقة اللي وراه فتبان ضلمة على شكل الجسم. وكل ما مصدر الضوء يقرب أو ينخفض، الظل بيطول.'],
+[['المعدن', 'بارد'], 'المعدن بيبان أبرد من الخشب في نفس الأوضة لأنه موصل جيد للحرارة: بيسحب حرارة إيدك بسرعة فتحس بالبرودة، بينما الخشب عازل فبيسحبها ببطء. درجة حرارتهم واحدة تقريبًا، الفرق في سرعة سحب الحرارة.'],
+[['المية', 'تغلي'], 'فقاعات الغليان هي بخار مية بيتكون جوه المية نفسها لما حرارتها توصل لدرجة الغليان (100 درجة عند سطح البحر)، فتتكون فقاعات بخار وتصعد للسطح. أما الفقاعات الصغيرة قبل الغليان فهي هواء ذايب بيخرج.'],
+[['الهوا السخن', 'يطلع'], 'الهوا السخن بيطلع لفوق لأن حرارته بتخلي جزيئاته تتباعد فتقل كثافته عن الهوا البارد اللي حواليه، فيطفو فوقه زي ما الزيت بيطفو على المية. ده أساس تيارات الهوا والنسيم والبالونات.'],
+[['المرايه'], 'المراية بتعكس الضوء بانتظام من سطحها الأملس اللامع، فالصورة اللي بتشوفها هي انعكاس منتظم لشكلك، وتبان معكوسة يمين وشمال لأن الانعكاس بيقلب الأمام والخلف.'],
+[['العطس'], 'العطس رد فعل دفاعي: لما حاجة تهيّج بطانة الأنف (تراب، حبوب لقاح) الجسم بيطرد هوا بقوة عشان ينضف الممرات التنفسية. عشان كده ما تحبسش العطسة، وغطي بوقك ومناخيرك بمنديل أو كوعك.'],
+[['التثاؤب'], 'سبب التثاؤب مش محسوم علميًا لحد دلوقتي، وأقوى فرضية إنه بيساعد على تبريد المخ وتنبيه الجسم عند التعب أو الملل. وعدواه بين الناس مرتبطة بالتعاطف والمحاكاة اللاإرادية.'],
+[['بنحلم'], 'الأحلام بتحصل غالبًا في مرحلة نوم حركة العين السريعة، والمخ فيها بيكون نشط وبيعالج ذكريات ومشاعر اليوم ويرتبها. عشان كده الأحلام غالبًا خليط من أحداث ومشاعر مألوفة بصورة غريبة.'],
+[['السماء', 'حمرا'], 'السماء بتحمر عند الغروب لأن ضوء الشمس بيقطع مسافة أطول في الهواء، فبيتشتت الأزرق بعيدًا عن طريقك وبيوصلك الأحمر والبرتقالي أكتر، وهي نفس فكرة زرقة السماء في النهار بس بزاوية مختلفة.'],
+[['العين', 'تدمع', 'بصل'], 'دموع تقطيع البصل سببها غاز بيطلع من خلايا البصل المقطوعة وبيهيّج العين، فالغدد الدمعية بتفرز دموع عشان تغسل المهيّج. تبريد البصل أو تقطيعه تحت مية بيقلل الغاز.'],
+[['الاكل', 'يبرد'], 'الأكل السخن بيبرد لأن الحرارة بتنتقل منه للهواء والطبق اللي حواليه لحد ما تتساوى درجات الحرارة، وجزء بيروح مع بخار المية المتصاعد. التغطية بتبطئ الفقد، والتلاجة بتسرّعه لأن هواها أبرد.']
+];
+function why(raw, t) {
+if (!has(t, ['ليه', 'لماذا', 'علل', 'ما سبب', 'ايه سبب', 'سبب ان', 'فسر'])) return null;
+for (var i = 0; i < WHY.length; i++) {
+var keys = WHY[i][0];
+if (keys.every(function (k) { return t.indexOf(norm(k)) !== -1; })) {
+return '🧠 من عقلي ومعرفتي:\n' + WHY[i][1];
+}
+}
+return null;
+}
+function rateEstimate(raw, t) {
+var m = t.match(/كل\s+\S+\s+[^0-9]*?(\d+(?:\.\d+)?)\s*(\S+)?\s+في\s+(اليوم|الساعه|الشهر|الاسبوع)[^0-9]*?(\d+(?:\.\d+)?)\s+\S+[^0-9]*?(?:في\s+)?(اسبوع|شهر|سنه|يوم|يومين|اسبوعين|شهرين)/);
+if (!m) return null;
+var per = parseFloat(m[1]), unit = m[2] || 'وحدة', base = m[3], count = parseFloat(m[4]), span = m[5];
+var baseDays = base === 'اليوم' ? 1 : base === 'الاسبوع' ? 7 : base === 'الشهر' ? 30 : 1 / 24;
+var spanDays = span === 'اسبوع' ? 7 : span === 'شهر' ? 30 : span === 'سنه' ? 365 : span === 'يومين' ? 2 : span === 'اسبوعين' ? 14 : span === 'شهرين' ? 60 : 1;
+if (!per || !count) return null;
+var total = per * count * (spanDays / baseDays);
+return '🧠 نحسبها بالاستنتاج:\n• الواحد: ' + fmt(per) + ' ' + unit + ' في ' + base + '.\n• العدد: ' + fmt(count) + '.\n• المدة: ' + span + ' (' + fmt(spanDays) + ' يوم تقريبًا).\nالإجمالي = ' + fmt(per) + ' × ' + fmt(count) + ' × ' + fmt(Math.round(spanDays / baseDays * 100) / 100) + ' = ' + fmt(total) + ' ' + unit + ' تقريبًا، لو المعدل ثابت.';
+}
+function causation(raw, t) {
+if (!has(t, ['الارتباط', 'السببيه', 'سبب ولا', 'علاقه سببيه'])) return null;
+return '🧠 الارتباط مش معناه سببية بالضرورة.\n' +
+'• الارتباط: حاجتين بيتحركوا مع بعض (مثلًا مبيعات الآيس كريم وحالات الغرق بتزيد في الصيف).\n' +
+'• السببية: حاجة بتسبب التانية فعلًا.\n' +
+'في المثال السبب المشترك هو الحر: الناس بتاكل آيس كريم أكتر وبتعوم أكتر، فالآيس كريم مش سبب الغرق.\n' +
+'عشان تثبت سببية محتاج تجربة مضبوطة أو دليل يستبعد الأسباب المشتركة، مش مجرد ملاحظة إنهم بيزيدوا مع بعض.';
+}
+function menu(t) {
+if (!has(t, ['ادوات التفكير', 'فكر معايا', 'الاستنتاج ايه', 'بتستنتج ازاي', 'عقلك بيعمل ايه'])) return null;
+return '🧠 أقدر أفكر معاك من عقلي من غير إنترنت:\n' +
+'• قياس منطقي: «كل القطط حيوانات وكل الحيوانات كائنات حية، يبقى القطط ايه؟»\n' +
+'• شرطي: «لو المطر نزل يبقى الشارع هيتبل، والمطر نزل»\n' +
+'• ترتيب بالمقارنة: «أحمد أطول من محمد ومحمد أطول من علي، مين الأطول؟»\n' +
+'• تشبيه: «الماء بالنسبة للعطش مثل الطعام بالنسبة لايه؟»\n' +
+'• المختلف: «ايه المختلف: تفاح، موز، برتقال، سيارة؟»\n' +
+'• ليه: «ليه بنشوف البرق قبل الرعد؟» و«ليه الثلج بيطفو؟»\n' +
+'• تقدير بمعدل: «لو كل طالب بيقرأ 20 صفحة في اليوم، 30 طالب يقرأوا كام في أسبوع؟»';
+}
+function detect(raw) {
+var t = norm(raw);
+if (!t) return null;
+return menu(t) || offerCompare(raw, t) || causation(raw, t) || syllogism(raw, t) || conditional(raw, t) ||
+ordering(raw, t) || analogy(raw, t) || oddOne(raw, t) || rateEstimate(raw, t) || why(raw, t) || null;
+}
+function isReasonRequest(raw) { return !!detect(raw); }
+return { detect: detect, isReasonRequest: isReasonRequest, _whyCount: WHY.length, _analogyCount: ANALOGIES.length };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioChat = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function norm(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+.replace(/[ً-ٰٟـ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[؟?!.،,؛:«»"']/g, ' ')
+.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+function clean(s) {
+return String(s || '').replace(/[؟?!.،,؛:]+$/g, '').replace(/\s+/g, ' ').trim();
+}
+function ensure(session) {
+if (!session) return null;
+if (!Array.isArray(session.likes)) {
+session.likes = session.facts && session.facts['بحب'] ? String(session.facts['بحب'].val || '').split('،').map(clean).filter(Boolean) : [];
+}
+if (!Array.isArray(session.dislikes)) {
+session.dislikes = session.facts && session.facts['مبحبش'] ? String(session.facts['مبحبش'].val || '').split('،').map(clean).filter(Boolean) : [];
+}
+if (!session.facts) session.facts = {};
+return session;
+}
+function syncFacts(session) {
+if (session.likes.length) session.facts['بحب'] = { key: 'بحب', val: session.likes.join('، ') };
+else delete session.facts['بحب'];
+if (session.dislikes.length) session.facts['مبحبش'] = { key: 'مبحبش', val: session.dislikes.join('، ') };
+else delete session.facts['مبحبش'];
+}
+function addUnique(list, value) {
+value = clean(value);
+if (!value || value.length > 40) return false;
+if (!list.some(function (x) { return norm(x) === norm(value); })) list.push(value);
+return true;
+}
+function removeLike(list, value) {
+var before = list.length;
+for (var i = list.length - 1; i >= 0; i--) if (norm(list[i]) === norm(value)) list.splice(i, 1);
+return list.length !== before;
+}
+function mediaFollowUp(raw, t, session, ctx) {
+var modify = has(t, ['خليها', 'خليه', 'غير الاسلوب', 'غيري الاسلوب', 'اعمل زيها', 'اعمل زيه', 'نفسها بس', 'نفسه بس', 'اطول', 'اقصر', 'بالليل', 'بالنهار', 'ستوري', 'مربع']);
+if (!modify || t.split(' ').length > 9) return null;
+if (!session || !session.lastMedia) {
+if (has(t, ['خليها', 'خليه', 'غير الاسلوب', 'اعمل زيها', 'اعمل زيه'])) {
+return { reply: 'أعدّل إيه بالظبط حبيبي ♥️؟ اعمل صورة أو فيديو الأول، وبعدها قولي «خليها أنمي» أو «خليه أطول» وأنا أكمل من نفس الوصف.' };
+}
+return null;
+}
+var last = session.lastMedia;
+var prompt = last.prompt;
+var style = ['نيون', 'انمي', 'مائي', 'بكسل', 'ذهبي', 'بسيط', 'كرتوني', 'طبيعي'].filter(function (s) { return t.indexOf(norm(s)) !== -1; })[0];
+if (style) prompt += ' باسلوب ' + style;
+if (has(t, ['بالليل', 'ليلي'])) prompt += ' بالليل قمر ونجوم';
+if (has(t, ['بالنهار', 'نهاري'])) prompt += ' بالنهار شمس وسماء';
+if (has(t, ['ستوري'])) prompt += ' ستوري طولي';
+if (has(t, ['مربع'])) prompt += ' مربع';
+var extra = raw.match(/بس\s+(.+)$/);
+if (extra && !style) prompt += ' ' + clean(extra[1]);
+if (last.kind === 'video' && ctx && ctx.planVideo) {
+var secs = last.seconds || 30;
+if (has(t, ['اطول'])) secs = Math.min(3600, secs * 2);
+if (has(t, ['اقصر'])) secs = Math.max(5, Math.round(secs / 2));
+var plan = ctx.planVideo('اعمل فيديو ' + secs + ' ثانيه عن ' + prompt.replace(/^اعمل فيديو\s*/i, ''));
+if (!plan) return null;
+session.lastMedia = { kind: 'video', prompt: prompt, seconds: plan.totalSeconds, title: plan.title };
+return { reply: 'تمام حبيبي ♥️ عدّلت آخر فيديو من نفس الوصف: بقى ' + plan.totalSeconds + ' ثانية و' + plan.scenes.length + ' مشهد، وبيتصنع دلوقتي وتقدر تنزّله MP4. لو عايز تعديل تاني قولي «خليه أطول» أو «غير الأسلوب لأنمي».', video: plan };
+}
+if (last.kind === 'image' && ctx && ctx.svgImage) {
+var img = ctx.svgImage('ارسم صوره ' + prompt.replace(/^ارسم\s*/i, ''));
+if (!img) return null;
+session.lastMedia = { kind: 'image', prompt: prompt };
+img.reply = 'تمام حبيبي ♥️ عدّلت آخر صورة من نفس الوصف. ' + img.reply;
+return img;
+}
+return null;
+}
+function memory(raw, t, session) {
+if (!session) return null;
+ensure(session);
+var changed = [];
+if (has(t, ['انسي كل اللي تعرفه عني', 'انسا كل اللي تعرفه عني', 'امسح ذاكرتك عني'])) {
+session.name = session.city = session.color = session.food = session.hobby = session.age = null;
+session.likes = []; session.dislikes = []; syncFacts(session);
+return { reply: 'تمام حبيبي ♥️ نسيت المعلومات الشخصية اللي كنت حافظها عنك في الجلسة دي.' };
+}
+var forget = raw.match(/(?:انسى|انسا|امسح)\s+(?:اني|إنني|انني)?\s*(?:بحب|أحب|احب)\s+(.+)$/i);
+if (forget) {
+var fv = clean(forget[1]);
+var removed = removeLike(session.likes, fv);
+syncFacts(session);
+return { reply: removed ? 'تمام، نسيت إنك بتحب ' + fv + ' وشلتها من ذاكرتي حبيبي ♥️.' : 'أنا أصلًا مش حافظ إنك بتحب ' + fv + '، فمفيش حاجة أشيلها.' };
+}
+var nameM = raw.match(/(?:اسمي|انا اسمي|أنا اسمي)\s+([^\s؟?!.،,]+)/);
+if (nameM && !['ايه', 'إيه', 'ما', 'مين'].includes(nameM[1]) && !has(t, ['اسمي ايه', 'ما اسمي'])) {
+session.name = nameM[1]; changed.push('اسمك ' + session.name);
+}
+var cityM = raw.match(/(?:ساكن في|عايش في|انا من|أنا من)\s+([^؟?!.،,]+?)(?=\s+و(?:بحب|أحب|احب|مبحبش|اسمي)|$)/i);
+if (cityM && clean(cityM[1]).length <= 30 && !has(t, ['ساكن فين', 'انا فين'])) {
+session.city = clean(cityM[1]); changed.push('ساكن في ' + session.city);
+}
+var dislikeM = raw.match(/(?:مبحبش|ما بحبش|مش بحب|بكره)\s+([^؟?!.،,]+?)(?=\s+و(?:بحب|أحب|احب|اسمي|ساكن)|$)/i);
+if (dislikeM && !has(t, ['مبحبش ايه', 'بكره ايه'])) {
+var dv = clean(dislikeM[1]);
+if (addUnique(session.dislikes, dv)) { removeLike(session.likes, dv); changed.push('مبتحبش ' + dv); }
+}
+var likeMatches = [];
+var likeRe = /(?:غيرت رايي\s+)?(?:بحب|أحب|احب)\s+([^؟?!.،,]+?)(?=\s+و(?:بحب|أحب|احب|مبحبش|اسمي|ساكن في|عايش في)|$)/gi;
+var lm;
+while ((lm = likeRe.exec(raw)) !== null) likeMatches.push(clean(lm[1]));
+likeMatches.forEach(function (lv) {
+if (!lv || /^(اكل|العب|اللون|ايه|إيه|ما)\b/.test(norm(lv))) return;
+if (has(t, ['بحب ايه', 'احب ايه'])) return;
+if (addUnique(session.likes, lv)) { removeLike(session.dislikes, lv); changed.push('بتحب ' + lv); }
+});
+if (changed.length) {
+syncFacts(session);
+return { reply: 'حفظتها عندي حبيبي ♥️: ' + changed.join('، ') + '. لو غيّرت رأيك قولي وأنا أحدّثها.' };
+}
+var asksName = has(t, ['اسمي ايه', 'ما اسمي', 'فاكر اسمي']);
+var asksLikes = has(t, ['بحب ايه', 'احب ايه', 'ايه اللي بحبه', 'فاكر بحب']);
+var asksDislikes = has(t, ['مبحبش ايه', 'بكره ايه', 'ايه اللي مبحبوش']);
+var asksCity = has(t, ['ساكن فين', 'انا فين', 'انا منين']);
+if (asksName || asksLikes || asksDislikes || asksCity || has(t, ['فاكرني', 'تعرف عني ايه', 'قول اللي تعرفه عني'])) {
+var bits = [];
+if (asksName || has(t, ['فاكرني', 'تعرف عني'])) bits.push(session.name ? 'اسمك ' + session.name : 'لسه ما قولتليش اسمك');
+if (asksCity || has(t, ['فاكرني', 'تعرف عني'])) { if (session.city) bits.push('ساكن في ' + session.city); }
+if (asksLikes || has(t, ['فاكرني', 'تعرف عني'])) bits.push(session.likes.length ? 'بتحب ' + session.likes.join(' و') : 'لسه ما قولتليش بتحب إيه');
+if (asksDislikes || has(t, ['فاكرني', 'تعرف عني'])) { if (session.dislikes.length) bits.push('ومبتحبش ' + session.dislikes.join(' و')); }
+if (has(t, ['فاكرني', 'تعرف عني'])) {
+if (session.color) bits.push('لونك المفضل ' + session.color);
+if (session.food) bits.push('أكلتك المفضلة ' + session.food);
+if (session.hobby) bits.push('هوايتك ' + session.hobby);
+if (session.age) bits.push('عمرك ' + session.age + ' سنة');
+}
+return { reply: 'أيوه فاكرك حبيبي ♥️: ' + bits.join('، ') + '.' };
+}
+return null;
+}
+function conceptFollowUp(t, session, ctx) {
+if (!session || !session.lastConcept || !ctx || !ctx.concepts) return null;
+if (t.split(' ').length > 6) return null;
+var c = null;
+ctx.concepts.forEach(function (x) { if (x.title === session.lastConcept) c = x; });
+if (!c) return null;
+if (/^(طب )?(ليه|لماذا|عشان ايه)$/.test(t)) {
+return { reply: 'ليه؟ عشان ' + c.how + '\n\nوالنتيجة: ' + c.why + '\n(المصدر: ' + c.s + ')' };
+}
+if (/^(طب )?(ازاي|كيف|بيحصل ازاي)$/.test(t)) {
+return { reply: 'بيحصل إزاي؟ ' + c.how + '\n\nمثال: ' + c.ex + '\n(المصدر: ' + c.s + ')' };
+}
+if (has(t, ['بسطها', 'اشرح ببساطه', 'مش فاهم', 'يعني ايه ده'])) {
+return { reply: 'ببساطة حبيبي ♥️: ' + c.core + '\nزي كده: ' + c.ex };
+}
+if (has(t, ['هات مثال', 'مثال تاني', 'اديني مثال'])) {
+return { reply: 'مثال على ' + c.title + ': ' + c.ex + '\n\nوأهمية ده: ' + c.why + '\n(المصدر: ' + c.s + ')' };
+}
+return null;
+}
+function smallTalk(raw, t, session) {
+if (has(t, ['انتحار', 'اموت نفسي', 'اقتل نفسي', 'اذي نفسي', 'مش عايز اعيش'])) return null;
+if (session && session.awaiting === 'moodReason' && t.split(' ').length <= 8 && !/(^| )(ارسم|ابحث|وقف|شغل|اعمل|علمني|افتح|قفل)( |$)/.test(t)) {
+session.awaiting = null;
+return { reply: 'فهمتك حبيبي ♥️، «' + clean(raw) + '» فعلًا ممكن تتعب. خد نفس وريّح شوية، ولو تحب أعملك صورة أو فيديو يغيّر مودك، أو نرتب اللي مضايقك خطوة خطوة.' };
+}
+if (has(t, ['زهقان', 'ملان', 'حاسس بملل', 'مش عارف اعمل ايه']) && t.split(' ').length <= 8) {
+if (session) session.mood = 'زهقان';
+return { reply: 'تعالى نكسر الزهق حبيبي ♥️ تحب أعملك إيه؟\n1) صورة نيون من وصفك 🎨\n2) فيديو قصير بمشاهد 🎬\n3) لعبة أو نكتة 😄\nقولي رقم أو «اختار انت».' };
+}
+if (/^(اختار انت|اختار انت يا ايميو|على ذوقك)$/.test(t)) {
+return { reply: 'اخترت لك صورة حبيبي ♥️ قولي وصف بسيط زي «ارسم قط لابس نضارة في مدينة نيون»، أو قولي «فيديو عن البحر» وأنا أعمله فورًا.' };
+}
+if (has(t, ['انا تعبان', 'تعبان اوي', 'مرهق', 'مجهد']) && t.split(' ').length <= 8) {
+if (session) { session.mood = 'تعبان'; session.awaiting = 'moodReason'; }
+return { reply: 'سلامتك حبيبي ♥️ التعب وحش. ده تعب جسم ولا ضغط ومشاغل؟ قولي بكلمة واحدة، وأنا أظبط لك راحة أو خطة خفيفة على قد طاقتك.' };
+}
+if (has(t, ['انا زعلان', 'مخنوق', 'مضايق', 'حزين']) && t.split(' ').length <= 8) {
+if (session) { session.mood = 'زعلان'; session.awaiting = 'moodReason'; }
+return { reply: 'أنا جنبك حبيبي ♥️ احكيلي إيه اللي مضايقك بكلمات بسيطة، وهنفككه مع بعض من غير استعجال.' };
+}
+if (has(t, ['قلقان', 'متوتر', 'خايف']) && t.split(' ').length <= 8) {
+if (session) { session.mood = 'قلقان'; session.awaiting = 'moodReason'; }
+return { reply: 'خد نفس عميق حبيبي ♥️ القلق بيكبر لما يفضل في دماغنا. إيه أكتر حاجة مقلقاك دلوقتي؟ نكتبها ونقسمها لخطوة صغيرة واحدة.' };
+}
+if (has(t, ['انا مبسوط', 'فرحان', 'سعيد النهارده']) && t.split(' ').length <= 8) {
+if (session) session.mood = 'مبسوط';
+return { reply: 'يا سلام حبيبي ♥️ فرحك يفرحني. إيه الحلو اللي حصل؟ واحكيلي ونحتفل بيه، أو أعملك صورة وفيديو على مودك.' };
+}
+if (has(t, ['مش عارف ابدا', 'تايه', 'محتار ابدا منين']) && t.split(' ').length <= 8) {
+return { reply: 'ولا يهمك حبيبي ♥️ نبدأ بأصغر خطوة: قولي الهدف في جملة، وأنا أقسمه لك لخطوات وأبدأ معاك بأول واحدة دلوقتي.' };
+}
+if (has(t, ['وحشتني', 'انت صاحبي', 'بحبك يا ايميو', 'بحبك'])) {
+return { reply: 'وانت كمان غالي عليا حبيبي ♥️ أنا AIMIO AI، مساعدك الشخصي وصاحبك في الدردشة والصور والفيديوهات. تحب نعمل إيه سوا؟' };
+}
+if (has(t, ['دردش معايا', 'نتكلم شويه', 'كلمني شويه', 'عايز اتكلم'])) {
+var name = session && session.name ? ' يا ' + session.name : '';
+var like = session && session.likes && session.likes.length ? ' لسه فاكر إنك بتحب ' + session.likes[0] + '،' : '';
+return { reply: 'أهلًا بيك' + name + ' حبيبي ♥️' + like + ' عامل إيه النهارده بجد؟ واحكيلي عن يومك أو أي فكرة في بالك.' };
+}
+return null;
+}
+function detect(raw, session, ctx) {
+var t = norm(raw);
+if (session && session.awaiting && /(^| )(وقف|شغل|ارسم|ابحث)( |$)/.test(t)) session.awaiting = null;
+if (!t) return null;
+return mediaFollowUp(raw, t, session, ctx) || memory(raw, t, session) ||
+conceptFollowUp(t, session, ctx) || smallTalk(raw, t, session);
+}
+function isChatRequest(raw, session, ctx) { return !!detect(raw, session, ctx); }
+return { detect: detect, isChatRequest: isChatRequest, norm: norm };
 });
 </script>
 <script>
@@ -12511,6 +13013,8 @@ const Safety = window.AimioSafety;
 const Daily = window.AimioDaily;
 const Mind = window.AimioMind;
 const Planner = window.AimioPlanner;
+const Reason = window.AimioReason;
+const Chat = window.AimioChat;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB);
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -13926,7 +14430,7 @@ const qs = followUpQuestions(item);
 return qs.length ? `${text}\n\nتحب نكمل؟ ${qs.map(q => `«${q}»`).join(' أو ')}` : text;
 }
 function createSession() {
-return { name: null, color: null, food: null, city: null, hobby: null, age: null, lastKB: null, lastTopic: null, lastResult: null, turns: 0, history: [], facts: {}, topics: [], style: null };
+return { name: null, color: null, food: null, city: null, hobby: null, age: null, lastKB: null, lastTopic: null, lastResult: null, turns: 0, history: [], facts: {}, topics: [], style: null, likes: [], dislikes: [], lastMedia: null, mood: null, awaiting: null };
 }
 function sessionReply(t, raw, session) {
 if (!session) return null;
@@ -14018,6 +14522,8 @@ return { reply: 'أنا تمام حبيبي ♥️ انت عامل ايه؟\nأ�
 if (['شكرا','متشكر','تسلم','شكرا لك','الف شكر','شكرا جزيلا'].includes(t)) return { reply: 'العفو حبيبي ♥️، أنا في خدمتك دايمًا.' };
 const guard = Mind.truthGuard(raw, { KB }, session);
 if (guard) return { reply: guard.reply };
+const chat = Chat.detect(raw, session, { svgImage, planVideo, concepts: Mind.CONCEPTS });
+if (chat) return chat;
 const langKids = LangKids.detect(raw, session);
 if (langKids) return typeof langKids === 'string' ? { reply: langKids } : langKids;
 const career = Career.detect(raw, session);
@@ -14035,6 +14541,8 @@ const daily = Daily.detect(raw);
 if (daily) return { reply: daily };
 const planner = Planner.detect(raw);
 if (planner) return { reply: planner };
+const reason = Reason.detect(raw);
+if (reason) return { reply: reason };
 const learn = Learn.detect(raw, session);
 if (learn) return { reply: learn };
 const creator = Creator.detect(raw, session);
@@ -14057,6 +14565,7 @@ const docs = Docs.detect(raw, { numberWords: Tools.numberWords });
 if (docs) return docs;
 const plan = planVideo(raw);
 if (plan) {
+if (session) session.lastMedia = { kind: 'video', prompt: plan.topic, seconds: plan.totalSeconds, title: plan.title };
 const mins = plan.totalSeconds >= 60
 ? `${fmt(Math.round(plan.totalSeconds / 60 * 10) / 10)} دقيقة`
 : `${plan.totalSeconds} ثانية`;
@@ -14066,7 +14575,7 @@ video: plan,
 };
 }
 const img = svgImage(t);
-if (img) return img;
+if (img) { if (session) session.lastMedia = { kind: 'image', prompt: raw }; return img; }
 const wr = Writing.detectWritingRequest(raw);
 if (wr) {
 if (wr.kind === 'translate') return { reply: Writing.translate(wr.text, wr.dir) };
@@ -14097,7 +14606,7 @@ return { reply: `أهلًا بيك${name} حبيبي ♥️! أنا AIMIO AI، �
 if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو حبيبي ♥️، أنا في خدمتك دايمًا.' };
 if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة حبيبي ♥️، أشوفك على خير.' };
 if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-return { reply: 'أنا AIMIO AI، مساعدك الشخصي اللي أنشأه وطوّره أحمد مصطفى: أدردش معاك، وأصنع لك صور وفيديوهات، وأساعدك في شغلك ويومك. أقدر دلوقتي: أجاوب من عقلي ومعرفتي المدمجة وأركّب شرح بصياغتي مع مثال وخلاصة، وأبحث حيًا بس لما المعلومة حديثة أو مش عندي، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وأنمي ومائي وبكسل وذهبي وبسيط وطبيعي وكرتوني، بمقاس عريض أو مربع أو ستوري، ومشاهد أهرامات وقطار وطيارة ومكتبة وعناصر زي بالونات وقوس قزح وفوانيس وألعاب نارية، مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بنفس الأساليب والمقاسات وحركة كاميرا ولقطات قريبة وجوية وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...»)، ومساعد برمجة أعمق (10 مشاريع صغيرة خطوة بخطوة بالكود: «مشروع آلة حاسبة خطوة بخطوة» ثم «الخطوة اللي بعدها»، وتصحيح أخطاء شائعة SyntaxError وTypeError وCORS وغيرها، وخطط تعلم برمجة)، ومساعد يوتيوب وسوشيال (عناوين ووصف وسكربت بهوك وأفكار فيديوهات ونص صورة مصغرة وهاشتاجات وخطة محتوى أسبوع أو شهر — «عناوين فيديو عن الطبخ» و«سكربت فيديو عن تاريخ الأندلس 10 دقائق»)، ومصمم تصميمات محلي (بوستر إعلاني مربع وستوري وعريض بشارة سعر وأساليب نيون وذهبي وفاتح: «اعمل بوستر لتيشيرت قطن بسعر 299 جنيه»، صورة مصغرة يوتيوب 1280×720، شعار نصي، لوحة ألوان متناسقة وتدرج لوني مع كود CSS)، ومساعد مسار مهني أعمق (مقابلة تجريبية تفاعلية بسؤال سؤال وتقييم لإجاباتك حسب المجال: «مقابلة تجريبية تسويق»، أهم أسئلة المقابلة وإزاي تجاوبها، سيرة ذاتية احترافية من بياناتك مع نصائح أنظمة الفرز ATS، خطاب تقديم، تفاوض على الراتب، أسئلة ذكية تسألها للمحاور، خطة بحث عن شغل)، ودروسي التفاعلية كبرت لـ21 درسًا (جديد: النسبة المئوية، المساحة والمحيط، الأعداد الأولية، حالات المادة، المغناطيس، المبتدأ والخبر، همزة الوصل والقطع، القارات والمحيطات، المعادلات البسيطة، الجهاز الهضمي)، ومساعد دراسة أعمق (جدول مراجعة بالتكرار المتباعد: «جدول مراجعة رياضيات وفيزياء في 14 يوم»، خطة ليلة الامتحان، تلخيص درس بنقاط وكلمات مفتاحية وأسئلة مراجعة، نموذج امتحان مختلط اختيار من متعدد وصح/خطأ وأكمل ومقالي بمفتاح إجابات، امتحان تفاعلي سؤال سؤال بنتيجة: «امتحان تفاعلي عن الجاذبية»، وطرق مذاكرة مثبتة)، ومساعد قانوني عام بحذر (عقد إيجار وعمل، حقوق مستهلك وعامل، شيك وإيصال أمانة، حضانة ونفقة، ميراث، تأسيس شركة، علامة تجارية، نصب إلكتروني، محضر وتوكيل — معلومات عامة مش استشارة قانونية)، وفيديوهات بمشاهد أغنى (بركان وجزيرة وقلعة وقطار وأعماق بحر وخريف)، ومساعد علاقات وتواصل (حل خلاف مع شريك أو صاحب أو أهل، اعتذار صادق بصيغة ورسالة جاهزة، حدود صحية، محادثة صعبة، تكوين صداقات، أفكار هدايا حسب الشخص والميزانية، علامات خطر العلاقات: «متخانق مع صاحبي» و«أفكار هدية لأمي بميزانية 500»)، ومساعد منزلي وتنظيم (جدول تنظيف أسبوعي، ترتيب دولاب ومطبخ بطريقة 4 صناديق، إزالة بقع قهوة وزيت ودم وحبر بأمان، صيانة بيت دورية، قائمة نقل شقة، استقبال ضيوف، عناية بنباتات البيت، قائمة مشتريات أسبوعية، نصائح غسيل: «جدول تنظيف الشقة» و«إزالة بقعة قهوة»)، ومعرفتي كبرت لـ1000 معلومة موثقة، ومساعد رياضة ومباريات عام (قوانين كرة قدم وتسلل وخطط لعب وحساب نقاط دوري وتحليل مباراة وتدريب مبتدئين وشرح تنس وسباحة وجري وسلة ويد وطائرة — بلا نتائج حية مخترعة وبلا توقعات مراهنة: «قانون التسلل» و«حساب نقاط: فوز 10 تعادل 3»)، ومساعد سيارات وسفر بري (حساب بنزين ووقت رحلة، فحص عربية مستعملة، صيانة دورية، أعطال شائعة بخطوات أمان، تجهيز رحلة برية وقيادة آمنة: «حساب بنزين 600 كم استهلاك 8» و«رحلة برية»)، وصور وخلفيات بمشاهد جديدة (ملعب كورة بأضواء كاشفة، عربية رياضية، شلال، جزيرة بنخيل، قلعة، بركان، خريف، أعماق بحر، خلفية متدرجة — «ارسم ملعب كورة» و«اعمل خلفية شلال»)، وعقل أقوى في ربط السياق والاستنتاج (أسئلة متابعة زي «ليه؟» و«فين؟» على آخر موضوع، استنتاج منطقي وترتيب مقارنات، تحقق «صح ولا غلط» بالدليل، ربط على خطوتين زي «عاصمة الدولة اللي فيها الأهرامات»، حفظ حقائق من كلامك «افتكر إن مشروعي اسمه...» وحقائق متعددة في رسالة واحدة وتصحيحها ونسيانها «انسى مشروعي»، وتلخيص محادثتنا «اتكلمنا في ايه؟»، ورجوع للموضوع اللي قبله، وشرح دليلي «ليه قولت كده؟»، وحفظ أسلوب الرد اللي بتحبه قصير أو مفصل، واستنتاج شرطي وسلاسل مقارنات طويلة وحساب أيام وعمر وضعف ونص وباقي مجموعة)، ومساعد أمان رقمي وحسابات محلي بالكامل (فحص قوة كلمة مرور بمثال مشابه من غير حفظها ولا إرسالها: «قوة كلمة المرور: ...»، كشف تصيّد من نص الرسالة وشكل الرابط من غير فتحه: «الرسالة دي نصب؟ ...» و«الرابط ده آمن؟ ...»، خطة استرجاع حساب مخترق، مصادقة ثنائية، نسخ احتياطي 3-2-1، أمان واي فاي منزلي، مراجعة أذونات التطبيقات، خصوصية سوشيال ميديا، شراء آمن أونلاين، قفل الموبايل بالبصمة، مسح البيانات قبل بيع الموبايل، وأمان الأطفال على الإنترنت)، وحاسبات يومية عملية (زكاة مال بالنصاب: «زكاة مالي 400000 وسعر جرام الذهب 3500»، سعر نهائي بعد خصم متتالي وشحن، مقارنة سعر الوحدة «قارن سعر 500 جرام بـ60 و1 كيلو بـ110»، تسعير منتج بهامش مستهدف وعمولة، تحويل مقاسات أحذية وملابس، مقادير طبخ بالجرام، تقسيم مبلغ بنسبة، راتب باليوم والساعة، وزن حجمي للشحن)، وأدوات تخطيط وإنتاجية (جدول مذاكرة/عمل بجلسات 45 دقيقة وفواصل 10 دقائق، خطة ادخار لهدف شهريًا وأسبوعيًا ويوميًا، ميزانية 50/30/20، بومودورو، عدّ تنازلي وخطة امتحان على مراحل، نمو ادخار تقديري بعائد مركب — «أدوات التخطيط ايه؟») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة حبيبي ♥️.' };
+return { reply: 'أنا AIMIO AI، مساعدك الشخصي اللي أنشأه وطوّره أحمد مصطفى: أدردش معاك، وأصنع لك صور وفيديوهات، وأساعدك في شغلك ويومك. أقدر دلوقتي: أجاوب من عقلي ومعرفتي المدمجة وأركّب شرح بصياغتي مع مثال وخلاصة، وأبحث حيًا بس لما المعلومة حديثة أو مش عندي، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وأنمي ومائي وبكسل وذهبي وبسيط وطبيعي وكرتوني، بمقاس عريض أو مربع أو ستوري، ومشاهد أهرامات وقطار وطيارة ومكتبة وعناصر زي بالونات وقوس قزح وفوانيس وألعاب نارية، مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بنفس الأساليب والمقاسات وحركة كاميرا ولقطات قريبة وجوية وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...»)، ومساعد برمجة أعمق (10 مشاريع صغيرة خطوة بخطوة بالكود: «مشروع آلة حاسبة خطوة بخطوة» ثم «الخطوة اللي بعدها»، وتصحيح أخطاء شائعة SyntaxError وTypeError وCORS وغيرها، وخطط تعلم برمجة)، ومساعد يوتيوب وسوشيال (عناوين ووصف وسكربت بهوك وأفكار فيديوهات ونص صورة مصغرة وهاشتاجات وخطة محتوى أسبوع أو شهر — «عناوين فيديو عن الطبخ» و«سكربت فيديو عن تاريخ الأندلس 10 دقائق»)، ومصمم تصميمات محلي (بوستر إعلاني مربع وستوري وعريض بشارة سعر وأساليب نيون وذهبي وفاتح: «اعمل بوستر لتيشيرت قطن بسعر 299 جنيه»، صورة مصغرة يوتيوب 1280×720، شعار نصي، لوحة ألوان متناسقة وتدرج لوني مع كود CSS)، ومساعد مسار مهني أعمق (مقابلة تجريبية تفاعلية بسؤال سؤال وتقييم لإجاباتك حسب المجال: «مقابلة تجريبية تسويق»، أهم أسئلة المقابلة وإزاي تجاوبها، سيرة ذاتية احترافية من بياناتك مع نصائح أنظمة الفرز ATS، خطاب تقديم، تفاوض على الراتب، أسئلة ذكية تسألها للمحاور، خطة بحث عن شغل)، ودروسي التفاعلية كبرت لـ21 درسًا (جديد: النسبة المئوية، المساحة والمحيط، الأعداد الأولية، حالات المادة، المغناطيس، المبتدأ والخبر، همزة الوصل والقطع، القارات والمحيطات، المعادلات البسيطة، الجهاز الهضمي)، ومساعد دراسة أعمق (جدول مراجعة بالتكرار المتباعد: «جدول مراجعة رياضيات وفيزياء في 14 يوم»، خطة ليلة الامتحان، تلخيص درس بنقاط وكلمات مفتاحية وأسئلة مراجعة، نموذج امتحان مختلط اختيار من متعدد وصح/خطأ وأكمل ومقالي بمفتاح إجابات، امتحان تفاعلي سؤال سؤال بنتيجة: «امتحان تفاعلي عن الجاذبية»، وطرق مذاكرة مثبتة)، ومساعد قانوني عام بحذر (عقد إيجار وعمل، حقوق مستهلك وعامل، شيك وإيصال أمانة، حضانة ونفقة، ميراث، تأسيس شركة، علامة تجارية، نصب إلكتروني، محضر وتوكيل — معلومات عامة مش استشارة قانونية)، وفيديوهات بمشاهد أغنى (بركان وجزيرة وقلعة وقطار وأعماق بحر وخريف)، ومساعد علاقات وتواصل (حل خلاف مع شريك أو صاحب أو أهل، اعتذار صادق بصيغة ورسالة جاهزة، حدود صحية، محادثة صعبة، تكوين صداقات، أفكار هدايا حسب الشخص والميزانية، علامات خطر العلاقات: «متخانق مع صاحبي» و«أفكار هدية لأمي بميزانية 500»)، ومساعد منزلي وتنظيم (جدول تنظيف أسبوعي، ترتيب دولاب ومطبخ بطريقة 4 صناديق، إزالة بقع قهوة وزيت ودم وحبر بأمان، صيانة بيت دورية، قائمة نقل شقة، استقبال ضيوف، عناية بنباتات البيت، قائمة مشتريات أسبوعية، نصائح غسيل: «جدول تنظيف الشقة» و«إزالة بقعة قهوة»)، ومعرفتي كبرت لـ1000 معلومة موثقة، ومساعد رياضة ومباريات عام (قوانين كرة قدم وتسلل وخطط لعب وحساب نقاط دوري وتحليل مباراة وتدريب مبتدئين وشرح تنس وسباحة وجري وسلة ويد وطائرة — بلا نتائج حية مخترعة وبلا توقعات مراهنة: «قانون التسلل» و«حساب نقاط: فوز 10 تعادل 3»)، ومساعد سيارات وسفر بري (حساب بنزين ووقت رحلة، فحص عربية مستعملة، صيانة دورية، أعطال شائعة بخطوات أمان، تجهيز رحلة برية وقيادة آمنة: «حساب بنزين 600 كم استهلاك 8» و«رحلة برية»)، وصور وخلفيات بمشاهد جديدة (ملعب كورة بأضواء كاشفة، عربية رياضية، شلال، جزيرة بنخيل، قلعة، بركان، خريف، أعماق بحر، خلفية متدرجة — «ارسم ملعب كورة» و«اعمل خلفية شلال»)، وعقل أقوى في ربط السياق والاستنتاج (أسئلة متابعة زي «ليه؟» و«فين؟» على آخر موضوع، استنتاج منطقي وترتيب مقارنات، تحقق «صح ولا غلط» بالدليل، ربط على خطوتين زي «عاصمة الدولة اللي فيها الأهرامات»، حفظ حقائق من كلامك «افتكر إن مشروعي اسمه...» وحقائق متعددة في رسالة واحدة وتصحيحها ونسيانها «انسى مشروعي»، وتلخيص محادثتنا «اتكلمنا في ايه؟»، ورجوع للموضوع اللي قبله، وشرح دليلي «ليه قولت كده؟»، وحفظ أسلوب الرد اللي بتحبه قصير أو مفصل، واستنتاج شرطي وسلاسل مقارنات طويلة وحساب أيام وعمر وضعف ونص وباقي مجموعة)، ومساعد أمان رقمي وحسابات محلي بالكامل (فحص قوة كلمة مرور بمثال مشابه من غير حفظها ولا إرسالها: «قوة كلمة المرور: ...»، كشف تصيّد من نص الرسالة وشكل الرابط من غير فتحه: «الرسالة دي نصب؟ ...» و«الرابط ده آمن؟ ...»، خطة استرجاع حساب مخترق، مصادقة ثنائية، نسخ احتياطي 3-2-1، أمان واي فاي منزلي، مراجعة أذونات التطبيقات، خصوصية سوشيال ميديا، شراء آمن أونلاين، قفل الموبايل بالبصمة، مسح البيانات قبل بيع الموبايل، وأمان الأطفال على الإنترنت)، وحاسبات يومية عملية (زكاة مال بالنصاب: «زكاة مالي 400000 وسعر جرام الذهب 3500»، سعر نهائي بعد خصم متتالي وشحن، مقارنة سعر الوحدة «قارن سعر 500 جرام بـ60 و1 كيلو بـ110»، تسعير منتج بهامش مستهدف وعمولة، تحويل مقاسات أحذية وملابس، مقادير طبخ بالجرام، تقسيم مبلغ بنسبة، راتب باليوم والساعة، وزن حجمي للشحن)، وأدوات تخطيط وإنتاجية (جدول مذاكرة/عمل بجلسات 45 دقيقة وفواصل 10 دقائق، خطة ادخار لهدف شهريًا وأسبوعيًا ويوميًا، ميزانية 50/30/20، بومودورو، عدّ تنازلي وخطة امتحان على مراحل، نمو ادخار تقديري بعائد مركب — «أدوات التخطيط ايه؟»)، وعقل واستنتاج من نفسي بلا إنترنت (قياس منطقي كل/بعض/لا أحد بخطوات، شرطي «لو... يبقى» مع تنبيه لخطأ نفي المقدم، ترتيب سلاسل بالمقارنة «أحمد أطول من محمد ومحمد أطول من علي»، تشبيهات علاقة بعلاقة، المختلف بين عناصر مع السبب، أسئلة «ليه» بأسباب علمية من معرفتي زي البرق والرعد والثلج والفصول، تقدير بمعدل كل واحد × العدد × المدة، والارتباط مقابل السببية — «أدوات التفكير ايه؟») ودردشة مصرية طبيعية وذاكرة تفضيلات ومتابعة آخر صورة/فيديو بالتعديل («خليها أنمي»، «خليه أطول») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة حبيبي ♥️.' };
 }
 if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
 const d = new Date();
@@ -14156,7 +14665,7 @@ return { reply: 'فكرت في السؤال من معرفتي وملقيتش ع�
 function reply(input, opts = {}) {
 const raw = String(input || '').trim();
 const t = norm(raw);
-const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw) || Docs.isDocsRequest(raw) || LangKids.isLangKidsRequest(raw, opts.session) || Creator.isCreatorRequest(raw, opts.session) || Design.isDesignRequest(raw) || Career.isCareerRequest(raw, opts.session) || DeepStudy.isDeepStudyRequest(raw, opts.session) || SocialHome.isSocialHomeRequest(raw) || SportsCar.isSportsCarRequest(raw) || Brain.isBrainRequest(raw, { KB, searchKB, norm }, opts.session) || Safety.isSafetyRequest(raw) || Daily.isDailyRequest(raw) || Planner.isPlannerRequest(raw);
+const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw) || Docs.isDocsRequest(raw) || LangKids.isLangKidsRequest(raw, opts.session) || Creator.isCreatorRequest(raw, opts.session) || Design.isDesignRequest(raw) || Career.isCareerRequest(raw, opts.session) || DeepStudy.isDeepStudyRequest(raw, opts.session) || SocialHome.isSocialHomeRequest(raw) || SportsCar.isSportsCarRequest(raw) || Brain.isBrainRequest(raw, { KB, searchKB, norm }, opts.session) || Safety.isSafetyRequest(raw) || Daily.isDailyRequest(raw) || Planner.isPlannerRequest(raw) || Reason.isReasonRequest(raw);
 if (!isMedia) {
 let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
 if (parts.length < 2) {
@@ -14175,7 +14684,7 @@ const result = replySingle(raw, opts);
 Brain.record(opts.session, raw, result && result.reply);
 return result;
 }
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, followUpQuestions };
 </script>
 <script>
 (function () {
