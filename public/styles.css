@@ -210,41 +210,48 @@ html[data-theme="dark"] #themeBtn .icon-moon{display:none}
 #attachPreview .muted{flex:1}
 #modeHint{font-size:.82rem;line-height:1.6}
 
-/* صندوق الكتابة: كبسولة داكنة بحد نيون أزرق متوهج */
-#composer{display:flex;align-items:center;gap:8px;max-width:800px;width:calc(100% - 40px);
-  margin:0 auto;background:rgba(5,8,36,.78);border:2px solid var(--accent);
-  border-radius:999px;padding:7px 9px;
-  box-shadow:0 0 22px rgba(0,170,255,.55),inset 0 0 22px rgba(0,90,255,.22);
+/* صندوق الكتابة: ثلاثة عناصر منفصلة مثل الصورة المرجعية تمامًا:
+   زر + دائري على اليمين، كبسولة كتابة مستقلة في المنتصف، زر إرسال دائري على اليسار */
+#composer{display:flex;align-items:center;gap:12px;max-width:860px;width:calc(100% - 32px);
+  margin:0 auto;background:transparent;border:0;box-shadow:none;padding:0}
+.input-capsule{flex:1;display:flex;align-items:center;position:relative;min-height:64px;
+  background:rgba(4,8,38,.82);border:2.5px solid var(--accent);border-radius:999px;
+  padding:6px 14px;box-shadow:0 0 22px rgba(0,170,255,.55),inset 0 0 22px rgba(0,90,255,.25);
   backdrop-filter:blur(var(--glass-blur));transition:box-shadow .2s ease,border-color .2s ease}
-html[data-theme="light"] #composer{background:rgba(255,255,255,.8)}
-#composer:focus-within{border-color:#4cc9ff;
+html[data-theme="light"] .input-capsule{background:rgba(255,255,255,.85)}
+.input-capsule:focus-within{border-color:#4cc9ff;
   box-shadow:0 0 32px rgba(0,190,255,.8),0 0 60px rgba(150,50,255,.35),inset 0 0 24px rgba(0,110,255,.28)}
-#composer .icon-btn{border-radius:50%;min-width:46px;height:46px}
-#input{flex:1;border:0;resize:none;background:transparent;padding:11px 8px;max-height:160px;
-  outline:none;line-height:1.6;font-size:1.05rem;text-align:center}
-#input::placeholder{color:#c7d4ff}
+#input{flex:1;border:0;resize:none;background:transparent;padding:12px 40px;max-height:160px;
+  outline:none;line-height:1.6;font-size:1.08rem;text-align:center;color:var(--text)}
+#input::placeholder{color:#e8efff;text-align:center}
 html[data-theme="light"] #input::placeholder{color:var(--muted)}
-/* زر الإرسال: دائري بتدرج أزرق-بنفسجي */
-#sendBtn{background:var(--grad);color:#fff;border:0;border-radius:50%;
-  width:50px;height:50px;flex:0 0 50px;display:inline-flex;align-items:center;justify-content:center;
-  box-shadow:0 0 20px rgba(90,80,255,.75),0 0 8px rgba(0,200,255,.8);
-  transition:filter .15s ease,box-shadow .15s ease,opacity .15s ease,transform .15s ease}
-#sendBtn svg{width:23px;height:23px}
-#sendBtn:hover{filter:brightness(1.15);transform:scale(1.05);
-  box-shadow:0 0 30px rgba(150,60,255,.85),0 0 12px rgba(0,210,255,.9)}
-#sendBtn:disabled{opacity:.45;cursor:wait}
-#micBtn{color:#bcd6ff}
+#micBtn{position:absolute;inset-inline-end:10px;width:36px;height:36px;min-width:36px;
+  border-radius:50%;color:#bcd6ff;background:transparent;border:0;
+  display:inline-flex;align-items:center;justify-content:center}
+#micBtn svg{width:19px;height:19px}
 html[data-theme="light"] #micBtn{color:var(--muted)}
 #micBtn.listening{background:#dc2626;color:#fff;box-shadow:0 0 18px rgba(220,38,38,.7)}
+/* زر الإرسال: دائري كبير مستقل بتدرج أزرق-بنفسجي وطائرة بيضاء */
+#sendBtn{background:var(--grad);color:#fff;border:0;border-radius:50%;
+  width:64px;height:64px;flex:0 0 64px;display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 0 24px rgba(90,80,255,.8),0 0 10px rgba(0,200,255,.85);
+  transition:filter .15s ease,box-shadow .15s ease,opacity .15s ease,transform .15s ease}
+#sendBtn svg{width:28px;height:28px}
+#sendBtn:hover{filter:brightness(1.15);transform:scale(1.05);
+  box-shadow:0 0 34px rgba(150,60,255,.9),0 0 14px rgba(0,210,255,.95)}
+#sendBtn:disabled{opacity:.45;cursor:wait}
 .hint{text-align:center;color:var(--muted);font-size:.79rem;margin:10px 20px 14px;line-height:1.7;
   text-shadow:0 1px 8px rgba(0,0,20,.6)}
 
 /* زر + الدائري بحد نيون وقائمته الداكنة */
 .plus-wrap{position:relative;flex:0 0 auto}
-#plusBtn{border:2px solid var(--accent);color:#fff;background:rgba(5,10,44,.65);
-  box-shadow:0 0 16px rgba(0,170,255,.55),inset 0 0 12px rgba(0,110,255,.3);
+#plusBtn{width:64px;height:64px;min-width:64px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:2.5px solid var(--accent);color:#fff;background:rgba(4,8,38,.82);
+  box-shadow:0 0 22px rgba(0,170,255,.6),inset 0 0 14px rgba(0,110,255,.35);
   transition:transform .2s ease,background .15s ease,box-shadow .15s ease}
 html[data-theme="light"] #plusBtn{color:var(--accent);background:rgba(255,255,255,.75)}
+#plusBtn svg{width:30px;height:30px}
 #plusBtn:hover{background:rgba(0,90,255,.3);color:#fff;
   box-shadow:0 0 24px rgba(0,190,255,.8),inset 0 0 14px rgba(0,130,255,.4)}
 #plusBtn.open{transform:rotate(45deg)}
@@ -295,7 +302,11 @@ dialog input:focus,dialog textarea:focus{outline:none;border-color:var(--accent)
   #suggestions{grid-template-columns:1fr}
   .msg.user{max-width:92%}
   #welcome{padding-top:4vh}
-  #composer,#attachPreview,#modeChip{width:calc(100% - 24px)}
+  #composer{width:calc(100% - 20px);gap:9px}
+  #attachPreview,#modeChip{width:calc(100% - 24px)}
+  #plusBtn,#sendBtn{width:58px;height:58px;min-width:58px;flex-basis:58px}
+  .input-capsule{min-height:58px;padding:5px 8px}
+  #input{padding:10px 34px;font-size:1.02rem}
   .hint{font-size:.74rem;margin-inline:12px}
   body::after{background-size:100% 210px,100% 210px}
 }
@@ -318,8 +329,30 @@ dialog input:focus,dialog textarea:focus{outline:none;border-color:var(--accent)
 .msg-avatar{position:absolute;inset-inline-start:0;top:0;width:36px;height:36px}
 .msg.assistant .msg-avatar{margin:0;border:0}
 .typing{align-items:center}
+/* أثناء الرد: نبض بطيء هادئ بنفس سرعة الحركة العادية، دون اهتزاز أو دوران أو قفز */
 body.avatar-typing .avatar-top,body.avatar-typing .avatar-side,
-.avatar-typing{animation:avatar-typing .45s ease-in-out infinite}
-@keyframes avatar-typing{0%,100%{transform:translateY(0) rotate(-2deg) scale(1.03)}
-  50%{transform:translateY(-2px) rotate(2deg) scale(1.08)}}
+.avatar-typing{animation:avatar-typing 3.2s ease-in-out infinite}
+@keyframes avatar-typing{0%,100%{transform:translateY(0) scale(1);
+  box-shadow:0 0 0 2px rgba(0,190,255,.5),0 0 18px rgba(0,160,255,.55),0 0 36px rgba(176,38,255,.35)}
+  50%{transform:translateY(-3px) scale(1.03);
+  box-shadow:0 0 0 2px rgba(120,220,255,.8),0 0 28px rgba(0,200,255,.8),0 0 54px rgba(200,60,255,.5)}}
 @media (prefers-reduced-motion:reduce){.avatar,body.avatar-typing .avatar{animation:none}}
+
+/* خلفية من صورة المستخدم المرجعية نفسها، بطبقة تعتيم للقراءة */
+body{background:
+  linear-gradient(180deg,rgba(4,6,26,.45),rgba(4,6,26,.72) 55%,rgba(4,6,26,.88)),
+  url("bg.webp") center top/cover no-repeat fixed,
+  linear-gradient(180deg,var(--bg-2),var(--bg))}
+html[data-theme="light"] body{background:
+  linear-gradient(180deg,rgba(223,232,255,.55),rgba(223,232,255,.8)),
+  url("bg.webp") center top/cover no-repeat fixed,
+  linear-gradient(180deg,var(--bg-2),var(--bg))}
+.msg-text{overflow-wrap:anywhere}
+.msg-text strong{color:#fff;font-weight:800}
+html[data-theme="light"] .msg-text strong{color:var(--text)}
+.msg-text .md-head{display:block;margin:.35em 0 .15em;font-size:1.05em}
+.msg-text ul,.msg-text ol{margin:.3em 0;padding-inline-start:1.4em}
+.msg-text li{margin:.15em 0}
+.msg-text code{background:rgba(34,184,255,.16);border:1px solid var(--border-soft);
+  border-radius:6px;padding:0 .35em;font-size:.92em}
+.hint{text-align:center;font-size:.78rem}
