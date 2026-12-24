@@ -332,7 +332,7 @@ async function sendMedia(kind, prompt) {
   const dots = document.createElement('span');
   dots.className = 'neon-pulse';
   dots.setAttribute('aria-hidden', 'true');
-  dots.innerHTML = '<i></i><i></i><i></i>';
+  dots.innerHTML = '<i></i>';
   waitInner.append(dots);
   wait.appendChild(waitInner);
   $('#messages').appendChild(wait);
@@ -425,7 +425,7 @@ async function send(text) {
   $('#sendBtn').disabled = true;
   const typing = document.createElement('div');
   typing.className = 'msg assistant typing';
-  typing.innerHTML = '<span class="neon-pulse" aria-hidden="true"><i></i><i></i><i></i></span>';
+  typing.innerHTML = '<span class="neon-pulse" aria-hidden="true"><i></i></span>';
   $('#messages').appendChild(typing);
   $('#messages').scrollTop = $('#messages').scrollHeight;
 

@@ -162,21 +162,12 @@ html[data-theme="light"] .msg.assistant{background:rgba(255,255,255,.38);text-sh
   border:1px solid var(--border);box-shadow:0 0 18px rgba(0,140,255,.3)}
 .msg video{background:#000}
 .msg .media-wait{display:flex;align-items:center;gap:11px;color:var(--muted)}
-.msg .spinner{width:20px;height:20px;flex:0 0 20px;border-radius:50%;border:2.5px solid var(--border-soft);
-  border-top-color:var(--accent);animation:spin .9s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
 .msg-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .msg-actions button,.msg-actions a{background:var(--surface);border:1px solid var(--border-soft);
   border-radius:999px;padding:4px 13px;font-size:.84rem;color:var(--muted);text-decoration:none;
   display:inline-block;transition:background .15s ease,color .15s ease,border-color .15s ease}
 .msg-actions button:hover,.msg-actions a:hover{background:var(--hover);color:var(--text);border-color:var(--border)}
 .typing{display:inline-flex;align-items:center;padding:14px 17px}
-.typing-dots{display:inline-flex;gap:6px;align-items:center}
-.typing-dots i{width:8px;height:8px;border-radius:50%;background:var(--accent);
-  box-shadow:0 0 8px rgba(0,190,255,.8);animation:blink 1.2s infinite}
-.typing-dots i:nth-child(2){animation-delay:.2s;background:#7c5cff}
-.typing-dots i:nth-child(3){animation-delay:.4s;background:var(--accent-2)}
-@keyframes blink{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 
 /* شاشة الترحيب فوق الخلفية النيون الظاهرة */
 #welcome{text-align:center;padding:22vh 20px 16px;max-width:720px;margin:0 auto;width:100%;
@@ -371,25 +362,6 @@ body::after{opacity:.5;filter:drop-shadow(0 0 8px rgba(70,120,255,.45))}
 html[data-theme="light"] .top-brand-name{color:#0a1030}
 html[data-theme="light"] .top-circle{color:#22306e;background:rgba(255,255,255,.5)}
 #welcome{padding:5vh 20px 4px;text-align:center}
-.orb{position:relative;width:132px;height:132px;margin:0 auto 26px;border-radius:50%;
-  background:
-    radial-gradient(circle at 32% 26%,rgba(190,240,255,.95),rgba(90,190,255,.55) 26%,transparent 52%),
-    radial-gradient(circle at 72% 82%,rgba(220,80,255,.85),transparent 58%),
-    radial-gradient(circle at 50% 55%,#3b6bff,#24106e 78%);
-  box-shadow:0 0 42px rgba(70,130,255,.75),0 0 90px rgba(150,60,255,.45),inset -18px -22px 44px rgba(10,0,60,.65),inset 12px 14px 30px rgba(170,230,255,.35);
-  animation:orb-float 5.5s ease-in-out infinite}
-.orb::after{content:"";position:absolute;inset:16% 12%;border-radius:50%;
-  border:2px solid transparent;border-bottom-color:rgba(170,220,255,.75);
-  transform:rotate(-18deg)}
-.orb-ring{position:absolute;inset:-22px;border-radius:50%;
-  border:1.5px solid rgba(110,170,255,.4);transform:rotateX(64deg) rotate(-14deg);
-  box-shadow:0 0 18px rgba(80,140,255,.35)}
-.orb-ring::after{content:"";position:absolute;inset:-13px;border-radius:50%;
-  border:1px solid rgba(170,120,255,.3)}
-.orb-star{position:absolute;top:-26px;left:50%;width:26px;height:26px;transform:translateX(-50%);
-  background:#eaf6ff;filter:drop-shadow(0 0 10px #9fd8ff);
-  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
-@keyframes orb-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 #welcome h1{font-size:clamp(1.65rem,6vw,2.15rem);font-weight:800;color:#fff;text-shadow:0 2px 18px rgba(0,20,90,.6)}
 html[data-theme="light"] #welcome h1{color:#0a1030;text-shadow:none}
 .welcome-brand{margin:0;font-size:clamp(2rem,8vw,2.7rem);font-weight:800;letter-spacing:1px;line-height:1.35;
@@ -410,7 +382,7 @@ html[data-theme="light"] .welcome-line{color:#44508a}
 html[data-theme="light"] .hint{background:transparent;color:#44508a}
 @media (max-width:760px){
   #welcome{padding-top:3.5vh}
-  .orb{width:112px;height:112px;margin-bottom:20px}
+  .welcome-icon{width:132px;height:132px;margin-bottom:18px}
   .top-circle{width:44px;height:44px;min-width:44px}
   #topbar{padding:12px 14px 4px}
 }
@@ -424,15 +396,21 @@ html[data-theme="light"] .hint{background:transparent;color:#44508a}
 #composer #sendBtn svg{width:30px;height:30px}
 #plusMenu{direction:rtl;left:0;right:auto;inset-inline-start:auto;inset-inline-end:auto}
 .msg.assistant.typing{background:transparent;border:0;box-shadow:none;backdrop-filter:none;padding:10px 6px}
-.neon-pulse{position:relative;display:inline-flex;align-items:center;gap:9px;padding:12px 16px;border-radius:999px;
-  background:rgba(6,10,44,.42);border:1px solid rgba(80,160,255,.35);
-  box-shadow:0 0 20px rgba(0,160,255,.35),0 0 38px rgba(150,50,255,.25)}
-.neon-pulse::before{content:"";position:absolute;inset:-5px;border-radius:999px;
-  border:1.5px solid rgba(0,190,255,.55);animation:pulse-ring 1.5s ease-out infinite}
-.neon-pulse i{width:11px;height:11px;border-radius:50%;background:#22b8ff;
-  box-shadow:0 0 12px #22b8ff,0 0 22px rgba(34,184,255,.8);animation:pulse-dot 1.15s ease-in-out infinite}
-.neon-pulse i:nth-child(2){background:#7c5cff;box-shadow:0 0 12px #7c5cff,0 0 22px rgba(124,92,255,.85);animation-delay:.18s}
-.neon-pulse i:nth-child(3){background:#d026ff;box-shadow:0 0 12px #d026ff,0 0 22px rgba(208,38,255,.85);animation-delay:.36s}
-@keyframes pulse-dot{0%,100%{transform:scale(.65);opacity:.45}45%{transform:scale(1.35);opacity:1}}
-@keyframes pulse-ring{0%{transform:scale(.96);opacity:.9}100%{transform:scale(1.14);opacity:0}}
+/* دائرة زرقاء واحدة تصغر وتكبر بنبض هادئ أثناء التفكير — بلا نص وبلا نقاط */
+.neon-pulse{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px}
+.neon-pulse i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9fdcff 0%,#22b8ff 45%,#1479ff 100%);
+  box-shadow:0 0 16px rgba(34,184,255,.9),0 0 34px rgba(34,184,255,.55);
+  animation:thinking-circle 1.4s ease-in-out infinite}
+@keyframes thinking-circle{0%,100%{transform:scale(.55);opacity:.55}50%{transform:scale(1.15);opacity:1}}
+@media (prefers-reduced-motion:reduce){.neon-pulse i{animation-duration:2.8s}}
 .msg .media-wait{gap:0}
+
+/* ===== v18: أيقونة المستخدم الرسمية ===== */
+.top-brand-icon{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:0 0 auto;
+  box-shadow:0 0 16px rgba(60,130,255,.55),0 0 34px rgba(150,60,255,.30)}
+.welcome-icon{display:block;width:168px;height:168px;margin:0 auto 22px;border-radius:38px;object-fit:cover;
+  box-shadow:0 0 42px rgba(70,130,255,.65),0 0 90px rgba(150,60,255,.40);
+  animation:welcome-icon-float 5.5s ease-in-out infinite}
+@keyframes welcome-icon-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.welcome-icon{animation:none}}
+@media (max-width:760px){.welcome-icon{width:132px;height:132px;margin-bottom:18px;border-radius:30px}.top-brand-icon{width:40px;height:40px;border-radius:11px}}
