@@ -18671,6 +18671,207 @@ return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
 <script>
 (function (root, factory) {
 if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioSewing = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function digits(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+}
+function norm(s) {
+return digits(s).replace(/(\d)\.(\d)/g, '$1\u0001$2')
+.replace(/[ً-ٰٟـ]/g, '')
+.replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+.replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+.replace(/\s+/g, ' ').trim().toLowerCase().replace(/\u0001/g, '.');
+}
+function num(x) {
+var r = Math.round(x * 100) / 100;
+return r.toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+}
+function numbers(t) {
+var m = t.match(/\d+(?:\.\d+)?/g);
+return m ? m.map(parseFloat) : [];
+}
+var WOMEN = [
+[34, 2, 6, 80], [36, 4, 8, 84], [38, 6, 10, 88], [40, 8, 12, 92],
+[42, 10, 14, 96], [44, 12, 16, 100], [46, 14, 18, 104], [48, 16, 20, 110]
+];
+var MEN = [
+[44, 34, 88], [46, 36, 92], [48, 38, 96], [50, 40, 100],
+[52, 42, 104], [54, 44, 108], [56, 46, 112]
+];
+var LETTERS = { 'xs': 34, 's': 36, 'm': 40, 'l': 44, 'xl': 48, 'xxl': 52 };
+var SHOES = [
+[36, 4, 6, 23], [37, 5, 6.5, 23.5], [38, 6, 7.5, 24], [39, 6.5, 8.5, 24.5],
+[40, 7.5, 9, 25], [41, 8, 10, 25.7], [42, 9, 11, 26.4], [43, 10, 12, 27.1],
+[44, 10.5, 12.5, 27.8], [45, 11.5, 13.5, 28.5], [46, 12, 14, 29.2]
+];
+var FABRIC = [
+['تيشيرت|تي شيرت', 'تيشيرت', 1.2],
+['قميص', 'قميص', 1.8],
+['بلوزه|بلوزة', 'بلوزة', 1.5],
+['فستان قصير', 'فستان قصير', 2],
+['فستان طويل|عبايه|عباية', 'فستان طويل/عباية', 3],
+['بنطلون', 'بنطلون', 1.8],
+['جيبه|جيبة|تنوره', 'جيبة', 1.5],
+['جاكيت', 'جاكيت', 2.2],
+['بيجامه|بيجامة', 'بيجامة', 3],
+['شورت', 'شورت', 1]
+];
+var CONCEPTS = [
+['غرزه مستقيمه|الغرزه المستقيمه', 'الغرزة المستقيمة',
+'الغرزة المستقيمة هي أساس الخياطة بالماكينة: خط غرز متساوية بيربط قطعتين قماش. طول الغرزة المعتاد 2.5 مم للقماش العادي، وأقصر (2 مم) للقماش الخفيف، وأطول (3-3.5 مم) للجينز والتثبيت المؤقت. جرّب دايمًا على قصاصة من نفس القماش الأول واضبط شد الخيط لحد ما الغرزة تبان متساوية من الوش والضهر.'],
+['غرزه متعرجه|زيجزاج|زجزاج', 'الغرزة المتعرجة (الزجزاج)',
+'الغرزة المتعرجة بتتحرك يمين وشمال وهي بتخيط، فبتدي مرونة للقماش المطاطي وبتمنع تنسيل الحواف. استخدمها على حواف القماش اللي بينسل، ومع القماش اللي بيشد (ليكرا/تريكو) بعرض وطول متوسطين، وجرّب على قصاصة الأول لأن الشد الزيادة بيكرمش القماش.'],
+['سرفله|اوفرلوك|أوفرلوك', 'السرفلة (الأوفرلوك)',
+'السرفلة تشطيب حواف القماش بخيط ملفوف حوالين الحافة عشان ما تنسلش، وبتتعمل بماكينة أوفرلوك مخصوصة بتقص الزيادة وهي بتخيط. من غيرها ممكن تستخدم غرزة زجزاج على الحافة أو مقص زجزاج، والنتيجة أقل نضافة لكنها بتؤدي الغرض في الشغل المنزلي.'],
+['باترون|الباترون', 'الباترون',
+'الباترون قالب ورقي أو كرتوني بشكل أجزاء القطعة (أمام/خلف/كم) بمقاسات الجسم زائد راحة الخياطة وبدلات الخياطة (حوالي 1-1.5 سم حوالين كل جزء). بيتحط على القماش باتجاه النسيج الطولي ويتثبت بدبابيس ويتقص حواليه. أهم حاجة تاخد مقاسات الجسم صح وتعمل عينة قماش رخيص قبل القماش الأساسي لو القطعة مهمة.'],
+['بدل خياطه|بدلات الخياطه|هامش الخياطه', 'بدلات الخياطة',
+'بدلات الخياطة هي الزيادة حوالين خط الخياطة الفعلي، غالبًا 1 سم للقطع العادية و1.5 سم للجوانب اللي ممكن توسعها بعدين، و2-4 سم لثنية الديل. لو نسيتها وانت بتقص، القطعة هتطلع أصغر من مقاسك بمقدار البدلات كلها، فدايمًا اتأكد الباترون شاملها ولا لأ قبل القص.'],
+['اتجاه النسيج|خط النسيج|سداه ولحمه', 'اتجاه النسيج',
+'القماش المنسوج له اتجاه طولي (سداة، موازي لحافة القماش وشدّه أقل) واتجاه عرضي (لحمة، بيشد أكتر سنة)، والاتجاه المائل 45 درجة (الورب) بيشد وينسدل أكتر. أجزاء الباترون بتتحط عادة على الطولي عشان القطعة ما تتلويش مع اللبس والغسيل، وسهم الباترون لازم يبقى موازي لحافة القماش.'],
+['ابره الماكينه|إبرة الماكينة|سن الابره', 'إبرة ماكينة الخياطة',
+'رقم إبرة الماكينة بيكبر مع سمك القماش: 70/10 للحرير والشيفون، 80/12 للقماش الخفيف والمتوسط، 90/14 للقطن والكتان، 100/16 للجينز والتقيل. إبرة الجيرسي (Ballpoint) للقماش المطاطي عشان ما تقطعش الخيوط. الإبرة التلمة أو المعوجة بتقطع الخيط وتعمل غرز ساقطة، فبدّلها كل مشروع أو لو سمعت صوت خبط.'],
+['خيط الخياطه|خيط البوليستر', 'خيط الخياطة',
+'خيط البوليستر العام هو الاختيار العملي لأغلب الشغل: قوي وما بيضعفش مع الغسيل. القطن مناسب للقماش الطبيعي والخياطة اليدوية، والخيط التقيل (Topstitch) للغرز الظاهرة على الجينز. لون الخيط اختاره أغمق درجة من القماش لأنه بيفتح على السطح، وخيط المكوك يكون نفس نوع خيط الإبرة عشان الشد يتوازن.'],
+['ثنيه|ثنية|ديل البنطلون|تقصير بنطلون', 'الثنية وتقصير البنطلون',
+'لتقصير بنطلون: البسه بالحذاء اللي هتلبسه معاه، حدد الطول المطلوب بدبوس، اقلب الزيادة لجوه واكويها، وقص الزيادة وسيب 3-4 سم للثنية، وبعدين خيط الثنية بغرزة مخفية أو مستقيمة قريبة من الحافة. قيس الرجلين الاتنين لأنهم ممكن يختلفوا، واغسل البنطلون الجديد قبل التقصير لأنه ممكن يكش.'],
+['سوسته|سحاب الملابس|تركيب سوسته', 'تركيب السوستة (السحّاب)',
+'السوستة العادية بتتخيط بدواسة سوستة على الماكينة قريب من أسنانها، والسوستة المخفية بدواسة مخصوصة وبتتخيط وهي مفتوحة على كل ناحية لوحدها قبل قفل باقي الخياطة. اكوي شريط السوستة قبل التركيب، وثبّتها بدبابيس أو غرزة تثبيت مؤقتة، وجرّب فتحها وقفلها قبل الخياطة النهائية.']
+];
+var QUIZ = [
+{ q: 'مقاس حريمي EU 40 يقابله US كام؟', a: ['8', '٨'] },
+{ q: 'مقاس حذاء EU 42 طول القدم تقريبًا كام سم؟', a: ['26', '٢٦'] },
+{ q: 'بدلات الخياطة المعتادة حوالين القطعة كام سم تقريبًا؟', a: ['1', '١', 'سم'] },
+{ q: 'إبرة ماكينة للجينز التقيل رقمها كام؟', a: ['100', '١٠٠'] },
+{ q: 'القماش اللي بينسل حوافه بنشطبها بإيه؟', a: ['سرفله', 'سرفلة', 'زجزاج'] },
+{ q: 'فستان طويل يحتاج قماش كام متر تقريبًا (عرض 150)؟', a: ['3', '٣'] },
+{ q: 'الغرزة اللي بتدي مرونة للقماش المطاطي اسمها ايه؟', a: ['متعرجه', 'زجزاج', 'متعرجة'] },
+{ q: 'مقاس M الحريمي يقابل EU كام تقريبًا؟', a: ['40', '٤٠'] },
+{ q: 'الاتجاه المائل في القماش 45 درجة اسمه ايه؟', a: ['ورب', 'الورب'] },
+{ q: 'قبل قص القماش الأساسي لقطعة مهمة، نعمل ايه الأول؟', a: ['عينه', 'عينة', 'تجربه'] }
+];
+function menu() {
+return '🧵 أدوات الخياطة والملابس (محلية، بلا إنترنت):\n' +
+'• مقاسات: «مقاس حريمي 40» أو «مقاس رجالي 50» أو «مقاس M»\n' +
+'• أحذية: «مقاس حذاء 42»\n' +
+'• قماش لازم: «كام متر قماش لفستان طويل؟»\n' +
+'• تكلفة: «تكلفة خياطة 3 متر قماش المتر 200 ومصنعية 300»\n' +
+'• مفاهيم: «يعني ايه باترون؟» و«يعني ايه سرفلة؟»\n' +
+'• اختبار: «اختبار خياطة»\n' +
+'المقاسات تقريبية وتختلف من ماركة لماركة، والقياس على الجسم أدق.';
+}
+function detect(raw, session) {
+var t = norm(raw);
+if (!t) return null;
+if (session && session.sewingQuiz) {
+var quiz = session.sewingQuiz;
+if (/^(الغاء|وقف|خلاص|انهاء|خروج)$/.test(t)) {
+session.sewingQuiz = null;
+return 'تمام، وقفنا اختبار الخياطة. نتيجتك لحد دلوقتي: ' + quiz.score + ' من ' + quiz.index + '.';
+}
+var current = QUIZ[quiz.index];
+var correct = current.a.some(function (x) { return t.indexOf(norm(x)) !== -1; });
+var feedback = correct ? '✅ صح! ' : '❌ مش صح. الإجابة: ' + current.a[0] + '. ';
+if (correct) quiz.score++;
+quiz.index++;
+if (quiz.index >= QUIZ.length) {
+var finalScore = quiz.score;
+session.sewingQuiz = null;
+return feedback + '\n🏁 خلص الاختبار! نتيجتك: ' + finalScore + ' من ' + QUIZ.length +
+(finalScore >= 8 ? ' — خياط محترف 🧵' : finalScore >= 5 ? ' — كويس، الإبرة ماشية.' : ' — بداية طيبة، جرب تاني وهتتحسن.');
+}
+return feedback + '\nالسؤال ' + (quiz.index + 1) + ' من ' + QUIZ.length + ': ' + QUIZ[quiz.index].q;
+}
+if (/(اختبار خياطه|اختبرني في الخياطه|مسابقه خياطه|اسئله خياطه)/.test(t)) {
+if (session) session.sewingQuiz = { index: 0, score: 0 };
+return '🧵 يلا بينا! اختبار خياطة وملابس من ' + QUIZ.length + ' أسئلة، جاوب بكلمة أو رقم، وقول «إلغاء» لو عايز توقف.\nالسؤال 1 من ' + QUIZ.length + ': ' + QUIZ[0].q;
+}
+if (/^(ادوات الخياطه|مساعد الخياطه|الخياطه والملابس|ادوات الملابس)( ايه)?$/.test(t)) return menu();
+if (/(اعمل صوره|ارسم|اشتري|بكام|سعر التيشيرت|وصفه|اكل)/.test(t)) return null;
+var n = numbers(t);
+if (/حذاء|جزمه|كوتشي|شوز/.test(t) && /مقاس/.test(t) && n.length >= 1) {
+var eu = n[0];
+var row = null;
+for (var i = 0; i < SHOES.length; i++) if (SHOES[i][0] === eu) row = SHOES[i];
+if (row) {
+return '👟 مقاس حذاء EU ' + num(row[0]) + ' يقابل تقريبًا: US رجالي ' + num(row[1]) +
+'، US نسائي ' + num(row[2]) + '، وطول قدم حوالي ' + num(row[3]) + ' سم.\n' +
+'المقاسات بتختلف بين الماركات، فلو بين مقاسين خد الأكبر خصوصًا للجري، وجرّب آخر اليوم لما الرجل بتورم سنة.';
+}
+return 'مقاسات الأحذية عندي من EU 36 لحد 46. مثال: «مقاس حذاء 42».';
+}
+var letter = t.match(/مقاس\s+(xs|s|m|l|xl|xxl)\b/);
+if (letter && LETTERS[letter[1]] !== undefined) {
+return '👕 مقاس ' + letter[1].toUpperCase() + ' يقابل تقريبًا EU ' + num(LETTERS[letter[1]]) +
+' في أغلب الماركات، لكنه بيختلف من ماركة لماركة ومن قصّة لقصّة.\n' +
+'الأدق: قيس محيط الصدر بالسم وقارنه بجدول مقاسات الماركة نفسها قبل الشراء أو القص.';
+}
+if (/مقاس/.test(t) && n.length >= 1 && /(حريمي|نسايي|ستاتي|رجالي|رجاله)/.test(t)) {
+var size = n[0];
+if (/رجالي|رجاله/.test(t)) {
+for (var j = 0; j < MEN.length; j++) {
+if (MEN[j][0] === size) {
+return '👔 مقاس رجالي EU ' + num(MEN[j][0]) + ' يقابل US/UK ' + num(MEN[j][1]) +
+' تقريبًا، ومحيط صدر حوالي ' + num(MEN[j][2]) + ' سم.\n' +
+'المقاسات تقريبية وتختلف بين الماركات، والقياس على الجسم أدق.';
+}
+}
+return 'المقاسات الرجالية عندي EU من 44 لحد 56. مثال: «مقاس رجالي 50».';
+}
+for (var k = 0; k < WOMEN.length; k++) {
+if (WOMEN[k][0] === size) {
+return '👗 مقاس حريمي EU ' + num(WOMEN[k][0]) + ' يقابل US ' + num(WOMEN[k][1]) +
+' وUK ' + num(WOMEN[k][2]) + ' تقريبًا، ومحيط صدر حوالي ' + num(WOMEN[k][3]) + ' سم.\n' +
+'المقاسات تقريبية وتختلف بين الماركات، والقياس على الجسم أدق.';
+}
+}
+return 'المقاسات الحريمية عندي EU من 34 لحد 48. مثال: «مقاس حريمي 40».';
+}
+if (/قماش/.test(t) && /(كام متر|محتاج|يلزم|لازم)/.test(t)) {
+for (var f = 0; f < FABRIC.length; f++) {
+if (new RegExp(FABRIC[f][0]).test(t)) {
+var count = (t.match(/(\d+(?:\.\d+)?)\s*(?:قطعه|قطع|واحد|تيشيرتات|فساتين)/) || [])[1];
+var pieces = count ? parseFloat(count) : 1;
+return '🧵 ' + FABRIC[f][1] + ' بيحتاج حوالي ' + num(FABRIC[f][2]) +
+' متر قماش عرض 150 سم للمقاس المتوسط' +
+(pieces > 1 ? '، ولعدد ' + num(pieces) + ' قطعة حوالي ' + num(FABRIC[f][2] * pieces) + ' متر' : '') +
+'.\nزود 10-20% لو القماش فيه كاروهات أو نقشة لازم تتظبط، أو المقاس كبير، أو القماش بيكش مع الغسيل.';
+}
+}
+return 'قولي القطعة، زي: «كام متر قماش لفستان طويل؟» أو «قماش لازم لتيشيرت».';
+}
+if (/تكلفه خياطه|حساب خياطه/.test(t) && n.length >= 2) {
+var meters = (t.match(/(\d+(?:\.\d+)?)\s*متر/) || [])[1];
+var price = (t.match(/المتر\s*(\d+(?:\.\d+)?)/) || [])[1];
+var labor = (t.match(/مصنعيه\s*(\d+(?:\.\d+)?)/) || [])[1];
+if (meters && price) {
+var fabricCost = parseFloat(meters) * parseFloat(price);
+var total = fabricCost + (labor ? parseFloat(labor) : 0);
+return '🧵 تكلفة القماش: ' + num(parseFloat(meters)) + ' متر × ' + num(parseFloat(price)) +
+' = ' + num(fabricCost) + ' جنيه' +
+(labor ? '\nالمصنعية: ' + num(parseFloat(labor)) + ' جنيه\nالإجمالي: ' + num(total) + ' جنيه.' : '.') +
+'\nضيف تكلفة الخيط والسوستة والبطانة لو موجودة، وخد هامش صغير للهالك.';
+}
+return 'قولي الأرقام، زي: «تكلفة خياطة 3 متر قماش المتر 200 ومصنعية 300».';
+}
+if (/(يعني ايه|اشرح|شرح|مفهوم|ما هو|ما هي|ازاي اركب|ازاي اقصر)/.test(t)) {
+for (var c = 0; c < CONCEPTS.length; c++) {
+if (new RegExp(CONCEPTS[c][0]).test(t)) {
+return '🧵 ' + CONCEPTS[c][1] + ':\n' + CONCEPTS[c][2];
+}
+}
+}
+return null;
+}
+return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
 else root.AimioLive = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -19381,6 +19582,7 @@ const Cooking = window.AimioCooking;
 const Photo = window.AimioPhoto;
 const HomeFix = window.AimioHomeFix;
 const Electronics = window.AimioElectronics;
+const Sewing = window.AimioSewing;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB).concat(Spell.vocabularyFromTexts((Mind.CONCEPTS||[]).flatMap(x=>[x.title].concat(x.keys||[])))).concat(Spell.vocabularyFromTexts((Understand.MEANINGS||[]).flatMap(m=>m.phrases||[])));
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -21146,6 +21348,8 @@ const music = Music.detect(raw, session);
 if (music) return { reply: music, tool: 'music' };
 const electronics = Electronics.detect(raw, session);
 if (electronics) return { reply: electronics, tool: 'electronics' };
+const sewing = Sewing.detect(raw, session);
+if (sewing) return { reply: sewing, tool: 'sewing' };
 const homefix = HomeFix.detect(raw, session);
 if (homefix) return { reply: homefix, tool: 'homefix' };
 const environment = Environment.detect(raw, session);
@@ -21470,7 +21674,7 @@ if (retry && !retry.needsLive) result = retry;
 Brain.record(opts.session, raw, result && result.reply);
 return result;
 }
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, Geography, Biology, Human3, Economy, Human5, Coding, Music, Environment, Agriculture, Travel, Cooking, Photo, HomeFix, Electronics, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, Geography, Biology, Human3, Economy, Human5, Coding, Music, Environment, Agriculture, Travel, Cooking, Photo, HomeFix, Electronics, Sewing, followUpQuestions };
 </script>
 <script>
 (function () {
