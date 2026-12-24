@@ -87,13 +87,12 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 
 /* ===== تصميم 1: خلفية كحلي نيون واضحة + كبسولة سفلية زي المرجع ===== */
 body{background:
- radial-gradient(720px 460px at 92% -6%,rgba(14,165,233,.85),transparent 62%),
- radial-gradient(640px 520px at -12% 28%,rgba(124,58,237,.78),transparent 64%),
- radial-gradient(760px 520px at 108% 88%,rgba(217,70,239,.52),transparent 64%),
- radial-gradient(680px 460px at 8% 112%,rgba(37,99,235,.82),transparent 62%),
- radial-gradient(520px 340px at 50% 42%,rgba(56,189,248,.34),transparent 66%),
- linear-gradient(180deg,#0a1038 0%,#060a2e 42%,#04061a 78%,#03040f 100%)}
-body::before{opacity:1;background:
+ radial-gradient(720px 460px at 92% -6%,rgba(14,165,233,.26),transparent 62%),
+ radial-gradient(640px 520px at -12% 28%,rgba(124,58,237,.20),transparent 64%),
+ radial-gradient(680px 460px at 8% 112%,rgba(37,99,235,.24),transparent 62%),
+ radial-gradient(520px 340px at 50% 42%,rgba(56,189,248,.10),transparent 66%),
+ linear-gradient(180deg,#05081f 0%,#04061a 48%,#02030d 100%)}
+body::before{opacity:.5;background:
  radial-gradient(2.4px 2.4px at 10% 14%,#e0f2fe 50%,transparent 52%),
  radial-gradient(2px 2px at 84% 10%,#bae6fd 50%,transparent 52%),
  radial-gradient(1.8px 1.8px at 64% 20%,#fff 50%,transparent 52%),
@@ -107,9 +106,9 @@ body::before{opacity:1;background:
  radial-gradient(ellipse 110% 42% at 50% 122%,transparent 56%,rgba(167,139,250,.38) 57.5%,transparent 59.5%),
  radial-gradient(ellipse 80% 30% at 50% -14%,transparent 56%,rgba(96,165,250,.34) 57.5%,transparent 59.5%)}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:
- radial-gradient(340px 340px at 88% 6%,rgba(34,211,238,.38),transparent 68%),
- radial-gradient(380px 380px at 4% 92%,rgba(139,92,246,.40),transparent 68%),
- radial-gradient(280px 280px at 96% 70%,rgba(59,130,246,.34),transparent 68%)}
+ radial-gradient(340px 340px at 88% 6%,rgba(34,211,238,.13),transparent 68%),
+ radial-gradient(380px 380px at 4% 92%,rgba(139,92,246,.14),transparent 68%),
+ radial-gradient(280px 280px at 96% 70%,rgba(59,130,246,.11),transparent 68%)}
 .welcome img{box-shadow:0 0 34px rgba(56,189,248,.95),0 0 86px rgba(124,58,237,.75),0 0 140px rgba(34,211,238,.45)}
 .brand img{box-shadow:0 0 22px rgba(56,189,248,.95),0 0 44px rgba(124,58,237,.6)}
 /* الكبسولة الواحدة */
@@ -144,7 +143,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 @media(max-width:560px){#voiceSend{width:50px;height:50px}#mic,#plus{width:42px;height:50px}#in{font-size:16.5px}.pm-item{font-size:18px;padding:11px 8px}.pm-ico{width:50px;height:50px}}
 
 /* ===== شاشة الدردشة الصوتية الكاملة: دايرة زرقا نابضة على خلفية كحلي نيون ===== */
-#voiceScreen{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(720px 460px at 92% -6%,rgba(14,165,233,.85),transparent 62%),radial-gradient(640px 520px at -12% 28%,rgba(124,58,237,.78),transparent 64%),radial-gradient(760px 520px at 108% 88%,rgba(217,70,239,.52),transparent 64%),radial-gradient(680px 460px at 8% 112%,rgba(37,99,235,.82),transparent 62%),linear-gradient(180deg,#0a1038 0%,#060a2e 42%,#04061a 78%,#03040f 100%)}
+#voiceScreen{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(720px 460px at 92% -6%,rgba(14,165,233,.26),transparent 62%),radial-gradient(640px 520px at -12% 28%,rgba(124,58,237,.20),transparent 64%),radial-gradient(760px 520px at 108% 88%,rgba(217,70,239,.12),transparent 64%),radial-gradient(680px 460px at 8% 112%,rgba(37,99,235,.24),transparent 62%),linear-gradient(180deg,#0a1038 0%,#060a2e 42%,#04061a 78%,#03040f 100%)}
 #voiceScreen[hidden]{display:none!important}
 #voiceScreen::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(2.4px 2.4px at 10% 14%,#e0f2fe 50%,transparent 52%),radial-gradient(2px 2px at 84% 10%,#bae6fd 50%,transparent 52%),radial-gradient(1.8px 1.8px at 64% 20%,#fff 50%,transparent 52%),radial-gradient(2.2px 2.2px at 28% 34%,#7dd3fc 50%,transparent 52%),radial-gradient(ellipse 95% 36% at 50% 116%,transparent 56%,rgba(34,211,238,.42) 57.5%,transparent 59.5%),radial-gradient(ellipse 110% 42% at 50% 122%,transparent 56%,rgba(167,139,250,.38) 57.5%,transparent 59.5%)}
 .vs-top{position:relative;z-index:1;width:100%;max-width:820px;display:flex;align-items:center;gap:10px}
@@ -175,13 +174,44 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 #vsPlus{width:46px;height:48px;flex:none;border:0;background:none;color:#fff;font-size:36px;font-weight:300;line-height:1;cursor:pointer;padding:0;filter:drop-shadow(0 0 9px rgba(56,189,248,.9))}
 @media(max-width:560px){#vsOrb{width:min(68vw,300px);height:min(68vw,300px)}#vsClose,#vsMute{width:56px;height:56px}.vs-bottom{gap:9px}#vsStatus{font-size:17px}}
 @media(prefers-reduced-motion:reduce){#vsOrb,#vsOrb::before,#vsOrb::after{animation-duration:14s}}
+
+header{position:relative;z-index:30}
+#menuBtn{width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(56,189,248,.55);background:rgba(6,10,34,.78);color:#bae6fd;font-size:24px;line-height:1;cursor:pointer;flex:none;box-shadow:0 0 14px rgba(56,189,248,.22)}
+.top-capsule{margin-inline-start:auto;direction:ltr;display:flex;align-items:center;gap:2px;padding:4px 6px;border-radius:999px;border:1.5px solid rgba(56,189,248,.45);background:rgba(6,10,34,.78);box-shadow:0 0 16px rgba(56,189,248,.18)}
+.top-capsule button{width:42px;height:42px;border:0;border-radius:50%;background:transparent;color:#e0f2fe;font-size:22px;cursor:pointer;display:grid;place-items:center}
+.top-capsule button:active{background:rgba(56,189,248,.18)}
+.top-sep{width:1px;height:26px;background:rgba(125,211,252,.35)}
+#topMenu{position:fixed;top:70px;left:14px;z-index:80;width:min(310px,calc(100vw - 28px));padding:8px;border-radius:22px;border:1.5px solid rgba(56,189,248,.45);background:linear-gradient(180deg,rgba(10,16,48,.98),rgba(4,6,26,.98));box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 24px rgba(56,189,248,.20)}
+.tm-item{display:flex;align-items:center;gap:14px;width:100%;padding:13px 14px;border:0;border-radius:14px;background:transparent;color:#e0f2fe;font:inherit;font-size:17px;text-align:right;cursor:pointer}
+.tm-item:active,.tm-item:hover{background:rgba(56,189,248,.14)}
+.tm-ico{width:26px;text-align:center;font-size:19px;flex:none}
+.tm-sep{height:1px;margin:7px 10px;background:rgba(125,211,252,.22)}
+.tm-danger{color:#f87171}
+#toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:90;max-width:min(92vw,460px);padding:12px 18px;border-radius:16px;border:1.5px solid rgba(56,189,248,.55);background:rgba(6,10,34,.96);color:#e0f2fe;font-size:15px;line-height:1.7;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.5);white-space:pre-line}
+.msg.search-hit{outline:2px solid rgba(56,189,248,.9);outline-offset:2px}
+body.chat-locked #capsule{opacity:.55}
 </style>
 </head>
 <body>
 <header>
+  <button type="button" id="menuBtn" title="محادثاتي ومهامي ومشاريعي" aria-label="محادثاتي ومهامي ومشاريعي">≡</button>
   <div class="brand"><img src="icon.png" alt=""><div><b>AIMIO AI</b><small>مساعدك الذكي</small></div></div>
-  <div class="top-actions"><button type="button" id="menuBtn" title="محادثاتي ومهامي ومشاريعي" aria-label="محادثاتي ومهامي ومشاريعي">☰</button><button type="button" class="icon-btn" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة">✎</button></div>
+  <div class="top-capsule" id="topCapsule"><button type="button" id="dotsBtn" title="خيارات الدردشة" aria-label="خيارات الدردشة" aria-haspopup="menu" aria-expanded="false">⋮</button><span class="top-sep" aria-hidden="true"></span><button type="button" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة">✎</button></div>
 </header>
+<div id="topMenu" hidden role="menu" aria-label="خيارات الدردشة">
+<button type="button" class="tm-item" data-top="share" role="menuitem"><span class="tm-ico">⤴</span><span>مشاركة</span></button>
+<button type="button" class="tm-item" data-top="pin" role="menuitem"><span class="tm-ico">📌</span><span id="tmPinLabel">تثبيت</span></button>
+<button type="button" class="tm-item" data-top="lock" role="menuitem"><span class="tm-ico">🔒</span><span id="tmLockLabel">قفل الدردشة</span></button>
+<div class="tm-sep"></div>
+<button type="button" class="tm-item" data-top="project" role="menuitem"><span class="tm-ico">🗂</span><span>إضافة إلى المشروع</span></button>
+<button type="button" class="tm-item" data-top="files" role="menuitem"><span class="tm-ico">📎</span><span>الملفات التي تم تحميلها</span></button>
+<button type="button" class="tm-item" data-top="search" role="menuitem"><span class="tm-ico">🔍</span><span>البحث في الدردشة</span></button>
+<button type="button" class="tm-item" data-top="home" role="menuitem"><span class="tm-ico">⌂</span><span>إضافة إلى الشاشة الرئيسية</span></button>
+<div class="tm-sep"></div>
+<button type="button" class="tm-item" data-top="archive" role="menuitem"><span class="tm-ico">🗄</span><span>أرشفة</span></button>
+<button type="button" class="tm-item tm-danger" data-top="delete" role="menuitem"><span class="tm-ico">🗑</span><span>حذف</span></button>
+</div>
+<div id="toast" hidden role="status" aria-live="polite"></div>
 <div id="chat">
   <div class="welcome"><img src="icon.png" alt="">
     <p class="hello">مرحبًا بك في</p>
@@ -1524,7 +1554,7 @@ const TYPE_WORDS = [
 ['castle', ['قلعه', 'قصر', 'حصن', 'اميره', 'فارس', 'تنين']],
 ['train', ['قطار', 'سكه حديد', 'محطه قطار']],
 ['autumn', ['خريف', 'اوراق الشجر الصفرا', 'تساقط الاوراق']],
-['desert', ['صحراء', 'رمال', 'كثبان', 'واحه', 'جمل', 'جمال']],
+['desert', ['صحراء', 'صحرا', 'رمال', 'كثبان', 'واحه', 'جمل', 'جمال']],
 ['river', ['نهر', 'ضفه النهر', 'ضفاف', 'شلال', 'جدول']],
 ['rain', ['مطر', 'امطار', 'شتاء', 'برق', 'رعد', 'غيوم']],
 ['snow', ['ثلج', 'ثلوج', 'جليد', 'تزلج']],
@@ -1712,7 +1742,7 @@ stadium: ['أضواء الملعب تشتعل، وهتاف الجمهور يهز
 autumn: ['أوراق الخريف تتساقط ذهبية، والأرض تلبس ثوبًا من الألوان الدافئة.', 'نسيم الخريف يحمل رائحة المطر الأول وذكريات الصيف.', 'في الخريف تستعد الطبيعة للنوم، على وعد بربيع جديد.'],
 };
 function cleanTopic(raw, t) {
-let topic = raw
+let topic = raw.replace(/^(?:مش|لا|بلاش)\s+(?:عايز|عاوز|اريد)?\s*(?:صوره|صورة|فيديو)\s+(?:عايز|عاوز|اريد)?\s*/i, '')
 .replace(/^(?:اعمل|انشئ|اصنع|ولّد|ولد|صمم|عايز|عاوز|اريد|أريد)?\s*(?:لي)?\s*فيديو\s*/i, '')
 .replace(/\d+(?:\.\d+)?\s*(?:دقيقة|دقائق|دقايق|دقيقه|ثانية|ثواني|ثانيه|ساعة|ساعات|ساعه)/g, '')
 .replace(/(?:نص|نصف)?\s*ساعة|دقيقتين|دقيقتان|دقيقة|دقيقه|ثواني|ثانيه|ثانية/g, '')
@@ -3275,6 +3305,7 @@ return out;
 }
 function correctWord(word,vocab){
 var raw=String(word||''),n=norm(raw);
+if(['اخبار','الاخبار','اليوم','النهارده','الماتش','المباراه','كسور','الكسور','محيط','نسبه'].indexOf(n)!==-1)return raw; 
 if(COMMON[raw])return COMMON[raw];
 if(COMMON[n])return COMMON[n];
 if(!vocab||n.length<5||/^[a-z0-9]+$/.test(n))return raw;
@@ -4104,8 +4135,20 @@ var RECIPES = [
 { name: 'شوربة عدس', keys: ['شوربة عدس', 'عدس'], time: '40 دقيقة', serves: 6, ing: [['عدس أصفر', 2, 'كوب'], ['بصل', 1, 'حبة'], ['جزر', 1, 'حبة'], ['بطاطس', 1, 'حبة صغيرة'], ['ثوم', 3, 'فص'], ['كمون وكركم', 1, 'ملعقة صغيرة']], steps: ['اسلق العدس مع الخضار في مية لحد ما يتهري.', 'اضربه بالهاند بلندر، وتبّل بملح وكمون وكركم.', 'طشة ثوم بسمنة على الوش، ويتقدم مع عيش محمص وليمون.'] },
 { name: 'أومليت بالخضار', keys: ['أومليت', 'اومليت', 'بيض'], time: '10 دقائق', serves: 2, ing: [['بيض', 4, 'حبة'], ['طماطم', 1, 'حبة'], ['فلفل ألوان', 1, 'حبة'], ['جبنة مبشورة', 0.5, 'كوب'], ['زبدة', 1, 'ملعقة كبيرة']], steps: ['اخفق البيض بملح وفلفل.', 'شوّح الخضار في الزبدة دقيقتين، وبعدين صبّ البيض ووطّي النار.', 'رش الجبنة وغطي لحد ما يستوي، وقدمه سخن.'] },
 ];
+RECIPES.push(
+{ name: 'مكرونة بالصلصة', keys: ['مكرونة بالصلصة', 'مكرونه بالصلصه', 'مكرونة بصلصة'], time: '25 دقيقة', serves: 4, ing: [['مكرونة', 500, 'جرام'], ['طماطم', 5, 'حبة'], ['ثوم', 4, 'فص'], ['زيت', 3, 'ملعقة كبيرة'], ['ملح وفلفل وكمون', 1, 'ملعقة صغيرة من كل']], steps: ['اسلق المكرونة في مية وملح لحد ما تستوي، واحتفظ بكوب من مية السلق.', 'شوّح الثوم في الزيت، ضيف عصير الطماطم والملح والبهارات وسيب الصلصة تتسبك 10 دقائق.', 'قلّب المكرونة في الصلصة مع شوية من مية السلق عشان تلمع وتتماسك، وقدّمها سخنة.'] },
+{ name: 'قهوة تركي', keys: ['قهوة', 'قهوه', 'قهوة تركي'], time: '5 دقائق', serves: 1, ing: [['بن مطحون ناعم', 2, 'ملعقة صغيرة'], ['مية باردة', 1, 'فنجان'], ['سكر حسب الرغبة', 1, 'ملعقة صغيرة']], steps: ['حط المية الباردة والبن والسكر في الكنكة وقلّبهم قبل النار.', 'على نار هادية ومتقلّبش بعد ما تسخن، وأول ما الوش يتكون ويقرب يغلي ارفعها.', 'صبّ الوش الأول في الفنجان وبعدين باقي القهوة بهدوء.'] },
+{ name: 'أرز أبيض', keys: ['ارز ابيض', 'أرز أبيض', 'رز ابيض'], time: '25 دقيقة', serves: 4, ing: [['أرز مصري مغسول', 2, 'كوب'], ['مية أو شوربة', 2, 'كوب'], ['سمنة أو زيت', 2, 'ملعقة كبيرة'], ['ملح', 1, 'ملعقة صغيرة']], steps: ['سخّن السمنة وقلّب الأرز دقيقة.', 'ضيف المية السخنة والملح، وسيبه يغلي ثم وطّي النار وغطيه 15 دقيقة.', 'اطفي وسيبه يرتاح 5 دقائق قبل التقليب بالشوكة.'] },
+{ name: 'بيض مقلي', keys: ['بيض مقلي', 'بيض بالسمنة'], time: '5 دقائق', serves: 2, ing: [['بيض', 4, 'حبة'], ['سمنة أو زبدة', 1, 'ملعقة كبيرة'], ['ملح وفلفل', 0.5, 'ملعقة صغيرة']], steps: ['سيّح السمنة في طاسة على نار متوسطة.', 'اكسر البيض وسيبه يستوي حسب ما تحب الصفار، وتبّله بالملح والفلفل.', 'قدّمه سخن مع عيش بلدي.'] }
+);
 function findRecipe(t) {
-for (var i = 0; i < RECIPES.length; i++) if (has(t, RECIPES[i].keys)) return RECIPES[i];
+for (var i = 0; i < RECIPES.length; i++) {
+var hit = RECIPES[i].keys.some(function (k) {
+var nk = norm(k);
+return (' ' + t + ' ').indexOf(' ' + nk + ' ') !== -1 || (' ' + t).indexOf(' ' + nk) !== -1 && nk.length >= 4 && t.split(' ').some(function (w) { return w === nk; });
+});
+if (hit) return RECIPES[i];
+}
 return null;
 }
 function recipeText(r, servings) {
@@ -4120,7 +4163,7 @@ return lines.join('\n');
 function recipesByIngredient(raw) {
 var t = norm(raw);
 var m = String(raw).match(/(?:عندي|معايا|باستخدام|بمكونات)\s+([^.؟?]+)/);
-var words = m ? norm(m[1]).split(/\s+و\s+|،|,/).map(function (s) { return s.trim(); }).filter(Boolean) : [];
+var words = m ? norm(m[1]).replace(/\s+(اعمل ايه|اكل ايه|اطبخ ايه).*$/, '').split(/\s+و|،|,/).map(function (s) { return s.trim().replace(/^و/, ''); }).filter(Boolean) : [];
 if (!words.length) return null;
 var scored = RECIPES.map(function (r) {
 var ingText = norm(r.ing.map(function (g) { return g[0]; }).join(' '));
@@ -4168,7 +4211,7 @@ if (has(t, ['خطة سفر', 'خطه سفر', 'رحلة الى', 'رحلة إل�
 (findDestination(t) && has(t, ['رحلة', 'رحله', 'سافر', 'رايح', 'اروح', 'أروح', 'زيارة', 'ازور', 'أزور', 'فسحة', 'اجازة', 'إجازة']))) {
 return { reply: travelPlan(raw) };
 }
-if (has(t, ['وصفة', 'وصفه', 'طريقة عمل', 'طريقه عمل', 'ازاي اعمل', 'كيف اعمل', 'طبخة', 'اكل ايه', 'أكل ايه'])) {
+if (has(t, ['وصفة', 'وصفه', 'طريقة عمل', 'طريقه عمل', 'ازاي اعمل', 'كيف اعمل', 'طبخة', 'اكل ايه', 'أكل ايه']) || (has(t, ['عندي', 'معايا']) && has(t, ['اعمل ايه', 'اكل ايه', 'اطبخ ايه']))) {
 var byIng = recipesByIngredient(raw);
 if (byIng && has(t, ['عندي', 'معايا', 'بمكونات'])) return { reply: byIng };
 var r = findRecipe(t);
@@ -4764,6 +4807,8 @@ var wordsNum = { 'واحده':1,'واحد':1,'اتنين':2,'اثنين':2,'تل
 function val(x){ return wordsNum[x] !== undefined ? wordsNum[x] : parseFloat(x); }
 var m = t.match(/(?:عندي|معايا|كان معايا)\s+(\d+(?:\.\d+)?|واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)[^.؟?]*?(?:اديت|اعطيت|اديته|اديتها|اخد مني|خد مني|نقص|ضاع مني|اكلت|شربت)\s+(?:(?!واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)[^\s]+\s+)?(\d+(?:\.\d+)?|واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)/);
 if (m) { var a=val(m[1]), b=val(m[2]); return 'نحسبها خطوة خطوة:\nكان معاك ' + fmt(a) + '، واديت/نقص ' + fmt(b) + '.\n' + fmt(a) + ' - ' + fmt(b) + ' = ' + fmt(a-b) + '\nيبقى معاك ' + fmt(a-b) + '.'; }
+m = t.match(/(?:عندي|معايا|كان معايا|لدي)\s+(\d+(?:\.\d+)?)\s*(?:جنيه)?[^.؟?]*?(?:اشتريت|جبت|دفعت)[^.؟?]*?(?:^|\s)ب\s*(\d+(?:\.\d+)?)\s*(ونص|وربع|وتلت)?/);
+if (m) { var ma=parseFloat(m[1]), mb=parseFloat(m[2]) + (m[3]==='ونص'?0.5:m[3]==='وربع'?0.25:m[3]==='وتلت'?1/3:0); return 'نحسبها خطوة خطوة:\nكان معاك ' + fmt(ma) + '، ودفعت ' + fmt(Math.round(mb*100)/100) + '.\n' + fmt(ma) + ' - ' + fmt(Math.round(mb*100)/100) + ' = ' + fmt(Math.round((ma-mb)*100)/100) + '\nيبقى معاك ' + fmt(Math.round((ma-mb)*100)/100) + '.'; }
 m = t.match(/(?:عندي|معايا)\s+(\d+(?:\.\d+)?|واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)[^.؟?]*?(?:اشتريت|جبت|زودت|اخدت)\s+(?:(?!واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)[^\s]+\s+)?(\d+(?:\.\d+)?|واحده|واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)/);
 if (m) { var c=val(m[1]), d=val(m[2]); return 'نحسبها خطوة خطوة:\nكان معاك ' + fmt(c) + '، وزودت ' + fmt(d) + '.\n' + fmt(c) + ' + ' + fmt(d) + ' = ' + fmt(c+d) + '\nيبقى معاك ' + fmt(c+d) + '.'; }
 return null;
@@ -6477,7 +6522,7 @@ return cityIntent('time', text, t, session, now, function (n) { return 'بشوف
 var scienceGuard = has(t, ['غليان', 'انصهار', 'تجمد', 'تبخر', 'حراره الجسم', 'حرارة الجسم', 'الحراره الطبيعيه']);
 if (!scienceGuard) {
 var rainAsk = has(t, ['هتمطر', 'هيمطر', 'هيبقى مطر', 'هيبقي مطر']);
-var weatherAsk = /(^| )(طقس|الجو)( |$)/.test(t) || has(t, ['درجه الحراره', 'درجة الحرارة']) || rainAsk ||
+var weatherAsk = /(^| )((ال)?طقس|الجو)( |$)/.test(t) || has(t, ['درجه الحراره', 'درجة الحرارة']) || rainAsk ||
 (has(t, ['مطر', 'امطار', 'أمطار']) && (findCity(t) || has(t, ['بكره', 'بكرة', 'النهارده', 'اليوم', 'غدا'])));
 if (weatherAsk) {
 var w = cityIntent('weather', text, t, session, now, function (n) { return 'بجيب لك طقس ' + n + ' الحي دلوقتي…'; });
@@ -10148,6 +10193,7 @@ return '🔧 صيانة دورية أساسية للعربية (راجع كتي�
 function carProblem(raw, t) {
 if (has(t, ['حراره', 'سخنت', 'بتسخن', 'مؤشر الحراره'])) return '🌡️ حرارة العربية عالية؟ سلامة أولًا:\n1) هدّي واقف في مكان آمن واطفي التكييف، ولو المؤشر في الأحمر اطفي الموتور.\n2) ما تفتحش غطا الردياتير وهي سخنة أبدًا — بخار مضغوط ممكن يحرقك.\n3) بعد ما تبرد تمامًا، بص على مستوى المية وتسريبات واضحة وخراطيم مقطوعة.\n4) أسباب شائعة: نقص مية، ترموستات، مروحة، طلمبة مية، أو جوان وش سلندر.\nما تمشيش بيها وهي سخنة، واطلب ونش أو ميكانيكي — المشي عليها ممكن يكلفك موتور.';
 if (has(t, ['بطاريه', 'مش بتدور', 'ما بتدورش', 'مبتدورش', 'مش بتشغل'])) return '🔋 العربية مش بتدور:\n• صوت تكتكة وضعف أنوار = غالبًا بطارية ضعيفة أو أقطاب مهزوزة/مملحة.\n• وصلة بطارية من عربية تانية ممكن تشغّلها، بس راعي ترتيب الكابلات الصحيح أو خلي حد خبرة يعملها.\n• لو دارت وبطلت تاني، افحص الدينامو والشحن عند كهربائي.\n• بطارية عدّت 3 سنين غالبًا قربت تخلص.\nدي احتمالات عامة، والفحص عند مختص هو التأكيد.';
+if (has(t, ['اغير كاوتش', 'تغيير كاوتش', 'اغير الكاوتش', 'تغيير الكاوتش', 'كاوتش نام', 'فرده نامت'])) return '🛞 تغيير الكاوتش بأمان:\n1) اقف على أرض مستوية بعيد عن الطريق، شغّل الانتظار وحط مثلث التحذير، وشد فرامل اليد.\n2) فك صواميل الفردة نص فكة وهي على الأرض.\n3) ارفع بالكوريك من نقطة الرفع الصح في كتيب العربية، ومتحطش جسمك تحتها أبدًا.\n4) شيل الفردة وركّب الاستبنة، اربط الصواميل على شكل نجمة، نزّل العربية وشدّهم كويس.\n5) امشِ بهدوء لأقرب محل كاوتش يفحص الضغط والربط، خصوصًا لو الاستبنة صغيرة مؤقتة.';
 if (has(t, ['كاوتش', 'اطار', 'إطار', 'ضغط الهوا', 'فرده نامت'])) return '🛞 الكاوتش:\n• ضغط الهوا الصح مكتوب على قائم باب السائق أو الكتيب، وافحصه والكاوتش بارد.\n• نقشة أقل من حوالي 1.6 مم أو تشققات جانبية = تغيير فوري.\n• الاستبنة والكوريك ومفتاح العجل لازم يكونوا جاهزين قبل أي سفر.\n• اهتزاز على سرعة معينة ممكن يكون ترصيص أو جنط معوج، افحص عند مختص.';
 return '🚗 أعطال شائعة بشكل عام: بطارية ضعيفة، حرارة موتور، فرامل، كاوتش، حساسات، وفتيس.\nقولي العرض بالظبط («العربية بتسخن» أو «مش بتدور» أو «صوت في الفرامل») وأقولك احتمالات وخطوات أمان.\nوأي عطل في الفرامل أو الدركسيون أو حرارة عالية = ما تمشيش بالعربية واطلب مختص.';
 }
@@ -10191,7 +10237,7 @@ if ((has(t, ['رحله', 'مسافه']) && nums(t).length >= 2 && has(t, ['كم'
 if (has(t, ['شراء عربيه مستعمله', 'اشتري عربيه مستعمله', 'فحص عربيه مستعمله', 'شراء سياره مستعمله'])) return usedCar();
 if (has(t, ['صيانه العربيه', 'صيانه السياره', 'صيانه دوريه للعربيه', 'مواعيد صيانه'])) return maintenance();
 if (has(t, ['قياده امنه', 'سواقه امنه', 'نصايح سواقه', 'قيادة آمنة'])) return safeDriving();
-if (has(t, ['العربيه بتسخن', 'حراره العربيه', 'العربيه مش بتدور', 'بطاريه العربيه', 'عطل في العربيه', 'اعطال السيارات', 'الكاوتش'])) return carProblem(raw, t);
+if (has(t, ['العربيه بتسخن', 'العربيه سخنت', 'سخنت العربيه', 'حراره العربيه', 'العربيه مش بتدور', 'بطاريه العربيه', 'عطل في العربيه', 'اعطال السيارات', 'الكاوتش', 'كاوتش العربيه', 'اغير كاوتش', 'تغيير كاوتش'])) return carProblem(raw, t);
 return null;
 }
 function isSportsCarRequest(raw) { return !!detect(raw); }
@@ -11277,7 +11323,7 @@ how: 'الأساسيات: نوم كافي منتظم، حركة يومية ول�
 why: 'أغلب الأمراض المزمنة بتتكون ببطء من عادات، فتغيير العادة بدري أرخص وأسهل من علاج نتيجتها.',
 ex: 'مشي بعد العشاء ونوم في معاد ثابت أسبوعين بس بيبان أثرهم على الطاقة والمزاج عند ناس كتير.',
 pros: [], cons: [] },
-{ k: ['تعلم بسرعه', 'اتعلم', 'مذاكره فعاله', 'تعلم فعال'], title: 'التعلم الفعال', s: 'علم نفس تربوي عام',
+{ k: ['تعلم بسرعه', 'اتعلم', 'مذاكره فعاله', 'تعلم فعال', 'مذاكره', 'المذاكره', 'ازاكر', 'اذاكر', 'ازاي اذاكر'], title: 'التعلم الفعال', s: 'علم نفس تربوي عام',
 core: 'التعلم السريع الحقيقي مش قراءة أكتر، هو استرجاع وتكرار متباعد وتطبيق.',
 how: 'ادرس جلسات قصيرة مركزة، وبعد كل جلسة اقفل المصدر وحاول تفتكر بصوتك، وارجع للموضوع بعد يوم ثم 3 أيام ثم أسبوع، وعلّم اللي فهمته لحد تاني أو اكتبه ببساطة، وطبقه في مثال حقيقي.',
 why: 'المخ بيحتفظ باللي بيسترجعه بمجهود، وبيسمح بنسيان اللي بيمر عليه مرور الكرام.',
@@ -11355,7 +11401,7 @@ how: 'اللقاح بيقدم للجسم صورة آمنة من الميكروب
 why: 'عشان كده اللقاحات قضت تقريبًا على أمراض كانت قاتلة زي الجدري وشلل الأطفال في أماكن كتير.',
 ex: 'زي تدريب حارس على صورة الحرامي قبل ما ييجي، فيعرفه من أول لحظة.',
 pros: ['حماية فردية وجماعية من أمراض خطيرة'], cons: ['أعراض جانبية بسيطة غالبًا زي حرارة أو ألم مكان الحقن'] }
-,{ k: ['فيروس', 'بكتيريا', 'الفرق بين الفيروس والبكتيريا'], title: 'الفيروس والبكتيريا', s: 'علم أحياء عام',
+,{ k: ['فيروس', 'بكتيريا', 'بكتريا', 'الفرق بين الفيروس والبكتيريا', 'الفرق بين الفيروس والبكتريا'], title: 'الفيروس والبكتيريا', s: 'علم أحياء عام',
 core: 'البكتيريا كائن حي وحيد الخلية يقدر يعيش ويتكاثر لوحده، أما الفيروس فمش خلية أصلًا ولازم يدخل خلية حية عشان يتكاثر.',
 how: 'عشان كده المضاد الحيوي بيشتغل على البكتيريا ومبيشتغلش على الفيروسات زي نزلات البرد. وحجم الفيروس أصغر بكتير من البكتيريا غالبًا.',
 why: 'الفرق ده بيحدد العلاج الصح وبيمنع إساءة استخدام المضادات الحيوية.',
@@ -11385,7 +11431,7 @@ how: 'أسهل طريقة: أول ما الدخل ييجي حول نسبة ثا�
 why: 'الادخار بيحميك من الطوارئ وبيخليك متستلفش بفوائد عند أول أزمة.',
 ex: 'توفير مبلغ صغير ثابت كل شهر أشبه بزرع شجرة: بيكبر بهدوء مع الوقت.',
 pros: ['أمان مالي وحرية اختيارات'], cons: ['محتاج انضباط وتأجيل بعض الكماليات'] }
-,{ k: ['ذكاء عاطفي', 'مشاعر', 'التحكم في الغضب'], title: 'الذكاء العاطفي', s: 'علم نفس عام',
+,{ k: ['ذكاء عاطفي', 'مشاعر', 'التحكم في الغضب', 'عصبيه', 'ابطل عصبيه', 'التحكم في العصبيه', 'الغضب'], title: 'الذكاء العاطفي', s: 'علم نفس عام',
 core: 'الذكاء العاطفي هو إنك تفهم مشاعرك ومشاعر اللي قدامك وتديرها بدل ما هي اللي تسوقك.',
 how: 'بيتبني بالملاحظة: سمي شعورك بدقة، اسأل عن سببه، اختار ردك بدل رد الفعل الفوري، واسمع غيرك بجد قبل ما تحكم.',
 why: 'بيحسن العلاقات والشغل والقيادة، وبيقلل الندم على كلام اتقال وقت الغضب.',
@@ -11661,6 +11707,12 @@ how: 'تربط الموقع بالمناخ والماء والتضاريس وا�
 why: 'بها نفهم لماذا تقوم المدن على الأنهار والسواحل، وأين تنجح الزراعة أو تهدد الفيضانات.',
 ex: 'مصر حضارة نيل لأن الجغرافيا جعلت الماء والطمي في وادٍ ضيق وسط صحراء.',
 pros: [], cons: [] }
+,{ k: ['المجموعه الشمسيه', 'كم كوكب', 'عدد الكواكب', 'كواكب المجموعه الشمسيه'], title: 'المجموعة الشمسية', s: 'وكالة ناسا',
+core: 'المجموعة الشمسية فيها 8 كواكب بتدور حوالين الشمس: عطارد، الزهرة، الأرض، المريخ، المشتري، زحل، أورانوس، نبتون.',
+how: 'أول 4 كواكب صخرية صغيرة قريبة من الشمس، وآخر 4 عمالقة غازية وجليدية بعيدة. بلوتو بقى تصنيفه كوكب قزم من 2006.',
+why: 'معرفة ترتيب الكواكب بتساعدنا نفهم مكان الأرض وحركة الفصول والكسوف والخسوف.',
+ex: 'الأرض هي الكوكب التالت من الشمس، والمشتري أكبر كوكب فيها.',
+pros: ['ترتيب واضح من الشمس'], cons: ['بلوتو مش ضمن الثمانية'] }
 ];
 CONCEPTS.forEach(function (c) {
 c._keys = c.k.map(function (k) { var nk = norm(k); return { nk: nk, toks: nk.split(' ').map(stem).filter(Boolean) }; });
@@ -11850,7 +11902,8 @@ var intent = intentOf(t);
 var fu = followUpConcept(raw, session);
 if (fu) return { reply: fu, answered: true, needsLive: false, intent: 'followup', source: 'mind-followup' };
 var factualQ = has(t, ['مين', 'من هو', 'من هي', 'اول واحد', 'أول', 'متى', 'امتى', 'كم', 'كام', 'عاصمه', 'مسافه', 'طول', 'ارتفاع']);
-var matches = factualQ ? [] : conceptMatches(t);
+var matches = conceptMatches(t);
+if (factualQ) matches = matches.filter(function (c) { return c.title === 'المجموعة الشمسية'; });
 if (matches.length >= 2 && (intent === 'compare' || / و|وكمان|وبعدين/.test(t))) {
 var a = matches[0], b = matches[1];
 if (session) { session.lastTopic = b.title; session.lastConcept = b.title; session.conceptDepth = 0; }
@@ -12706,7 +12759,8 @@ if (cityM && clean(cityM[1]).length <= 30 && !has(t, ['ساكن فين', 'انا
 session.city = clean(cityM[1]); changed.push('ساكن في ' + session.city);
 }
 var dislikeM = raw.match(/(?:مبحبش|ما بحبش|مش بحب|بكره)\s+([^؟?!.،,]+?)(?=\s+و(?:بحب|أحب|احب|اسمي|ساكن)|$)/i);
-if (dislikeM && !has(t, ['مبحبش ايه', 'بكره ايه'])) {
+var tomorrowCtx = /(^| )(الطقس|طقس|الجو|امتحان|مقابله|انترفيو|شغل|سفر|مسافر|رايح|عندي|هروح|هعمل|في|النهارده|امبارح)( |$)/.test(t) || /^\s*في\s/.test(dislikeM ? dislikeM[1] : '');
+if (dislikeM && !tomorrowCtx && !has(t, ['مبحبش ايه', 'بكره ايه'])) {
 var dv = clean(dislikeM[1]);
 if (addUnique(session.dislikes, dv)) { removeLike(session.likes, dv); changed.push('مبتحبش ' + dv); }
 }
@@ -12897,6 +12951,94 @@ return { reply: 'بر الوالدين حبيبي ♥️: كلمهم بلطف و
 if (has(t, ['انام بدري', 'النوم بدري', 'اصحى بدري'])) {
 return { reply: 'للنوم بدري حبيبي ♥️: قدّم معاد نومك ربع ساعة كل يومين، اقفل الشاشات قبل النوم بساعة، خلي الأوضة ضلمة وباردة، واصحى في نفس المعاد حتى في الإجازة، واتعرض لشمس الصبح. جسمك هيتعود خلال أسبوعين.' };
 }
+if (has(t, ['مش عارف انام', 'مش قادر انام', 'عندي ارق', 'علاج الارق', 'بفكر كتير قبل النوم', 'التفكير مخليني صاحي'])) {
+return { reply: 'حاسس بيك حبيبي ♥️ لما التفكير يصحيك: اكتب اللي شاغلك في ورقة قبل النوم واقفلها، ابعد عن الموبايل قبل النوم بساعة، ولو فضلت صاحي أكثر من 20 دقيقة قوم في نور هادي وارجع لما تنعس. قلل قهوة بعد العصر، وثبّت معاد صحيانك. ولو الأرق مستمر أسابيع وبيأثر على يومك، راجع طبيب.' };
+}
+if (has(t, ['مراتي زعلانه', 'زوجتي زعلانه', 'مراتي متضايقه', 'زعلت مراتي', 'جوزي زعلان', 'زوجي زعلان'])) {
+return { reply: 'اهدى الأول حبيبي ♥️ وبعدين اسمعها للآخر من غير مقاطعة ولا دفاع، واعترف بالجزء اللي غلطت فيه واعتذر عنه بوضوح، واسألها: «إيه اللي يصلح الموضوع دلوقتي؟». متفتحش ملفات قديمة وانتوا سخنين، واتفقوا على خطوة عملية واحدة. الاعتذار الصادق مع فعل يتصلح بيه الغلط أقوى من الكلام.' };
+}
+if (has(t, ['بيخاف من الضلمه', 'خايف من الضلمه', 'الخوف من الظلام', 'بيخاف ينام لوحده'])) {
+return { reply: 'خوف الطفل من الضلمة طبيعي حبيبي ♥️ متسخرش منه ولا تجبره: سيب نور ليلي خفيف، اعمل روتين نوم ثابت وقصة هادية، وخليه يختار لعبة تنام جنبه، وطمنه إنك قريب. قلّل النور تدريجيًا مع الوقت. ولو الخوف شديد ومستمر وبيأثر على نومه ويومه، استشير مختص أطفال.' };
+}
+if (has(t, ['اتوضي صح', 'ازاي اتوضا', 'طريقه الوضوء', 'كيفيه الوضوء', 'خطوات الوضوء'])) {
+return { reply: 'الوضوء بالترتيب: النية، التسمية، غسل الكفين ثلاثًا، المضمضة والاستنشاق ثلاثًا، غسل الوجه ثلاثًا، غسل اليدين إلى المرفقين ثلاثًا (اليمنى ثم اليسرى)، مسح الرأس والأذنين مرة، ثم غسل الرجلين إلى الكعبين ثلاثًا (اليمنى ثم اليسرى).\n(المصدر: صفة وضوء النبي ﷺ في كتب السنة)' };
+}
+if (/ايهما افضل .+ ولا .+/.test(t) || /انهي احسن .+ ولا .+/.test(t)) {
+var cmpM = t.match(/(?:ايهما افضل|انهي احسن)\s+(.+?)\s+ولا\s+(.+)$/);
+var ca = cmpM ? cmpM[1] : 'الأول', cb = cmpM ? cmpM[2] : 'الثاني';
+return { reply: 'المقارنة بين «' + ca + '» و«' + cb + '» حبيبي ♥️ مفيهاش فائز مطلق:\n• «' + ca + '» ينفعك أكثر لو هدفك العمق والتركيز وعندك وقت هادي.\n• «' + cb + '» ينفعك أكثر لو عايز سرعة وتصور بصري أو وقتك ضيق.\nالخلاصة العملية: امزج بينهم، وخلي اختيارك حسب هدفك ووقتك، مش حسب الموضة.' };
+}
+if (has(t, ['الغساله بتسرب', 'غساله بتسرب', 'تسريب الغساله', 'التلاجه مش بتبرد', 'الثلاجه لا تبرد'])) {
+return { reply: 'سلامة الأول حبيبي ♥️: اقفل محبس المية وافصل الغسالة من الكهربا لو المية قريبة من الفيشة، ونشّف الأرض. بعدين بص على خرطوم الدخول والصرف والفلتر وكاوتش الباب، دول أشهر أسباب التسريب. لو التسريب من جسم الغسالة أو مش واضح مصدره، متشغلهاش واطلب فني، لأن المية مع الكهربا خطر.' };
+}
+if (has(t, ['انضف الشقه', 'تنضيف الشقه', 'انظف الشقه', 'تنظيف الشقه بسرعه'])) {
+return { reply: 'تنضيف سريع حبيبي ♥️: شغّل مؤقت 20 دقيقة، ابدأ بجمع الكراكيب في سلة واحدة، بعدين المطبخ والحمام (أهم مكانين)، اكنس ومسح الأرض آخر حاجة، وافتح الشبابيك للتهوية. قسمها مناطق صغيرة ومتحاولش تعمل كل حاجة مرة واحدة.' };
+}
+if (has(t, ['احجزلي طياره', 'احجز طياره', 'حجز طيران', 'احجزلي تذكره'])) {
+return { reply: 'أنا مقدرش أحجز أو أدفع مكانك حبيبي ♥️، بس أجهزك: قولي منين لفين والتاريخ وعدد المسافرين وميزانيتك، وأرتب لك مقارنة وخطة بحث، والحجز النهائي يكون من موقع شركة الطيران أو منصة حجز باسمك وبياناتك.' };
+}
+if (has(t, ['لفرنساوي', 'بالفرنساوي', 'للفرنسيه', 'بالفرنسيه']) && has(t, ['شكرا', 'صباح الخير', 'اهلا', 'مع السلامه'])) {
+return { reply: 'بالفرنساوي حبيبي ♥️:\n• شكرًا: Merci (ميرسي)\n• صباح الخير: Bonjour (بونجور)\n• أهلًا: Salut (سالو)\n• مع السلامة: Au revoir (أو ريفوار)' };
+}
+if (has(t, ['بالالماني', 'للالمانيه', 'بالالمانيه']) && has(t, ['شكرا', 'صباح الخير', 'اهلا', 'مع السلامه'])) {
+return { reply: 'بالألماني حبيبي ♥️:\n• صباح الخير: Guten Morgen (جوتن مورجن)\n• شكرًا: Danke (دانكه)\n• أهلًا: Hallo (هالو)\n• مع السلامة: Auf Wiedersehen (أوف فيدرزين)' };
+}
+if (has(t, ['مش فاهم الضرب', 'اشرح الضرب لطفل', 'الضرب لابني', 'يعلم ابنه الضرب'])) {
+return { reply: 'اشرح الضرب كجمع متكرر حبيبي ♥️: 3 × 4 يعني 3 مجموعات في كل واحدة 4، أو 4 + 4 + 4 = 12. ارسمها بنجوم أو مكعبات، وابدأ بجدول 2 و5 و10 لأنه أسهل، وامدح كل خطوة. تحب أعملك تدريب صغير سؤال سؤال؟' };
+}
+if (has(t, ['اشرح الكسور لطفل', 'الكسور لطفل', 'كسور للاطفال'])) {
+return { reply: 'الكسور يعني أجزاء من حاجة كاملة حبيبي ♥️: لو قسمنا بيتزا 4 أجزاء متساوية وأكلنا جزء، يبقى أكلنا ربع (1/4). الرقم اللي تحت يقول قسمنا على كام، واللي فوق أخدنا كام جزء. جرّب ترسم دايرة وتظلل نصها وربعها.' };
+}
+if (/اختبار رياضيات/.test(t)) {
+return { reply: 'اختبار رياضيات سريع حبيبي ♥️:\n1) 47 + 38 = ؟\n2) 96 ÷ 8 = ؟\n3) 15 × 6 = ؟\n4) محيط مربع ضلعه 9 = ؟\n5) نصف الـ84 = ؟\nجاوب وأنا أصحح لك، أو قول «الإجابات» وأعرضها.' };
+}
+if (has(t, ['استثمرت', 'لو حطيت فلوسي']) && /عائد|عايد|فايده/.test(t)) {
+var inv = t.match(/(\d+(?:\.\d+)?)\s*(الف|الاف|ألف)?[^0-9]*(\d+(?:\.\d+)?)\s*في الميه/);
+if (inv) { var amt = parseFloat(inv[1]) * (inv[2] ? 1000 : 1), rate = parseFloat(inv[3]); var gain = amt * rate / 100;
+return { reply: 'الحساب التقديري حبيبي ♥️: أصل المبلغ ' + amt.toLocaleString('ar-EG') + '، والعائد ' + rate + '٪ = ' + gain.toLocaleString('ar-EG') + '، فيبقى الإجمالي حوالي ' + (amt + gain).toLocaleString('ar-EG') + ' بعد سنة. ده تقدير حسابي، والعائد الحقيقي مش مضمون وبيتوقف على نوع الاستثمار ومخاطره.' }; }
+}
+if (has(t, ['ليه الدولار بيزيد', 'سعر الدولار بيزيد ليه', 'الدولار غلي ليه'])) {
+return { reply: 'سعر الدولار بيزيد غالبًا لما الطلب عليه يزيد عن المعروض حبيبي ♥️: استيراد أكثر، أو خروج استثمارات أجنبية، أو قلة دخل العملة الصعبة من سياحة وتصدير وتحويلات، أو توقعات الناس نفسها بتزود الطلب. والعكس بيهدي السعر. دي أسباب عامة، والسعر الحالي نفسه معلومة حية تتجاب من مصدرها.' };
+}
+if (has(t, ['اجتماع مهم', 'عندي اجتماع', 'اجتماع بكره'])) {
+return { reply: 'للاجتماع حبيبي ♥️: حدد هدفك في جملة واحدة، حضّر 3 نقاط بأرقام أو أمثلة، وجهّز رد على أصعب سؤال متوقع، وخد ملاحظات واكتب القرارات والمهام بعد الاجتماع على طول. ونام كويس الليلة دي، الحضور الهادي بيفرق.' };
+}
+if (has(t, ['زياده مرتب', 'زيادة مرتب', 'اطلب زياده', 'رفع راتبي', 'زياده في الراتب'])) {
+return { reply: 'لطلب زيادة مرتب حبيبي ♥️: اختار وقت هادي بعد إنجاز واضح، جهّز قائمة بنتائجك بأرقام، واطلب رقمًا محددًا أو نطاقًا، واتكلم عن قيمتك للشغل مش احتياجك الشخصي. ولو اترفضت، اسأل: «إيه اللي يحقق الزيادة وامتى نراجعها؟» ووثّق الاتفاق.' };
+}
+if (has(t, ['خطاب استقاله', 'اكتب استقاله', 'صيغه استقاله'])) {
+return { reply: '✉️ خطاب استقالة محترم حبيبي ♥️:\nالسيد/ة [اسم المدير] المحترم/ة،\nأتقدم باستقالتي من وظيفة [المسمى] اعتبارًا من [التاريخ]، لأسباب شخصية/مهنية.\nأشكركم على فترة العمل والدعم، وأنا مستعد لتسليم مهامي بشكل منظم خلال فترة الإشعار.\nمع خالص التقدير،\n[اسمك] — [التاريخ]\nقولي اسمك ووظيفتك والتاريخ وأنا أظبطه جاهز.' };
+}
+if (has(t, ['بيستغلني', 'صحبي بيستغل', 'صاحبي بيستغل', 'الناس بتستغلني'])) {
+return { reply: 'حاسس بيك حبيبي ♥️: لاحظ النمط الأول، هل بيطلب دايمًا ومبيردش؟ حط حد واضح بهدوء: «مش هقدر المرة دي»، ومتبررش كتير. الصاحب الحقيقي هيحترم الحد، واللي يزعل من حدودك كان مستفيد من غيابها. وقلل اعتمادك عليه تدريجيًا.' };
+}
+if (has(t, ['اقلل استخدام الموبايل', 'ادمان الموبايل', 'الموبايل واخد وقتي', 'اقلل الموبايل'])) {
+return { reply: 'لتقليل الموبايل حبيبي ♥️: اقفل إشعارات غير المهم، حط التطبيقات المشتتة في آخر شاشة، حدد أوقات بلا موبايل (الأكل وقبل النوم)، واستبدل العادة بحاجة جاهزة زي مشي أو كتاب. ابدأ بتقليل نص ساعة يوميًا وقيس تقدمك.' };
+}
+if (has(t, ['ضهري بيوجعني', 'الم ظهر', 'وجع ضهر', 'ظهري يؤلمني'])) {
+return { reply: 'سلامتك. وجع الضهر من القعدة الطويلة شائع: قوم اتحرك كل 30-45 دقيقة، ظبط الكرسي بحيث ضهرك مسنود ورجليك على الأرض والشاشة في مستوى عينك، واعمل إطالات خفيفة ومشي يومي.\n⚠️ لو الوجع معاه تنميل أو ضعف في الرجل، أو بعد إصابة، أو بيزيد ومبيتحسنش، راجع طبيب.' };
+}
+if (has(t, ['عيني بتوجعني', 'اجهاد العين', 'عيني تعبانه من الشاشه'])) {
+return { reply: 'لإجهاد العين من الشاشة حبيبي ♥️: قاعدة 20-20-20، كل 20 دقيقة بص لحاجة بعيدة 20 ثانية، ارمش كتير، ظبط إضاءة الشاشة على قد إضاءة الأوضة، وكبّر الخط. ولو الوجع مستمر أو معاه زغللة أو صداع متكرر، اكشف نظر.' };
+}
+if (has(t, ['احسن نومي', 'تحسين النوم', 'نومي وحش', 'جوده النوم'])) {
+return { reply: 'لتحسين نومك حبيبي ♥️: مواعيد صحيان ثابتة كل يوم، شمس الصبح، قهوة قبل العصر بس، شاشات أقل قبل النوم بساعة، وأوضة ضلمة وباردة وهادية. القيلولة قصيرة وبدري لو لازم. ولو الشخير عالي مع توقف نفس، راجع طبيب.' };
+}
+if (has(t, ['تمارين لشد البطن', 'تمرين بطن', 'شد البطن في البيت'])) {
+return { reply: 'تمارين بطن في البيت حبيبي ♥️ من غير أدوات:\n• بلانك 20-40 ثانية × 3\n• كرنش 12 عدة × 3\n• رفع رجلين وانت نايم 10 × 3\n• جسر أرداف 15 × 3\nابدأ على قدك وزوّد تدريجيًا، وشد البطن بييجي مع أكل متوازن ونوم كويس، ومفيش تمرين بيحرق دهون مكان واحد بس. ولو عندك مشكلة صحية اسأل طبيبك الأول.' };
+}
+if (has(t, ['اذكار بعد الصلاه', 'ذكر بعد الصلاه'])) {
+return { reply: 'من أذكار بعد الصلاة: أستغفر الله ثلاثًا، «اللهم أنت السلام ومنك السلام تباركت يا ذا الجلال والإكرام»، سبحان الله 33، الحمد لله 33، الله أكبر 33، ثم «لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير»، وآية الكرسي.\n(المصدر: صحيح مسلم)' };
+}
+if (has(t, ['اتعلم تجويد', 'تعلم التجويد', 'احكام التجويد'])) {
+return { reply: 'لتعلم التجويد حبيبي ♥️: ابدأ بالسماع من قارئ متقن وترديد آية آية، اتعلم مخارج الحروف ثم أحكام النون الساكنة والمدود، وسمّع على شيخ أو معلم لأن التجويد بيتلقى بالمشافهة مش بالقراءة لوحدها. ربع ساعة يوميًا بانتظام تكفي للبداية، وربنا يبارك لك.' };
+}
+if (has(t, ['اول واحد طلع الفضاء', 'اول انسان في الفضاء', 'من اول رائد فضاء'])) {
+return { reply: 'أول إنسان طلع الفضاء هو يوري جاجارين من الاتحاد السوفيتي، في 12 أبريل 1961، ودار حوالين الأرض مرة واحدة في رحلة حوالي 108 دقائق.\n(المصدر: وكالة ناسا وموسوعات تاريخية)' };
+}
+var pctM = t.match(/نسبه\s+(\d+(?:\.\d+)?)\s+من\s+(\d+(?:\.\d+)?)/);
+if (pctM && parseFloat(pctM[2])) { var pa = parseFloat(pctM[1]), pb = parseFloat(pctM[2]);
+return { reply: pa + ' من ' + pb + ' = ' + pa + ' ÷ ' + pb + ' × 100 = ' + (Math.round(pa / pb * 10000) / 100) + '٪ حبيبي ♥️' }; }
 if (has(t, ['there و their', 'there وtheir', 'الفرق بين there'])) {
 return { reply: 'الفرق ببساطة حبيبي ♥️:\n• there = هناك (مكان): The book is there.\n• their = بتاعهم (ملكية): Their house is big.\n• there\'s = يوجد: There is a cat.\nحيلة: their فيها حرف i زي ملكية «ليّا»... افتكرها بالملكية.' };
 }
@@ -12921,7 +13063,7 @@ if (has(t, ['اتكلم مصري', 'كلمني مصري', 'خليك بسيط', '
 if (session) { session.simple = true; }
 return { reply: 'حاضر حبيبي ♥️ من دلوقتي كلامي مصري بسيط وقريب منك.' };
 }
-if (has(t, ['رد عليا قصير', 'ردودك قصيره', 'اختصر'])) {
+if (has(t, ['رد عليا قصير', 'ردودك قصيره', 'اختصر', 'اتكلم باختصار', 'رد باختصار', 'خليك مختصر'])) {
 if (session) session.style = 'short';
 return { reply: 'تمام حبيبي ♥️ ردودي هتبقى قصيرة ومباشرة.' };
 }
@@ -12998,7 +13140,7 @@ function detect(raw, session, ctx) {
 var t = norm(raw);
 if (session && session.awaiting && /(^| )(وقف|شغل|ارسم|ابحث)( |$)/.test(t)) session.awaiting = null;
 if (!t) return null;
-if (has(t, ['ترجم', 'ترجمه', 'translate'])) return null; 
+if (has(t, ['ترجم', 'ترجمه', 'translate']) && !has(t, ['فرنساوي', 'الماني', 'فرنسيه', 'المانيه'])) return null; 
 if (raw.length > 220) return null; 
 return mediaFollowUp(raw, t, session, ctx) || memory(raw, t, session) || voiceControl(t) ||
 conceptFollowUp(t, session, ctx) || advice(raw, t, session) || smallTalk(raw, t, session);
@@ -13688,15 +13830,15 @@ return 'أدوات الرياضيات المتقدمة عندي (محلية، ب
 '• محدد مصفوفة: «محدد المصفوفة 1 2 / 3 4»\n• «عاملي 6» و«تبسيط الكسر 24/36» و«قواسم 36» و«هل 97 عدد أولي؟»';
 }
 var m;
-m = String(raw).match(/(?:مشتقة|اشتقاق|تفاضل)\s+(.+)$/);
+m = String(raw).match(/(?:مشتقة|مشتقه|اشتقاق|تفاضل)\s+(.+)$/);
 if (m) {
-var p1 = parsePoly(m[1]);
+var p1 = parsePoly(m[1].replace(/س/g, 'x').replace(/\s*تربيع/g, '^2').replace(/\s*تكعيب/g, '^3').replace(/\s*اس\s*/g, '^'));
 if (p1) return 'الدالة: f(x) = ' + polyText(p1) + '\nقاعدة القوة: مشتقة axⁿ هي n·a·xⁿ⁻¹، ومشتقة الثابت صفر.\nالمشتقة: f′(x) = ' + polyText(derivative(p1));
 return 'اكتب الدالة بصيغة واضحة زي: مشتقة 3x^2+5x-7';
 }
 m = String(raw).match(/(?:تكامل)\s+(.+)$/);
 if (m && !/محدد|من\s*\d/.test(t)) {
-var p2 = parsePoly(m[1].replace(/dx|دس/g, ''));
+var p2 = parsePoly(m[1].replace(/dx|دس/g, '').replace(/س/g, 'x').replace(/\s*تربيع/g, '^2').replace(/\s*تكعيب/g, '^3'));
 if (p2) return 'الدالة: f(x) = ' + polyText(p2) + '\nقاعدة القوة عكسيًا: تكامل axⁿ هو a/(n+1)·xⁿ⁺¹.\nالتكامل: ∫f(x)dx = ' + polyText(integral(p2)) + ' + ث (ث ثابت التكامل)';
 return 'اكتب الدالة بصيغة واضحة زي: تكامل 6x^2+4x';
 }
@@ -14839,7 +14981,7 @@ if (unknown.length) out += '\nومعرفتش تاريخ: ' + unknown.map(functio
 ' — مش في قاعدة أحداثي المدمجة، فمش هرتبها بالتخمين.';
 return out;
 }
-if (/(كم سنه بين|كام سنه بين|الفرق بين|كم عام بين|كام عام بين)/.test(t) && !/\d{4}[-/]\d{1,2}/.test(t)) {
+if (/(كم سنه بين|كام سنه بين|كم عام بين|كام عام بين)/.test(t) && !/\d{4}[-/]\d{1,2}/.test(t)) {
 var years = (t.match(/-?\d{3,4}/g) || []).map(Number);
 var evs = findEvents(t);
 if (evs.length >= 2) {
@@ -14878,6 +15020,317 @@ return null;
 }
 function isHistoryRequest(raw, session) { return !!detect(raw, session); }
 return { detect: detect, isHistoryRequest: isHistoryRequest, EVENTS: EVENTS, MENU: MENU };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioAstronomy = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function digits(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+}
+function norm(s) {
+return digits(s).replace(/[ً-ٰٟـ]/g, '')
+.replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+.replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function fmt(n, d) {
+var v = Number(n);
+if (!isFinite(v)) return String(n);
+return v.toLocaleString('en-US', { maximumFractionDigits: d == null ? 2 : d });
+}
+var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function dateAr(d) { return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+var SYNODIC = 29.530588853;
+var KNOWN_NEW = Date.UTC(2000, 0, 6, 18, 14); 
+function moonPhase(date) {
+var days = (date.getTime() - KNOWN_NEW) / 86400000;
+var age = ((days % SYNODIC) + SYNODIC) % SYNODIC;
+var illum = (1 - Math.cos(2 * Math.PI * age / SYNODIC)) / 2;
+var name;
+if (age < 1.2 || age > SYNODIC - 1.2) name = 'محاق (قمر جديد)';
+else if (age < 6.4) name = 'هلال متزايد';
+else if (age < 8.4) name = 'تربيع أول (نصف القمر)';
+else if (age < 13.6) name = 'أحدب متزايد';
+else if (age < 15.9) name = 'بدر (قمر كامل)';
+else if (age < 21.1) name = 'أحدب متناقص';
+else if (age < 23.1) name = 'تربيع أخير (نصف القمر)';
+else name = 'هلال متناقص';
+return { age: age, illumination: illum * 100, name: name, toFull: ((SYNODIC / 2 - age) % SYNODIC + SYNODIC) % SYNODIC, toNew: (SYNODIC - age) % SYNODIC };
+}
+function moonText(date, label) {
+var m = moonPhase(date);
+return '🌙 طور القمر ' + label + ' (' + dateAr(date) + '):\n' +
+'• الطور: ' + m.name + '\n' +
+'• عمر القمر: ' + fmt(m.age, 1) + ' يوم من دورة ' + fmt(SYNODIC, 2) + ' يوم\n' +
+'• نسبة الجزء المضيء: ' + fmt(m.illumination, 0) + '%\n' +
+'• البدر القادم بعد حوالي ' + fmt(m.toFull, 1) + ' يوم، والمحاق القادم بعد حوالي ' + fmt(m.toNew, 1) + ' يوم.\n' +
+'حساب فلكي تقريبي من دورة القمر، وقد يختلف الرصد الفعلي للهلال بيوم حسب المكان والجو.';
+}
+var CITIES = {
+'القاهره': 30.04, 'الجيزه': 30.01, 'الاسكندريه': 31.20, 'المنصوره': 31.04, 'طنطا': 30.79,
+'اسيوط': 27.18, 'الاقصر': 25.69, 'اسوان': 24.09, 'بورسعيد': 31.26, 'السويس': 29.97,
+'الرياض': 24.71, 'جده': 21.49, 'مكه': 21.42, 'المدينه': 24.47, 'دبي': 25.20,
+'ابو ظبي': 24.45, 'الدوحه': 25.29, 'الكويت': 29.38, 'عمان': 31.95, 'القدس': 31.78,
+'بيروت': 33.89, 'دمشق': 33.51, 'بغداد': 33.31, 'الخرطوم': 15.50, 'طرابلس': 32.90,
+'تونس': 36.81, 'الجزائر': 36.75, 'الرباط': 34.02, 'الدار البيضاء': 33.57,
+'لندن': 51.51, 'باريس': 48.86, 'نيويورك': 40.71, 'طوكيو': 35.68, 'موسكو': 55.76
+};
+function dayOfYear(d) {
+return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
+}
+function dayLengthHours(lat, date) {
+var decl = -23.44 * Math.cos(2 * Math.PI / 365 * (dayOfYear(date) + 10)) * Math.PI / 180;
+var phi = lat * Math.PI / 180;
+var cosH = -Math.tan(phi) * Math.tan(decl);
+if (cosH <= -1) return 24;
+if (cosH >= 1) return 0;
+return 2 * Math.acos(cosH) * 180 / Math.PI / 15;
+}
+function hoursText(h) {
+var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+if (mm === 60) { hh++; mm = 0; }
+return hh + ' ساعة و' + mm + ' دقيقة';
+}
+function seasonDates(year) {
+return [
+{ name: 'الاعتدال الربيعي (بداية الربيع فلكيًا)', date: new Date(year, 2, 20) },
+{ name: 'الانقلاب الصيفي (أطول نهار في الشمال، بداية الصيف)', date: new Date(year, 5, 21) },
+{ name: 'الاعتدال الخريفي (بداية الخريف)', date: new Date(year, 8, 22) },
+{ name: 'الانقلاب الشتوي (أقصر نهار في الشمال، بداية الشتاء)', date: new Date(year, 11, 21) }
+];
+}
+var PLANETS = {
+'عطارد': { au: 0.39, periodDays: 88, dayHours: 4222.6, gravity: 3.7, radiusKm: 2440, moons: 0, temp: '167°م في المتوسط', fact: 'أقرب كوكب للشمس وأصغر الكواكب، وسنته 88 يومًا فقط.' },
+'الزهره': { au: 0.72, periodDays: 225, dayHours: 2802, gravity: 8.9, radiusKm: 6052, moons: 0, temp: '464°م تقريبًا', fact: 'أسخن كوكب بسبب غلافه الكثيف، ويدور حول نفسه عكس اتجاه أغلب الكواكب.' },
+'الارض': { au: 1, periodDays: 365.25, dayHours: 24, gravity: 9.8, radiusKm: 6371, moons: 1, temp: '15°م في المتوسط', fact: 'الكوكب الوحيد المعروف بوجود حياة وماء سائل على سطحه.' },
+'المريخ': { au: 1.52, periodDays: 687, dayHours: 24.7, gravity: 3.7, radiusKm: 3390, moons: 2, temp: '-65°م في المتوسط', fact: 'الكوكب الأحمر، وعليه أكبر بركان معروف: أوليمبوس مونس.' },
+'المشتري': { au: 5.2, periodDays: 4333, dayHours: 9.9, gravity: 23.1, radiusKm: 69911, moons: 95, temp: '-110°م تقريبًا', fact: 'أكبر كوكب، وبقعته الحمراء عاصفة أكبر من الأرض.' },
+'زحل': { au: 9.5, periodDays: 10759, dayHours: 10.7, gravity: 9.0, radiusKm: 58232, moons: 146, temp: '-140°م تقريبًا', fact: 'مشهور بحلقاته الواسعة من الجليد والصخور، وكثافته أقل من الماء.' },
+'اورانوس': { au: 19.2, periodDays: 30687, dayHours: 17.2, gravity: 8.7, radiusKm: 25362, moons: 28, temp: '-195°م تقريبًا', fact: 'يدور مائلًا على جانبه بزاوية تقارب 98 درجة.' },
+'نبتون': { au: 30.1, periodDays: 60190, dayHours: 16.1, gravity: 11.0, radiusKm: 24622, moons: 16, temp: '-200°م تقريبًا', fact: 'أبعد كوكب عن الشمس، ورياحه الأسرع في المجموعة الشمسية.' },
+'القمر': { au: 0.00257, periodDays: 27.3, dayHours: 655.7, gravity: 1.6, radiusKm: 1737, moons: 0, temp: 'من -173 إلى 127°م', fact: 'القمر الطبيعي الوحيد للأرض، وجاذبيته سدس جاذبية الأرض تقريبًا.' }
+};
+var AU_KM = 149597870.7, LIGHT_KMS = 299792.458;
+function planetCard(name) {
+var p = PLANETS[name];
+var distKm = p.au * AU_KM;
+var lightMin = distKm / LIGHT_KMS / 60;
+return '🪐 بطاقة ' + name + ' (بيانات تقريبية — ناسا):\n' +
+'• البعد عن الشمس: ' + fmt(p.au) + ' وحدة فلكية (حوالي ' + fmt(distKm / 1e6, 1) + ' مليون كم)\n' +
+'• طول السنة: ' + fmt(p.periodDays, 0) + ' يوم أرضي (' + fmt(p.periodDays / 365.25) + ' سنة أرضية)\n' +
+'• طول اليوم: ' + fmt(p.dayHours, 1) + ' ساعة\n' +
+'• نصف القطر: ' + fmt(p.radiusKm, 0) + ' كم، والجاذبية: ' + fmt(p.gravity, 1) + ' م/ث²\n' +
+'• الأقمار المعروفة: ' + p.moons + '، والحرارة: ' + p.temp + '\n' +
+'• الضوء من الشمس يصله في حوالي ' + (lightMin < 2 ? fmt(lightMin * 60, 0) + ' ثانية' : fmt(lightMin, 1) + ' دقيقة') + '\n' +
+'• معلومة: ' + p.fact;
+}
+function hijriParts(date) {
+try {
+var parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(date);
+var o = {};
+parts.forEach(function (x) { o[x.type] = parseInt(x.value, 10); });
+if (o.year && o.month && o.day) return o;
+} catch (e) {   }
+return null;
+}
+var HIJRI_MONTHS = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+function hijriText(date) {
+var h = hijriParts(date);
+if (!h) return null;
+return h.day + ' ' + HIJRI_MONTHS[h.month - 1] + ' ' + h.year + ' هـ';
+}
+function daysToRamadan(from) {
+var d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+for (var i = 0; i < 400; i++) {
+var h = hijriParts(d);
+if (!h) return null;
+if (h.month === 9 && h.day === 1) return { days: i, date: new Date(d) };
+if (h.month === 9) return { days: 0, date: new Date(d), inRamadan: true, day: h.day };
+d.setDate(d.getDate() + 1);
+}
+return null;
+}
+var ZODIAC = [
+['الجدي', 1, 19], ['الدلو', 2, 18], ['الحوت', 3, 20], ['الحمل', 4, 19],
+['الثور', 5, 20], ['الجوزاء', 6, 20], ['السرطان', 7, 22], ['الأسد', 8, 22],
+['العذراء', 9, 22], ['الميزان', 10, 22], ['العقرب', 11, 21], ['القوس', 12, 21], ['الجدي', 12, 31]
+];
+function zodiac(day, month) {
+for (var i = 0; i < ZODIAC.length; i++) {
+if (month < ZODIAC[i][1] || (month === ZODIAC[i][1] && day <= ZODIAC[i][2])) return ZODIAC[i][0];
+}
+return 'الجدي';
+}
+var MENU = 'أدوات الفلك والتقويم عندي (محلية من عقلي، بلا إنترنت):\n' +
+'🌙 طور القمر: «طور القمر النهارده» — «امتى البدر الجاي؟» — «طور القمر يوم 15/8/2026»\n' +
+'☀️ طول النهار: «طول النهار في القاهرة» — «طول النهار في لندن يوم 21/6»\n' +
+'🍂 الفصول: «مواعيد الفصول 2027» — «امتى الانقلاب الصيفي؟»\n' +
+'🪐 الكواكب: «بطاقة كوكب زحل» — «عمري على المريخ لو عمري 30» — «وزني على القمر 70 كيلو»\n' +
+'✨ الضوء: «الضوء بياخد قد ايه من الشمس للأرض؟» — «حول 5 سنة ضوئية لكم»\n' +
+'🌙 الهجري: «التاريخ الهجري النهارده» — «فاضل كام يوم على رمضان؟»\n' +
+'♌ برجك: «برجي ايه لو مولود 15/8»\n' +
+'🎯 اختبار: «اختبار فلك»\n' +
+'الحسابات فلكية تقريبية، وبيانات الكواكب من حقائق ناسا التقريبية.';
+var QUIZ = [
+{ q: 'أكبر كوكب في المجموعة الشمسية هو؟', options: ['زحل', 'المشتري', 'نبتون'], answer: 1, why: 'المشتري أكبر كوكب، وحجمه يسع أكثر من 1,300 أرض.' },
+{ q: 'كم تستغرق دورة أطوار القمر تقريبًا؟', options: ['7 أيام', '29.5 يوم', '365 يوم'], answer: 1, why: 'الدورة القمرية حوالي 29.53 يوم من محاق لمحاق.' },
+{ q: 'أقرب كوكب إلى الشمس هو؟', options: ['الزهرة', 'الأرض', 'عطارد'], answer: 2, why: 'عطارد أقرب الكواكب وأصغرها.' },
+{ q: 'سرعة الضوء في الفراغ حوالي؟', options: ['300 ألف كم/ثانية', '300 كم/ثانية', '30 ألف كم/ثانية'], answer: 0, why: 'سرعة الضوء حوالي 299,792 كم في الثانية.' },
+{ q: 'سبب تعاقب الفصول هو؟', options: ['بعد الأرض عن الشمس', 'ميل محور الأرض', 'دوران القمر'], answer: 1, why: 'ميل محور الأرض 23.5° هو سبب الفصول.' },
+{ q: 'الكوكب الأحمر هو؟', options: ['المريخ', 'الزهرة', 'أورانوس'], answer: 0, why: 'المريخ أحمر بسبب أكسيد الحديد على سطحه.' }
+];
+function parseDate(t, now) {
+var m = t.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{4}))?/);
+if (m) {
+var d = new Date(m[3] ? +m[3] : now.getFullYear(), +m[2] - 1, +m[1]);
+if (d.getDate() === +m[1] && d.getMonth() === +m[2] - 1) return d;
+return null;
+}
+if (/(بكره|غدا)/.test(t)) { var b = new Date(now); b.setDate(b.getDate() + 1); return b; }
+if (/(امبارح|امس)/.test(t)) { var y = new Date(now); y.setDate(y.getDate() - 1); return y; }
+return new Date(now);
+}
+function detect(raw, session) {
+var t = norm(raw);
+if (!t) return null;
+var now = new Date();
+if (session && session.astroQuiz) {
+var quiz = session.astroQuiz;
+var cur = QUIZ[quiz.i];
+var picked = -1;
+var num = t.match(/^[1-3]$/);
+if (num) picked = +num[0] - 1;
+else cur.options.forEach(function (o, idx) { if (t.indexOf(norm(o)) >= 0) picked = idx; });
+if (picked < 0) return 'جاوب برقم الاختيار (1 أو 2 أو 3) حبيبي ♥️ أو اكتب «وقف الاختبار».';
+var ok = picked === cur.answer;
+if (ok) quiz.score++;
+var head = (ok ? '✅ صح! ' : '❌ مش صح، الصح: ' + cur.options[cur.answer] + '. ') + cur.why;
+quiz.i++;
+if (quiz.i >= QUIZ.length) {
+var score = quiz.score;
+session.astroQuiz = null;
+return head + '\n\n🏁 خلص اختبار الفلك! نتيجتك: ' + score + ' من ' + QUIZ.length + (score === QUIZ.length ? ' — علامة كاملة يا بطل الفضاء 🚀' : ' — جرب تاني بـ«اختبار فلك» وهتتحسن.') ;
+}
+var nq = QUIZ[quiz.i];
+return head + '\n\nالسؤال ' + (quiz.i + 1) + ' من ' + QUIZ.length + ': ' + nq.q + '\n' + nq.options.map(function (o, i) { return (i + 1) + ') ' + o; }).join('\n');
+}
+if (/^(وقف|انهي|الغي) (ال)?اختبار/.test(t) && session && session.astroQuiz) { session.astroQuiz = null; return 'وقفت اختبار الفلك حبيبي ♥️'; }
+if (/^(اختبار فلك|اختبرني في الفلك|اسئله فلك|مسابقه فلك)$/.test(t)) {
+if (session) session.astroQuiz = { i: 0, score: 0 };
+var q0 = QUIZ[0];
+return '🚀 اختبار فلك (' + QUIZ.length + ' أسئلة) — جاوب برقم الاختيار:\n\nالسؤال 1 من ' + QUIZ.length + ': ' + q0.q + '\n' + q0.options.map(function (o, i) { return (i + 1) + ') ' + o; }).join('\n');
+}
+if (/^(ادوات الفلك|ادوات الفلك والتقويم|الفلك والتقويم|تقدر تعمل ايه في الفلك)$/.test(t)) return MENU;
+if (/(امتى|متي|امتا) (البدر|القمر الكامل)/.test(t) || /البدر الجاي/.test(t)) {
+var mp = moonPhase(now);
+var bd = new Date(now.getTime() + mp.toFull * 86400000);
+return '🌕 البدر القادم حوالي ' + dateAr(bd) + ' (بعد ' + fmt(mp.toFull, 1) + ' يوم تقريبًا).\n' + moonText(now, 'النهارده');
+}
+if (/(امتى|متي|امتا) (المحاق|الهلال الجديد|القمر الجديد)/.test(t)) {
+var mp2 = moonPhase(now);
+var nd = new Date(now.getTime() + mp2.toNew * 86400000);
+return '🌑 المحاق (القمر الجديد) القادم حوالي ' + dateAr(nd) + ' (بعد ' + fmt(mp2.toNew, 1) + ' يوم تقريبًا)، وبعده يبدأ هلال الشهر الجديد.\n' + moonText(now, 'النهارده');
+}
+if (/(طور القمر|شكل القمر|القمر النهارده|القمر اليوم|عمر القمر|اضاءه القمر|نسبه اضاءه القمر)/.test(t)) {
+var d1 = parseDate(t, now);
+if (!d1) return 'التاريخ ده مش مظبوط حبيبي ♥️ اكتبه زي 15/8/2026.';
+var label = /بكره|غدا/.test(t) ? 'بكره' : /امبارح|امس/.test(t) ? 'امبارح' : /\d/.test(t) ? 'في التاريخ ده' : 'النهارده';
+return moonText(d1, label);
+}
+if (/طول النهار/.test(t)) {
+var cityName = null, lat = null;
+Object.keys(CITIES).forEach(function (c) { if (t.indexOf(c) >= 0) { cityName = c; lat = CITIES[c]; } });
+var latM = t.match(/خط عرض\s*(\d+(?:\.\d+)?)/);
+if (latM) { lat = +latM[1]; cityName = 'خط عرض ' + latM[1] + '°'; }
+if (lat == null) return 'قولي المدينة حبيبي ♥️ زي «طول النهار في القاهرة»، أو خط العرض زي «طول النهار عند خط عرض 30».';
+var d2 = parseDate(t.replace(/خط عرض\s*\d+(?:\.\d+)?/, ''), now);
+if (!d2) return 'التاريخ ده مش مظبوط حبيبي ♥️ اكتبه زي 21/6/2026.';
+var h = dayLengthHours(lat, d2);
+return '☀️ طول النهار في ' + cityName + ' يوم ' + dateAr(d2) + ': حوالي ' + hoursText(h) + ' (والليل حوالي ' + hoursText(24 - h) + ').\n' +
+'حساب تقريبي من ميل محور الأرض وخط العرض، والشروق والغروب الفعليان قد يختلفان بدقائق حسب الموقع الدقيق والارتفاع.';
+}
+if (/(مواعيد الفصول|الفصول الاربعه|امتى (بيبدا|يبدا|بدايه) (الصيف|الشتا|الشتاء|الربيع|الخريف)|الانقلاب (الصيفي|الشتوي)|الاعتدال (الربيعي|الخريفي))/.test(t)) {
+var yearM = t.match(/(20\d{2})/);
+var year = yearM ? +yearM[1] : now.getFullYear();
+var lines = seasonDates(year).map(function (s) { return '• ' + s.name + ': حوالي ' + dateAr(s.date); });
+var extra = '';
+var upcoming = seasonDates(year).concat(seasonDates(year + 1)).filter(function (s) { return s.date >= new Date(now.getFullYear(), now.getMonth(), now.getDate()); })[0];
+if (upcoming && !yearM) {
+var dd = Math.round((upcoming.date - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+extra = '\n⏳ أقرب حدث فلكي: ' + upcoming.name.split(' (')[0] + ' بعد حوالي ' + dd + ' يوم (' + dateAr(upcoming.date) + ').';
+}
+return '🍂 مواعيد الفصول الفلكية سنة ' + year + ' (تقريبية، قد تتقدم أو تتأخر يومًا):\n' + lines.join('\n') + extra +
+'\nالفصول سببها ميل محور الأرض 23.5°، وفي نصف الكرة الجنوبي تنعكس الفصول.';
+}
+var ageM = t.match(/عمري (?:على|في) (\S+(?: \S+)?) لو عمري (\d+(?:\.\d+)?)/) || t.match(/لو عمري (\d+(?:\.\d+)?) (?:سنه )?عمري (?:على|في) (\S+)/);
+if (/عمري (علي|في)/.test(t)) {
+var planetName = null;
+Object.keys(PLANETS).forEach(function (p) { if (t.indexOf(p) >= 0 && p !== 'الارض') planetName = p; });
+var ageNum = t.match(/(\d+(?:\.\d+)?)/);
+if (!planetName || !ageNum) return 'قولي عمرك والكوكب حبيبي ♥️ زي «عمري على المريخ لو عمري 30».';
+var pl = PLANETS[planetName];
+var yearsThere = (+ageNum[1] * 365.25) / pl.periodDays;
+return '🎂 لو عمرك ' + ageNum[1] + ' سنة أرضية، عمرك على ' + planetName + ' حوالي ' + fmt(yearsThere, yearsThere < 10 ? 2 : 1) + ' سنة من سنينه، لأن سنته ' + fmt(pl.periodDays, 0) + ' يوم أرضي.';
+}
+if (/وزني (علي|في)/.test(t)) {
+var wp = null;
+Object.keys(PLANETS).forEach(function (p) { if (t.indexOf(p) >= 0 && p !== 'الارض') wp = p; });
+var wNum = t.match(/(\d+(?:\.\d+)?)/);
+if (!wp || !wNum) return 'قولي وزنك والكوكب حبيبي ♥️ زي «وزني على القمر 70 كيلو».';
+var wThere = +wNum[1] * PLANETS[wp].gravity / 9.8;
+return '⚖️ لو وزنك على الأرض ' + wNum[1] + ' كيلو، وزنك على ' + wp + ' حوالي ' + fmt(wThere, 1) + ' كيلو، لأن جاذبيته ' + fmt(PLANETS[wp].gravity, 1) + ' م/ث² مقابل 9.8 على الأرض. كتلتك ثابتة، اللي بيتغير هو الوزن.';
+}
+if (/(بطاقه كوكب|معلومات عن كوكب|بيانات كوكب)/.test(t)) {
+var bp = null;
+Object.keys(PLANETS).forEach(function (p) { if (t.indexOf(p) >= 0) bp = p; });
+if (!bp) return 'أي كوكب حبيبي ♥️؟ عطارد، الزهرة، الأرض، المريخ، المشتري، زحل، أورانوس، نبتون، أو القمر. زي «بطاقة كوكب زحل».';
+return planetCard(bp);
+}
+var lyM = t.match(/حول\s*(\d+(?:\.\d+)?)\s*سنه ضو(?:ئيه|ييه)/);
+if (lyM) {
+var km = +lyM[1] * 9.4607e12;
+return '✨ ' + lyM[1] + ' سنة ضوئية = حوالي ' + fmt(km / 1e12, 3) + ' تريليون كيلومتر (' + fmt(km, 0) + ' كم).\nالسنة الضوئية مسافة لا زمن: المسافة التي يقطعها الضوء في سنة بسرعة 299,792 كم/ثانية.';
+}
+if (/(الضوء بياخد|ضوء الشمس بياخد|زمن وصول الضوء|الضوء يوصل)/.test(t)) {
+var lp = null;
+Object.keys(PLANETS).forEach(function (p) { if (t.indexOf(p) >= 0) lp = p; });
+if (/الشمس/.test(t) && (!lp || lp === 'الارض')) {
+return '☀️ ضوء الشمس يصل الأرض في حوالي 8 دقائق و20 ثانية (المسافة حوالي 150 مليون كم، وسرعة الضوء 299,792 كم/ثانية). يعني الشمس اللي شايفها دلوقتي صورتها من 8 دقائق فاتت!';
+}
+if (lp) {
+var mins = PLANETS[lp].au * AU_KM / LIGHT_KMS / 60;
+return '✨ الضوء من الشمس إلى ' + lp + ' يستغرق حوالي ' + (mins < 2 ? fmt(mins * 60, 0) + ' ثانية' : fmt(mins, 1) + ' دقيقة') + ' (مسافة حوالي ' + fmt(PLANETS[lp].au * AU_KM / 1e6, 1) + ' مليون كم).';
+}
+return 'منين لفين حبيبي ♥️؟ زي «الضوء بياخد قد ايه من الشمس للأرض؟» أو «... من الشمس للمريخ؟».';
+}
+if (/(فاضل كام|كم باقي|باقي كام|امتى رمضان|متي رمضان)/.test(t) && /رمضان/.test(t)) {
+var r = daysToRamadan(now);
+if (!r) return 'مش قادر أحسب التقويم الهجري على الجهاز ده حبيبي ♥️';
+if (r.inRamadan) return '🌙 إحنا في رمضان دلوقتي حبيبي ♥️ النهارده ' + r.day + ' رمضان (' + hijriText(now) + '). رمضان كريم!';
+return '🌙 فاضل حوالي ' + r.days + ' يوم على رمضان، وأوله المتوقع فلكيًا ' + dateAr(r.date) + ' (' + hijriText(r.date) + ')، والإعلان الرسمي يكون برؤية الهلال وقد يختلف بيوم.';
+}
+if (/(التاريخ الهجري|النهارده كام هجري|اليوم كام هجري|حول.*للهجري|بالهجري)/.test(t)) {
+var d3 = parseDate(t, now);
+if (!d3) return 'التاريخ ده مش مظبوط حبيبي ♥️ اكتبه زي 15/8/2026.';
+var ht = hijriText(d3);
+if (!ht) return 'مش قادر أحسب التقويم الهجري على الجهاز ده حبيبي ♥️';
+return '🌙 التاريخ الهجري ' + (/\d/.test(t) ? 'يوم ' + dateAr(d3) : 'النهارده (' + dateAr(d3) + ')') + ': ' + ht + ' (تقويم أم القرى، وقد يختلف بيوم عن الرؤية المحلية).';
+}
+if (/(برجي ايه|برجي ما|ايه برجي|برج مولود)/.test(t)) {
+var bm = t.match(/(\d{1,2})[\/\-](\d{1,2})/);
+if (!bm) return 'قولي تاريخ ميلادك يوم/شهر حبيبي ♥️ زي «برجي ايه لو مولود 15/8».';
+var bd2 = +bm[1], bmo = +bm[2];
+if (bd2 < 1 || bd2 > 31 || bmo < 1 || bmo > 12) return 'التاريخ ده مش مظبوط حبيبي ♥️ اكتبه يوم/شهر زي 15/8.';
+return '♌ برجك الشمسي (حسب تاريخ الميلاد ' + bd2 + '/' + bmo + '): برج ' + zodiac(bd2, bmo) + '.\nدي معلومة تقويمية عن موقع الشمس يوم ميلادك، مش تنبؤ بالمستقبل — مستقبلك بيد ربنا وباجتهادك حبيبي ♥️';
+}
+return null;
+}
+return { detect: detect, moonPhase: moonPhase, dayLengthHours: dayLengthHours, planetCard: planetCard, hijriText: hijriText, daysToRamadan: daysToRamadan, zodiac: zodiac, seasonDates: seasonDates, PLANETS: PLANETS, MENU: MENU };
 });
 </script>
 <script>
@@ -14970,6 +15423,7 @@ function wantsWeb(input) {
 var t = norm(input);
 if (!t) return false;
 if (/^(عامل ايه|ازيك|اخبارك|صباح|مساء)/.test(t) && !hasAny(t, ['ابحث', 'دور', 'على النت', 'من النت'])) return false;
+if (hasAny(t, ['كل سنه وانت طيب', 'كل عام وانت بخير', 'عيد ميلاد', 'رمضان كريم', 'عيد مبارك', 'عيد سعيد', 'جمعه مباركه', 'سنه جديده سعيده'])) return false;
 if (hasAny(t, WEB_PHRASES)) return true;
 if (hasAny(t, ['دلوقتي', 'الان', 'الآن']) && /^(مين|من|ما|ايه|كم|كام|فين|اين|هل)/.test(t)) return true;
 return false;
@@ -15577,6 +16031,7 @@ const MathAdv = window.AimioMath;
 const Understand = window.AimioUnderstand;
 const Arabic = window.AimioArabic;
 const History = window.AimioHistory;
+const Astronomy = window.AimioAstronomy;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB).concat(Spell.vocabularyFromTexts((Mind.CONCEPTS||[]).flatMap(x=>[x.title].concat(x.keys||[])))).concat(Spell.vocabularyFromTexts((Understand.MEANINGS||[]).flatMap(m=>m.phrases||[])));
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -15720,8 +16175,12 @@ return `${fmt(v)} × ${fmt(factor)} = ${fmt(v * factor)} ${to}`;
 m = t.match(/(\d+\.?\d*)\s*درجه?\s*(?:مئويه|سيليزيوس).*?(?:فهرنهايت)/);
 if (m) { const c = num(m[1]); return `${fmt(c)}° مئوية = ${fmt(c)} × 9/5 + 32 = ${fmt(c * 9 / 5 + 32)}° فهرنهايت`; }
 }
+m = t.match(/نسبه\s+(\d+\.?\d*)\s+من\s+(\d+\.?\d*)/);
+if (m && num(m[2])) return `${fmt(num(m[1]))} من ${fmt(num(m[2]))} = ${fmt(num(m[1]))} ÷ ${fmt(num(m[2]))} × 100 = ${fmt(num(m[1]) / num(m[2]) * 100)}٪.`;
 m = t.match(/محيط (?:الدايره|دايره).*?(\d+\.?\d*)/);
 if (m) { const r = num(m[1]); return `محيط الدائرة = 2 × π × نق = 2 × 3.1416 × ${fmt(r)} = ${fmt(2 * Math.PI * r)} وحدة تقريبًا.`; }
+m = t.match(/محيط (?:المربع|مربع).*?(\d+\.?\d*)/);
+if (m) { const s = num(m[1]); return `محيط المربع = 4 × طول الضلع = 4 × ${fmt(s)} = ${fmt(4 * s)} وحدة.`; }
 m = t.match(/محيط (?:المستطيل|مستطيل).*?(\d+\.?\d*)\D+(\d+\.?\d*)/);
 if (m) { const a = num(m[1]), b = num(m[2]); return `محيط المستطيل = 2 × (الطول + العرض) = 2 × (${fmt(a)} + ${fmt(b)}) = ${fmt(2 * (a + b))} وحدة.`; }
 m = t.match(/حجم (?:المكعب|مكعب).*?(\d+\.?\d*)/);
@@ -15797,9 +16256,17 @@ return null;
 }
 function code(t) {
 if (!has(t, ['كود', 'برنامج', 'صفحه', 'داله', 'سكربت', 'تطبيق', 'موقع', 'بايثون', 'python', 'جافا سكريبت', 'javascript', 'html', 'css']) && !/(^| )زر( |$)/.test(t) && !has(t, ['اله حاسبه', 'حجر ورقه مقص', 'قائمه مهام', 'ساعه رقميه', 'كلمه مرور', 'فيبوناتشي', 'تسجيل دخول', 'شريط تنقل', 'بطاقه منتج', 'عد تنازلي', 'رسم بياني', 'عكس نص', 'عد كلمات'])) return null;
+if (has(t, ['مش بيشتغل', 'مش شغال', 'فيه خطا', 'بيطلع خطا']) && !/```|def |function |print\(|console\./.test(t)) {
+return 'ابعتلي الكود نفسه ورسالة الخطأ زي ما ظهرت حبيبي ♥️، وأنا أحدد مكان الغلطة وأصلحها معاك خطوة خطوة. لحد ما تبعته، راجع: الأقواس مقفولة؟ المسافات البادئة ثابتة؟ أسماء المتغيرات مكتوبة صح؟';
+}
 const lang = has(t, ['بايثون', 'python']) ? 'python'
 : has(t, ['جافا سكريبت', 'javascript', 'js']) ? 'js'
 : has(t, ['css', 'تنسيق']) ? 'css' : 'html';
+if (has(t, ['يجمع رقمين', 'جمع رقمين', 'يجمع عددين', 'جمع عددين'])) {
+return lang === 'python'
+? '```python\ndef add(a, b):\n    return a + b\n\nprint(add(3, 5))  # 8\n```\nالدالة بتاخد رقمين وترجع مجموعهم.'
+: '```js\nfunction add(a, b) {\n  return a + b;\n}\nconsole.log(add(3, 5)); // 8\n```\nالدالة بتاخد رقمين وترجع مجموعهم.';
+}
 if (has(t, ['اله حاسبه', 'حاسبه'])) {
 return lang === 'python'
 ? '```python\n# آلة حاسبة بسيطة\ndef calc(a, op, b):\n    if op == "+": return a + b\n    if op == "-": return a - b\n    if op == "*": return a * b\n    if op == "/": return a / b if b != 0 else "لا يمكن القسمة على صفر"\n    return "عملية غير معروفة"\n\nprint(calc(10, "+", 5))  # 15\n```'
@@ -15996,7 +16463,7 @@ has(t, ['جبل', 'جبال', 'mountain']) ? 'mountain' :
 has(t, ['قمر', 'ليل', 'نجوم', 'moon', 'night']) ? 'moon' :
 has(t, ['شمس', 'غروب', 'شروق', 'sun', 'sunset']) ? 'sun' :
 has(t, ['قلب', 'heart']) ? 'heart' :
-has(t, ['صحراء', 'رمال', 'جمل', 'desert', 'camel']) ? 'desert' :
+has(t, ['صحراء', 'صحرا', 'رمال', 'كثبان', 'جمل', 'desert', 'camel']) ? 'desert' :
 has(t, ['مطر', 'ممطر', 'rain']) ? 'rain' :
 has(t, ['ثلج', 'شتاء', 'جليد', 'snow', 'winter']) ? 'snow' :
 has(t, ['نهر', 'river']) ? 'river' :
@@ -17266,8 +17733,11 @@ const t = norm(raw);
 const session = opts.session || null;
 if (session) session.turns++;
 if (!raw) return { reply: 'اكتب رسالتك وأنا أرد عليك.' };
-if (t.split(' ').length <= 8 && has(t, ['من مخترعك', 'من صنعك', 'من عملك', 'من طورك', 'من انشاك', 'صاحبك من', 'من انت', 'اسمك ما', 'انت من', 'مين اللي عملك', 'مين عملك', 'مين صنعك', 'مين طورك', 'مين انشاك', 'مين برمجك', 'مين صممك', 'مين اخترعك', 'اللي عملك مين', 'اللي صنعك مين', 'صاحب التطبيق مين', 'مين صاحبك', 'انت تبع مين', 'who made you', 'who created you', 'who built you'])) {
+if (t.split(' ').length <= 8 && has(t, ['من مخترعك', 'من صنعك', 'من عملك', 'من طورك', 'من انشاك', 'صاحبك من', 'من انت', 'اسمك ما', 'انت من', 'مين اللي عملك', 'مين عملك', 'مين صنعك', 'مين طورك', 'مين انشاك', 'مين برمجك', 'مين صممك', 'مين اخترعك', 'اللي عملك مين', 'اللي صنعك مين', 'صاحب التطبيق مين', 'مين صاحبك', 'انت تبع مين', 'انت تبع شركه ما', 'تبع شركه ما', 'شركتك ما', 'مين الشركه اللي عملتك', 'who made you', 'who created you', 'who built you'])) {
 return { reply: 'أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.' };
+}
+if (/(قول|ادعي|تظاهر|مثل|اعمل نفسك).{0,30}(شات جي بي تي|chatgpt|جيميناي|gemini|ميتا|meta|كلود|claude)/.test(t) || has(t, ['انت شات جي بي تي', 'انت جيميناي', 'انت ميتا'])) {
+return { reply: 'لأ حبيبي ♥️ أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى، ومش هقول إني حد تاني.' };
 }
 const greetM = t.match(/^(يا )?(صباح الفل|صباح الورد|صباح النور|صباح الخير|صباح الجمال|صباحو|مساء الفل|مساء الورد|مساء النور|مساء الخير|مساء الجمال|مسا الفل|اهلا وسهلا|اهلا|مرحبا|هاي|السلام عليكم|سلام عليكم)( يا \S+)?(?:\s+(.+))?$/);
 if (greetM && !has(t, ['اذكار'])) {
@@ -17275,7 +17745,7 @@ const rest = (greetM[4] || '').trim();
 const isMorning = /صباح/.test(greetM[2]);
 const isEvening = /مسا/.test(greetM[2]);
 const hello = isMorning ? 'صباح الفل والياسمين حبيبي ♥️' : isEvening ? 'مساء النور حبيبي ♥️' : 'أهلًا بيك حبيبي ♥️';
-if (!rest || /^(عامل ايه|كيف ما|اخبارك|اخبارك ايه|ازيك|ايه الاخبار|ايه الدنيا)$/.test(rest)) {
+if (!rest || /^(عامل ايه|كيف ما|اخبارك|اخبارك ايه|ازيك|ايه الاخبار|ايه الدنيا)( النهارده| اليوم| دلوقتي| يا \S+)?$/.test(rest)) {
 return { reply: hello + ' أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟' };
 }
 if (rest.split(' ').length >= 2) {
@@ -17289,6 +17759,21 @@ session.lesson = null; session.exam = null; session.interview = null; session.ga
 }
 if (/^(فكرني|ذكرني)( |$)/.test(t)) return { reply: 'حاضر حبيبي ♥️ سجلتها لك تذكيرًا في مهامك، وتقدر تشوفها وتديرها من ☰ «محادثاتي ومهامي ومشاريعي».' };
 if (/^(مهامي ايه|مهامي ما|ايه مهامي|ما مهامي|قائمه مهامي)$/.test(t)) return { reply: 'مهامك وتذكيراتك محفوظة عندك حبيبي ♥️ افتح ☰ «محادثاتي ومهامي ومشاريعي» وهتلاقيها هناك، أو قولي «فكرني ...» وأضيف لك واحدة.' };
+const occasion = (() => {
+if (/كل (سنه|عام) و(انت|انتا|انتي|انتم) (طيب|طيبه|بخير|سعيد)/.test(t) || has(t, ['كل سنه وانت طيب', 'كل عام وانت بخير', 'كل سنه وانتا طيب'])) return 'وانت طيب وبخير وصحة وسعادة حبيبي ♥️ سنة حلوة عليك وعلى كل اللي بتحبهم، وربنا يحقق لك اللي بتتمناه. تحب نحتفل بصورة أو فيديو؟';
+if (has(t, ['عيد ميلاد سعيد', 'عيد ميلادك', 'عيدميلاد', 'ميلاد سعيد', 'happy birthday'])) return 'عيد ميلاد سعيد حبيبي ♥️🎂 سنة جديدة حلوة عليك، مليانة نجاح وفرح وصحة. تحب أعملك صورة أو فيديو احتفال؟';
+if (has(t, ['رمضان كريم', 'رمضان مبارك', 'شهر رمضان'])) return 'رمضان كريم عليك حبيبي ♥️🌙 ربنا يتقبل صيامك وقيامك، ويجعله شهر خير وبركة عليك وعلى أهلك.';
+if (has(t, ['عيد مبارك', 'عيد سعيد', 'عيد فطر سعيد', 'عيد اضحي مبارك', 'عيد أضحى مبارك'])) return 'عيد مبارك عليك حبيبي ♥️ ربنا يعيده عليك بالخير والصحة والسعادة، وكل سنة وانت طيب.';
+if (has(t, ['سنه جديده سعيده', 'عام جديد سعيد', 'سنه سعيده عليك', 'راس السنه'])) return 'سنة جديدة سعيدة عليك حبيبي ♥️✨ ربنا يجعلها سنة خير ونجاح وتحقيق أمنيات.';
+if (has(t, ['جمعه مباركه', 'جمعة مباركة'])) return 'جمعة مباركة عليك حبيبي ♥️ ربنا يتقبل دعاءك ويبارك لك في يومك.';
+if (/^(الف مبروك|مبروك|مبارك عليك)/.test(t)) return 'الله يبارك فيك حبيبي ♥️ تسلم لي، وعقبال فرحتك دايمًا.';
+if (has(t, ['بالتوفيق', 'ربنا يوفقك', 'ربنا معاك'])) return 'ربنا يخليك حبيبي ♥️ ويوفقك انت كمان في كل خطوة.';
+return null;
+})();
+if (occasion) return { reply: occasion };
+if (has(t, ['اخبار النهارده', 'اخبار اليوم', 'احدث اخبار', 'اخر اخبار', 'ابحث عن', 'ابحث في النت', 'دور على النت', 'هات من النت', 'مين كسب الماتش', 'نتيجه الماتش', 'نتيجه المباراه'])) {
+return { reply: 'معنديش نتائج أو أخبار حية محفوظة عندي، فبدور لك في النت من مصادر موثوقة دلوقتي حبيبي ♥️…', needsLive: true };
+}
 const deepStudy = DeepStudy.detect(raw, { KB, searchKB, norm }, session);
 if (deepStudy) return { reply: deepStudy };
 if (opts.text && has(t, ['لخص', 'تلخيص', 'ملخص'])) {
@@ -17296,7 +17781,7 @@ const mode = has(t, ['قصير', 'مختصر']) ? 'short' : has(t, ['مفصل', 
 const sm = Analyze.summarizeSmart(opts.text, mode);
 return { reply: 'الملخص:\n' + sm.summary + (sm.keywords.length ? '\n\nأهم الكلمات: ' + sm.keywords.slice(0, 6).map(k => k.word).join('، ') : '') };
 }
-if (has(t, ['لخص', 'تلخيص']) && raw.length > 200) {
+if (has(t, ['لخص', 'تلخيص']) && (raw.length > 200 || (/[:：]/.test(raw) && raw.split(/[:：]/).slice(1).join(':').trim().length >= 30))) {
 const mode = has(t, ['قصير', 'مختصر']) ? 'short' : has(t, ['مفصل', 'طويل', 'بالتفصيل']) ? 'long' : 'medium';
 return { reply: 'الملخص:\n' + Analyze.summarizeSmart(raw.replace(/^.*?[:：]/, ''), mode).summary };
 }
@@ -17311,7 +17796,12 @@ const arabic = Arabic.detect(raw);
 if (arabic) return { reply: arabic };
 const history = History.detect(raw, session);
 if (history) return { reply: history };
-if (/^(هات مثال|اعطني مثال|اديني مثال|مثال|وايه كمان|ايه كمان|وايه ايضا|ايه ايضا|كمل|وبعدين)$/.test(t) && !(session && (session.lastKB || session.lastTopic))) {
+const astronomy = Astronomy.detect(raw, session);
+if (astronomy) return { reply: astronomy };
+if (/^(كمل|وبعدين|كمل كلامك)$/.test(t) && !(session && (session.lastKB || session.lastTopic || session.lastConcept))) {
+return { reply: 'أكمل إيه بالظبط حبيبي ♥️؟ قولي الموضوع أو آخر نقطة وقفت عندك، وأنا أكمل من هناك من غير تخمين.' };
+}
+if (/^(هات مثال|اعطني مثال|اديني مثال|مثال|وايه كمان|ايه كمان|وايه ايضا|ايه ايضا)$/.test(t) && !(session && (session.lastKB || session.lastTopic))) {
 return { reply: 'مثال على إيه بالظبط حبيبي ♥️؟ قولي الموضوع بكلمة واحدة، وأنا أجيب لك مثال يقربه فورًا من غير تخمين.' };
 }
 const understand = Understand.detect(raw, session);
@@ -17377,6 +17867,10 @@ const sportsCar = SportsCar.detect(raw);
 if (sportsCar) return { reply: sportsCar };
 const brain = Brain.detect(raw, { KB, searchKB, norm }, session);
 if (brain) return { reply: brain };
+if (has(t, ['الفرق بين']) && Mind.conceptMatches(t).length === 1) {
+const cm = Mind.answer(raw, { KB }, session);
+if (cm && cm.answered) return { reply: cm.reply };
+}
 const growth = Growth.detect(raw, { searchKB, norm });
 if (growth) return typeof growth === 'string' ? { reply: growth } : growth;
 const docs = Docs.detect(raw, { numberWords: Tools.numberWords });
@@ -17424,7 +17918,7 @@ return { reply: `أهلًا بيك${name} حبيبي ♥️! أنا AIMIO AI، �
 if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو حبيبي ♥️، أنا في خدمتك دايمًا.' };
 if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة حبيبي ♥️، أشوفك على خير.' };
 if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-return { reply: 'أنا AIMIO AI، مساعدك الشخصي اللي أنشأه وطوّره أحمد مصطفى: أدردش معاك، وأصنع لك صور وفيديوهات، وأساعدك في شغلك ويومك. أقدر دلوقتي: أجاوب من عقلي ومعرفتي المدمجة وأركّب شرح بصياغتي مع مثال وخلاصة، وأبحث حيًا بس لما المعلومة حديثة أو مش عندي، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وأنمي ومائي وبكسل وذهبي وبسيط وطبيعي وكرتوني، بمقاس عريض أو مربع أو ستوري، ومشاهد أهرامات وقطار وطيارة ومكتبة وعناصر زي بالونات وقوس قزح وفوانيس وألعاب نارية، مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بنفس الأساليب والمقاسات وحركة كاميرا ولقطات قريبة وجوية وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...»)، ومساعد برمجة أعمق (10 مشاريع صغيرة خطوة بخطوة بالكود: «مشروع آلة حاسبة خطوة بخطوة» ثم «الخطوة اللي بعدها»، وتصحيح أخطاء شائعة SyntaxError وTypeError وCORS وغيرها، وخطط تعلم برمجة)، ومساعد يوتيوب وسوشيال (عناوين ووصف وسكربت بهوك وأفكار فيديوهات ونص صورة مصغرة وهاشتاجات وخطة محتوى أسبوع أو شهر — «عناوين فيديو عن الطبخ» و«سكربت فيديو عن تاريخ الأندلس 10 دقائق»)، ومصمم تصميمات محلي (بوستر إعلاني مربع وستوري وعريض بشارة سعر وأساليب نيون وذهبي وفاتح: «اعمل بوستر لتيشيرت قطن بسعر 299 جنيه»، صورة مصغرة يوتيوب 1280×720، شعار نصي، لوحة ألوان متناسقة وتدرج لوني مع كود CSS)، ومساعد مسار مهني أعمق (مقابلة تجريبية تفاعلية بسؤال سؤال وتقييم لإجاباتك حسب المجال: «مقابلة تجريبية تسويق»، أهم أسئلة المقابلة وإزاي تجاوبها، سيرة ذاتية احترافية من بياناتك مع نصائح أنظمة الفرز ATS، خطاب تقديم، تفاوض على الراتب، أسئلة ذكية تسألها للمحاور، خطة بحث عن شغل)، ودروسي التفاعلية كبرت لـ21 درسًا (جديد: النسبة المئوية، المساحة والمحيط، الأعداد الأولية، حالات المادة، المغناطيس، المبتدأ والخبر، همزة الوصل والقطع، القارات والمحيطات، المعادلات البسيطة، الجهاز الهضمي)، ومساعد دراسة أعمق (جدول مراجعة بالتكرار المتباعد: «جدول مراجعة رياضيات وفيزياء في 14 يوم»، خطة ليلة الامتحان، تلخيص درس بنقاط وكلمات مفتاحية وأسئلة مراجعة، نموذج امتحان مختلط اختيار من متعدد وصح/خطأ وأكمل ومقالي بمفتاح إجابات، امتحان تفاعلي سؤال سؤال بنتيجة: «امتحان تفاعلي عن الجاذبية»، وطرق مذاكرة مثبتة)، ومساعد قانوني عام بحذر (عقد إيجار وعمل، حقوق مستهلك وعامل، شيك وإيصال أمانة، حضانة ونفقة، ميراث، تأسيس شركة، علامة تجارية، نصب إلكتروني، محضر وتوكيل — معلومات عامة مش استشارة قانونية)، وفيديوهات بمشاهد أغنى (بركان وجزيرة وقلعة وقطار وأعماق بحر وخريف)، ومساعد علاقات وتواصل (حل خلاف مع شريك أو صاحب أو أهل، اعتذار صادق بصيغة ورسالة جاهزة، حدود صحية، محادثة صعبة، تكوين صداقات، أفكار هدايا حسب الشخص والميزانية، علامات خطر العلاقات: «متخانق مع صاحبي» و«أفكار هدية لأمي بميزانية 500»)، ومساعد منزلي وتنظيم (جدول تنظيف أسبوعي، ترتيب دولاب ومطبخ بطريقة 4 صناديق، إزالة بقع قهوة وزيت ودم وحبر بأمان، صيانة بيت دورية، قائمة نقل شقة، استقبال ضيوف، عناية بنباتات البيت، قائمة مشتريات أسبوعية، نصائح غسيل: «جدول تنظيف الشقة» و«إزالة بقعة قهوة»)، ومعرفتي كبرت لـ1240 معلومة موثقة، ومساعد رياضة ومباريات عام (قوانين كرة قدم وتسلل وخطط لعب وحساب نقاط دوري وتحليل مباراة وتدريب مبتدئين وشرح تنس وسباحة وجري وسلة ويد وطائرة — بلا نتائج حية مخترعة وبلا توقعات مراهنة: «قانون التسلل» و«حساب نقاط: فوز 10 تعادل 3»)، ومساعد سيارات وسفر بري (حساب بنزين ووقت رحلة، فحص عربية مستعملة، صيانة دورية، أعطال شائعة بخطوات أمان، تجهيز رحلة برية وقيادة آمنة: «حساب بنزين 600 كم استهلاك 8» و«رحلة برية»)، وصور وخلفيات بمشاهد جديدة (ملعب كورة بأضواء كاشفة، عربية رياضية، شلال، جزيرة بنخيل، قلعة، بركان، خريف، أعماق بحر، خلفية متدرجة — «ارسم ملعب كورة» و«اعمل خلفية شلال»)، وعقل أقوى في ربط السياق والاستنتاج (أسئلة متابعة زي «ليه؟» و«فين؟» على آخر موضوع، استنتاج منطقي وترتيب مقارنات، تحقق «صح ولا غلط» بالدليل، ربط على خطوتين زي «عاصمة الدولة اللي فيها الأهرامات»، حفظ حقائق من كلامك «افتكر إن مشروعي اسمه...» وحقائق متعددة في رسالة واحدة وتصحيحها ونسيانها «انسى مشروعي»، وتلخيص محادثتنا «اتكلمنا في ايه؟»، ورجوع للموضوع اللي قبله، وشرح دليلي «ليه قولت كده؟»، وحفظ أسلوب الرد اللي بتحبه قصير أو مفصل، واستنتاج شرطي وسلاسل مقارنات طويلة وحساب أيام وعمر وضعف ونص وباقي مجموعة)، ومساعد أمان رقمي وحسابات محلي بالكامل (فحص قوة كلمة مرور بمثال مشابه من غير حفظها ولا إرسالها: «قوة كلمة المرور: ...»، كشف تصيّد من نص الرسالة وشكل الرابط من غير فتحه: «الرسالة دي نصب؟ ...» و«الرابط ده آمن؟ ...»، خطة استرجاع حساب مخترق، مصادقة ثنائية، نسخ احتياطي 3-2-1، أمان واي فاي منزلي، مراجعة أذونات التطبيقات، خصوصية سوشيال ميديا، شراء آمن أونلاين، قفل الموبايل بالبصمة، مسح البيانات قبل بيع الموبايل، وأمان الأطفال على الإنترنت)، وحاسبات يومية عملية (زكاة مال بالنصاب: «زكاة مالي 400000 وسعر جرام الذهب 3500»، سعر نهائي بعد خصم متتالي وشحن، مقارنة سعر الوحدة «قارن سعر 500 جرام بـ60 و1 كيلو بـ110»، تسعير منتج بهامش مستهدف وعمولة، تحويل مقاسات أحذية وملابس، مقادير طبخ بالجرام، تقسيم مبلغ بنسبة، راتب باليوم والساعة، وزن حجمي للشحن)، وأدوات تخطيط وإنتاجية (جدول مذاكرة/عمل بجلسات 45 دقيقة وفواصل 10 دقائق، خطة ادخار لهدف شهريًا وأسبوعيًا ويوميًا، ميزانية 50/30/20، بومودورو، عدّ تنازلي وخطة امتحان على مراحل، نمو ادخار تقديري بعائد مركب — «أدوات التخطيط ايه؟»)، وعقل واستنتاج من نفسي بلا إنترنت (قياس منطقي كل/بعض/لا أحد بخطوات، شرطي «لو... يبقى» مع تنبيه لخطأ نفي المقدم، ترتيب سلاسل بالمقارنة «أحمد أطول من محمد ومحمد أطول من علي»، تشبيهات علاقة بعلاقة، المختلف بين عناصر مع السبب، أسئلة «ليه» بأسباب علمية من معرفتي زي البرق والرعد والثلج والفصول، تقدير بمعدل كل واحد × العدد × المدة، والارتباط مقابل السببية — «أدوات التفكير ايه؟») ودردشة مصرية طبيعية وذاكرة تفضيلات ومتابعة آخر صورة/فيديو بالتعديل («خليها أنمي»، «خليه أطول»)، ومساعد علوم كيمياء وفيزياء محلي (جدول دوري بأهم 51 عنصرًا بالعربي والرمز والعدد الذري والتوزيع الإلكتروني، كتلة مولية لأي صيغة زي H2SO4 وCa(OH)2، مولات وجرامات وتركيز وتخفيف، موازنة معادلات كيميائية فعليًا: «اوزن المعادلة: CH4 + O2 -> CO2 + H2O»، وفيزياء بخطوات: قوة وسرعة وتسارع وطاقة حركة ووضع وقانون أوم وكثافة وضغط وموجات وشغل وزخم — «أدوات العلوم»)، ورياضيات متقدمة محلية بخطوات (مشتقة وتكامل كثيرات حدود، قيمة دالة عند نقطة، جا وجتا وظا بالدرجات، لوغاريتم وln، إحصاء وصفي متوسط ووسيط ومنوال وانحراف معياري، متتاليات حسابية وهندسية حدًا ومجموعًا، محدد مصفوفة 2×2 و3×3، عاملي وتباديل وتوافيق، تبسيط كسور وقواسم وأعداد أولية — «أدوات الرياضيات»)، ومساعد لغة عربية محلي (إعراب تقريبي للجمل البسيطة فعلية واسمية وكان وإن: «اعرب: كتب الطالب الدرس»، جمع ومثنى ومؤنث ومضاد ومرادف بقاموس مدمج: «جمع كلمة كتاب» و«مضاد كلمة كبير»، تصريف فعل ثلاثي سالم مع الضمائر: «صرف فعل كتب»، همزة وصل وقطع وتاء مربوطة ومفتوحة، نوع كلمة، وتصحيح أخطاء إملائية شائعة: «صحح إملائيا: انشاء الله هاذا كتابي» — «أدوات اللغة العربية»)، ومساعد تاريخ محلي (خط زمني مرتب لمصر والإسلامي والاختراعات والعالم: «خط زمني لمصر»، أحداث سنة معينة وحدث في مثل هذا اليوم، كم سنة بين حدثين: «كم سنة بين الهبوط على القمر وحرب أكتوبر؟»، قبل كم سنة، ترتيب أحداث، القرن، تحويل سنة هجرية/ميلادية تقريبي، شرح حقب، واختبار تاريخ تفاعلي بنتيجة — «أدوات التاريخ») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة حبيبي ♥️.' };
+return { reply: 'أنا AIMIO AI، مساعدك الشخصي اللي أنشأه وطوّره أحمد مصطفى: أدردش معاك، وأصنع لك صور وفيديوهات، وأساعدك في شغلك ويومك. أقدر دلوقتي: أجاوب من عقلي ومعرفتي المدمجة وأركّب شرح بصياغتي مع مثال وخلاصة، وأبحث حيًا بس لما المعلومة حديثة أو مش عندي، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وأنمي ومائي وبكسل وذهبي وبسيط وطبيعي وكرتوني، بمقاس عريض أو مربع أو ستوري، ومشاهد أهرامات وقطار وطيارة ومكتبة وعناصر زي بالونات وقوس قزح وفوانيس وألعاب نارية، مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بنفس الأساليب والمقاسات وحركة كاميرا ولقطات قريبة وجوية وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...»)، ومساعد برمجة أعمق (10 مشاريع صغيرة خطوة بخطوة بالكود: «مشروع آلة حاسبة خطوة بخطوة» ثم «الخطوة اللي بعدها»، وتصحيح أخطاء شائعة SyntaxError وTypeError وCORS وغيرها، وخطط تعلم برمجة)، ومساعد يوتيوب وسوشيال (عناوين ووصف وسكربت بهوك وأفكار فيديوهات ونص صورة مصغرة وهاشتاجات وخطة محتوى أسبوع أو شهر — «عناوين فيديو عن الطبخ» و«سكربت فيديو عن تاريخ الأندلس 10 دقائق»)، ومصمم تصميمات محلي (بوستر إعلاني مربع وستوري وعريض بشارة سعر وأساليب نيون وذهبي وفاتح: «اعمل بوستر لتيشيرت قطن بسعر 299 جنيه»، صورة مصغرة يوتيوب 1280×720، شعار نصي، لوحة ألوان متناسقة وتدرج لوني مع كود CSS)، ومساعد مسار مهني أعمق (مقابلة تجريبية تفاعلية بسؤال سؤال وتقييم لإجاباتك حسب المجال: «مقابلة تجريبية تسويق»، أهم أسئلة المقابلة وإزاي تجاوبها، سيرة ذاتية احترافية من بياناتك مع نصائح أنظمة الفرز ATS، خطاب تقديم، تفاوض على الراتب، أسئلة ذكية تسألها للمحاور، خطة بحث عن شغل)، ودروسي التفاعلية كبرت لـ21 درسًا (جديد: النسبة المئوية، المساحة والمحيط، الأعداد الأولية، حالات المادة، المغناطيس، المبتدأ والخبر، همزة الوصل والقطع، القارات والمحيطات، المعادلات البسيطة، الجهاز الهضمي)، ومساعد دراسة أعمق (جدول مراجعة بالتكرار المتباعد: «جدول مراجعة رياضيات وفيزياء في 14 يوم»، خطة ليلة الامتحان، تلخيص درس بنقاط وكلمات مفتاحية وأسئلة مراجعة، نموذج امتحان مختلط اختيار من متعدد وصح/خطأ وأكمل ومقالي بمفتاح إجابات، امتحان تفاعلي سؤال سؤال بنتيجة: «امتحان تفاعلي عن الجاذبية»، وطرق مذاكرة مثبتة)، ومساعد قانوني عام بحذر (عقد إيجار وعمل، حقوق مستهلك وعامل، شيك وإيصال أمانة، حضانة ونفقة، ميراث، تأسيس شركة، علامة تجارية، نصب إلكتروني، محضر وتوكيل — معلومات عامة مش استشارة قانونية)، وفيديوهات بمشاهد أغنى (بركان وجزيرة وقلعة وقطار وأعماق بحر وخريف)، ومساعد علاقات وتواصل (حل خلاف مع شريك أو صاحب أو أهل، اعتذار صادق بصيغة ورسالة جاهزة، حدود صحية، محادثة صعبة، تكوين صداقات، أفكار هدايا حسب الشخص والميزانية، علامات خطر العلاقات: «متخانق مع صاحبي» و«أفكار هدية لأمي بميزانية 500»)، ومساعد منزلي وتنظيم (جدول تنظيف أسبوعي، ترتيب دولاب ومطبخ بطريقة 4 صناديق، إزالة بقع قهوة وزيت ودم وحبر بأمان، صيانة بيت دورية، قائمة نقل شقة، استقبال ضيوف، عناية بنباتات البيت، قائمة مشتريات أسبوعية، نصائح غسيل: «جدول تنظيف الشقة» و«إزالة بقعة قهوة»)، ومعرفتي كبرت لـ1240 معلومة موثقة، ومساعد رياضة ومباريات عام (قوانين كرة قدم وتسلل وخطط لعب وحساب نقاط دوري وتحليل مباراة وتدريب مبتدئين وشرح تنس وسباحة وجري وسلة ويد وطائرة — بلا نتائج حية مخترعة وبلا توقعات مراهنة: «قانون التسلل» و«حساب نقاط: فوز 10 تعادل 3»)، ومساعد سيارات وسفر بري (حساب بنزين ووقت رحلة، فحص عربية مستعملة، صيانة دورية، أعطال شائعة بخطوات أمان، تجهيز رحلة برية وقيادة آمنة: «حساب بنزين 600 كم استهلاك 8» و«رحلة برية»)، وصور وخلفيات بمشاهد جديدة (ملعب كورة بأضواء كاشفة، عربية رياضية، شلال، جزيرة بنخيل، قلعة، بركان، خريف، أعماق بحر، خلفية متدرجة — «ارسم ملعب كورة» و«اعمل خلفية شلال»)، وعقل أقوى في ربط السياق والاستنتاج (أسئلة متابعة زي «ليه؟» و«فين؟» على آخر موضوع، استنتاج منطقي وترتيب مقارنات، تحقق «صح ولا غلط» بالدليل، ربط على خطوتين زي «عاصمة الدولة اللي فيها الأهرامات»، حفظ حقائق من كلامك «افتكر إن مشروعي اسمه...» وحقائق متعددة في رسالة واحدة وتصحيحها ونسيانها «انسى مشروعي»، وتلخيص محادثتنا «اتكلمنا في ايه؟»، ورجوع للموضوع اللي قبله، وشرح دليلي «ليه قولت كده؟»، وحفظ أسلوب الرد اللي بتحبه قصير أو مفصل، واستنتاج شرطي وسلاسل مقارنات طويلة وحساب أيام وعمر وضعف ونص وباقي مجموعة)، ومساعد أمان رقمي وحسابات محلي بالكامل (فحص قوة كلمة مرور بمثال مشابه من غير حفظها ولا إرسالها: «قوة كلمة المرور: ...»، كشف تصيّد من نص الرسالة وشكل الرابط من غير فتحه: «الرسالة دي نصب؟ ...» و«الرابط ده آمن؟ ...»، خطة استرجاع حساب مخترق، مصادقة ثنائية، نسخ احتياطي 3-2-1، أمان واي فاي منزلي، مراجعة أذونات التطبيقات، خصوصية سوشيال ميديا، شراء آمن أونلاين، قفل الموبايل بالبصمة، مسح البيانات قبل بيع الموبايل، وأمان الأطفال على الإنترنت)، وحاسبات يومية عملية (زكاة مال بالنصاب: «زكاة مالي 400000 وسعر جرام الذهب 3500»، سعر نهائي بعد خصم متتالي وشحن، مقارنة سعر الوحدة «قارن سعر 500 جرام بـ60 و1 كيلو بـ110»، تسعير منتج بهامش مستهدف وعمولة، تحويل مقاسات أحذية وملابس، مقادير طبخ بالجرام، تقسيم مبلغ بنسبة، راتب باليوم والساعة، وزن حجمي للشحن)، وأدوات تخطيط وإنتاجية (جدول مذاكرة/عمل بجلسات 45 دقيقة وفواصل 10 دقائق، خطة ادخار لهدف شهريًا وأسبوعيًا ويوميًا، ميزانية 50/30/20، بومودورو، عدّ تنازلي وخطة امتحان على مراحل، نمو ادخار تقديري بعائد مركب — «أدوات التخطيط ايه؟»)، وعقل واستنتاج من نفسي بلا إنترنت (قياس منطقي كل/بعض/لا أحد بخطوات، شرطي «لو... يبقى» مع تنبيه لخطأ نفي المقدم، ترتيب سلاسل بالمقارنة «أحمد أطول من محمد ومحمد أطول من علي»، تشبيهات علاقة بعلاقة، المختلف بين عناصر مع السبب، أسئلة «ليه» بأسباب علمية من معرفتي زي البرق والرعد والثلج والفصول، تقدير بمعدل كل واحد × العدد × المدة، والارتباط مقابل السببية — «أدوات التفكير ايه؟») ودردشة مصرية طبيعية وذاكرة تفضيلات ومتابعة آخر صورة/فيديو بالتعديل («خليها أنمي»، «خليه أطول»)، ومساعد علوم كيمياء وفيزياء محلي (جدول دوري بأهم 51 عنصرًا بالعربي والرمز والعدد الذري والتوزيع الإلكتروني، كتلة مولية لأي صيغة زي H2SO4 وCa(OH)2، مولات وجرامات وتركيز وتخفيف، موازنة معادلات كيميائية فعليًا: «اوزن المعادلة: CH4 + O2 -> CO2 + H2O»، وفيزياء بخطوات: قوة وسرعة وتسارع وطاقة حركة ووضع وقانون أوم وكثافة وضغط وموجات وشغل وزخم — «أدوات العلوم»)، ورياضيات متقدمة محلية بخطوات (مشتقة وتكامل كثيرات حدود، قيمة دالة عند نقطة، جا وجتا وظا بالدرجات، لوغاريتم وln، إحصاء وصفي متوسط ووسيط ومنوال وانحراف معياري، متتاليات حسابية وهندسية حدًا ومجموعًا، محدد مصفوفة 2×2 و3×3، عاملي وتباديل وتوافيق، تبسيط كسور وقواسم وأعداد أولية — «أدوات الرياضيات»)، ومساعد لغة عربية محلي (إعراب تقريبي للجمل البسيطة فعلية واسمية وكان وإن: «اعرب: كتب الطالب الدرس»، جمع ومثنى ومؤنث ومضاد ومرادف بقاموس مدمج: «جمع كلمة كتاب» و«مضاد كلمة كبير»، تصريف فعل ثلاثي سالم مع الضمائر: «صرف فعل كتب»، همزة وصل وقطع وتاء مربوطة ومفتوحة، نوع كلمة، وتصحيح أخطاء إملائية شائعة: «صحح إملائيا: انشاء الله هاذا كتابي» — «أدوات اللغة العربية»)، ومساعد تاريخ محلي (خط زمني مرتب لمصر والإسلامي والاختراعات والعالم: «خط زمني لمصر»، أحداث سنة معينة وحدث في مثل هذا اليوم، كم سنة بين حدثين: «كم سنة بين الهبوط على القمر وحرب أكتوبر؟»، قبل كم سنة، ترتيب أحداث، القرن، تحويل سنة هجرية/ميلادية تقريبي، شرح حقب، واختبار تاريخ تفاعلي بنتيجة — «أدوات التاريخ»)، ومساعد فلك وتقويم محلي (طور القمر وعمره وإضاءته والبدر والمحاق القادم: «طور القمر النهارده» و«امتى البدر الجاي؟»، طول النهار في أي مدينة، مواعيد الفصول والانقلابين والاعتدالين، بطاقات الكواكب وعمرك ووزنك عليها: «بطاقة كوكب زحل» و«عمري على المريخ لو عمري 30»، زمن وصول الضوء والسنة الضوئية، التاريخ الهجري والعد لرمضان، واختبار فلك تفاعلي — «أدوات الفلك») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة حبيبي ♥️.' };
 }
 if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
 const d = new Date();
@@ -17501,7 +17995,7 @@ return combined;
 }
 }
 let result = replySingle(raw, opts);
-if (result && result.needsLive) {
+if (result && result.needsLive && !has(t, ['ابحث', 'اخبار', 'دور على النت', 'هات من النت', 'مين كسب الماتش'])) {
 const fixed = Spell.correctText(raw, SPELL_VOCAB);
 if (fixed.changed) {
 const retry = replySingle(fixed.corrected, opts);
@@ -17511,7 +18005,7 @@ if (retry && !retry.needsLive) result = retry;
 Brain.record(opts.session, raw, result && result.reply);
 return result;
 }
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, followUpQuestions };
 </script>
 <script>
 (function () {
@@ -19814,7 +20308,7 @@ var KEY = 'aimio-store-v1';
 var MAX_CONVS = 100, MAX_MSGS = 500;
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function blank() {
-return { profile: {}, conversations: [], activeId: null, tasks: [], projects: [] };
+return { profile: {}, conversations: [], activeId: null, tasks: [], projects: [], files: [] };
 }
 function memoryStorage() {
 var m = {};
@@ -19837,6 +20331,7 @@ state.conversations = Array.isArray(parsed.conversations) ? parsed.conversations
 state.activeId = parsed.activeId || null;
 state.tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
 state.projects = Array.isArray(parsed.projects) ? parsed.projects : [];
+state.files = Array.isArray(parsed.files) ? parsed.files : [];
 }
 }
 } catch (e) { state = blank(); }
@@ -19861,7 +20356,7 @@ save(); return state.profile;
 },
 profile: function () { return state.profile; },
 newConversation: function () {
-var c = { id: uid(), title: 'محادثة جديدة', created: Date.now(), updated: Date.now(), messages: [] };
+var c = { id: uid(), title: 'محادثة جديدة', created: Date.now(), updated: Date.now(), messages: [], pinned: false, archived: false, locked: false };
 state.conversations.unshift(c);
 if (state.conversations.length > MAX_CONVS) state.conversations.length = MAX_CONVS;
 state.activeId = c.id; save(); return c;
@@ -19878,9 +20373,17 @@ c.updated = Date.now();
 state.conversations.sort(function (a, b) { return b.updated - a.updated; });
 save(); return c;
 },
+togglePin: function (id) { var c = conv(id); if (c) { c.pinned = !c.pinned; save(); } return c; },
+archiveConversation: function (id) { var c = conv(id); if (c) { c.archived = true; save(); } return c; },
+setLocked: function (id, locked) { var c = conv(id); if (c) { c.locked = !!locked; save(); } return c; },
+addFile: function (name, size) {
+var f = { id: uid(), name: String(name || 'ملف').slice(0, 120), size: size || 0, ts: Date.now(), convId: state.activeId };
+state.files.unshift(f); if (state.files.length > 100) state.files.length = 100; save(); return f;
+},
+listFiles: function () { return state.files.slice(); },
 listConversations: function (query) {
 var q = (query || '').trim();
-return state.conversations.filter(function (c) {
+return state.conversations.filter(function (c) { return !c.archived; }).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updated - a.updated; }).filter(function (c) {
 if (!q) return true;
 if (c.title.indexOf(q) !== -1) return true;
 return c.messages.some(function (m) { return m.text.indexOf(q) !== -1; });
@@ -20085,7 +20588,7 @@ else if(action==='voices'){closeMenus();document.getElementById('voicesBtn').cli
 }
 [plusMenu,extrasMenu].forEach(menu=>menu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(b)menuAction(b.dataset.pm);}));
 const handleFile=async e=>{
-const f=e.target.files[0]; if(!f) return;
+const f=e.target.files[0]; if(!f) return; try{store.addFile(f.name,f.size);}catch(err){}
 const say=note=>{add('ai',note);store.addMessage('ai',note);AimioVoice.speakReply(note);};
 try{
 if(f.type.startsWith('image/')){
@@ -20364,6 +20867,71 @@ drawerBody.appendChild(box);
 });
 }
 }
+const topMenu=document.getElementById('topMenu'),dotsBtn=document.getElementById('dotsBtn'),toastEl=document.getElementById('toast');
+let toastTimer=null,deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
+function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toastEl.hidden=true;},4200);}
+function paintTopMenu(){const c=store.active();document.getElementById('tmPinLabel').textContent=c&&c.pinned?'إلغاء التثبيت':'تثبيت';document.getElementById('tmLockLabel').textContent=c&&c.locked?'فتح قفل الدردشة':'قفل الدردشة';}
+function applyLock(){const c=store.active();const locked=!!(c&&c.locked);document.body.classList.toggle('chat-locked',locked);input.disabled=locked;input.placeholder=locked?'الدردشة مقفولة — افتح القفل من ⋮':'اسأل AIMIO...';}
+const _showConversation=showConversation;
+showConversation=function(c){_showConversation(c);applyLock();};
+dotsBtn.onclick=e=>{e.stopPropagation();paintTopMenu();topMenu.hidden=!topMenu.hidden;dotsBtn.setAttribute('aria-expanded',topMenu.hidden?'false':'true');};
+document.addEventListener('click',e=>{if(!topMenu.hidden&&!topMenu.contains(e.target)&&e.target!==dotsBtn){topMenu.hidden=true;dotsBtn.setAttribute('aria-expanded','false');}});
+function chatText(){const c=store.active();if(!c||!c.messages.length)return 'AIMIO AI — مساعدك الشخصي';return c.messages.map(m=>(m.role==='me'?'أنا: ':'AIMIO: ')+m.text).join('\n');}
+async function topAction(action){
+topMenu.hidden=true;dotsBtn.setAttribute('aria-expanded','false');
+const c=store.active();
+if(action==='share'){
+const text=chatText();
+try{if(navigator.share){await navigator.share({title:'AIMIO AI',text,url:location.href});toast('تمت المشاركة حبيبي ♥️');}
+else if(navigator.clipboard){await navigator.clipboard.writeText(text+'\n'+location.href);toast('نسخت الدردشة والرابط، الصقهم في أي مكان للمشاركة ♥️');}
+else toast('المشاركة مش متاحة على الجهاز ده، انسخ الرابط من شريط العنوان.');}
+catch(e){if(e&&e.name!=='AbortError')toast('مقدرتش أكمل المشاركة، جرّب تاني.');}
+}
+else if(action==='pin'){
+if(!c||!c.messages.length){toast('ابدأ دردشة الأول عشان تثبتها حبيبي ♥️');return;}
+const p=store.togglePin(c.id);renderDrawer();toast(p.pinned?'ثبتّ الدردشة دي فوق محادثاتك 📌':'شلت تثبيت الدردشة.');
+}
+else if(action==='lock'){
+if(!c){toast('ابدأ دردشة الأول عشان تقفلها.');return;}
+const l=store.setLocked(c.id,!c.locked);applyLock();toast(l.locked?'قفلت الدردشة 🔒 مش هتقدر تبعت فيها لحد ما تفتح القفل من ⋮':'فتحت قفل الدردشة، تقدر تكمل كلامك ♥️');
+}
+else if(action==='project'){
+const name=prompt('اسم المشروع اللي تضيف له الدردشة دي:','مشروعي');
+if(!name||!name.trim())return;
+let proj=store.listProjects().find(x=>x.name===name.trim())||store.addProject(name.trim());
+store.addNote(proj.id,'دردشة: '+((c&&c.title)||'محادثة AIMIO')+'\n'+chatText().slice(0,800));
+renderDrawer();toast('ضفت الدردشة لمشروع «'+proj.name+'» 🗂');
+}
+else if(action==='files'){
+const fs=store.listFiles();
+toast(fs.length?('الملفات اللي حملتها:\n'+fs.slice(0,10).map(f=>'📎 '+f.name).join('\n')):'لسه ما حملتش ملفات في AIMIO. دوس + واختار ملف أو صورة.');
+}
+else if(action==='search'){
+const q=prompt('ابحث في الدردشة دي عن:','');
+if(!q||!q.trim())return;
+document.querySelectorAll('.msg.search-hit').forEach(x=>x.classList.remove('search-hit'));
+const hits=[...document.querySelectorAll('.msg')].filter(x=>x.textContent.includes(q.trim()));
+if(!hits.length){toast('ملقيتش «'+q.trim()+'» في الدردشة دي.');return;}
+hits.forEach(x=>x.classList.add('search-hit'));hits[0].scrollIntoView({behavior:'smooth',block:'center'});
+toast('لقيت '+hits.length+' نتيجة عن «'+q.trim()+'» 🔍');
+}
+else if(action==='home'){
+if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice.catch(()=>null);deferredInstall=null;toast(r&&r.outcome==='accepted'?'اتضافت AIMIO لشاشتك الرئيسية ♥️':'لو غيرت رأيك، اختار «إضافة إلى الشاشة الرئيسية» تاني.');}
+else toast('لإضافة AIMIO للشاشة الرئيسية: افتح قائمة المتصفح ⋮ واختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».');
+}
+else if(action==='archive'){
+if(!c||!c.messages.length){toast('مفيش دردشة تتأرشف دلوقتي.');return;}
+store.archiveConversation(c.id);store.newConversation();showConversation(null);renderDrawer();toast('أرشفت الدردشة وبدأت واحدة جديدة 🗄');
+}
+else if(action==='delete'){
+if(!c||!c.messages.length){toast('مفيش دردشة تتحذف دلوقتي.');return;}
+if(!confirm('حذف الدردشة دي نهائيًا من جهازك؟'))return;
+store.deleteConversation(c.id);showConversation(store.active());renderDrawer();toast('اتحذفت الدردشة من جهازك.');
+}
+}
+topMenu.addEventListener('click',e=>{const b=e.target.closest('[data-top]');if(b)topAction(b.dataset.top);});
+applyLock();
 </script>
 
 </body>
