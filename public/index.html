@@ -654,6 +654,83 @@ window.AIMIO_KB.push(...[
     return CYCLE[fallbackIdx % CYCLE.length];
   }
 
+  // مطابقة كلمة كاملة مع تجاهل أدوات التعريف والوصل الشائعة (ال/و/ب/ل/ف)
+  // ولواحق الملكية/الجمع البسيطة، حتى لا تلتقط «قط» داخل «نقطة» مثلًا.
+  // كل صور الكلمة بعد نزع السوابق المحتملة، مع إبقاء الأصل حتى لا تنكسر
+  // كلمات تبدأ أصلًا بواو/باء/فاء مثل «واقعي» و«فتاة» و«بطلة».
+  function tokenVariants(tok) {
+    const seen = new Set([tok]);
+    let frontier = [tok];
+    for (let depth = 0; depth < 3; depth++) {
+      const next = [];
+      for (const x of frontier) {
+        for (const p of ['وال', 'بال', 'فال', 'ال', 'و', 'ب', 'ل', 'ف']) {
+          if (x.startsWith(p) && x.length - p.length >= 2) {
+            const y = x.slice(p.length);
+            if (!seen.has(y)) { seen.add(y); next.push(y); }
+          }
+        }
+      }
+      frontier = next;
+    }
+    return [...seen];
+  }
+  function tokensOf(text) {
+    return norm(text).split(/[^a-z0-9\u0621-\u064a]+/).filter(Boolean).map(tokenVariants);
+  }
+  const SUFFIXES = ['', 'ه', 'ها', 'ي', 'نا', 'هم', 'هن', 'ك', 'كم', 'ين', 'ان', 'ات', 'تي', 'ته', 'ا'];
+  function tokenMatches(variants, word) {
+    const w = norm(word);
+    return variants.some(tok => SUFFIXES.some(s => tok === w + s));
+  }
+  // موضع أول ظهور لأي كلمة من القائمة داخل النص (بالكلمات)، أو -1
+  function firstTokenPos(text, words) {
+    const toks = tokensOf(text);
+    for (let i = 0; i < toks.length; i++)
+      if (words.some(w => tokenMatches(toks[i], w))) return i;
+    return -1;
+  }
+
+  // الأسلوب البصري من الوصف: أول أسلوب يُذكر يفوز، والافتراضي طبيعي.
+  const STYLE_WORDS = [
+    ['neon', ['نيون', 'neon']],
+    ['cartoon', ['كرتوني', 'كرتون', 'cartoon']],
+    ['natural', ['طبيعي', 'واقعي', 'natural', 'realistic']],
+  ];
+  function detectStyle(text) {
+    let best = null, bestPos = Infinity;
+    for (const [style, words] of STYLE_WORDS) {
+      const pos = firstTokenPos(text, words);
+      if (pos >= 0 && pos < bestPos) { best = style; bestPos = pos; }
+    }
+    return best;
+  }
+
+  // الشخصية المذكورة صراحة في النص، أو null. الترتيب مهم (طفلة قبل طفل).
+  const CHARACTER_WORDS = [
+    ['robot', ['روبوت', 'روبوتات', 'robot']],
+    ['girl', ['بنت', 'بنات', 'فتاه', 'فتيات', 'طفله']],
+    ['boy', ['ولد', 'اولاد', 'صبي', 'فتي', 'فتيان']],
+    ['child', ['طفل', 'اطفال']],
+    ['woman', ['امراه', 'نساء', 'سيده', 'woman']],
+    ['man', ['رجل', 'رجال', 'شاب', 'شباب', 'man']],
+    ['cat', ['قط', 'قطه', 'قطط', 'cat']],
+    ['dog', ['كلب', 'كلاب', 'dog']],
+    ['person', ['شخصيه', 'شخصيات', 'شخص', 'بطل', 'بطله']],
+  ];
+  function detectCharacter(text) {
+    let best = null, bestPos = Infinity;
+    for (const [character, words] of CHARACTER_WORDS) {
+      const pos = firstTokenPos(text, words);
+      if (pos >= 0 && pos < bestPos) { best = character; bestPos = pos; }
+    }
+    return best;
+  }
+  // مشاهد تناسبها شخصية بسيطة حتى لو لم تُذكر في الوصف
+  const CHARACTER_SCENES = ['farm', 'school', 'city', 'sea'];
+  const CAMERAS = ['zoom-in', 'zoom-out', 'pan-left', 'pan-right'];
+  const TRANSITIONS = ['fade', 'slide', 'zoom', 'wipe'];
+
   function parseDuration(t) {
     let m;
     if (has(t, ['نص ساعه', 'نصف ساعه'])) return 1800;
@@ -737,6 +814,11 @@ window.AIMIO_KB.push(...[
     if (count > 120) { count = 120; sceneSec = total / count; }
     if (story && count < story.length) count = Math.min(120, story.length);
 
+    // أسلوب وشخصية عامّان من الوصف كله؛ ونص المشهد نفسه (في القصة) يقدَّم عليهما
+    const globalStyle = detectStyle(raw) || 'natural';
+    const globalCharacter = detectCharacter(raw);
+    let suitableSeen = 0;
+
     const scenes = [];
     for (let i = 0; i < count; i++) {
       let narration, type;
@@ -759,6 +841,13 @@ window.AIMIO_KB.push(...[
         narration = bank[Math.floor(i / 3) % bank.length];
         if (i % 3 === 1) narration = `وفي ${title}، ${narration.charAt(0).toLowerCase()}${narration.slice(1)}`;
       }
+      // شخصية المشهد: مذكورة في نصه، وإلا المذكورة في الوصف، وإلا شخصية
+      // بسيطة في بعض المشاهد المناسبة (واحد من كل مشهدين مناسبين)
+      let character = detectCharacter(narration) || globalCharacter;
+      if (!character && CHARACTER_SCENES.includes(type)) {
+        if (suitableSeen % 2 === 0) character = 'person';
+        suitableSeen++;
+      }
       scenes.push({
         type,
         title: i === 0 ? title : TYPE_TITLES[type],
@@ -766,6 +855,11 @@ window.AIMIO_KB.push(...[
         narration,
         seconds: Math.round((total / count) * 10) / 10,
         color,
+        style: detectStyle(narration) || globalStyle,
+        camera: CAMERAS[i % CAMERAS.length],
+        // الانتقال الذي يدخل به المشهد من سابقه (الأول يدخل بتلاشٍ)
+        transition: TRANSITIONS[i % TRANSITIONS.length],
+        character: character || null,
       });
     }
     // ضبط مجموع المدد على الإجمالي تمامًا
@@ -778,7 +872,7 @@ window.AIMIO_KB.push(...[
     };
   }
 
-  return { planVideo, parseDuration, sceneType, TYPE_TITLES, norm };
+  return { planVideo, parseDuration, sceneType, TYPE_TITLES, norm, detectStyle, detectCharacter };
 });
 </script>
 <script>
@@ -3368,6 +3462,45 @@ function svgImage(t) {
     for (const [name, hex] of Object.entries(en)) if (t.includes(name)) { main = hex; mainChosen = true; break; }
   }
 
+  // --- أسلوب الصورة من الوصف (الأقرب لبداية الوصف يكسب عند ذكر أكثر من أسلوب) ---
+  const STYLE_WORDS = [
+    ['neon', ['نيون', 'neon']],
+    ['cartoon', ['كرتوني', 'كرتون', 'cartoon']],
+    ['natural', ['طبيعي', 'واقعي', 'natural']],
+  ];
+  let style = null, styleAt = Infinity;
+  for (const [name, words] of STYLE_WORDS)
+    for (const w of words) {
+      const at = t.indexOf(norm(w));
+      if (at >= 0 && at < styleAt) { style = name; styleAt = at; }
+    }
+
+  // --- الشخصيات المذكورة في الوصف (مطابقة كلمات كاملة حتى لا تلتقط «ست» من داخل كلمات أخرى) ---
+  const CHAR_WORDS = {
+    'ولد': 'boy', 'ولدا': 'boy', 'طفل': 'boy', 'طفلا': 'boy', 'صبي': 'boy', 'boy': 'boy', 'kid': 'boy', 'child': 'boy',
+    'بنت': 'girl', 'بنتا': 'girl', 'طفله': 'girl', 'فتاه': 'girl', 'girl': 'girl',
+    'رجل': 'man', 'رجلا': 'man', 'شاب': 'man', 'man': 'man',
+    'امراه': 'woman', 'مراه': 'woman', 'ست': 'woman', 'سيده': 'woman', 'woman': 'woman',
+    'روبوت': 'robot', 'robot': 'robot',
+    'قط': 'cat', 'قطه': 'cat', 'cat': 'cat',
+    'كلب': 'dog', 'dog': 'dog',
+    'شخص': 'person', 'person': 'person',
+    'شخصيه': 'generic', 'character': 'generic',
+  };
+  const characters = [];
+  for (const rawToken of t.split(' ')) {
+    // نجرب الكلمة كما هي أولًا («ولد» تبدأ بواو أصلية) ثم بدون أدوات العطف والتعريف («والروبوت»، «وبنت»)
+    const variants = [rawToken, rawToken.replace(/^ال/, ''), rawToken.replace(/^وال/, ''), rawToken.replace(/^و/, '')];
+    const type = variants.map(v => CHAR_WORDS[v]).find(Boolean);
+    if (type && !characters.includes(type)) characters.push(type);
+  }
+  // «شخصية روبوت/قط...» تعني الشخصية المحددة نفسها، لا شخصية إضافية بجانبها
+  const charList = characters
+    .filter(c => c !== 'generic' || characters.length === 1)
+    .map(c => c === 'generic' ? 'person' : c)
+    .slice(0, 3);
+  const CHAR_LABEL = { boy: 'ولد', girl: 'بنت', man: 'رجل', woman: 'امرأة', robot: 'روبوت', cat: 'قط', dog: 'كلب', person: 'شخصية' };
+
   // --- نوع المشهد (نفس ترتيب الأولوية الأصلي) ---
   const kind =
     has(t, ['بحر', 'شاطئ', 'موج', 'sea', 'beach']) ? 'sea' :
@@ -3396,10 +3529,13 @@ function svgImage(t) {
   if (has(t, ['غروب', 'مغرب', 'شروق', 'sunset', 'sunrise', 'dusk'])) tod = 'sunset';
   else if (has(t, ['ليل', 'بالليل', 'منتصف الليل', 'night', 'midnight'])) tod = 'night';
   else if (has(t, ['نهار', 'صباح', 'ظهر', 'day', 'morning', 'noon'])) tod = 'day';
+  const todExplicit = !!tod;
   if (!tod) tod = ['space', 'moon', 'city', 'mosque', 'rocket', 'heart', 'orb'].includes(kind) ? 'night'
     : kind === 'sun' ? 'sunset' : 'day';
   if (kind === 'space' || kind === 'rocket') tod = 'night';
   if (kind === 'moon' && tod === 'day') tod = 'night';
+  // النيون يحتاج خلفية داكنة ليظهر توهجه، إلا لو طلب المستخدم النهار صراحة أو المشهد شمس
+  if (style === 'neon' && kind !== 'sun' && !(todExplicit && tod === 'day')) tod = 'night';
 
   const PAL = {
     day:    { sky: ['#2f9be8', '#7dd3fc', '#e0f2fe'], cloud: '#ffffff', cloudOp: .92, bird: 'rgba(30,41,59,.55)', hillFar: '#7fb98a', hillNear: '#3f8f57', ground: ['#4caf6d', '#1e6b3c'], water: ['#4cc3f7', '#0369a1'], starOp: 0 },
@@ -3408,7 +3544,13 @@ function svgImage(t) {
   }[tod];
   if (kind === 'rain') { PAL.sky = tod === 'night' ? ['#0b1220', '#1e293b', '#334155'] : ['#475569', '#64748b', '#94a3b8']; PAL.cloud = '#334155'; PAL.cloudOp = .95; }
   if (kind === 'snow' && tod === 'day') { PAL.sky = ['#7fb2e0', '#b8d4f0', '#eef6ff']; }
-  const litProb = tod === 'night' ? .72 : tod === 'sunset' ? .5 : .16;
+  if (style === 'neon') {
+    PAL.sky = PAL.sky.map(c => shade(c, -34));
+    PAL.cloud = shade(PAL.cloud, -40);
+    PAL.cloudOp = Math.min(PAL.cloudOp, .4);
+    PAL.starOp = Math.max(PAL.starOp, .85);
+  }
+  const litProb = style === 'neon' ? .72 : tod === 'night' ? .72 : tod === 'sunset' ? .5 : .16;
 
   // --- مساعدات رسم صغيرة (داخل الدالة فقط) ---
   const stars = (count, maxY = 330, op = 1) => Array.from({ length: count }, () => {
@@ -3530,6 +3672,142 @@ function svgImage(t) {
     const a = rot + i * Math.PI / 5, rad = i % 2 ? r : R;
     return `${n(cx + Math.cos(a) * rad)},${n(cy + Math.sin(a) * rad)}`;
   }).join(' ');
+
+  // --- شخصيات مرسومة بسيطة في مقدمة الصورة (واقفة أسفل الصورة، بظل وملامح لطيفة) ---
+  // حدود الشخصية حسب الأسلوب: داكنة واضحة للكرتوني، مضيئة للنيون، ناعمة للطبيعي والافتراضي
+  const charOutline = style === 'cartoon' ? '#1f2937' : style === 'neon' ? '#22d3ee' : 'rgba(31,41,55,.38)';
+  const charStrokeW = style === 'cartoon' ? 5 : style === 'neon' ? 2.6 : 2;
+  const ol = `stroke="${charOutline}" stroke-width="${charStrokeW}" stroke-linejoin="round" stroke-linecap="round"`;
+  const face = (cy, r) =>
+    `<circle cx="${n(-r * .36)}" cy="${n(cy - r * .05)}" r="${n(Math.max(2.6, r * .11))}" fill="#1f2937"/>` +
+    `<circle cx="${n(r * .36)}" cy="${n(cy - r * .05)}" r="${n(Math.max(2.6, r * .11))}" fill="#1f2937"/>` +
+    `<circle cx="${n(-r * .36 + 1.4)}" cy="${n(cy - r * .12)}" r="1.3" fill="#fff"/><circle cx="${n(r * .36 + 1.4)}" cy="${n(cy - r * .12)}" r="1.3" fill="#fff"/>` +
+    `<path d="M${n(-r * .3)} ${n(cy + r * .34)} Q0 ${n(cy + r * .62)} ${n(r * .3)} ${n(cy + r * .34)}" fill="none" stroke="#9a3412" stroke-width="${n(Math.max(2.4, r * .1))}" stroke-linecap="round"/>` +
+    `<circle cx="${n(-r * .62)}" cy="${n(cy + r * .3)}" r="${n(r * .2)}" fill="#f9a8d4" opacity=".55"/><circle cx="${n(r * .62)}" cy="${n(cy + r * .3)}" r="${n(r * .2)}" fill="#f9a8d4" opacity=".55"/>`;
+  const human = type => {
+    const cfg = {
+      boy:    { h: 158, headR: 29, dress: false, hair: 'cap',  hairC: '#3b2a1a' },
+      girl:   { h: 162, headR: 28, dress: true,  hair: 'long', hairC: '#4a2c17', bow: true },
+      man:    { h: 190, headR: 27, dress: false, hair: 'cap',  hairC: '#241a12', beard: true },
+      woman:  { h: 186, headR: 26, dress: true,  hair: 'long', hairC: '#2e1c10', earrings: true },
+      person: { h: 182, headR: 27, dress: false, hair: 'cap',  hairC: '#33241a', hoodie: true },
+    }[type];
+    const { h, headR: r } = cfg;
+    const skin = '#f2c49b', top = main, pants = shade(main, -78);
+    const headCy = -h + r, shoulderY = headCy + r + 8, hipY = -h * .44;
+    const torsoW = cfg.dress ? 52 : 62, handY = hipY + 26;
+    let s = shadow(0, 3, 54, .3);
+    if (cfg.hair === 'long') {
+      const hairBottom = shoulderY + (type === 'woman' ? 62 : 48);
+      s += `<path d="M${n(-r - 7)} ${n(headCy + 4)} Q${n(-r - 10)} ${n(hairBottom - 14)} ${n(-r + 4)} ${n(hairBottom)} L${n(r - 4)} ${n(hairBottom)} Q${n(r + 10)} ${n(hairBottom - 22)} ${n(r + 7)} ${n(headCy + 4)} Q0 ${n(headCy - r - 12)} ${n(-r - 7)} ${n(headCy + 4)}Z" fill="${cfg.hairC}" ${ol}/>`;
+    }
+    if (cfg.dress) {
+      s += `<path d="M-15 ${n(hipY + 34)} L-17 -12 M15 ${n(hipY + 34)} L17 -12" stroke="${skin}" stroke-width="13" stroke-linecap="round"/>`;
+    } else {
+      s += `<rect x="-27" y="${n(hipY - 4)}" width="23" height="${n(-hipY - 8)}" rx="8" fill="${pants}" ${ol}/>` +
+        `<rect x="4" y="${n(hipY - 4)}" width="23" height="${n(-hipY - 8)}" rx="8" fill="${pants}" ${ol}/>`;
+    }
+    s += `<ellipse cx="-17" cy="-6" rx="17" ry="8" fill="#1f2937" ${ol}/><ellipse cx="17" cy="-6" rx="17" ry="8" fill="#1f2937" ${ol}/>` +
+      `<path d="M${n(-torsoW / 2 + 4)} ${n(shoulderY + 10)} Q${n(-torsoW / 2 - 20)} ${n((shoulderY + handY) / 2)} ${n(-torsoW / 2 - 15)} ${n(handY)}" fill="none" stroke="${top}" stroke-width="15" stroke-linecap="round"/>` +
+      `<path d="M${n(torsoW / 2 - 4)} ${n(shoulderY + 10)} Q${n(torsoW / 2 + 20)} ${n((shoulderY + handY) / 2)} ${n(torsoW / 2 + 15)} ${n(handY)}" fill="none" stroke="${top}" stroke-width="15" stroke-linecap="round"/>` +
+      `<circle cx="${n(-torsoW / 2 - 15)}" cy="${n(handY + 3)}" r="8.5" fill="${skin}" ${ol}/><circle cx="${n(torsoW / 2 + 15)}" cy="${n(handY + 3)}" r="8.5" fill="${skin}" ${ol}/>`;
+    if (cfg.dress) {
+      const hemY = hipY + 40;
+      s += `<path d="M${n(-torsoW / 2)} ${n(shoulderY)} Q0 ${n(shoulderY - 10)} ${n(torsoW / 2)} ${n(shoulderY)} L46 ${n(hemY)} Q0 ${n(hemY + 12)} -46 ${n(hemY)}Z" fill="${top}" ${ol}/>` +
+        `<path d="M-30 ${n(hipY + 2)} Q0 ${n(hipY + 10)} 30 ${n(hipY + 2)}" fill="none" stroke="#ffffff" stroke-width="6" opacity=".75"/>` +
+        `<circle cx="0" cy="${n(shoulderY + 22)}" r="6" fill="#ffffff" opacity=".85"/>`;
+    } else {
+      s += `<rect x="${n(-torsoW / 2)}" y="${n(shoulderY - 4)}" width="${torsoW}" height="${n(hipY - shoulderY + 12)}" rx="16" fill="${top}" ${ol}/>` +
+        (cfg.hoodie
+          ? `<rect x="-17" y="${n(hipY - 26)}" width="34" height="20" rx="7" fill="${shade(top, -34)}" ${ol}/><path d="M-9 ${n(shoulderY + 4)} L-6 ${n(shoulderY + 22)} M9 ${n(shoulderY + 4)} L6 ${n(shoulderY + 22)}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`
+          : `<path d="M-14 ${n(shoulderY - 2)} Q0 ${n(shoulderY + 12)} 14 ${n(shoulderY - 2)}" fill="none" stroke="#ffffff" stroke-width="5" opacity=".7"/>`);
+    }
+    s += `<circle cx="0" cy="${n(headCy)}" r="${r}" fill="${skin}" ${ol}/>`;
+    if (cfg.beard)
+      s += `<path d="M${n(-r * .78)} ${n(headCy + r * .18)} Q0 ${n(headCy + r * 1.28)} ${n(r * .78)} ${n(headCy + r * .18)} Q0 ${n(headCy + r * .58)} ${n(-r * .78)} ${n(headCy + r * .18)}Z" fill="${cfg.hairC}" opacity=".3"/>`;
+    s += `<path d="M${n(-r)} ${n(headCy - r * .12)} Q${n(-r * .92)} ${n(headCy - r * 1.08)} 0 ${n(headCy - r * 1.04)} Q${n(r * .92)} ${n(headCy - r * 1.08)} ${n(r)} ${n(headCy - r * .12)} Q${n(r * .55)} ${n(headCy - r * .52)} ${n(r * .18)} ${n(headCy - r * .34)} Q${n(-r * .2)} ${n(headCy - r * .62)} ${n(-r * .55)} ${n(headCy - r * .4)} Q${n(-r * .82)} ${n(headCy - r * .5)} ${n(-r)} ${n(headCy - r * .12)}Z" fill="${cfg.hairC}" ${ol}/>`;
+    if (cfg.bow)
+      s += `<g fill="#ec4899" ${ol}><polygon points="14,${n(headCy - r - 2)} 36,${n(headCy - r - 14)} 34,${n(headCy - r + 10)}"/><polygon points="14,${n(headCy - r - 2)} -6,${n(headCy - r - 16)} -4,${n(headCy - r + 8)}"/><circle cx="14" cy="${n(headCy - r - 2)}" r="6"/></g>`;
+    if (cfg.earrings)
+      s += `<circle cx="${n(-r - 1)}" cy="${n(headCy + r * .42)}" r="4" fill="#fbbf24"/><circle cx="${n(r + 1)}" cy="${n(headCy + r * .42)}" r="4" fill="#fbbf24"/>`;
+    return s + face(headCy, r);
+  };
+  const robot = () => {
+    const body = style === 'neon' ? '#1e293b' : '#cbd5e1';
+    const bodyDark = style === 'neon' ? '#0f172a' : '#94a3b8';
+    const eyeC = style === 'neon' ? '#f0abfc' : '#22d3ee';
+    return shadow(0, 3, 56, .32) +
+      `<rect x="-30" y="-46" width="20" height="36" rx="8" fill="${bodyDark}" ${ol}/><rect x="10" y="-46" width="20" height="36" rx="8" fill="${bodyDark}" ${ol}/>` +
+      `<rect x="-40" y="-14" width="34" height="13" rx="6" fill="${bodyDark}" ${ol}/><rect x="6" y="-14" width="34" height="13" rx="6" fill="${bodyDark}" ${ol}/>` +
+      `<path d="M-44 -104 Q-68 -84 -62 -52 M44 -104 Q68 -84 62 -52" fill="none" stroke="${bodyDark}" stroke-width="15" stroke-linecap="round"/>` +
+      `<circle cx="-62" cy="-48" r="11" fill="${body}" ${ol}/><circle cx="62" cy="-48" r="11" fill="${body}" ${ol}/>` +
+      `<rect x="-45" y="-122" width="90" height="82" rx="18" fill="${body}" ${ol}/>` +
+      `<rect x="-28" y="-106" width="56" height="44" rx="12" fill="${style === 'neon' ? '#020617' : '#e2e8f0'}" ${ol}/>` +
+      `<circle cx="0" cy="-88" r="13" fill="${main}" ${ol}/><circle cx="-4" cy="-92" r="4" fill="#fff" opacity=".8"/>` +
+      `<circle cx="-17" cy="-70" r="4.5" fill="#22c55e"/><circle cx="0" cy="-70" r="4.5" fill="#facc15"/><circle cx="17" cy="-70" r="4.5" fill="#ef4444"/>` +
+      `<rect x="-52" y="-158" width="13" height="30" rx="6" fill="${bodyDark}" ${ol}/><rect x="39" y="-158" width="13" height="30" rx="6" fill="${bodyDark}" ${ol}/>` +
+      `<line x1="0" y1="-182" x2="0" y2="-204" stroke="${bodyDark}" stroke-width="6" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="-210" r="9" fill="${main}" ${ol}/><circle cx="-3" cy="-213" r="3" fill="#fff" opacity=".85"/>` +
+      `<rect x="-42" y="-184" width="84" height="66" rx="20" fill="${body}" ${ol}/>` +
+      `<rect x="-32" y="-174" width="64" height="46" rx="14" fill="#0f172a"/>` +
+      `<circle cx="-15" cy="-154" r="7" fill="${eyeC}"/><circle cx="15" cy="-154" r="7" fill="${eyeC}"/>` +
+      `<circle cx="-17" cy="-156" r="2.2" fill="#fff"/><circle cx="13" cy="-156" r="2.2" fill="#fff"/>` +
+      `<path d="M-13 -140 Q0 -131 13 -140" fill="none" stroke="${eyeC}" stroke-width="4" stroke-linecap="round"/>` +
+      `<circle cx="-24" cy="-142" r="5" fill="#f472b6" opacity=".65"/><circle cx="24" cy="-142" r="5" fill="#f472b6" opacity=".65"/>`;
+  };
+  const cat = () => {
+    const fur = mainChosen ? main : '#f59e0b';
+    const furLight = shade(fur, 58), furDark = shade(fur, -46);
+    const collar = mainChosen ? '#f8fafc' : main;
+    return shadow(0, 3, 52, .3) +
+      `<path d="M38 -26 Q78 -34 74 -78 Q72 -104 52 -112" fill="none" stroke="${fur}" stroke-width="15" stroke-linecap="round"/>` +
+      `<path d="M52 -112 Q60 -104 58 -92" fill="none" stroke="${furDark}" stroke-width="15" stroke-linecap="round" opacity=".55"/>` +
+      `<ellipse cx="0" cy="-46" rx="45" ry="47" fill="${fur}" ${ol}/>` +
+      `<ellipse cx="0" cy="-36" rx="25" ry="31" fill="${furLight}" opacity=".9"/>` +
+      `<ellipse cx="-24" cy="-8" rx="17" ry="9" fill="${fur}" ${ol}/><ellipse cx="24" cy="-8" rx="17" ry="9" fill="${fur}" ${ol}/>` +
+      `<path d="M-24 -14 v8 M24 -14 v8" stroke="${furDark}" stroke-width="3" stroke-linecap="round"/>` +
+      `<polygon points="-34,-130 -40,-164 -8,-142" fill="${fur}" ${ol}/><polygon points="34,-130 40,-164 8,-142" fill="${fur}" ${ol}/>` +
+      `<polygon points="-31,-137 -34,-153 -17,-141" fill="#f9a8d4"/><polygon points="31,-137 34,-153 17,-141" fill="#f9a8d4"/>` +
+      `<circle cx="0" cy="-118" r="37" fill="${fur}" ${ol}/>` +
+      `<path d="M-15 -150 q2 7 0 13 M0 -153 v13 M15 -150 q-2 7 0 13" fill="none" stroke="${furDark}" stroke-width="4" stroke-linecap="round"/>` +
+      `<circle cx="-14" cy="-120" r="5.5" fill="#1f2937"/><circle cx="14" cy="-120" r="5.5" fill="#1f2937"/>` +
+      `<circle cx="-12.2" cy="-122" r="1.8" fill="#fff"/><circle cx="15.8" cy="-122" r="1.8" fill="#fff"/>` +
+      `<polygon points="-5,-108 5,-108 0,-101" fill="#ec4899"/>` +
+      `<path d="M0 -101 Q-6 -94 -13 -98 M0 -101 Q6 -94 13 -98" fill="none" stroke="#7c2d12" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M-18 -106 L-46 -111 M-18 -100 L-44 -96 M18 -106 L46 -111 M18 -100 L44 -96" stroke="${charOutline}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>` +
+      `<circle cx="-24" cy="-104" r="6" fill="#f9a8d4" opacity=".5"/><circle cx="24" cy="-104" r="6" fill="#f9a8d4" opacity=".5"/>` +
+      `<path d="M-26 -88 Q0 -76 26 -88" fill="none" stroke="${collar}" stroke-width="9" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="-79" r="7" fill="#fbbf24" ${ol}/>`;
+  };
+  const dog = () => {
+    const fur = mainChosen ? main : '#b07a45';
+    const furLight = shade(fur, 62), furDark = shade(fur, -48);
+    const collar = mainChosen ? '#f8fafc' : main;
+    return shadow(0, 3, 54, .3) +
+      `<path d="M40 -30 Q76 -44 72 -78" fill="none" stroke="${fur}" stroke-width="14" stroke-linecap="round"/>` +
+      `<ellipse cx="0" cy="-46" rx="46" ry="47" fill="${fur}" ${ol}/>` +
+      `<ellipse cx="0" cy="-36" rx="26" ry="31" fill="${furLight}" opacity=".9"/>` +
+      `<ellipse cx="-25" cy="-8" rx="18" ry="9" fill="${fur}" ${ol}/><ellipse cx="25" cy="-8" rx="18" ry="9" fill="${fur}" ${ol}/>` +
+      `<path d="M-25 -14 v8 M25 -14 v8" stroke="${furDark}" stroke-width="3" stroke-linecap="round"/>` +
+      `<ellipse cx="-38" cy="-116" rx="15" ry="35" fill="${furDark}" ${ol} transform="rotate(14 -38 -116)"/>` +
+      `<ellipse cx="38" cy="-116" rx="15" ry="35" fill="${furDark}" ${ol} transform="rotate(-14 38 -116)"/>` +
+      `<circle cx="0" cy="-120" r="38" fill="${fur}" ${ol}/>` +
+      `<circle cx="17" cy="-128" r="15" fill="${furDark}" opacity=".5"/>` +
+      `<circle cx="-15" cy="-126" r="5" fill="#1f2937"/><circle cx="15" cy="-126" r="5" fill="#1f2937"/>` +
+      `<circle cx="-13.2" cy="-128" r="1.7" fill="#fff"/><circle cx="16.8" cy="-128" r="1.7" fill="#fff"/>` +
+      `<ellipse cx="0" cy="-104" rx="20" ry="14" fill="${furLight}" ${ol}/>` +
+      `<ellipse cx="0" cy="-110" rx="8" ry="6" fill="#1f2937"/>` +
+      `<rect x="-7" y="-99" width="14" height="18" rx="7" fill="#f472b6" ${ol}/>` +
+      `<circle cx="-25" cy="-108" r="6" fill="#f9a8d4" opacity=".5"/><circle cx="25" cy="-108" r="6" fill="#f9a8d4" opacity=".5"/>` +
+      `<path d="M-27 -88 Q0 -76 27 -88" fill="none" stroke="${collar}" stroke-width="9" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="-79" r="7" fill="#fbbf24" ${ol}/>`;
+  };
+  const characterSVG = (type, cx) => {
+    const scale = (style === 'cartoon' ? 1.14 : 1) * (charList.length > 1 ? .92 : 1);
+    const body = type === 'robot' ? robot() : type === 'cat' ? cat() : type === 'dog' ? dog() : human(type);
+    const filter = style === 'neon' ? ` filter="url(#${uid}neon)"` : '';
+    return `<g transform="translate(${cx} 482) scale(${n(scale)})"${filter}>${body}</g>`;
+  };
 
   // --- طبقة السماء المشتركة ---
   const outdoor = !['space', 'rocket', 'heart', 'square', 'triangle', 'star', 'orb'].includes(kind);
@@ -3997,7 +4275,67 @@ function svgImage(t) {
   const foreground = outdoor && tod === 'night' && !['city', 'mosque', 'rain', 'snow', 'sea'].includes(kind)
     ? '' : sparkles(6, 36, 764, 34, 440, tod === 'night' ? '#e9d5ff' : '#ffffff', .5);
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="صورة مولدة محليًا">` +
+  // --- طبقة الأسلوب فوق المشهد (الافتراضي بلا طبقة، فيبقى كما كان) ---
+  let styleLayer = '';
+  if (style === 'neon') {
+    // تعتيم إضافي + خطوط وحلقات مضيئة حول عناصر الصورة وإطار نيون
+    styleLayer = `<rect width="800" height="500" fill="#020617" opacity=".16"/>` +
+      `<g fill="none" filter="url(#${uid}neon)">` +
+      `<rect x="26" y="26" width="748" height="448" rx="26" stroke="#22d3ee" stroke-width="3" opacity=".75"/>` +
+      `<rect x="40" y="40" width="720" height="420" rx="20" stroke="#f0abfc" stroke-width="2" opacity=".4"/>` +
+      `<circle cx="92" cy="92" r="27" stroke="#22d3ee" stroke-width="3" opacity=".65"/>` +
+      `<circle cx="708" cy="404" r="35" stroke="#ec4899" stroke-width="3" opacity=".55"/>` +
+      `<path d="M56 452 H300 M500 452 H744" stroke="${main}" stroke-width="4" stroke-linecap="round" opacity=".8"/>` +
+      `</g>` +
+      sparkles(14, 40, 760, 36, 440, '#67e8f9', .95) + sparkles(8, 40, 760, 36, 440, '#f0abfc', .8);
+  } else if (style === 'cartoon') {
+    // عناصر كبيرة بسيطة بحدود داكنة واضحة (والتشبع اللوني بفلتر على المشهد كله)
+    const bigStar = (x, y, R, fill) =>
+      `<polygon points="${starPoints(x, y, R, R * .45)}" fill="${fill}" stroke="#1f2937" stroke-width="5" stroke-linejoin="round"/>`;
+    styleLayer = bigStar(84, 88, 32, '#facc15') + bigStar(718, 92, 27, '#f472b6') + bigStar(676, 424, 24, '#38bdf8') +
+      `<circle cx="72" cy="436" r="27" fill="#f472b6" stroke="#1f2937" stroke-width="5"/><circle cx="63" cy="427" r="8" fill="#fff" opacity=".75"/>` +
+      `<circle cx="738" cy="452" r="21" fill="#facc15" stroke="#1f2937" stroke-width="5"/><circle cx="731" cy="445" r="6" fill="#fff" opacity=".75"/>`;
+  } else if (style === 'natural') {
+    // نفس الألوان الهادئة الحالية مع تفاصيل إضافية مناسبة للمشهد
+    if (outdoor && kind !== 'rain') styleLayer += clouds(2, 150);
+    if (outdoor && tod !== 'night' && !['rain', 'snow', 'city'].includes(kind)) styleLayer += birds(3);
+    if (['mountain', 'forest', 'moon', 'river'].includes(kind)) styleLayer += mist(432, .12);
+    if (['forest', 'mountain', 'moon', 'sun', 'river', 'farm', 'school', 'flowers'].includes(kind)) {
+      styleLayer += grass(499, 42, tod === 'night' ? '#166534' : '#22c55e', tod !== 'night');
+      if (tod === 'night') styleLayer += fireflies(14);
+    }
+    if (kind === 'sea' || kind === 'river') styleLayer += sparkles(10, 40, 760, 336, 462, '#e0f2fe', .8);
+    if (kind === 'desert') styleLayer += sparkles(8, 40, 760, 380, 485, '#fde68a', .7);
+    if (kind === 'snow') styleLayer += sparkles(8, 40, 760, 380, 485, '#ffffff', .8);
+    if (kind === 'rain') styleLayer += sparkles(8, 40, 760, 420, 488, '#bae6fd', .7);
+    if (kind === 'city' || kind === 'mosque') styleLayer += sparkles(6, 40, 760, 40, 300, '#fef9c3', .55);
+    if (['space', 'orb', 'heart', 'square', 'triangle', 'star', 'rocket'].includes(kind))
+      styleLayer += sparkles(10, 36, 764, 30, 452, '#fde68a', .75);
+  }
+
+  // --- الشخصيات في مقدمة الصورة أسفلها ---
+  const charXs = charList.length === 1 ? [598] : charList.length === 2 ? [308, 492] : [218, 400, 582];
+  const charLayer = charList.map((c, i) => characterSVG(c, charXs[i])).join('');
+
+  const styleDefs =
+    (style === 'neon'
+      ? `<filter id="${uid}neon" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
+      : '') +
+    (style === 'cartoon'
+      ? `<filter id="${uid}cartoon" x="-3%" y="-3%" width="106%" height="106%"><feColorMatrix type="saturate" values="1.6"/><feComponentTransfer><feFuncR type="linear" slope="1.07" intercept="-0.035"/><feFuncG type="linear" slope="1.07" intercept="-0.035"/><feFuncB type="linear" slope="1.07" intercept="-0.035"/></feComponentTransfer></filter>`
+      : '');
+  const frame = style === 'neon'
+    ? `<rect x="10" y="10" width="780" height="480" rx="22" fill="none" stroke="#22d3ee" stroke-width="4" filter="url(#${uid}neon)"/><rect x="18" y="18" width="764" height="464" rx="18" fill="none" stroke="#ec4899" stroke-width="2" opacity=".75" filter="url(#${uid}neon)"/>`
+    : style === 'cartoon'
+      ? `<rect x="8" y="8" width="784" height="484" rx="22" fill="none" stroke="#1f2937" stroke-width="10"/>`
+      : `<rect x="7" y="7" width="786" height="486" rx="20" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2"/>`;
+  const sceneLayer = style === 'cartoon'
+    ? `<g filter="url(#${uid}cartoon)">${sky}${scene}${foreground}</g>`
+    : `${sky}${scene}${foreground}`;
+  const svgAttrs = (style ? ` data-style="${style}"` : '') +
+    (charList.length ? ` data-characters="${charList.join(',')}"` : '');
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="صورة مولدة محليًا"${svgAttrs}>` +
     `<defs>` +
     `<linearGradient id="${uid}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.sky[0]}"/><stop offset=".55" stop-color="${PAL.sky[1]}"/><stop offset="1" stop-color="${PAL.sky[2]}"/></linearGradient>` +
     `<linearGradient id="${uid}water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL.water[0]}"/><stop offset="1" stop-color="${PAL.water[1]}"/></linearGradient>` +
@@ -4012,10 +4350,19 @@ function svgImage(t) {
     `<radialGradient id="${uid}glow"><stop offset="0" stop-color="#fde68a" stop-opacity=".75"/><stop offset=".45" stop-color="#fde68a" stop-opacity=".26"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>` +
     `<radialGradient id="${uid}vig" cx=".5" cy=".46" r=".78"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>` +
     `<filter id="${uid}soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>` +
+    styleDefs +
     `</defs>` +
-    `<rect width="800" height="500" fill="url(#${uid}bg)"/>${sky}${scene}${foreground}` +
-    `<rect width="800" height="500" fill="url(#${uid}vig)"/><rect x="7" y="7" width="786" height="486" rx="20" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2"/></svg>`;
-  return { svg, reply: 'دي صورتك، اتولدت من وصفك بتفاصيل أغنى. لو عايز لون أو شكل أو وقت تاني (نهار/غروب/ليل) قولي.' };
+    `<rect width="800" height="500" fill="url(#${uid}bg)"/>${sceneLayer}${styleLayer}` +
+    `<rect width="800" height="500" fill="url(#${uid}vig)"/>${charLayer}${frame}</svg>`;
+  const styleLabel = { neon: 'نيون', natural: 'طبيعي', cartoon: 'كرتوني' }[style];
+  let replyText = 'دي صورتك، اتولدت من وصفك';
+  if (style) replyText += ` بأسلوب ${styleLabel}`;
+  if (charList.length) replyText += `، وفي مقدمتها ${charList.map(c => CHAR_LABEL[c]).join(' و')}`;
+  replyText += ' وبتفاصيل أغنى. ';
+  replyText += style
+    ? `لو عايز تجرب أسلوب تاني قولي: ${['نيون', 'طبيعي', 'كرتوني'].filter(s => s !== styleLabel).join(' أو ')}، أو غيّر اللون أو الوقت (نهار/غروب/ليل).`
+    : 'لو عايز أسلوب معين قولي: نيون أو طبيعي أو كرتوني، أو غيّر اللون أو الوقت (نهار/غروب/ليل).';
+  return { svg, reply: replyText };
 }
 
 // ---------- بحث قاعدة المعرفة (مطابقة كاملة أو جزئية ذكية) ----------
@@ -4189,7 +4536,7 @@ function replySingle(input, opts = {}) {
   if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو، أنا في خدمتك دايمًا.' };
   if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة، أشوفك على خير.' };
   if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور أغنى بالتفاصيل، وأصنع فيديوهات متعددة المشاهد بترجمة وتعليق صوتي اختياري، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
+    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
   }
   if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
     const d = new Date();
@@ -4267,8 +4614,9 @@ function reply(input, opts = {}) {
 window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, followUpQuestions };
 </script>
 <script>
-// محرك فيديو AIMIO في المتصفح — مشاهد متعددة متتابعة بترجمة على الشاشة
-// وتعليق صوتي اختياري (speechSynthesis)، وتصدير MP4 من الخادم المحلي إن أمكن،
+// محرك فيديو AIMIO في المتصفح — مشاهد متتابعة بكاميرا وانتقالات وشخصيات
+// وأساليب بصرية وترجمة متزامنة على الشاشة
+// وصوت اختياري (speechSynthesis)، وتصدير MP4 من الخادم المحلي إن أمكن،
 // وإلا MediaRecorder (MP4 إن دعمه المتصفح، وإلا WebM). بلا أي API خارجي.
 (function () {
   'use strict';
@@ -4599,7 +4947,316 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
     ctx.restore(); ctx.globalAlpha = base;
   }
 
-  function drawScene(ctx, W, H, scene, t, progress, fade) {
+  // ---------- كاميرا وأسلوب بصري وشخصية وترجمة متزامنة ----------
+  function _clamp01(v) { v = Number(v); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0; }
+  function _ease(v) { v = _clamp01(v); return v * v * (3 - 2 * v); }
+  function _lerp(a, b, p) { return a + (b - a) * p; }
+  function _styleKind(scene) {
+    const s = String((scene && scene.style) || '').toLowerCase();
+    if (s === 'neon' || s.includes('نيون')) return 'neon';
+    if (s === 'cartoon' || s.includes('كرتون')) return 'cartoon';
+    return 'natural';
+  }
+  function _characterKind(scene) {
+    const c = String((scene && scene.character) || '').trim().toLowerCase();
+    if (!c || c === 'none' || c === 'null') return null;
+    const aliases = {
+      boy: 'boy', 'ولد': 'boy', girl: 'girl', 'بنت': 'girl', child: 'child', 'طفل': 'child',
+      man: 'man', 'رجل': 'man', woman: 'woman', 'امرأة': 'woman', 'امراه': 'woman',
+      robot: 'robot', 'روبوت': 'robot', cat: 'cat', 'قط': 'cat', 'قطة': 'cat',
+      dog: 'dog', 'كلب': 'dog', person: 'person', character: 'person', 'شخصية': 'person',
+    };
+    return aliases[c] || 'person';
+  }
+  // حركة كاميرا حقيقية حول مركز المشهد حسب تقدمه؛ العنوان والترجمة خارجها
+  function _applyCamera(ctx, W, H, scene, sp) {
+    const cam = String(scene.camera || '').toLowerCase().replace(/_/g, '-')
+      .replace('zoomin', 'zoom-in').replace('zoomout', 'zoom-out')
+      .replace('panleft', 'pan-left').replace('panright', 'pan-right');
+    const p = _ease(sp);
+    let scale = 1, tx = 0;
+    if (cam === 'zoom-in') scale = _lerp(1.03, 1.2, p);
+    else if (cam === 'zoom-out') scale = _lerp(1.2, 1.03, p);
+    else if (cam === 'pan-left') { scale = 1.13; tx = _lerp(W * 0.04, -W * 0.04, p); }
+    else if (cam === 'pan-right') { scale = 1.13; tx = _lerp(-W * 0.04, W * 0.04, p); }
+    ctx.translate(W / 2 + tx, H / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-W / 2, -H / 2);
+  }
+  function _subtitleLayout(subtitle) {
+    const words = String(subtitle || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = [], len = 0;
+    words.forEach((word, index) => {
+      if (line.length && len + 1 + word.length > 46) { lines.push(line); line = []; len = 0; }
+      len += (line.length ? 1 : 0) + word.length;
+      line.push({ word, index });
+    });
+    if (line.length) lines.push(line);
+    return { words, lines };
+  }
+  // غسلة الأسلوب داخل المشهد (قبل الشخصية): نيون متوهج / كرتوني مشبع
+  function _styleWash(ctx, W, H, scene, style, t) {
+    if (style === 'natural') return;
+    const base = ctx.globalAlpha;
+    ctx.save();
+    if (style === 'neon') {
+      ctx.fillStyle = 'rgba(2,0,26,.3)'; ctx.fillRect(0, 0, W, H);
+      const cols = ['#22d3ee', '#e879f9', '#818cf8'];
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { // خطوط أفق مضيئة نابضة
+        const y = H * (0.7 + i * 0.09);
+        ctx.globalAlpha = base * (0.4 + 0.25 * Math.abs(Math.sin(t * 2 + i * 1.4)));
+        ctx.strokeStyle = cols[i]; ctx.lineWidth = 2.4;
+        ctx.shadowBlur = 14; ctx.shadowColor = cols[i];
+        ctx.beginPath(); ctx.moveTo(W * 0.04, y); ctx.lineTo(W * 0.96, y); ctx.stroke();
+      }
+      ctx.shadowBlur = 10;
+      for (let i = 0; i < 7; i++) { // أشعة منظور من نقطة الأفق
+        ctx.globalAlpha = base * 0.3;
+        ctx.strokeStyle = cols[i % 3]; ctx.shadowColor = cols[i % 3]; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(W / 2, H * 0.7);
+        ctx.lineTo(W * (0.02 + i * 0.16), H); ctx.stroke();
+      }
+    } else { // cartoon: تشبع دافئ ونقاط نصفية في الزوايا
+      ctx.fillStyle = 'rgba(255,140,0,.1)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(0,170,255,.07)'; ctx.fillRect(0, 0, W, H * 0.55);
+      ctx.fillStyle = 'rgba(255,255,255,.5)';
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) {
+        ctx.globalAlpha = base * (0.35 - r * 0.07);
+        ctx.beginPath(); ctx.arc(26 + c * 22 + (r % 2) * 11, 26 + r * 22, 4.6 - r * 0.7, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(W - 26 - c * 22 - (r % 2) * 11, 26 + r * 22, 4.6 - r * 0.7, 0, 7); ctx.fill();
+      }
+    }
+    ctx.restore(); ctx.globalAlpha = base; ctx.shadowBlur = 0;
+  }
+  // إطار ثابت حول الشاشة حسب الأسلوب (لا يتحرك مع الكاميرا)
+  function _styleFrame(ctx, W, H, style, t) {
+    if (style === 'natural') return;
+    const base = ctx.globalAlpha;
+    ctx.save();
+    if (style === 'neon') {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#22d3ee'); g.addColorStop(0.5, '#818cf8'); g.addColorStop(1, '#e879f9');
+      ctx.strokeStyle = g; ctx.lineWidth = 3;
+      ctx.shadowBlur = 16 + Math.sin(t * 3) * 5; ctx.shadowColor = '#22d3ee';
+      ctx.beginPath(); ctx.rect(10, 10, W - 20, H - 20); ctx.stroke();
+      ctx.globalAlpha = base * 0.65; ctx.lineWidth = 1.4; ctx.shadowColor = '#e879f9';
+      ctx.beginPath(); ctx.rect(18, 18, W - 36, H - 36); ctx.stroke();
+    } else { // cartoon: حدود سميكة داكنة بخط داخلي أبيض
+      ctx.strokeStyle = '#111827'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.rect(5, 5, W - 10, H - 10); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.rect(14, 14, W - 28, H - 28); ctx.stroke();
+    }
+    ctx.restore(); ctx.globalAlpha = base; ctx.shadowBlur = 0;
+  }
+  // شخصية بسيطة متحركة تمشي وتقفز بخفة أسفل المشهد مع ظل
+  function _drawCharacter(ctx, W, H, scene, t, sp, groundY, style) {
+    const kind = _characterKind(scene);
+    if (!kind) return;
+    const base = ctx.globalAlpha, k = H / 480;
+    const x = _lerp(W * 0.15, W * 0.85, _ease(sp));
+    const walk = Math.sin(t * 9);
+    const animal = kind === 'cat' || kind === 'dog';
+    const hop = Math.abs(Math.sin(t * 4.5)) * (animal ? 11 : 6) * k;
+    const outline = style === 'cartoon' ? '#111827' : style === 'neon' ? '#67e8f9' : null;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (style === 'neon') { ctx.shadowBlur = 15; ctx.shadowColor = '#22d3ee'; }
+    const fillStroke = color => {
+      ctx.fillStyle = color; ctx.fill();
+      if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = 3 * k; ctx.stroke(); }
+    };
+    const limb = (x1, y1, x2, y2, color, w) => {
+      if (outline) {
+        ctx.strokeStyle = outline; ctx.lineWidth = (w + 3.4) * k;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+      ctx.strokeStyle = color; ctx.lineWidth = w * k;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    };
+    // الظل على الأرض ينكمش مع القفز
+    ctx.globalAlpha = base * 0.35; ctx.fillStyle = '#000'; ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.ellipse(x, groundY + 5 * k, (animal ? 36 : 25) * k * (1 - Math.min(0.35, hop / (34 * k))), 6 * k, 0, 0, 7);
+    ctx.fill(); ctx.globalAlpha = base;
+    if (style === 'neon') { ctx.shadowBlur = 15; ctx.shadowColor = '#22d3ee'; }
+
+    if (animal) {
+      const u = k, bodyY = groundY - hop - 32 * u;
+      const fur = kind === 'cat' ? '#f59e0b' : '#b45309';
+      const wag = Math.sin(t * 7) * 9 * u;
+      limb(x - 30 * u, bodyY - 4 * u, x - 52 * u, bodyY - 26 * u + wag, fur, 7); // ذيل
+      for (const [lx, ph] of [[-22, 0], [-12, Math.PI], [16, Math.PI], [26, 0]])
+        limb(x + lx * u, bodyY + 10 * u, x + lx * u + Math.sin(t * 9 + ph) * 11 * u, groundY - hop, fur, 7);
+      ctx.beginPath(); ctx.ellipse(x, bodyY, 34 * u, 18 * u, 0, 0, 7); fillStroke(fur);
+      if (kind === 'dog') { // بقعة
+        ctx.beginPath(); ctx.ellipse(x - 8 * u, bodyY - 4 * u, 13 * u, 9 * u, 0.4, 0, 7);
+        ctx.fillStyle = '#92400e'; ctx.fill();
+      } else { // خطوط القطة
+        ctx.strokeStyle = 'rgba(146,64,14,.7)'; ctx.lineWidth = 3.4 * u;
+        for (const sx of [-16, -4, 8]) {
+          ctx.beginPath(); ctx.moveTo(x + sx * u, bodyY - 15 * u);
+          ctx.lineTo(x + (sx + 3) * u, bodyY + 2 * u); ctx.stroke();
+        }
+      }
+      const hx = x + 40 * u, hy = bodyY - 16 * u;
+      if (kind === 'cat') for (const ex of [-11, 9]) { // أذنان مثلثتان
+        ctx.beginPath(); ctx.moveTo(hx + ex * u - 6 * u, hy - 10 * u);
+        ctx.lineTo(hx + ex * u, hy - 26 * u); ctx.lineTo(hx + ex * u + 7 * u, hy - 9 * u);
+        ctx.closePath(); fillStroke(fur);
+      } else { // أذن متدلية
+        ctx.beginPath(); ctx.ellipse(hx - 12 * u, hy - 2 * u, 7 * u, 15 * u, 0.35, 0, 7);
+        fillStroke('#92400e');
+      }
+      ctx.beginPath(); ctx.arc(hx, hy, 17 * u, 0, 7); fillStroke(fur);
+      ctx.beginPath(); ctx.ellipse(hx + 14 * u, hy + 6 * u, 10 * u, 7 * u, 0, 0, 7);
+      fillStroke(kind === 'cat' ? '#fde68a' : '#d6a05a');
+      ctx.fillStyle = '#111827';
+      ctx.beginPath(); ctx.arc(hx + 6 * u, hy - 4 * u, 2.6 * u, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(hx + 22 * u, hy + 3 * u, 3 * u, 0, 7); ctx.fill();
+      ctx.strokeStyle = scene.color || '#ef4444'; ctx.lineWidth = 5 * u; // طوق
+      ctx.beginPath(); ctx.arc(hx - 8 * u, hy + 8 * u, 12 * u, 0.4, 2.4); ctx.stroke();
+    } else if (kind === 'robot') {
+      const u = k, feetY = groundY - hop;
+      const metal = '#cbd5e1', dark = '#475569', accent = scene.color || '#38bdf8';
+      limb(x - 10 * u, feetY - 30 * u, x - 10 * u + walk * 13 * u, feetY, dark, 9);
+      limb(x + 10 * u, feetY - 30 * u, x + 10 * u - walk * 13 * u, feetY, dark, 9);
+      limb(x - 24 * u, feetY - 66 * u, x - 34 * u - walk * 9 * u, feetY - 38 * u, metal, 9);
+      limb(x + 24 * u, feetY - 66 * u, x + 34 * u + walk * 9 * u, feetY - 38 * u, metal, 9);
+      ctx.beginPath(); ctx.roundRect(x - 25 * u, feetY - 76 * u, 50 * u, 50 * u, 12 * u);
+      fillStroke(metal);
+      ctx.beginPath(); ctx.arc(x, feetY - 52 * u, 9 * u + Math.sin(t * 5) * 1.6 * u, 0, 7);
+      fillStroke(accent);
+      const hy = feetY - 76 * u;
+      ctx.beginPath(); ctx.roundRect(x - 24 * u, hy - 42 * u, 48 * u, 40 * u, 11 * u);
+      fillStroke('#e2e8f0');
+      limb(x, hy - 42 * u, x, hy - 58 * u, dark, 4); // هوائي
+      ctx.beginPath(); ctx.arc(x, hy - 62 * u, 5.5 * u, 0, 7);
+      fillStroke(Math.sin(t * 6) > 0 ? '#f87171' : '#7f1d1d');
+      ctx.fillStyle = '#0891b2';
+      ctx.beginPath(); ctx.arc(x - 10 * u, hy - 24 * u, 5 * u, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 10 * u, hy - 24 * u, 5 * u, 0, 7); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 3 * u;
+      ctx.beginPath(); ctx.moveTo(x - 9 * u, hy - 11 * u); ctx.lineTo(x + 9 * u, hy - 11 * u); ctx.stroke();
+    } else {
+      const scaleF = kind === 'child' ? 0.68 : kind === 'boy' || kind === 'girl' ? 0.84 : 1;
+      const u = k * scaleF, feetY = groundY - hop;
+      const hipY = feetY - 36 * u, shoulderY = hipY - 38 * u;
+      const headR = 16 * u, headCY = shoulderY - headR - 5 * u;
+      const skin = '#f2c49b', hair = kind === 'woman' || kind === 'girl' ? '#5b3413' : '#2f2118';
+      const shirt = { boy: '#2563eb', girl: '#ec4899', child: '#f59e0b', man: '#0f766e', woman: '#9333ea', person: scene.color || '#6366f1' }[kind];
+      const pants = '#334155', dress = kind === 'girl' || kind === 'woman';
+      limb(x, hipY, x + walk * 16 * u, feetY, dress ? skin : pants, 10);
+      limb(x, hipY, x - walk * 16 * u, feetY, dress ? skin : pants, 10);
+      ctx.fillStyle = '#111827'; // حذاءان
+      ctx.beginPath(); ctx.ellipse(x + walk * 16 * u + 4 * u, feetY - 2 * u, 8 * u, 4 * u, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x - walk * 16 * u + 4 * u, feetY - 2 * u, 8 * u, 4 * u, 0, 0, 7); ctx.fill();
+      limb(x - 13 * u, shoulderY + 7 * u, x - 20 * u - walk * 10 * u, hipY - 2 * u, shirt, 9);
+      limb(x + 13 * u, shoulderY + 7 * u, x + 20 * u + walk * 10 * u, hipY - 2 * u, shirt, 9);
+      if (dress) {
+        ctx.beginPath(); ctx.moveTo(x - 14 * u, shoulderY);
+        ctx.lineTo(x + 14 * u, shoulderY); ctx.lineTo(x + 26 * u, hipY + 16 * u);
+        ctx.lineTo(x - 26 * u, hipY + 16 * u); ctx.closePath(); fillStroke(shirt);
+      } else {
+        ctx.beginPath(); ctx.roundRect(x - 15 * u, shoulderY, 30 * u, 42 * u, 11 * u);
+        fillStroke(shirt);
+      }
+      if (dress) { // شعر طويل خلف الرأس
+        ctx.beginPath(); ctx.roundRect(x - headR - 4 * u, headCY - headR, (headR + 4 * u) * 2, 48 * u, 13 * u);
+        fillStroke(hair);
+        if (kind === 'girl') { ctx.beginPath(); ctx.arc(x, headCY - headR - 5 * u, 8 * u, 0, 7); fillStroke(hair); }
+      }
+      ctx.beginPath(); ctx.arc(x, headCY, headR, 0, 7); fillStroke(skin);
+      if (!dress) { // شعر قصير
+        ctx.beginPath(); ctx.arc(x, headCY - 2 * u, headR, Math.PI * 1.02, Math.PI * 1.98);
+        ctx.closePath(); fillStroke(hair);
+      }
+      if (kind === 'boy') { // قبعة
+        ctx.beginPath(); ctx.arc(x, headCY - 3 * u, headR + 1 * u, Math.PI, 0); ctx.closePath();
+        fillStroke('#ef4444');
+        ctx.beginPath(); ctx.ellipse(x + headR + 5 * u, headCY - 4 * u, 11 * u, 4 * u, 0, 0, 7);
+        fillStroke('#ef4444');
+      }
+      if (kind === 'man') { // لحية خفيفة
+        ctx.globalAlpha = base * 0.85;
+        ctx.beginPath(); ctx.ellipse(x + 3 * u, headCY + 10 * u, 11 * u, 8 * u, 0, 0, 7);
+        ctx.fillStyle = hair; ctx.fill(); ctx.globalAlpha = base;
+      }
+      ctx.fillStyle = '#111827';
+      ctx.beginPath(); ctx.arc(x + 5 * u, headCY, 2.2 * u, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 12 * u, headCY, 2.2 * u, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 2.4 * u;
+      ctx.beginPath(); ctx.arc(x + 8 * u, headCY + 5 * u, 6 * u, 0.15 * Math.PI, 0.75 * Math.PI); ctx.stroke();
+    }
+    ctx.restore(); ctx.globalAlpha = base; ctx.shadowBlur = 0;
+  }
+  // ترجمة متزامنة: الكلمات تظهر تدريجيًا والحالية مبرزة (كاراوكي، من اليمين)
+  function _drawSubtitle(ctx, W, H, scene, layout, sp, style, boxH) {
+    const { words, lines } = layout;
+    if (!lines.length) return;
+    const base = ctx.globalAlpha;
+    const current = Math.min(words.length - 1, Math.floor(_clamp01(sp) * words.length));
+    const visible = Math.min(3, lines.length);
+    const curLine = lines.findIndex(l => l.some(w => w.index === current));
+    const startLine = curLine < 0 ? 0 : Math.max(0, Math.min(curLine - 1, lines.length - visible));
+    const shown = lines.slice(startLine, startLine + visible);
+    ctx.fillStyle = style === 'neon' ? 'rgba(4,0,32,.72)' : 'rgba(0,0,0,.55)';
+    ctx.beginPath(); ctx.roundRect(46, H - boxH - 22, W - 92, boxH, 14); ctx.fill();
+    if (style !== 'natural') {
+      ctx.strokeStyle = style === 'neon' ? '#22d3ee' : '#111827';
+      ctx.lineWidth = style === 'neon' ? 2 : 4;
+      if (style === 'neon') { ctx.shadowBlur = 12; ctx.shadowColor = '#22d3ee'; }
+      ctx.beginPath(); ctx.roundRect(46, H - boxH - 22, W - 92, boxH, 14); ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    const measure = ctx.measureText
+      ? w => ctx.measureText(w).width
+      : w => String(w).length * 14;
+    ctx.textAlign = 'center';
+    shown.forEach((line, li) => {
+      const y = H - boxH + 14 + (li + 1) * 36 - 22;
+      ctx.font = 'bold 27px system-ui,sans-serif'; // قياس ثابت حتى لا يقفز النص
+      const widths = line.map(({ word }) => measure(word));
+      const space = Math.max(6, measure(' '));
+      const total = widths.reduce((a, w) => a + w, 0) + space * (line.length - 1);
+      let right = W / 2 + total / 2; // العربية تبدأ من اليمين
+      line.forEach((item, wi) => {
+        const w = widths[wi], cxw = right - w / 2;
+        if (item.index === current) {
+          ctx.globalAlpha = base;
+          ctx.fillStyle = style === 'neon' ? '#e879f9' : '#fde047';
+          if (style === 'neon') { ctx.shadowBlur = 14; ctx.shadowColor = '#e879f9'; }
+          ctx.beginPath(); ctx.roundRect(cxw - w / 2 - 7, y - 27, w + 14, 36, 10); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.font = 'bold 27px system-ui,sans-serif';
+          ctx.fillStyle = style === 'neon' ? '#fff' : '#1f2937';
+        } else {
+          ctx.font = '25px system-ui,sans-serif';
+          ctx.globalAlpha = base * (item.index < current ? 0.95 : 0.38);
+          ctx.fillStyle = '#fff';
+        }
+        ctx.fillText(item.word, cxw, y);
+        right -= w + space;
+      });
+    });
+    ctx.globalAlpha = base; ctx.shadowBlur = 0;
+  }
+
+  // progress: تقدم الفيديو كله (لشريط التقدم)؛ sceneProgress اختياري لتقدم
+  // المشهد وحده (كاميرا/كاراوكي/شخصية)، وبدونه يُعامل progress كتقدم مشهد
+  // حتى يبقى أي مستدعٍ قديم بالمعاملات السبعة يعمل كما هو.
+  function drawScene(ctx, W, H, scene, t, progress, fade, sceneProgress) {
+    scene = scene || {};
+    t = Number(t) || 0;
+    const sp = _clamp01(sceneProgress !== undefined ? sceneProgress
+      : scene.sceneProgress !== undefined ? scene.sceneProgress
+      : scene.progress !== undefined ? scene.progress : progress);
+    const fadeA = fade === undefined ? 1 : _clamp01(fade);
+    const style = _styleKind(scene);
+    const layout = _subtitleLayout(scene.subtitle);
+    const boxH = Math.min(3, layout.lines.length) * 36 + 18;
+    const groundY = layout.lines.length ? H - boxH - 30 : H * 0.9;
     const palettes = {
       sea: ['#0a1e46', '#1e5aa0'], sky: ['#183c8c', '#78b4f0'], city: ['#080a28', '#321e5a'],
       forest: ['#0a3228', '#286e46'], space: ['#020210', '#180a3c'], moon: ['#04061a', '#1e1b4b'],
@@ -4610,10 +5267,13 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
     };
     const [top, bottom] = palettes[scene.type] || palettes.orb;
     const seed = _sceneSeed(scene);
+    // كل ما داخل save/restore يتحرك مع الكاميرا؛ العنوان والترجمة بعدها ثابتان
+    ctx.save();
+    _applyCamera(ctx, W, H, scene, sp);
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, top); g.addColorStop(0.58, bottom); g.addColorStop(1, _shade(bottom, -36));
     ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.globalAlpha = fade;
+    ctx.globalAlpha = fadeA;
     // توهّج لوني ناعم خلف بؤرة المشهد
     const glowX = scene.type === 'sea' ? W * 0.8 : W / 2;
     const glowY = ['sun', 'heart', 'space', 'orb', 'moon'].includes(scene.type) ? H * 0.46 : H * 0.24;
@@ -4917,32 +5577,40 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
       ctx.beginPath(); ctx.ellipse(cx, cy, 152, 40, -0.27 + Math.sin(t) * 0.05, 0, 7); ctx.stroke();
     }
     ctx.restore();
-    // مقدمة حية + تدرّج أطراف، قبل العنوان والترجمة حتى يبقيا واضحين
-    ctx.globalAlpha = fade; ctx.shadowBlur = 0;
+    // مقدمة حية + أسلوب بصري + شخصية متحركة، كلها داخل حركة الكاميرا
+    ctx.globalAlpha = fadeA; ctx.shadowBlur = 0;
     _foreground(ctx, W, H, scene, t, seed);
+    _styleWash(ctx, W, H, scene, style, t);
+    ctx.globalAlpha = fadeA;
+    _drawCharacter(ctx, W, H, scene, t, sp, groundY, style);
+    ctx.restore(); // نهاية الكاميرا: ما يلي ثابت على الشاشة
+    ctx.globalAlpha = fadeA; ctx.shadowBlur = 0;
     _vignette(ctx, W, H);
-    // عنوان المشهد + ترجمة
-    ctx.globalAlpha = fade; ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 34px system-ui,sans-serif';
-    ctx.shadowBlur = 14; ctx.shadowColor = scene.color || '#6366f1';
+    ctx.globalAlpha = fadeA;
+    _styleFrame(ctx, W, H, style, t);
+    // عنوان المشهد ثابت + خط تقدم المشهد تحته
+    ctx.globalAlpha = fadeA; ctx.textAlign = 'center';
+    ctx.font = 'bold 34px system-ui,sans-serif';
+    if (style === 'cartoon') {
+      ctx.strokeStyle = '#111827'; ctx.lineWidth = 6; ctx.lineJoin = 'round';
+      ctx.strokeText(scene.title || '', cx, 52);
+    }
+    ctx.fillStyle = '#fff';
+    ctx.shadowBlur = style === 'neon' ? 22 : 14;
+    ctx.shadowColor = style === 'neon' ? '#e879f9' : scene.color || '#6366f1';
     ctx.fillText(scene.title || '', cx, 52);
     ctx.shadowBlur = 0;
-    const words = String(scene.subtitle || '').split(/\s+/);
-    const lines = []; let line = '';
-    for (const w of words) {
-      if ((line + ' ' + w).trim().length > 46 && line) { lines.push(line); line = w; }
-      else line = (line + ' ' + w).trim();
-    }
-    if (line) lines.push(line);
-    ctx.font = '25px system-ui,sans-serif';
-    const shown = lines.slice(0, 3);
-    const boxH = shown.length * 36 + 18;
-    ctx.fillStyle = 'rgba(0,0,0,.55)';
-    ctx.beginPath(); ctx.roundRect(46, H - boxH - 22, W - 92, boxH, 14); ctx.fill();
-    ctx.fillStyle = '#fff';
-    shown.forEach((l, i) => ctx.fillText(l, cx, H - boxH + 14 + (i + 1) * 36 - 22));
-    ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, H - 5, W * Math.min(1, progress), 5);
-    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(255,255,255,.3)';
+    ctx.beginPath(); ctx.roundRect(cx - 42, 63, 84, 5, 3); ctx.fill();
+    ctx.fillStyle = style === 'neon' ? '#22d3ee' : style === 'cartoon' ? '#facc15' : scene.color || '#38bdf8';
+    if (sp > 0) { ctx.beginPath(); ctx.roundRect(cx - 42, 63, 84 * sp, 5, 3); ctx.fill(); }
+    // ترجمة متزامنة ثابتة (كاراوكي حسب تقدم المشهد)
+    ctx.globalAlpha = fadeA;
+    _drawSubtitle(ctx, W, H, scene, layout, sp, style, boxH);
+    ctx.globalAlpha = fadeA;
+    ctx.fillStyle = style === 'neon' ? '#e879f9' : style === 'cartoon' ? '#facc15' : '#38bdf8';
+    ctx.fillRect(0, H - 5, W * _clamp01(progress === undefined ? sp : progress), 5);
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   }
 
   function speak(text) {
@@ -4967,6 +5635,57 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
     return { url: URL.createObjectURL(blob), ext: 'mp4', note: 'MP4 متوافق مع الموبايل' };
   }
 
+  // انتقال بين مشهدين: يُرسم كل مشهد كاملًا في طبقة خارج الشاشة ثم يُمزجان
+  // حسب transition المشهد الداخل (fade شفافية، slide إزاحة، zoom تكبير، wipe قصّ)
+  let _layerA = null, _layerB = null;
+  function _layer(which, W, H) {
+    let c = which ? _layerB : _layerA;
+    if (!c) {
+      c = document.createElement('canvas');
+      if (which) _layerB = c; else _layerA = c;
+    }
+    if (c.width !== W) c.width = W;
+    if (c.height !== H) c.height = H;
+    return c;
+  }
+  function _drawTransition(ctx, W, H, prev, next, prevT, nextT, overall, p, nextSp) {
+    const type = ['fade', 'slide', 'zoom', 'wipe'].includes(next.transition)
+      ? next.transition : 'fade';
+    const a = _layer(0, W, H), b = _layer(1, W, H);
+    drawScene(a.getContext('2d'), W, H, prev, prevT, overall, 1, 1);
+    drawScene(b.getContext('2d'), W, H, next, nextT, overall, 1, nextSp);
+    const e = _ease(p);
+    ctx.save(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (type === 'fade') {
+      ctx.drawImage(a, 0, 0);
+      ctx.globalAlpha = e;
+      ctx.drawImage(b, 0, 0);
+    } else if (type === 'slide') {
+      ctx.drawImage(a, -e * W, 0);
+      ctx.drawImage(b, (1 - e) * W, 0);
+    } else if (type === 'zoom') {
+      const drawScaled = (img, s, alpha) => {
+        ctx.save(); ctx.globalAlpha = alpha;
+        ctx.translate(W / 2, H / 2); ctx.scale(s, s);
+        ctx.drawImage(img, -W / 2, -H / 2);
+        ctx.restore();
+      };
+      drawScaled(a, 1 + 0.14 * e, 1 - e);
+      drawScaled(b, 0.86 + 0.14 * e, e);
+    } else { // wipe: قصّ يكشف المشهد الجديد تدريجيًا مع حافة مضيئة
+      ctx.drawImage(a, 0, 0);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W * e, H); ctx.clip();
+      ctx.drawImage(b, 0, 0);
+      ctx.restore();
+      ctx.strokeStyle = next.color || '#38bdf8'; ctx.lineWidth = 4;
+      ctx.shadowBlur = 12; ctx.shadowColor = next.color || '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(W * e, 0); ctx.lineTo(W * e, H); ctx.stroke();
+    }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+
   async function exportViaRecorder(plan, voiceOn) {
     const W = 854, H = 480, canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
@@ -4981,14 +5700,30 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
     const total = plan.scenes.reduce((a, s) => a + s.seconds, 0);
     rec.start();
     let elapsed = 0;
-    for (const scene of plan.scenes) {
+    for (let idx = 0; idx < plan.scenes.length; idx++) {
+      const scene = plan.scenes[idx];
+      const prev = idx > 0 ? plan.scenes[idx - 1] : null;
+      const prevStart = prev ? elapsed - prev.seconds : 0;
       if (voiceOn) speak(scene.narration || scene.subtitle);
       const start = performance.now();
       await new Promise(resolve => {
         (function frame(now) {
-          const local = (now - start) / 1000;
-          const fade = Math.min(1, local / 0.4, Math.max(0, (scene.seconds - local) / 0.4));
-          drawScene(ctx, W, H, scene, elapsed + local, (elapsed + local) / total, fade);
+          const local = Math.min(scene.seconds, Math.max(0, (now - start) / 1000));
+          const overall = (elapsed + local) / total;
+          const sp = scene.seconds > 0 ? local / scene.seconds : 1;
+          // أول 0.5 ثانية من المشهد: مزج مع سابقه حسب transition
+          const transDur = prev ? Math.min(0.5, scene.seconds * 0.45) : 0;
+          if (prev && local < transDur) {
+            _drawTransition(ctx, W, H, prev, scene,
+              prevStart + prev.seconds + local, elapsed + local,
+              overall, local / transDur, sp);
+          } else {
+            let fade = 1;
+            if (idx === 0) fade = Math.min(fade, local / 0.4);
+            if (idx === plan.scenes.length - 1)
+              fade = Math.min(fade, Math.max(0, (scene.seconds - local) / 0.4));
+            drawScene(ctx, W, H, scene, elapsed + local, overall, fade, sp);
+          }
           if (local < scene.seconds) requestAnimationFrame(frame); else resolve();
         })(start);
       });
@@ -5009,7 +5744,7 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
     bubble.appendChild(note);
     const voiceOn = plan.voice || window.AIMIO_VOICE;
     let result = null;
-    // الخادم المحلي يصدّر MP4 H.264 حقيقيًا؛ التعليق الصوتي يعمل أثناء المعاينة بالمتصفح
+    // الخادم المحلي يصدّر MP4 H.264 حقيقيًا؛ الصوت يعمل أثناء المعاينة بالمتصفح
     // تصدير الخادم للتشغيل المحلي فقط؛ النسخة المنشورة مستقلة بالكامل في المتصفح
     if (['localhost', '127.0.0.1'].includes(location.hostname)) {
       try { result = await exportViaServer(plan); }
@@ -5019,7 +5754,7 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
       try { result = await exportViaRecorder(plan, voiceOn); }
       catch (e) { note.textContent = 'تعذر تصدير الفيديو في المتصفح ده.'; return; }
     } else if (voiceOn) {
-      // تشغيل التعليق الصوتي مع عرض الفيديو
+      // تشغيل الصوت مع عرض الفيديو
       plan.scenes.forEach(s => speak(s.narration || s.subtitle));
     }
     note.innerHTML = '<video src="' + result.url + '" controls autoplay muted loop playsinline style="width:100%;border-radius:14px;margin-top:8px"></video>' +
@@ -5030,7 +5765,7 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
 })();
 </script>
 <script>
-// دردشة صوتية محلية لـ AIMIO: سماع عربي/مصري ورد صوتي بأفضل صوت عربي متاح على الجهاز.
+// دردشة صوتية محلية لـ AIMIO: سماع عربي/مصري وبأفضل صوت عربي متاح على الجهاز.
 // لا مفاتيح ولا اتصال من التطبيق؛ جودة الصوت تعتمد على أصوات الجهاز نفسه.
 (function () {
   'use strict';
