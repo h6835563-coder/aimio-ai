@@ -22142,7 +22142,22 @@ for(let i=0;i<90;i++){
 await new Promise(r=>setTimeout(r,4000));
 const sr=await fetch('/api/video/status?id='+encodeURIComponent(data.jobId));
 const sd=await sr.json().catch(()=>null);
-if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){bubble.innerHTML='ده فيديوك حبيبي ♥️<video class="media-out" controls playsinline src="'+sd.video.dataUrl+'"></video><a class="media-dl" download="aimio-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>';return 'ده فيديوك حبيبي ♥️';}
+if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){
+const hasAudio=Boolean(sd.audio&&sd.audio.dataUrl);
+bubble.innerHTML='ده فيديوك بالصوت حبيبي ♥️<video class="media-out aimio-video" controls playsinline src="'+sd.video.dataUrl+'"></video>'+
+(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+sd.audio.dataUrl+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div><a class="media-dl" download="aimio-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a> <a class="media-dl" download="aimio-voice.wav" href="'+sd.audio.dataUrl+'">تنزيل الصوت</a>':'<div>'+(sd.audioError||'تعذّر توليد الصوت دلوقتي حبيبي ♥️')+'</div><a class="media-dl" download="aimio-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>');
+const vid=bubble.querySelector('.aimio-video'),aud=bubble.querySelector('.aimio-video-audio');
+if(vid&&aud){
+const sync=()=>{if(Math.abs(aud.currentTime-vid.currentTime)>0.35)aud.currentTime=vid.currentTime;};
+vid.addEventListener('play',()=>{sync();aud.play().catch(()=>{});});
+vid.addEventListener('pause',()=>aud.pause());
+vid.addEventListener('seeking',sync);
+vid.addEventListener('timeupdate',sync);
+vid.addEventListener('ratechange',()=>{aud.playbackRate=vid.playbackRate;});
+vid.addEventListener('volumechange',()=>{aud.volume=vid.volume;aud.muted=vid.muted;});
+vid.addEventListener('ended',()=>{aud.pause();aud.currentTime=0;});
+}
+return hasAudio?'ده فيديوك بالصوت حبيبي ♥️':'ده فيديوك حبيبي ♥️';}
 if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر إنشاء الفيديو دلوقتي حبيبي ♥️ حاول تاني.');
 }
 throw new Error('الفيديو لسه بيتصنع حبيبي ♥️ جرّب تاني بعد شوية.');
