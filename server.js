@@ -65,32 +65,33 @@ function buildProviders() {
     list.push({ id, label, apiKey: key, baseUrl: base, model: mdl });
   };
   const E = process.env;
-  // 1) مجاني/تجريبي أولًا
+  // 1) مجاني/تجريبي أولًا، مرتبًا حسب السرعة: الأسرع يشتغل أولًا،
+  // ولو خلصت حصته ينتقل تدريجيًا للأبطأ، والبطيء آخر حاجة قبل المدفوع.
+  add('groq', 'Groq', E.GROQ_API_KEY,
+    E.GROQ_BASE_URL || 'https://api.groq.com/openai/v1', E.GROQ_MODEL);
+  add('cerebras', 'Cerebras', E.CEREBRAS_API_KEY,
+    E.CEREBRAS_BASE_URL || 'https://api.cerebras.ai/v1', E.CEREBRAS_MODEL);
+  add('sambanova', 'SambaNova', E.SAMBANOVA_API_KEY,
+    E.SAMBANOVA_BASE_URL || 'https://api.sambanova.ai/v1', E.SAMBANOVA_MODEL);
   add('gemini', 'Gemini', E.GEMINI_API_KEY,
     E.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai',
     E.GEMINI_MODEL || 'gemini-2.5-flash');
-  add('groq', 'Groq', E.GROQ_API_KEY,
-    E.GROQ_BASE_URL || 'https://api.groq.com/openai/v1', E.GROQ_MODEL);
-  add('openrouter', 'OpenRouter', E.OPENROUTER_API_KEY,
-    E.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
-    E.OPENROUTER_MODEL || 'openrouter/free');
+  add('mistral', 'Mistral', E.MISTRAL_API_KEY,
+    E.MISTRAL_BASE_URL || 'https://api.mistral.ai/v1', E.MISTRAL_MODEL);
   if (E.CLOUDFLARE_ACCOUNT_ID && E.CLOUDFLARE_AI_API_TOKEN) {
     add('cloudflare', 'Cloudflare Workers AI', E.CLOUDFLARE_AI_API_TOKEN,
       `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(E.CLOUDFLARE_ACCOUNT_ID.trim())}/ai/v1`,
       E.CLOUDFLARE_MODEL);
   }
-  add('sambanova', 'SambaNova', E.SAMBANOVA_API_KEY,
-    E.SAMBANOVA_BASE_URL || 'https://api.sambanova.ai/v1', E.SAMBANOVA_MODEL);
   add('nvidia', 'NVIDIA NIM', E.NVIDIA_API_KEY,
     E.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1', E.NVIDIA_MODEL);
-  add('cerebras', 'Cerebras', E.CEREBRAS_API_KEY,
-    E.CEREBRAS_BASE_URL || 'https://api.cerebras.ai/v1', E.CEREBRAS_MODEL);
-  add('mistral', 'Mistral', E.MISTRAL_API_KEY,
-    E.MISTRAL_BASE_URL || 'https://api.mistral.ai/v1', E.MISTRAL_MODEL);
-  add('deepseek', 'DeepSeek', E.DEEPSEEK_API_KEY,
-    E.DEEPSEEK_BASE_URL || 'https://api.deepseek.com', E.DEEPSEEK_MODEL);
+  add('openrouter', 'OpenRouter', E.OPENROUTER_API_KEY,
+    E.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
+    E.OPENROUTER_MODEL || 'openrouter/free');
   add('together', 'Together', E.TOGETHER_API_KEY,
     E.TOGETHER_BASE_URL || 'https://api.together.ai/v1', E.TOGETHER_MODEL);
+  add('deepseek', 'DeepSeek', E.DEEPSEEK_API_KEY,
+    E.DEEPSEEK_BASE_URL || 'https://api.deepseek.com', E.DEEPSEEK_MODEL);
   add('huggingface', 'Hugging Face', E.HF_TOKEN,
     E.HF_BASE_URL || 'https://router.huggingface.co/v1', E.HF_MODEL);
   // تنبيه: مفتاح Cohere التجريبي (Trial) ليس للإنتاج التجاري — راجع شروطهم.
@@ -738,7 +739,7 @@ async function handleChat(req, res) {
   const busyWait = soonestCooldownSec ? ` جرّب تاني بعد حوالي ${soonestCooldownSec} ثانية.` : '';
   return sendJson(res, 502, {
     error: (lastStatus === 402 || lastStatus === 429 || soonestCooldownSec !== null)
-      ? `أنا مشغول دلوقتي.${busyWait}`
+      ? `أنا بجهّز ردك، استنى لحظة.${busyWait}`
       : 'حصلت مشكلة. حاول تاني بعد شوية.',
     usage,
   });
@@ -1149,9 +1150,9 @@ function mediaProviderError(res, e, kind, byok, usage) {
   let error;
   if (e && (e.code === 'queue_full' || status === 402) && !byok) {
     const wait = e.retryAfterSec ? ` جرّب تاني بعد حوالي ${Math.ceil(e.retryAfterSec)} ثانية.` : ' جرّب تاني بعد شوية.';
-    error = `إنشاء ${label} مشغول دلوقتي.${wait}`;
+    error = `أنا بجهّز ${label}، استنى لحظة.${wait}`;
   } else if (status === 429) {
-    error = `إنشاء ${label} مشغول دلوقتي. حاول تاني بعد شوية.`;
+    error = `أنا بجهّز ${label}، استنى لحظة وحاول تاني.`;
   } else if (status === 402) {
     error = `إنشاء ${label} مش متاح دلوقتي.`;
   } else if (byok && (status === 400 || status === 401 || status === 403 || status === 404)) {
