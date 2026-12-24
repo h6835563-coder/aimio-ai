@@ -325,3 +325,34 @@ html[data-theme="light"] .msg-text strong{color:var(--text)}
 .brand,.top-brand-name,#chatTitle,.chat-item,.side-foot,.legal,.hint{text-shadow:0 1px 8px rgba(0,0,18,.78)}
 html[data-theme="light"] .brand,html[data-theme="light"] .top-brand-name,html[data-theme="light"] #chatTitle,html[data-theme="light"] .chat-item,html[data-theme="light"] .side-foot,html[data-theme="light"] .legal,html[data-theme="light"] .hint{text-shadow:0 1px 7px rgba(255,255,255,.82)}
 html[data-theme="light"] 
+/* ===== إصلاح التخطيط الجذري (v15): صندوق ثابت أسفل الشاشة دائمًا =====
+   الأسباب: 100dvh وحده قد لا يُحسب في بعض المتصفحات فينهار ارتفاع التطبيق
+   لمحتواه ويطفو الصندوق في المنتصف، وtextarea بلا min-width:0 يدفع زر
+   الإرسال خارج الشاشة. الحل: بدائل ارتفاع متدرجة + min-width:0 + ترتيب مرن. */
+html,body{height:100%;overflow-x:hidden}
+#app{height:100vh;height:100svh;height:100dvh;max-width:100vw;overflow:hidden}
+#main{flex:1 1 auto;min-width:0;min-height:0;height:100%;overflow:hidden}
+#topbar{order:1;flex:0 0 auto}
+#demoBanner,#freeBanner{order:1;flex:0 0 auto}
+#welcome{order:2;flex:0 0 auto;padding:10vh 20px 8px;overflow:visible}
+#messages{order:3;flex:1 1 auto;min-height:0;min-width:0}
+#attachPreview{order:4;flex:0 0 auto}
+#modeChip{order:4;flex:0 0 auto}
+#composer{order:5;flex:0 0 auto;margin-top:auto;width:calc(100% - 24px);max-width:860px}
+.hint{order:6;flex:0 0 auto}
+.plus-wrap{flex:0 0 auto}
+.input-capsule{flex:1 1 auto;min-width:0}
+#input{flex:1 1 auto;min-width:0;width:100%}
+#sendBtn{flex:0 0 64px}
+.hint{width:fit-content;max-width:calc(100% - 24px);margin:7px auto 0;
+  padding:4px 14px;border-radius:999px;color:#dbe7ff;font-size:.76rem;line-height:1.6;
+  background:rgba(4,6,26,.48);backdrop-filter:blur(8px)}
+.hint:last-of-type{margin-bottom:calc(10px + env(safe-area-inset-bottom))}
+.guest-note{font-size:.8rem;color:#eaf2ff}
+html[data-theme="light"] .hint{background:rgba(255,255,255,.55);color:#22306e}
+@media (max-width:760px){
+  #welcome{padding-top:7vh}
+  #composer{width:calc(100% - 16px);gap:8px}
+  #sendBtn{flex-basis:58px}
+  #input{padding-inline:30px}
+}
