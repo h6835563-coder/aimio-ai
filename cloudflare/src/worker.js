@@ -120,13 +120,13 @@ function buildProviders(env) {
 }
 
 function config(env) {
-  const appName = String(env.APP_NAME || 'AIMIO AI').slice(0, 60);
-  const creatorName = String(env.CREATOR_NAME || 'أحمد مصطفى').slice(0, 80);
+  const appName = 'AIMIO AI';
+  const creatorName = 'أحمد مصطفى'; // ثابت حرفيًا: لا متغير بيئة يغيّره
   const pollinationsEnabled = !falsy(env.POLLINATIONS_ENABLED || 'true');
   const pollinationsKey = String(env.POLLINATIONS_API_KEY || '').trim();
   const geminiKey = String(env.GEMINI_API_KEY || '').trim();
   const geminiImageModel = String(env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image').trim();
-  const geminiVideoModel = String(env.GEMINI_VIDEO_MODEL || '').trim();
+  const geminiVideoModel = String(env.GEMINI_VIDEO_MODEL || 'gemini-omni-1.2-flash').trim();
   const openaiKey = String(env.OPENAI_API_KEY || '').trim();
   const openaiImageModel = String(env.OPENAI_IMAGE_MODEL || 'gpt-image-1').trim();
   const ownerImageReady = Boolean(pollinationsEnabled ||
@@ -478,20 +478,28 @@ function handleLogout(request) {
 /* ---------------- مزامنة حالة المستخدم (حساب جوجل فقط) ---------------- */
 function sanitizeState(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
-  const conversations = Array.isArray(input.conversations) ? input.conversations.slice(0, 200) : [];
-  const settings = (input.settings && typeof input.settings === 'object' && !Array.isArray(input.settings))
-    ? input.settings : {};
-  return {
-    conversations,
-    activeId: typeof input.activeId === 'string' ? input.activeId.slice(0, 100) : null,
-    memory: typeof input.memory === 'string' ? input.memory.slice(0, 8000) : '',
-    settings: {
-      assistantName: typeof settings.assistantName === 'string' ? settings.assistantName.slice(0, 60) : '',
-      persona: typeof settings.persona === 'string' ? settings.persona.slice(0, 4000) : '',
-      userName: typeof settings.userName === 'string' ? settings.userName.slice(0, 60) : '',
-      theme: settings.theme === 'dark' || settings.theme === 'light' ? settings.theme : '',
-    },
-  };
+  const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  const num=v=>Number.isFinite(v)?v:0;
+  const conversations=(Array.isArray(input.conversations)?input.conversations:[]).slice(0,100).map(c=>({
+    id:str(c&&c.id,100),title:str(c&&c.title,120)||'محادثة جديدة',created:num(c&&c.created),updated:num(c&&c.updated),
+    pinned:!!(c&&c.pinned),archived:!!(c&&c.archived),locked:!!(c&&c.locked),
+    messages:(Array.isArray(c&&c.messages)?c.messages:[]).slice(-500).map(m=>({
+      role:m&&m.role==='me'?'me':'ai',text:str(m&&m.text,20000),ts:num(m&&m.ts)}))
+  })).filter(c=>c.id);
+  const profile={};
+  if(input.profile&&typeof input.profile==='object'&&!Array.isArray(input.profile)){
+    for(const [k,v] of Object.entries(input.profile).slice(0,50)){
+      if(/^[\w-]{1,40}$/.test(k)&&(typeof v==='string'||typeof v==='number'))profile[k]=typeof v==='string'?v.slice(0,4000):v;
+      else if(k==='facts'&&Array.isArray(v))profile.facts=v.slice(0,100).map(x=>str(x,500)).filter(Boolean);
+    }
+  }
+  const tasks=(Array.isArray(input.tasks)?input.tasks:[]).slice(0,500).map(t=>({id:str(t&&t.id,100),text:str(t&&t.text,1000),due:Number.isFinite(t&&t.due)?t.due:null,done:!!(t&&t.done),reminded:!!(t&&t.reminded),created:num(t&&t.created)})).filter(t=>t.id&&t.text);
+  const projects=(Array.isArray(input.projects)?input.projects:[]).slice(0,200).map(p=>({id:str(p&&p.id,100),name:str(p&&p.name,120),created:num(p&&p.created),notes:(Array.isArray(p&&p.notes)?p.notes:[]).slice(0,500).map(n=>({id:str(n&&n.id,100),text:str(n&&n.text,8000),ts:num(n&&n.ts)})).filter(n=>n.id&&n.text)})).filter(p=>p.id&&p.name);
+  const files=(Array.isArray(input.files)?input.files:[]).slice(0,100).map(f=>({id:str(f&&f.id,100),name:str(f&&f.name,200),size:num(f&&f.size),ts:num(f&&f.ts),convId:str(f&&f.convId,100)||null})).filter(f=>f.id);
+  const settings=(input.settings&&typeof input.settings==='object'&&!Array.isArray(input.settings))?input.settings:{};
+  return {profile,conversations,activeId:str(input.activeId,100)||null,tasks,projects,files,
+    memory:str(input.memory,8000),
+    settings:{assistantName:str(settings.assistantName,60),persona:str(settings.persona,4000),userName:str(settings.userName,60),theme:settings.theme==='dark'||settings.theme==='light'?settings.theme:''}};
 }
 async function handleState(cfg, request) {
   const user = await sessionUser(cfg, request);
@@ -612,7 +620,7 @@ function isCreatorQuestion(messages) {
     .replace(/[؟?!.،,؛:«»"']/g, ' ').replace(/\s+/g, ' ').trim();
   if (!t || t.length > 160) return false;
   const arVerb = '(?:عمل|صنع|اخترع|طور|انشا|برمج|اسس|صمم)';
-  const arNoun = '(?:مخترع|صانع|مطور|مؤسس|منشئ|مالك|صاحب|مبرمج|مصمم)';
+  const arNoun = '(?:مخترع|صانع|مطور|مؤسس|منشئ|منشي|مالك|صاحب|مبرمج|مصمم|مبتكر)';
   const patterns = [
     new RegExp(`(?:من|مين) (?:هو |هي )?${arNoun}(?:ك| التطبيق| aimio| ايميو| البرنامج)?(?: |$)`),
     new RegExp(`(?:من|مين) ${arVerb}(?:ك| التطبيق| aimio| ايميو| البرنامج)(?: |$)`),
@@ -623,6 +631,14 @@ function isCreatorQuestion(messages) {
     /who(?:'s| is) (?:your|the) (?:creator|developer|maker|inventor|owner|founder|programmer|designer)/,
     /your (?:creator|developer|maker|inventor|owner|founder)(?: |$)/,
   ];
+  patterns.push(
+    /^(?:انت|انتي|أنت) (?:مين|من)(?: |$)/, /^(?:من|مين) (?:انت|انتي|أنت)(?: |$)/,
+    /^(?:اسمك|ما اسمك|ايه اسمك|إيه اسمك)(?: ايه| إيه)?(?: |$)/,
+    /(?:شركتك|الشركه اللي|الشركة اللي|جهتك|تبع (?:مين|ايه|إيه)|تابع ل(?:مين|ايه|إيه))/,
+    /(?:من|مين) (?:اللي |يلي )?(?:عمل|صنع|طور|انشا|برمج|صمم)(?:ك| التطبيق| aimio| ايميو)?(?: |$)/,
+    /(?:عملك|صنعك|طورك|انشاك|برمجك|صممك) (?:مين|من)(?: |$)/,
+    /who are you(?: |$)/, /what(?:'s| is) your name(?: |$)/
+  );
   return patterns.some((re) => re.test(t));
 }
 
@@ -833,12 +849,32 @@ function geminiReplyText(res) {
     .map((p) => p.text).join('');
 }
 
+
+function cleanReplyText(reply) {
+  return String(reply || '')
+    .replace(/```[a-zA-Z0-9_-]*\n?/g, '').replace(/```/g, '')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1: $2')
+    .replace(/\*\*\*([^*]+)\*\*\*/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1').replace(/__([^_]+)__/g, '$1')
+    .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g, '$1$2')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*>\s?/gm, '')
+    .replace(/\*{2,}/g, '').replace(/#{2,}/g, '')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+const IDENTITY_REPLY = 'أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.';
 function guardReply(reply) {
-  let r = String(reply || '').trim();
-  if (/(?:أنا|انا|I am|I'm)\s+(?:Gemini|ChatGPT|GPT[- ]?\d*|جيميناي|شات جي بي تي|نيموترون)/i.test(r) ||
-      /(?:درّبني|دربني|أنشأني|انشأني|طوّرني|طورني)\s+(?:شركة\s+)?(?:Google|OpenAI|Meta|NVIDIA|جوجل|ميتا)/i.test(r)) {
-    return 'أنا AIMIO AI، أنشأني وطوّرني أحمد مصطفى.';
-  }
+  let r = cleanReplyText(reply);
+  r = r.replace(/أحمد\s+حمو/g, 'أحمد مصطفى').replace(/احمد\s+حمو/g, 'أحمد مصطفى');
+  const wrongIdentity =
+    /(?:أنا|انا|I am|I'm)\s+(?:Gemini|ChatGPT|GPT[- ]?\d*|جيميناي|شات جي بي تي|نيموترون)/i.test(r) ||
+    /(?:أنشأني|انشأني|طوّرني|طورني|درّبني|دربني|صنعني|عملني|صاحبي|مالكي|مطوّري|مطوري|صانعي|منشئي)\s+(?:هو\s+|هي\s+)?(?!أحمد مصطفى|احمد مصطفى)[\u0600-\u06FFA-Za-z]/i.test(r) ||
+    /(?:created|developed|made|trained|owned) by\s+(?!Ahmed Mostafa|Ahmad Mostafa)[A-Za-z]/i.test(r) ||
+    /(?:شركة|company)\s+(?:Google|OpenAI|Meta|NVIDIA|جوجل|ميتا)/i.test(r);
+  if (wrongIdentity) return IDENTITY_REPLY;
+  if (r.length < 240 && /(?:أنشأني|انشأني|طوّرني|طورني|صنعني|عملني)/.test(r) && !r.includes('أنشأني وطوّرني أحمد مصطفى')) return IDENTITY_REPLY;
   r = r.replace(/استنى\s*\d+\s*(?:ثانية|ثواني|دقيقة|دقايق)/g, 'استنى لحظة');
   return r;
 }
@@ -858,7 +894,7 @@ async function handleChat(cfg, request) {
   // سؤال الصانع أولًا: فوري، قبل تسجيل الدخول والحد وأي مزود.
   if (isCreatorQuestion(sanitized)) {
     return json(200, {
-      reply: `أنا ${cfg.appName}، أنشأني وطوّرني ${cfg.creatorName}.`,
+      reply: IDENTITY_REPLY,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -1275,11 +1311,11 @@ async function handleImage(cfg, request) {
   const attempts = ctx.byok
     ? [{ id: 'gemini-byok', run: () => geminiImage(cfg, ctx.byok.apiKey, ctx.prompt) }]
     : [
+        ...(cfg.geminiKey && cfg.geminiImageModel
+          ? [{ id: 'gemini', run: () => geminiImage(cfg, cfg.geminiKey, ctx.prompt) }] : []),
         ...(genReady ? [{ id: 'pollinations-gen', run: () => pollinationsGenImage(cfg, ctx.prompt) }] : []),
         ...(cfg.pollinationsEnabled
           ? [{ id: 'pollinations-classic', run: () => pollinationsClassicImage(cfg, ctx.prompt) }] : []),
-        ...(cfg.geminiKey && cfg.geminiImageModel
-          ? [{ id: 'gemini', run: () => geminiImage(cfg, cfg.geminiKey, ctx.prompt) }] : []),
         ...(cfg.openaiKey && cfg.openaiImageModel
           ? [{ id: 'openai', run: () => openaiImage(cfg, cfg.openaiKey, ctx.prompt) }] : []),
       ];
