@@ -75,7 +75,7 @@ function buildProviders() {
     E.SAMBANOVA_BASE_URL || 'https://api.sambanova.ai/v1', E.SAMBANOVA_MODEL);
   add('gemini', 'Gemini', E.GEMINI_API_KEY,
     E.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai',
-    E.GEMINI_MODEL || 'gemini-2.5-flash');
+    E.GEMINI_MODEL || 'gemini-2.5-flash-lite');
   add('mistral', 'Mistral', E.MISTRAL_API_KEY,
     E.MISTRAL_BASE_URL || 'https://api.mistral.ai/v1', E.MISTRAL_MODEL);
   if (E.CLOUDFLARE_ACCOUNT_ID && E.CLOUDFLARE_AI_API_TOKEN) {
@@ -141,7 +141,7 @@ const PROVIDERS = buildProviders();
 const PAID_LAST_IDS = new Set(['meta', 'openai']);
 const PROVIDER_TIMEOUT_MS = (() => {
   const n = Number(process.env.PROVIDER_TIMEOUT_MS);
-  return Number.isFinite(n) && n >= 5000 ? Math.min(Math.floor(n), 120000) : 30000;
+  return Number.isFinite(n) && n >= 3000 ? Math.min(Math.floor(n), 12000) : 12000;
 })();
 /* قاطع دائرة: المزود المستنفد/الواقع يُتخطى مؤقتًا (cooldown حسب
  * Retry-After أو افتراضي) حتى لا يبطئ كل رد. أسماء فقط في السجل. */
@@ -183,10 +183,10 @@ const FREE_VIDEO_DAILY_LIMIT = envLimit('FREE_VIDEO_DAILY_LIMIT', 1, 1000);
 const MEDIA_ENABLED_RAW = String(process.env.MEDIA_ENABLED || '').trim().toLowerCase();
 const MEDIA_EXPLICITLY_OFF = ['false', '0', 'no', 'off'].includes(MEDIA_ENABLED_RAW);
 const GEMINI_MEDIA_KEY = (process.env.GEMINI_API_KEY || '').trim();
-const GEMINI_IMAGE_MODEL = (process.env.GEMINI_IMAGE_MODEL || '').trim();
+const GEMINI_IMAGE_MODEL = (process.env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image').trim();
 const GEMINI_VIDEO_MODEL = (process.env.GEMINI_VIDEO_MODEL || '').trim();
 const OPENAI_MEDIA_KEY = (process.env.OPENAI_API_KEY || '').trim();
-const OPENAI_IMAGE_MODEL = (process.env.OPENAI_IMAGE_MODEL || '').trim();
+const OPENAI_IMAGE_MODEL = (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1').trim();
 const OPENAI_MEDIA_BASE = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
 /* Pollinations: Classic مجاني بدون مفتاح وبحدود صارمة لكل IP
  * (صورة كل 45 ثانية حتى 768×768 مع شعار صغير، نص حتى 100 رد/يوم
@@ -218,6 +218,7 @@ const SESSION_SECRET_IS_TEMPORARY = !process.env.SESSION_SECRET;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
+const DB_BACKUP_FILE = path.join(DATA_DIR, 'db.backup.json');
 const MAX_BODY_BYTES = 3 * 1024 * 1024; // 3MB (تسمح بصورة مضغوطة base64)
 const MAX_STATE_BYTES = 2 * 1024 * 1024; // حد حجم حالة المستخدم المتزامنة
 const RATE_LIMIT = 30; // طلب محادثة لكل IP في الدقيقة
@@ -244,11 +245,14 @@ const MIME = {
  * تنبيه: على استضافة مجانية بدون قرص دائم قد تضيع data/ عند إعادة
  * النشر أو نوم الخدمة. قاعدة بيانات حقيقية هي خطوة الإنتاج التالية. */
 let db = { users: {} };
+let lastBackupAt = 0;
 function loadDb() {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    if (!fs.existsSync(DB_FILE)) return;
-    const parsed = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    const file = fs.existsSync(DB_FILE) ? DB_FILE
+      : (fs.existsSync(DB_BACKUP_FILE) ? DB_BACKUP_FILE : null);
+    if (!file) return;
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (parsed && typeof parsed === 'object' && parsed.users && typeof parsed.users === 'object') {
       db = parsed;
     }
@@ -265,6 +269,15 @@ function saveDb() {
   const tmp = DB_FILE + '.tmp-' + process.pid;
   fs.writeFileSync(tmp, JSON.stringify(db), 'utf8');
   fs.renameSync(tmp, DB_FILE); // كتابة ذرية: لا ملف نصف مكتوب عند الانقطاع
+  // نسخة احتياطية دورية (كل ساعة كحد أقصى) داخل data نفسها.
+  if (Date.now() - lastBackupAt > 60 * 60 * 1000) {
+    try {
+      const btmp = DB_BACKUP_FILE + '.tmp-' + process.pid;
+      fs.copyFileSync(DB_FILE, btmp);
+      fs.renameSync(btmp, DB_BACKUP_FILE);
+      lastBackupAt = Date.now();
+    } catch { /* النسخة الاحتياطية لا تعطل الحفظ الأساسي */ }
+  }
 }
 loadDb();
 
@@ -694,29 +707,31 @@ async function handleChat(req, res) {
 
   let lastStatus = 0;
   let soonestCooldownSec = null;
-  for (const provider of attempts) {
-    if (!byok && providerCoolingDown(provider.id) > 0) {
-      const wait = providerCoolingDown(provider.id);
+  const noteCooldown = (provider) => {
+    const wait = providerCoolingDown(provider.id);
+    if (wait > 0) {
       soonestCooldownSec = soonestCooldownSec === null ? wait : Math.min(soonestCooldownSec, wait);
-      continue; // قاطع دائرة: تخطي المستنفد مؤقتًا
+      return true;
     }
+    return false;
+  };
+  // محاولة مزود واحد: ترجع الرد أو ترمي {status, retryAfterSec}.
+  // externalSignal لإلغاء الخاسر في السباق دون معاقبته بـcooldown.
+  const attemptOne = async (provider, externalSignal) => {
     if (provider.classic) {
       try {
-        const reply = await pollinationsClassicChat(messages);
-        return sendJson(res, 200, {
-          reply,
-          demo: false, freeClassic: true, usage,
-        });
+        return await pollinationsClassicChat(messages);
       } catch (e) {
         console.error(`[chat] provider pollinations-classic failed: HTTP ${e.status || 'network'}`);
-        lastStatus = e.status || 0;
-        if (e.status === 402 || e.status === 429) {
-          coolDownProvider(provider.id, e.status, e.retryAfterSec);
-        }
-        continue; // جرّب المدفوع بعده إن وُجد
+        throw { status: e.status || 0, retryAfterSec: e.retryAfterSec, classic: true };
       }
     }
     const controller = new AbortController();
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) controller.abort();
+      else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
     const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
     try {
       const upstream = await fetch(`${provider.baseUrl}/chat/completions`, {
@@ -725,27 +740,14 @@ async function handleChat(req, res) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${provider.apiKey}`,
         },
-        body: JSON.stringify({ model: provider.model, messages, temperature: 0.7 }),
+        body: JSON.stringify({ model: provider.model, messages, temperature: 0.7, max_tokens: 1200 }),
         signal: controller.signal,
       });
       if (!upstream.ok) {
-        // لا نسرّب تفاصيل المزود أو المفتاح؛ نسجّل الحالة واسم المزود فقط.
         console.error(`[chat] provider ${provider.id} returned HTTP ${upstream.status}`);
-        lastStatus = upstream.status;
+        const retryAfterSec = parseRetryAfter(upstream.headers.get('retry-after'));
         try { await upstream.arrayBuffer(); } catch { /* تجاهل */ }
-        if (byok) {
-          refund();
-          return sendJson(res, 502, {
-            error: upstream.status === 429
-              ? 'الخدمة مشغولة دلوقتي. حاول تاني بعد شوية.'
-              : 'تعذّر تنفيذ طلبك بمفتاحك الخاص. راجع مفتاحك في الإعدادات.',
-            usage,
-          });
-        }
-        // تخطي تلقائي عند حصة/رصيد/خطأ/مهلة أو مفتاح/نموذج غير صالح،
-        // مع cooldown حتى لا يبطئ كل رد لاحق.
-        coolDownProvider(provider.id, upstream.status, parseRetryAfter(upstream.headers.get('retry-after')));
-        continue;
+        throw { status: upstream.status, retryAfterSec };
       }
       const json = await upstream.json().catch(() => null);
       const reply = json && json.choices && json.choices[0] && json.choices[0].message
@@ -753,25 +755,85 @@ async function handleChat(req, res) {
         : '';
       if (!reply || !String(reply).trim()) {
         console.error(`[chat] provider ${provider.id} returned empty reply`);
-        if (byok) {
-          refund();
-          return sendJson(res, 502, { error: 'حصلت مشكلة في الرد. حاول تاني.', usage });
-        }
-        coolDownProvider(provider.id, 502, null);
-        continue;
+        throw { status: 502 };
       }
-      return sendJson(res, 200, { reply: String(reply), demo: false, usage });
+      return String(reply);
     } catch (e) {
-      console.error(`[chat] provider ${provider.id} error:`, e.name === 'AbortError' ? 'timeout' : 'network');
-      lastStatus = 0;
-      if (byok) {
-        refund();
-        return sendJson(res, 502, { error: 'تعذّر تنفيذ طلبك بمفتاحك الخاص. حاول تاني بعد شوية.', usage });
+      if (e && typeof e.status === 'number') throw e;
+      const cancelled = externalSignal && externalSignal.aborted;
+      if (!cancelled) {
+        console.error(`[chat] provider ${provider.id} error:`, e.name === 'AbortError' ? 'timeout' : 'network');
       }
-      coolDownProvider(provider.id, 0, null);
-      continue;
+      throw { status: 0, cancelled };
     } finally {
       clearTimeout(timer);
+      if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  };
+  const onProviderFailure = (provider, e) => {
+    if (e && e.cancelled) return; // خاسر سباق أُلغي: لا cooldown ولا عقاب
+    lastStatus = (e && e.status) || 0;
+    if (provider.classic) {
+      if (lastStatus === 402 || lastStatus === 429) {
+        coolDownProvider(provider.id, lastStatus, e && e.retryAfterSec);
+      }
+      return;
+    }
+    coolDownProvider(provider.id, lastStatus, e && e.retryAfterSec);
+  };
+
+  // سباق متوازٍ بين أول مزودين مهيأين (الأسرع يفوز والباقي يُلغى)،
+  // مع احترام cooldown. البطيء الاحتياطي لا يدخل السباق.
+  const racedIds = new Set();
+  if (!byok) {
+    const racers = [];
+    for (const provider of attempts) {
+      if (provider.classic) continue;
+      if (noteCooldown(provider)) continue;
+      racers.push(provider);
+      if (racers.length === 2) break;
+    }
+    if (racers.length === 2) {
+      racers.forEach((pr) => racedIds.add(pr.id));
+      const controllers = racers.map(() => new AbortController());
+      try {
+        const reply = await Promise.any(racers.map((provider, i) =>
+          attemptOne(provider, controllers[i].signal).catch((e) => {
+            onProviderFailure(provider, e);
+            throw e;
+          })));
+        controllers.forEach((c) => c.abort()); // إلغاء الخاسر فورًا
+        return sendJson(res, 200, { reply, demo: false, usage });
+      } catch {
+        controllers.forEach((c) => c.abort());
+        // فشل الاثنان: نكمل تتابع البقية بالأسفل
+      }
+    }
+  }
+
+  for (const provider of attempts) {
+    if (racedIds.has(provider.id)) continue;
+    if (!byok && noteCooldown(provider)) continue;
+    try {
+      const reply = await attemptOne(provider, null);
+      return sendJson(res, 200, {
+        reply, demo: false, ...(provider.classic ? { freeClassic: true } : {}), usage,
+      });
+    } catch (e) {
+      if (byok) {
+        refund();
+        const status = (e && e.status) || 0;
+        return sendJson(res, 502, {
+          error: status === 429
+            ? 'الخدمة مشغولة دلوقتي. حاول تاني بعد شوية.'
+            : status
+              ? 'تعذّر تنفيذ طلبك بمفتاحك الخاص. راجع مفتاحك في الإعدادات.'
+              : 'تعذّر تنفيذ طلبك بمفتاحك الخاص. حاول تاني بعد شوية.',
+          usage,
+        });
+      }
+      onProviderFailure(provider, e);
+      continue;
     }
   }
   refund();
