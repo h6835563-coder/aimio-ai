@@ -81,6 +81,16 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 .task-label .done{text-decoration:line-through;color:#64748b}
 .project-box{border:1px solid rgba(99,102,241,.35);border-radius:18px;padding:6px 12px;margin-bottom:14px;background:rgba(5,8,28,.55)}
 .note-text{flex:1;min-width:0;font-size:14px;line-height:1.8}
+.voice-bars{direction:ltr;display:flex;gap:10px;align-items:stretch;margin-top:10px}
+#voiceBarLong{flex:1;min-width:0;height:52px;border-radius:999px;border:1.5px solid rgba(56,189,248,.8);background:linear-gradient(135deg,rgba(14,165,233,.28),rgba(124,58,237,.28));color:#e0f2fe;font-family:inherit;font-size:15.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 0 20px rgba(56,189,248,.35)}
+#voiceBarLong .wave{display:flex;align-items:center;gap:3px;height:26px}
+#voiceBarLong .wave i{width:4px;border-radius:99px;background:linear-gradient(180deg,#7dd3fc,#a78bfa);height:8px;transition:height .2s}
+#voiceBarLong.listening .wave i,#voiceBarLong.speaking .wave i{animation:wave 1s ease-in-out infinite}
+#voiceBarLong .wave i:nth-child(2){animation-delay:.12s}#voiceBarLong .wave i:nth-child(3){animation-delay:.24s}#voiceBarLong .wave i:nth-child(4){animation-delay:.36s}#voiceBarLong .wave i:nth-child(5){animation-delay:.48s}#voiceBarLong .wave i:nth-child(6){animation-delay:.6s}#voiceBarLong .wave i:nth-child(7){animation-delay:.72s}
+@keyframes wave{0%,100%{height:7px}50%{height:25px}}
+#voiceBarLong.listening{border-color:#fda4af;background:linear-gradient(135deg,rgba(220,38,38,.35),rgba(147,51,234,.35));box-shadow:0 0 24px rgba(220,38,38,.6)}
+#voiceBarSmall{width:52px;height:52px;flex:none;border-radius:50%;border:1.5px solid rgba(167,139,250,.85);background:rgba(8,15,40,.78);color:#c4b5fd;font-size:17px;cursor:pointer;box-shadow:0 0 16px rgba(124,58,237,.45)}
+@media(prefers-reduced-motion:reduce){#voiceBarLong .wave i{animation-duration:2.2s}}
 </style>
 </head>
 <body>
@@ -104,10 +114,14 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 </div></div>
 <div class="composer-wrap">
 <form id="f">
-  <button type="button" id="plus" title="إرفاق صورة أو فيديو أو ملف" aria-label="إرفاق">+</button>
-  <div id="box"><input id="in" placeholder="اكتب رسالتك هنا..." autocomplete="off"><button type="button" id="mic" title="اتكلم مع AIMIO" aria-label="اتكلم مع AIMIO" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button></div>
   <button id="send" title="إرسال" aria-label="إرسال">↑</button>
+  <div id="box"><input id="in" placeholder="اكتب رسالتك هنا..." autocomplete="off"><button type="button" id="mic" title="اتكلم مع AIMIO" aria-label="اتكلم مع AIMIO" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button></div>
+  <button type="button" id="plus" title="إرفاق صورة أو فيديو أو ملف" aria-label="إرفاق">+</button>
 </form>
+<div class="voice-bars">
+  <button type="button" id="voiceBarLong" title="ابدأ محادثة صوتية" aria-label="ابدأ محادثة صوتية" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="voiceBarLabel">محادثة صوتية</span></button>
+  <button type="button" id="voiceBarSmall" title="إيقاف المحادثة الصوتية" aria-label="إيقاف المحادثة الصوتية">■</button>
+</div>
 <div class="note"><button type="button" id="voicesBtn" aria-expanded="false" title="اختر صوت AIMIO">🎙️ الأصوات</button> · <button type="button" id="deepBtn" aria-pressed="false" title="تحليل بخطوات ومقارنة ومراجعة">🧠 فكّر بعمق</button><input type="checkbox" id="speakToggle" checked hidden><input type="checkbox" id="voice" hidden> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span>قد يخطئ AIMIO أحيانًا، تحقق من المعلومات المهمة.</div>
 <div id="voicesPanel" hidden>
 <h3>🎙️ أصوات AIMIO</h3>
@@ -5095,6 +5109,10 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
   function setSpeakingUI(on) {
     speaking = on;
     if (els.stop) els.stop.hidden = !on;
+    if (els.barLong) {
+      els.barLong.classList.toggle('speaking', on);
+      if (els.barLabel && !listening) els.barLabel.textContent = on ? 'AIMIO بيتكلم...' : 'محادثة صوتية';
+    }
     if (on) status('AIMIO بيتكلم... اضغط إيقاف الصوت لو عايز تسكّته.');
     else if (!listening) status('');
   }
@@ -5134,6 +5152,11 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
       els.mic.classList.toggle('listening', on);
       els.mic.setAttribute('aria-pressed', on ? 'true' : 'false');
       els.mic.title = on ? 'بسمعك... اضغط للإيقاف' : 'اتكلم مع AIMIO';
+    }
+    if (els.barLong) {
+      els.barLong.classList.toggle('listening', on);
+      els.barLong.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (els.barLabel) els.barLabel.textContent = on ? 'بسمعك... اتكلم' : (speaking ? 'AIMIO بيتكلم...' : 'محادثة صوتية');
     }
     if (on) status('بسمعك... اتكلم بالعربي أو المصري.');
     else if (!speaking) status('');
@@ -5199,6 +5222,9 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
     els.toggle = document.getElementById('speakToggle');
     els.stop = document.getElementById('stopVoice');
     els.status = document.getElementById('voiceStatus');
+    els.barLong = document.getElementById('voiceBarLong');
+    els.barSmall = document.getElementById('voiceBarSmall');
+    els.barLabel = document.getElementById('voiceBarLabel');
     if (els.toggle) {
       try {
         var saved = localStorage.getItem('aimio-speak-replies');
@@ -5210,6 +5236,12 @@ window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchK
       };
     }
     if (els.mic) els.mic.onclick = startListening;
+    if (els.barLong) els.barLong.onclick = startListening;
+    if (els.barSmall) els.barSmall.onclick = function () {
+      if (listening && recognition) recognition.stop();
+      stopSpeaking();
+      status('');
+    };
     if (els.stop) els.stop.onclick = stopSpeaking;
     if (synth && synth.onvoiceschanged !== undefined) {
       // الأصوات قد تصل متأخرة؛ تحديثها يضمن اختيار أفضل صوت عربي عند أول رد.
