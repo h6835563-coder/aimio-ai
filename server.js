@@ -585,24 +585,63 @@ function sanitizeByok(input) {
   return { apiKey, baseUrl, model };
 }
 
+
+/* رسالة انتظار بلا أي أرقام إطلاقًا كما طلب صاحب التطبيق. */
+function waitPhrase() {
+  return ' وحاول تاني.';
+}
+
+/* سؤال الصانع يُجاب محليًا فورًا دون أي مزود ودون خصم من الحد اليومي. */
+function isCreatorQuestion(messages) {
+  const last = [...messages].reverse().find((m) => m.role === 'user');
+  if (!last) return false;
+  let text = '';
+  if (typeof last.content === 'string') text = last.content;
+  else if (Array.isArray(last.content)) {
+    text = last.content.filter((x) => x && x.type === 'text').map((x) => x.text).join(' ');
+  }
+  const t = text.toLowerCase()
+    .replace(/[ً-ٰٟ]/g, '')
+    .replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[؟?!.،,؛:«»"']/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t || t.length > 160) return false;
+  const arVerb = '(?:عمل|صنع|اخترع|طور|انشا|برمج|اسس|صمم)';
+  const arNoun = '(?:مخترع|صانع|مطور|مؤسس|منشئ|مالك|صاحب|مبرمج|مصمم)';
+  const patterns = [
+    new RegExp(`(?:من|مين) (?:هو |هي )?${arNoun}(?:ك| التطبيق| aimio| ايميو| البرنامج)?(?: |$)`),
+    new RegExp(`(?:من|مين) ${arVerb}(?:ك| التطبيق| aimio| ايميو| البرنامج)(?: |$)`),
+    new RegExp(`(?:من|مين) (?:اللي |يلي )?${arVerb}ك(?: |$)`),
+    /(?:من|مين) (?:يملك|يمتلك)(?:ك| التطبيق| aimio| ايميو)?(?: |$)/,
+    /(?:من|مين) (?:وراك|وراءك|خلفك)(?: |$)/,
+    /who (?:made|created|developed|invented|built|designed|founded|owns|programmed) (?:you|aimio|this app|the app)/,
+    /who(?:'s| is) (?:your|the) (?:creator|developer|maker|inventor|owner|founder|programmer|designer)/,
+    /your (?:creator|developer|maker|inventor|owner|founder)(?: |$)/,
+  ];
+  return patterns.some((re) => re.test(t));
+}
+
 async function handleChat(req, res) {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
   if (rateLimited(ip)) {
-    return sendJson(res, 429, { error: 'طلبات كتير في وقت قصير. استنى دقيقة وحاول تاني.' });
+    return sendJson(res, 429, { error: 'طلبات كتير في وقت قصير. استنى لحظة وحاول تاني.' });
   }
   const user = sessionUser(req);
-  if (REQUIRE_LOGIN && !user) {
-    return sendJson(res, 401, {
-      error: GOOGLE_CLIENT_ID
-        ? 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.'
-        : 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.',
-    });
-  }
   const data = await readJson(req, res);
   if (data === null) return;
   const sanitized = sanitizeMessages(data && data.messages);
   if (!sanitized) {
     return sendJson(res, 400, { error: 'طلب غير صالح: مفيش رسائل صالحة في messages.' });
+  }
+  if (isCreatorQuestion(sanitized)) {
+    return sendJson(res, 200, {
+      reply: `أنا ${APP_NAME}، أنشأني وطوّرني ${CREATOR_NAME}.`,
+      demo: false, usage: user ? usageOf(user) : null,
+    });
+  }
+  if (REQUIRE_LOGIN && !user) {
+    return sendJson(res, 401, {
+      error: 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.',
+    });
   }
   const messages = [IDENTITY_SYSTEM, ...sanitized];
   const byok = sanitizeByok(data && data.byok);
@@ -736,10 +775,10 @@ async function handleChat(req, res) {
     }
   }
   refund();
-  const busyWait = soonestCooldownSec ? ` جرّب تاني بعد حوالي ${soonestCooldownSec} ثانية.` : '';
+  const busyWait = waitPhrase();
   return sendJson(res, 502, {
     error: (lastStatus === 402 || lastStatus === 429 || soonestCooldownSec !== null)
-      ? `أنا بجهّز ردك، استنى لحظة.${busyWait}`
+      ? `أنا بجهّز ردك، استنى لحظة${busyWait}`
       : 'حصلت مشكلة. حاول تاني بعد شوية.',
     usage,
   });
@@ -1149,8 +1188,8 @@ function mediaProviderError(res, e, kind, byok, usage) {
   const label = kind === 'image' ? 'الصورة' : 'الفيديو';
   let error;
   if (e && (e.code === 'queue_full' || status === 402) && !byok) {
-    const wait = e.retryAfterSec ? ` جرّب تاني بعد حوالي ${Math.ceil(e.retryAfterSec)} ثانية.` : ' جرّب تاني بعد شوية.';
-    error = `أنا بجهّز ${label}، استنى لحظة.${wait}`;
+    const wait = waitPhrase(e.retryAfterSec);
+    error = `أنا بجهّز ${label}، استنى لحظة${wait}`;
   } else if (status === 429) {
     error = `أنا بجهّز ${label}، استنى لحظة وحاول تاني.`;
   } else if (status === 402) {
@@ -1169,7 +1208,7 @@ function mediaProviderError(res, e, kind, byok, usage) {
 async function parseMediaRequest(req, res, kind) {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
   if (mediaRateLimited(ip)) {
-    sendJson(res, 429, { error: 'طلبات وسائط كتير في وقت قصير. استنى دقيقة وحاول تاني.' });
+    sendJson(res, 429, { error: 'طلبات وسائط كتير في وقت قصير. استنى لحظة وحاول تاني.' });
     return null;
   }
   const user = sessionUser(req);
@@ -1476,7 +1515,7 @@ if (require.main === module) {
       ? `مزودون مهيأة (بترتيب تلقائي): ${PROVIDERS.map((pr) => pr.label).join(' ثم ')}` +
         (POLLINATIONS_ENABLED ? ' ثم Pollinations Classic المجاني المحدود احتياطيًا' : '')
       : POLLINATIONS_ENABLED
-        ? 'لا مفاتيح مزود: المحادثة والصور عبر Pollinations Classic المجاني المحدود (45 ثانية بين الطلبات).'
+        ? 'لا مفاتيح مزود: المحادثة والصور عبر المسار المجاني المحدود.'
         : '⚠️ وضع تجريبي: لا يوجد مفتاح مزود مضبوط، الردود تجريبية ومُعلَّمة.');
     console.log(GOOGLE_CLIENT_ID
       ? 'تسجيل دخول جوجل: مربوط (GOOGLE_CLIENT_ID مضبوط).'
