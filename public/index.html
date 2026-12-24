@@ -83,16 +83,65 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 .task-label .done{text-decoration:line-through;color:#64748b}
 .project-box{border:1px solid rgba(99,102,241,.35);border-radius:18px;padding:6px 12px;margin-bottom:14px;background:rgba(5,8,28,.55)}
 .note-text{flex:1;min-width:0;font-size:14px;line-height:1.8}
-.voice-bars{direction:ltr;display:flex;gap:10px;align-items:stretch;margin-top:10px}
-#voiceBarLong{flex:1;min-width:0;height:52px;border-radius:999px;border:1.5px solid rgba(56,189,248,.8);background:linear-gradient(135deg,rgba(14,165,233,.28),rgba(124,58,237,.28));color:#e0f2fe;font-family:inherit;font-size:15.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 0 20px rgba(56,189,248,.35)}
-#voiceBarLong .wave{display:flex;align-items:center;gap:3px;height:26px}
-#voiceBarLong .wave i{width:4px;border-radius:99px;background:linear-gradient(180deg,#7dd3fc,#a78bfa);height:8px;transition:height .2s}
-#voiceBarLong.listening .wave i,#voiceBarLong.speaking .wave i{animation:wave 1s ease-in-out infinite}
-#voiceBarLong .wave i:nth-child(2){animation-delay:.12s}#voiceBarLong .wave i:nth-child(3){animation-delay:.24s}#voiceBarLong .wave i:nth-child(4){animation-delay:.36s}#voiceBarLong .wave i:nth-child(5){animation-delay:.48s}#voiceBarLong .wave i:nth-child(6){animation-delay:.6s}#voiceBarLong .wave i:nth-child(7){animation-delay:.72s}
 @keyframes wave{0%,100%{height:7px}50%{height:25px}}
-#voiceBarLong.listening{border-color:#fda4af;background:linear-gradient(135deg,rgba(220,38,38,.35),rgba(147,51,234,.35));box-shadow:0 0 24px rgba(220,38,38,.6)}
-#voiceBarSmall{width:52px;height:52px;flex:none;border-radius:50%;border:1.5px solid rgba(167,139,250,.85);background:rgba(8,15,40,.78);color:#c4b5fd;font-size:17px;cursor:pointer;box-shadow:0 0 16px rgba(124,58,237,.45)}
-@media(prefers-reduced-motion:reduce){#voiceBarLong .wave i{animation-duration:2.2s}}
+
+/* ===== تصميم 1: خلفية كحلي نيون واضحة + كبسولة سفلية زي المرجع ===== */
+body{background:
+ radial-gradient(720px 460px at 92% -6%,rgba(14,165,233,.85),transparent 62%),
+ radial-gradient(640px 520px at -12% 28%,rgba(124,58,237,.78),transparent 64%),
+ radial-gradient(760px 520px at 108% 88%,rgba(217,70,239,.52),transparent 64%),
+ radial-gradient(680px 460px at 8% 112%,rgba(37,99,235,.82),transparent 62%),
+ radial-gradient(520px 340px at 50% 42%,rgba(56,189,248,.34),transparent 66%),
+ linear-gradient(180deg,#0a1038 0%,#060a2e 42%,#04061a 78%,#03040f 100%)}
+body::before{opacity:1;background:
+ radial-gradient(2.4px 2.4px at 10% 14%,#e0f2fe 50%,transparent 52%),
+ radial-gradient(2px 2px at 84% 10%,#bae6fd 50%,transparent 52%),
+ radial-gradient(1.8px 1.8px at 64% 20%,#fff 50%,transparent 52%),
+ radial-gradient(2.2px 2.2px at 28% 34%,#7dd3fc 50%,transparent 52%),
+ radial-gradient(1.8px 1.8px at 92% 42%,#e9d5ff 50%,transparent 52%),
+ radial-gradient(2px 2px at 16% 58%,#c4b5fd 50%,transparent 52%),
+ radial-gradient(1.6px 1.6px at 74% 64%,#fff 50%,transparent 52%),
+ radial-gradient(2.2px 2.2px at 42% 78%,#67e8f9 50%,transparent 52%),
+ radial-gradient(1.8px 1.8px at 88% 84%,#f0abfc 50%,transparent 52%),
+ radial-gradient(ellipse 95% 36% at 50% 116%,transparent 56%,rgba(34,211,238,.42) 57.5%,transparent 59.5%),
+ radial-gradient(ellipse 110% 42% at 50% 122%,transparent 56%,rgba(167,139,250,.38) 57.5%,transparent 59.5%),
+ radial-gradient(ellipse 80% 30% at 50% -14%,transparent 56%,rgba(96,165,250,.34) 57.5%,transparent 59.5%)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:
+ radial-gradient(340px 340px at 88% 6%,rgba(34,211,238,.38),transparent 68%),
+ radial-gradient(380px 380px at 4% 92%,rgba(139,92,246,.40),transparent 68%),
+ radial-gradient(280px 280px at 96% 70%,rgba(59,130,246,.34),transparent 68%)}
+.welcome img{box-shadow:0 0 34px rgba(56,189,248,.95),0 0 86px rgba(124,58,237,.75),0 0 140px rgba(34,211,238,.45)}
+.brand img{box-shadow:0 0 22px rgba(56,189,248,.95),0 0 44px rgba(124,58,237,.6)}
+/* الكبسولة الواحدة */
+#f{position:relative;display:block}
+#capsule{direction:ltr;display:flex;align-items:flex-end;gap:6px;width:100%;background:linear-gradient(180deg,rgba(13,20,56,.94),rgba(7,11,36,.96));border:1.5px solid rgba(56,189,248,.85);border-radius:34px;padding:8px 10px;box-shadow:0 0 26px rgba(56,189,248,.55),0 0 54px rgba(124,58,237,.38),inset 0 0 22px rgba(37,99,235,.22);backdrop-filter:blur(12px)}
+#voiceSend{width:52px;height:52px;flex:none;border:0;border-radius:50%;cursor:pointer;color:#fff;background:radial-gradient(circle at 32% 28%,#7dd3fc,#2563eb 52%,#1d4ed8);box-shadow:0 0 24px rgba(37,99,235,.95),0 0 44px rgba(56,189,248,.55);display:flex;align-items:center;justify-content:center;padding:0}
+#voiceSend .vs-wave{display:flex;align-items:center;gap:3.5px;height:26px}
+#voiceSend .vs-wave i{width:4px;border-radius:99px;background:#fff}
+#voiceSend .vs-wave i:nth-child(1){height:11px}#voiceSend .vs-wave i:nth-child(2){height:20px}#voiceSend .vs-wave i:nth-child(3){height:26px}#voiceSend .vs-wave i:nth-child(4){height:17px}#voiceSend .vs-wave i:nth-child(5){height:9px}
+#voiceSend .vs-arrow{display:none;font-size:27px;font-weight:800;line-height:1}
+#capsule.has-text #voiceSend .vs-wave{display:none}
+#capsule.has-text #voiceSend .vs-arrow{display:block}
+#voiceSend.listening{background:radial-gradient(circle at 32% 28%,#fda4af,#dc2626 55%,#9333ea);box-shadow:0 0 28px rgba(220,38,38,.95);animation:pulse 1.1s ease-in-out infinite}
+#voiceSend.listening .vs-wave i{animation:wave 1s ease-in-out infinite}
+#voiceSend.listening .vs-wave i:nth-child(2){animation-delay:.12s}#voiceSend.listening .vs-wave i:nth-child(3){animation-delay:.24s}#voiceSend.listening .vs-wave i:nth-child(4){animation-delay:.36s}#voiceSend.listening .vs-wave i:nth-child(5){animation-delay:.48s}
+#mic{width:46px;height:52px;flex:none;border:0;background:none;color:#e0f2fe;cursor:pointer;display:flex;align-items:center;justify-content:center;margin:0;padding:0;filter:drop-shadow(0 0 8px rgba(56,189,248,.8))}
+#mic.listening{color:#fda4af;animation:pulse 1.1s ease-in-out infinite}
+#in{direction:rtl;text-align:right;flex:1;min-width:0;background:none;border:0;color:#fff;font-size:17px;line-height:1.55;outline:none;padding:13px 8px;font-family:inherit;resize:none;max-height:132px;overflow-y:auto}
+#in::placeholder{color:#8ea6d8}
+#plus{width:46px;height:52px;flex:none;border:0;background:none;color:#fff;font-size:36px;font-weight:300;line-height:1;cursor:pointer;padding:0;filter:drop-shadow(0 0 9px rgba(56,189,248,.9))}
+/* قائمة + : كارت فوق الكبسولة ناحية اليمين */
+#plusMenu,#extrasMenu{position:absolute;right:2px;bottom:calc(100% + 12px);z-index:40;width:min(340px,88vw);background:linear-gradient(180deg,rgba(16,23,64,.98),rgba(8,12,40,.98));border:1.5px solid rgba(56,189,248,.75);border-radius:30px;padding:14px 12px;box-shadow:0 18px 50px rgba(2,6,23,.75),0 0 34px rgba(56,189,248,.5),0 0 60px rgba(124,58,237,.35);backdrop-filter:blur(14px)}
+#plusMenu[hidden],#extrasMenu[hidden]{display:none!important}
+.pm-item{direction:rtl;width:100%;display:flex;align-items:center;gap:16px;background:none;border:0;color:#f1f5ff;font-family:inherit;font-size:19px;padding:13px 10px;border-radius:20px;cursor:pointer;text-align:right}
+.pm-item:active,.pm-item:hover{background:rgba(37,99,235,.22)}
+.pm-ico{width:54px;height:54px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 34% 30%,rgba(125,211,252,.5),rgba(37,99,235,.34) 58%,rgba(124,58,237,.34));border:1px solid rgba(125,211,252,.65);box-shadow:0 0 16px rgba(56,189,248,.5);color:#e0f2fe}
+.pm-label{flex:1}
+.pm-check{color:#38bdf8;font-size:20px;visibility:hidden}
+.pm-item.on .pm-check{visibility:visible}
+.pm-item.on{color:#bae6fd}
+.note{background:none;border:0;box-shadow:none;color:#93a7d4;font-size:11.5px;margin-top:7px;padding:0}
+@media(max-width:560px){#voiceSend{width:50px;height:50px}#mic,#plus{width:42px;height:50px}#in{font-size:16.5px}.pm-item{font-size:18px;padding:11px 8px}.pm-ico{width:50px;height:50px}}
 </style>
 </head>
 <body>
@@ -113,18 +162,19 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 <div class="drawer-tabs"><button type="button" data-tab="chats">💬 المحادثات</button><button type="button" data-tab="tasks">⏰ المهام</button><button type="button" data-tab="projects">📁 المشاريع</button></div>
 <div id="drawerBody"></div>
 <p class="drawer-empty">كل ده محفوظ على جهازك بس، ومحدش غيرك يقدر يشوفه.</p>
-</div></div>
-<div class="composer-wrap">
-<form id="f">
-  <button id="send" title="إرسال" aria-label="إرسال">↑</button>
-  <div id="box"><input id="in" placeholder="اكتب رسالتك هنا..." autocomplete="off"><button type="button" id="mic" title="اتكلم مع AIMIO" aria-label="اتكلم مع AIMIO" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button></div>
-  <button type="button" id="plus" title="إرفاق صورة أو فيديو أو ملف" aria-label="إرفاق">+</button>
-</form>
-<div class="voice-bars">
-  <button type="button" id="voiceBarLong" title="ابدأ محادثة صوتية" aria-label="ابدأ محادثة صوتية" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="voiceBarLabel">محادثة صوتية</span></button>
-  <button type="button" id="voiceBarSmall" title="إيقاف المحادثة الصوتية" aria-label="إيقاف المحادثة الصوتية">■</button>
+</div></d<form id="f">
+<div id="capsule">
+  <button type="button" id="voiceSend" title="محادثة صوتية" aria-label="محادثة صوتية" aria-pressed="false"><span class="vs-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="vs-arrow" aria-hidden="true">↑</span></button>
+  <button type="button" id="mic" title="اتكلم مع AIMIO" aria-label="اتكلم مع AIMIO" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
+  <textarea id="in" rows="1" placeholder="اسأل AIMIO..." autocomplete="off" aria-label="اكتب رسالتك"></textarea>
+  <button type="button" id="plus" title="إرفاق وأدوات" aria-label="إرفاق وأدوات" aria-haspopup="menu" aria-expanded="false">+</button>
 </div>
-<div class="note"><button type="button" id="voicesBtn" aria-expanded="false" title="اختر صوت AIMIO">🎙️ الأصوات</button> · <button type="button" id="deepBtn" aria-pressed="false" title="تحليل بخطوات ومقارنة ومراجعة">🧠 فكّر بعمق</button><input type="checkbox" id="speakToggle" checked hidden><input type="checkbox" id="voice" hidden> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span>قد يخطئ AIMIO أحيانًا، تحقق من المعلومات المهمة.</div>
+<div id="plusMenu" hidden role="menu" aria-label="إرفاق وأدوات"><button type="button" class="pm-item" data-pm="camera" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.6"/></svg></span><span class="pm-label">الكاميرا</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="images" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">الصور</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="files" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 12-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L12 4.4a3.7 3.7 0 0 1 5.2 5.2l-8.3 8.3a1.85 1.85 0 0 1-2.6-2.6L14 7.6"/></svg></span><span class="pm-label">الملفات</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="extras" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span><span class="pm-label">المكونات الإضافية</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="deep" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><span class="pm-label">فكّر بعمق أكبر</span><span class="pm-check">✓</span></button></div>
+<div id="extrasMenu" hidden role="menu" aria-label="المكونات الإضافية"><button type="button" class="pm-item" data-pm="createImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg></span><span class="pm-label">إنشاء صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="createVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></span><span class="pm-label">إنشاء فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">إضافة صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/><path d="M9.5 9.5v5l4-2.5Z"/></svg></span><span class="pm-label">إضافة فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="voices" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span><span class="pm-label">الأصوات</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="back" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></span><span class="pm-label">رجوع</span><span class="pm-check">✓</span></button></div>
+</form>
+ادثة الصوتية">■</button>
+</div>
+<div class="note"><button type="button" id="voicesBtn" aria-expanded="false" title="اختر صوت AIMIO" hidden>🎙️ الأصوات</button><button type="button" id="deepBtn" aria-pressed="false" title="تحليل بخطوات ومقارنة ومراجعة" hidden>🧠 فكّر بعمق</button><input type="checkbox" id="speakToggle" checked hidden><input type="checkbox" id="voice" hidden> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span>قد يخطئ AIMIO أحيانًا، تحقق من المعلومات المهمة.</div>
 <div id="voicesPanel" hidden>
 <h3>🎙️ أصوات AIMIO</h3>
 <label class="voice-row"><input type="radio" name="aimioVoice" id="voiceAhmed" value="ahmed" checked><span>صوت أحمد (الأساسي)</span><button type="button" id="playAhmed">▶ اسمع العينة</button></label>
@@ -132,7 +182,7 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 <p class="voices-note">صوت أحمد هو الصوت الأساسي لـAIMIO، والعينة دي صوته الحقيقي. لحد ما يجهز صوته المدرب، الردود الصوتية بتتنطق بأقرب صوت عربي على جهازك.</p>
 </div>
 </div>
-<input type="file" id="file" accept=".txt,.md,.pdf,.csv,.tsv,.json,.xml,.srt,.vtt,.ics,.log,image/*,video/*,audio/*" hidden>
+<input type="file" id="cameraFile" accept="image/*" capture="environment" hidden><input type="file" id="imagesFile" accept="image/*" hidden><input type="file" id="videosFile" accept="video/*" hidden><input type="file" id="file" accept=".txt,.md,.pdf,.csv,.tsv,.json,.xml,.srt,.vtt,.ics,.log,image/*,video/*,audio/*" hidden>
 <script>
 window.AIMIO_KB = [
 { k: ['عاصمه مصر'], a: 'عاصمة مصر هي القاهرة.', s: 'الهيئة العامة للاستعلامات المصرية', more: 'القاهرة أكبر مدن مصر، ويمر بها نهر النيل، وبها أقدم جامعة إسلامية هي الأزهر الشريف الذي تأسس سنة 970م.' },
@@ -9542,6 +9592,387 @@ return { detect: detect, isSocialHomeRequest: isSocialHomeRequest, giftIdeas: gi
 <script>
 (function (root, factory) {
 if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioSportsCar = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function norm(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+.replace(/[ً-ٰٟـ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+function nums(t) { return (t.match(/\d+(?:\.\d+)?/g) || []).map(Number); }
+function fmt(x) { return Math.round(x * 100) / 100; }
+function liveScores() {
+return '⚽ بصراحة حبيبي ♥️: معنديش نتائج مباريات حية لحظية، ومش هخترع نتيجة.\n' +
+'اللي أقدر أعمله: أشرح لك القوانين والخطط، أحسب نقاط دوري من أرقامك («حساب نقاط: فوز 10 تعادل 3»)، أو أكتب «ابحث عن نتيجة مباراة ...» وأدور لك في مصادر معرفية موثوقة.\n' +
+'وللنتيجة اللحظية تابع البث الرسمي أو موقع البطولة.';
+}
+function offside() {
+return '⚽ قانون التسلل ببساطة:\n' +
+'المهاجم بيبقى متسلل لو وقت ما زميله يلعب الكورة، كان أقرب لخط مرمى الخصم من الكورة ومن تاني آخر مدافع (غالبًا آخر مدافع قبل الحارس).\n' +
+'نقط مهمة:\n' +
+'• التسلل بيتحسب لحظة لعب الكورة، مش لحظة استلامها.\n' +
+'• مفيش تسلل من رمية تماس أو ركنية أو ضربة مرمى.\n' +
+'• مفيش تسلل في نص ملعبك.\n' +
+'• لو المهاجم في نفس خط المدافع بالظبط، يبقى مش متسلل.\n' +
+'العقوبة: ضربة حرة غير مباشرة للفريق المدافع.';
+}
+function footballRules() {
+return '⚽ أهم قوانين كرة القدم:\n' +
+'• المباراة شوطين، كل شوط 45 دقيقة + وقت بدل ضائع بيحدده الحكم.\n' +
+'• كل فريق 11 لاعب منهم حارس مرمى، والتبديلات غالبًا 5 في المباريات الرسمية الحديثة.\n' +
+'• الهدف بيتحسب لو الكورة عدّت خط المرمى بالكامل.\n' +
+'• لمسة اليد المتعمدة أو اللي مكبّرة جسم اللاعب بتتحسب خطأ، ولو منعت هدف ممكن تبقى طرد.\n' +
+'• الإنذار الأصفر تحذير، وإنذارين = طرد، والكارت الأحمر طرد مباشر للعب العنيف أو منع فرصة هدف محققة.\n' +
+'• ضربة الجزاء من 11 متر لو الخطأ جوه منطقة الجزاء.\n' +
+'• تقنية الفيديو VAR بتراجع الأهداف وضربات الجزاء والطرد المباشر والخطأ في هوية اللاعب.\n' +
+'اسألني عن «التسلل» أو «خطط اللعب» لو عايز تفاصيل.';
+}
+function formations() {
+return '⚽ أشهر خطط (تشكيلات) كرة القدم:\n' +
+'• 4-3-3: توازن هجومي، جناحين سريعين وضغط عالي. محتاجة لياقة وسرعة.\n' +
+'• 4-2-3-1: الأكثر انتشارًا، ارتكازين يحموا الدفاع وصانع لعب ورا المهاجم.\n' +
+'• 3-5-2: سيطرة على نص الملعب بظهيرين جناح، ومهاجمين اتنين. محتاجة أجنحة بتجري كتير.\n' +
+'• 4-4-2: كلاسيكية وبسيطة، خطين متوازنين ومهاجمين، مناسبة للفرق المنظمة دفاعيًا.\n' +
+'• 5-3-2: دفاعية أكتر، مناسبة قدام فرق أقوى واللعب على المرتدات.\n' +
+'الخطة لوحدها مش كل حاجة: الأدوار والتحرك من غير كورة والضغط بيفرقوا أكتر من الأرقام.';
+}
+function pointsCalc(raw, t) {
+var wins = 0, draws = 0, losses = 0, m;
+m = t.match(/فوز\s*(\d+)/); if (m) wins = +m[1];
+m = t.match(/تعادل\s*(\d+)/); if (m) draws = +m[1];
+m = t.match(/خسار[هة]?\s*(\d+)/); if (m) losses = +m[1];
+if (!wins && !draws && !losses) {
+var n = nums(t);
+if (n.length >= 2) { wins = n[0]; draws = n[1]; losses = n[2] || 0; }
+}
+var points = wins * 3 + draws;
+var played = wins + draws + losses;
+return '🏆 حساب نقاط الدوري:\n' +
+'فوز ' + wins + ' × 3 = ' + (wins * 3) + ' نقطة\n' +
+'تعادل ' + draws + ' × 1 = ' + draws + ' نقطة\n' +
+(losses ? 'خسارة ' + losses + ' = 0\n' : '') +
+'المجموع: ' + points + ' نقطة' + (played ? ' من ' + played + ' مباراة (متوسط ' + fmt(points / played) + ' نقطة للمباراة)' : '') + '.\n' +
+'عند تساوي النقاط بيتحسم الترتيب غالبًا بفارق الأهداف، وبعده الأهداف المسجلة أو المواجهات المباشرة حسب لائحة البطولة.';
+}
+function matchAnalysis() {
+return '⚽ تحليل مباراة زي المحللين، ركّز على دول:\n' +
+'1) التشكيل والأدوار: مين بيضغط ومين بيبني اللعب من ورا؟\n' +
+'2) نص الملعب: مين مسيطر على الاستحواذ والكورة التانية؟\n' +
+'3) الفرص الحقيقية: مش عدد التسديدات، جودتها وقربها من المرمى.\n' +
+'4) التحولات: سرعة الفريق في الهجمة المرتدة ورجوعه للدفاع.\n' +
+'5) الكرات الثابتة: ركنيات وفاولات قريبة بتكسب مباريات مقفولة.\n' +
+'6) التبديلات وتوقيتها: المدرب غيّر إيه في شكل الفريق؟\n' +
+'لو بعتّ لي أرقام المباراة (استحواذ وتسديدات وفرص) أحلّلها معاك من غير ما أخترع أرقام.';
+}
+function footballTraining() {
+return '⚽ بداية تدريب كرة قدم للمبتدئين (3 أيام في الأسبوع):\n' +
+'• إحماء 10 دقايق: جري خفيف وحركات مفاصل.\n' +
+'• تحكم في الكورة 15 دقيقة: تنطيط، لمسات سريعة بين مخاريط أو علامات.\n' +
+'• تمرير مع حائط أو زميل 15 دقيقة: قدم ضعيفة وقوية، لمسة واحدة ولمستين.\n' +
+'• تسديد أو عرضيات 10 دقايق بدقة قبل القوة.\n' +
+'• لعب مصغر أو جري متقطع 15 دقيقة (دقيقة سريع ودقيقة هادي).\n' +
+'• تهدئة وإطالات خفيفة، ومية كفاية ونوم كويس.\n' +
+'زوّد الحمل بالتدريج، ولو فيه ألم حاد أو إصابة وقّف واستشير مختص — دي إرشادات عامة مش برنامج طبي.';
+}
+function otherSport(raw, t) {
+if (has(t, ['تنس'])) return '🎾 التنس ببساطة: مباراة من مجموعات، وكل مجموعة 6 أشواط غالبًا ولازم فرق شوطين، والنقط بتتحسب 15 و30 و40 ثم شوط. الإرسال من ورا الخط، والكورة لازم تنط مرة واحدة على الأكثر في ملعبك قبل ما تردها (ما عدا الإرسال لازم تنط). ابدأ بتعلم المسكة الصحيحة والفورهاند والباكهاند قبل الإرسال القوي.';
+if (has(t, ['سباحه', 'سباحة'])) return '🏊 السباحة من أفضل الرياضات للجسم كله ومفاصل أخف. ابدأ بتعلم الطفو والتنفس بره المية وجوهها مع مدرب، وبعدين الحرة ثم الظهر. ما تسبحش لوحدك في مكان غير مراقب أبدًا، وسلامتك أولًا.';
+if (has(t, ['جري', 'ركض', 'ماراثون'])) return '🏃 بداية الجري بأمان: ابدأ بمشي وجري متقطع (دقيقة جري ودقيقتين مشي) 20 دقيقة، 3 مرات أسبوعيًا، وزوّد 10% بس كل أسبوع. حذاء مناسب وسطح مستوٍ وترطيب كويس. الماراثون (42.195 كم) محتاج شهور إعداد تدريجي، مش قفزة واحدة.';
+if (has(t, ['ملاكمه', 'ملاكمة', 'كاراتيه', 'جودو', 'فنون قتاليه'])) return '🥊 الرياضات القتالية بتعلّم انضباط ولياقة ودفاع عن النفس، ولازم تتعلمها في نادٍ مع مدرب مؤهل ومعدات حماية (خوذة وقفازات وواقي أسنان حسب اللعبة). ما تجربش ضربات أو حركات خطرة من فيديوهات لوحدك، واحترام الخصم وقواعد السلامة جزء أساسي من اللعبة.';
+if (has(t, ['كره سله', 'كرة سلة', 'باسكت'])) return '🏀 كرة السلة: 5 ضد 5، السلة العادية بنقطتين، ومن ورا خط الثلاثيات بـ3، والرمية الحرة بنقطة. المباراة غالبًا 4 أرباع. أهم مهارات للمبتدئ: التحكم في الكورة (دريبل)، التمرير الصدري، والتسديد بمتابعة اليد.';
+if (has(t, ['كره يد', 'كرة يد'])) return '🤾 كرة اليد: 7 ضد 7 (منهم حارس)، شوطين 30 دقيقة، وممنوع دخول منطقة المرمى إلا للقفز والتسديد في الهواء. لعبة سريعة جدًا وبدنية، ومصر من أقوى منتخبات العالم فيها تاريخيًا.';
+if (has(t, ['كره طائره', 'كرة طائرة', 'فوليبول'])) return '🏐 الكرة الطائرة: 6 ضد 6، وكل فريق له 3 لمسات قبل ما يعدّي الكورة الشبكة، والمجموعة غالبًا 25 نقطة ولازم فرق نقطتين. المهارات الأساسية: إرسال، استقبال، إعداد، وضرب ساحق.';
+return null;
+}
+function prediction() {
+return '⚽ مش هعمل توقعات مراهنة ولا أقولك مين هيكسب أكيد، لأن الكورة مفيهاش أكيد.\n' +
+'اللي ينفع: نقارن الفرق بمعايير واضحة (آخر نتائج، إصابات، أرض وجمهور، أسلوب لعب) ونقول مين أقرب على الورق وليه، وده تحليل مش ضمان.\n' +
+'لو عايز، قولي الفريقين والمعلومات اللي عندك وأنا أرتبهالك.';
+}
+function fuelCalc(raw, t) {
+var n = nums(t);
+var dist = 0, cons = 0, price = 0, m;
+m = t.match(/(\d+(?:\.\d+)?)\s*(?:كم|كيلو)/); if (m) dist = +m[1];
+m = t.match(/استهلاك\s*(\d+(?:\.\d+)?)/); if (m) cons = +m[1];
+m = t.match(/سعر\s*(?:اللتر)?\s*(\d+(?:\.\d+)?)/); if (m) price = +m[1];
+if (!dist && n.length) dist = n[0];
+if (!cons && n.length > 1) cons = n[1];
+if (!price && n.length > 2) price = n[2];
+if (!dist || !cons) return '⛽ حساب بنزين الرحلة: قولي المسافة بالكيلومتر واستهلاك عربيتك (لتر لكل 100 كم) وسعر اللتر لو عايز التكلفة.\nمثال: «حساب بنزين 600 كم استهلاك 8 سعر اللتر 15».';
+var liters = dist * cons / 100;
+var out = '⛽ حساب بنزين الرحلة:\n' +
+'المسافة ' + dist + ' كم × استهلاك ' + cons + ' لتر/100كم\n' +
+'البنزين المطلوب تقريبًا: ' + fmt(liters) + ' لتر.';
+if (price) out += '\nالتكلفة التقريبية: ' + fmt(liters * price) + ' (بسعر ' + price + ' للتر).';
+out += '\nزوّد هامش أمان 15-20% للزحمة والتكييف والطريق، وما تخليش التانك يفضى على الآخر في سفر طويل.';
+return out;
+}
+function tripTime(raw, t) {
+var n = nums(t);
+var dist = 0, speed = 0, m;
+m = t.match(/(\d+(?:\.\d+)?)\s*(?:كم|كيلو)/); if (m) dist = +m[1];
+m = t.match(/سرعه\s*(\d+(?:\.\d+)?)/); if (m) speed = +m[1];
+if (!dist && n.length) dist = n[0];
+if (!speed && n.length > 1) speed = n[1];
+if (!dist || !speed) return '🛣️ حساب وقت الرحلة البرية: قولي المسافة والسرعة المتوسطة.\nمثال: «رحلة 600 كم سرعة 100».';
+var hours = dist / speed;
+var h = Math.floor(hours), mins = Math.round((hours - h) * 60);
+var rests = Math.floor(hours / 2);
+return '🛣️ وقت الرحلة التقريبي:\n' +
+dist + ' كم على متوسط ' + speed + ' كم/ساعة = ' + h + ' ساعة و' + mins + ' دقيقة قيادة.\n' +
+'ضيف استراحة 15 دقيقة كل ساعتين تقريبًا (' + rests + ' استراحة) فيبقى الإجمالي حوالي ' + fmt(hours + rests * 0.25) + ' ساعة.\n' +
+'السرعة المتوسطة الفعلية بتقل مع الزحمة والبوابات والمدن، والتزم بحد السرعة القانوني دايمًا.';
+}
+function usedCar() {
+return '🚗 شراء عربية مستعملة — فحص قبل ما تدفع:\n' +
+'1) الورق أولًا: رخصة سارية، مطابقة رقم الشاسيه والموتور، ومفيش مخالفات أو حظر بيع.\n' +
+'2) فحص عند مركز مستقل تختاره إنت: موتور وفتيس وعفشة وفرامل وتكييف وكهربا.\n' +
+'3) جسم العربية: دهان وسمكرة وحوادث سابقة، وصدأ في الشاسيه والأرضية.\n' +
+'4) تجربة قيادة: صوت غريب، اهتزاز، نقلات الفتيس، حرارة الموتور.\n' +
+'5) العداد والعدادات: قارن حالة الدركسيون والكراسي والدواسات مع رقم العداد.\n' +
+'6) ما تدفعش عربون كبير قبل الفحص والورق، واكتب عقد واضح.\n' +
+'دي إرشادات عامة، والفحص الفني عند مختص هو الحاسم.';
+}
+function maintenance() {
+return '🔧 صيانة دورية أساسية للعربية (راجع كتيب عربيتك لأنه المرجع):\n' +
+'• زيت موتور وفلتر: حسب نوع الزيت والكتيب (غالبًا 5-10 آلاف كم).\n' +
+'• مية تبريد وزيت فرامل وباور: فحص مستوى وتغيير في مواعيده.\n' +
+'• فلتر هوا وبنزين وبوجيهات: حسب الكيلومترات.\n' +
+'• كاوتش: ضغط الهوا شهريًا، وتبديل أماكن كل 10 آلاف تقريبًا، وتغيير عند تآكل النقشة أو تشقق.\n' +
+'• فرامل: تيل وطنابير وفحص أي صوت أو اهتزاز.\n' +
+'• بطارية: غالبًا 2-3 سنين، وفحص الشحن والأقطاب.\n' +
+'• سير كاتينة: تغييره في معاده مهم جدًا لأن قطعه ممكن يبوّظ الموتور.';
+}
+function carProblem(raw, t) {
+if (has(t, ['حراره', 'سخنت', 'بتسخن', 'مؤشر الحراره'])) return '🌡️ حرارة العربية عالية؟ سلامة أولًا:\n1) هدّي واقف في مكان آمن واطفي التكييف، ولو المؤشر في الأحمر اطفي الموتور.\n2) ما تفتحش غطا الردياتير وهي سخنة أبدًا — بخار مضغوط ممكن يحرقك.\n3) بعد ما تبرد تمامًا، بص على مستوى المية وتسريبات واضحة وخراطيم مقطوعة.\n4) أسباب شائعة: نقص مية، ترموستات، مروحة، طلمبة مية، أو جوان وش سلندر.\nما تمشيش بيها وهي سخنة، واطلب ونش أو ميكانيكي — المشي عليها ممكن يكلفك موتور.';
+if (has(t, ['بطاريه', 'مش بتدور', 'ما بتدورش', 'مبتدورش', 'مش بتشغل'])) return '🔋 العربية مش بتدور:\n• صوت تكتكة وضعف أنوار = غالبًا بطارية ضعيفة أو أقطاب مهزوزة/مملحة.\n• وصلة بطارية من عربية تانية ممكن تشغّلها، بس راعي ترتيب الكابلات الصحيح أو خلي حد خبرة يعملها.\n• لو دارت وبطلت تاني، افحص الدينامو والشحن عند كهربائي.\n• بطارية عدّت 3 سنين غالبًا قربت تخلص.\nدي احتمالات عامة، والفحص عند مختص هو التأكيد.';
+if (has(t, ['كاوتش', 'اطار', 'إطار', 'ضغط الهوا', 'فرده نامت'])) return '🛞 الكاوتش:\n• ضغط الهوا الصح مكتوب على قائم باب السائق أو الكتيب، وافحصه والكاوتش بارد.\n• نقشة أقل من حوالي 1.6 مم أو تشققات جانبية = تغيير فوري.\n• الاستبنة والكوريك ومفتاح العجل لازم يكونوا جاهزين قبل أي سفر.\n• اهتزاز على سرعة معينة ممكن يكون ترصيص أو جنط معوج، افحص عند مختص.';
+return '🚗 أعطال شائعة بشكل عام: بطارية ضعيفة، حرارة موتور، فرامل، كاوتش، حساسات، وفتيس.\nقولي العرض بالظبط («العربية بتسخن» أو «مش بتدور» أو «صوت في الفرامل») وأقولك احتمالات وخطوات أمان.\nوأي عطل في الفرامل أو الدركسيون أو حرارة عالية = ما تمشيش بالعربية واطلب مختص.';
+}
+function roadTrip() {
+return '🛣️ تجهيز رحلة برية طويلة:\n' +
+'قبل ما تتحرك:\n' +
+'• فحص سريع: زيت ومية تبريد وفرامل وكاوتش (بما فيه الاستبنة) وأنوار ومساحات.\n' +
+'• ورقك: رخصة قيادة ورخصة عربية وبطاقة، وشاحن موبايل وباور بانك.\n' +
+'• مية شرب وأكل خفيف ودواء أساسي وكشاف ومثلث تحذير.\n' +
+'في الطريق:\n' +
+'• استراحة كل ساعتين، ونام كويس قبل السفر — النعاس أخطر من السرعة.\n' +
+'• حزام الأمان لكل الركاب، وموبايل بعيد عن إيدك وانت سايق.\n' +
+'• خلي مسافة أمان، وهدّي في المطر والشبورة، وما تسوقش وانت تعبان.\n' +
+'قولي المسافة وأحسب لك وقت وبنزين تقريبي: «رحلة 600 كم سرعة 100» و«حساب بنزين 600 كم استهلاك 8».';
+}
+function safeDriving() {
+return '🚦 قيادة آمنة — قواعد بتنقذ حياة:\n' +
+'• حزام الأمان دايمًا، والأطفال في كرسي مناسب لسنهم ورا.\n' +
+'• السرعة القانونية حد أقصى مش هدف، وهدّي مع المطر والشبورة والزحمة.\n' +
+'• سيب مسافة أمان ثانيتين على الأقل من اللي قدامك، وتزيد مع السرعة.\n' +
+'• الموبايل ممنوع في الإيد وانت سايق، حتى في الإشارة.\n' +
+'• ما تسوقش وانت نعسان أو تعبان أو تحت تأثير دواء منوّم.\n' +
+'• إشارات قبل ما تغيّر حارة أو تلف، وبص في المرايات والنقطة العمياء.';
+}
+function detect(raw) {
+var t = norm(raw);
+if (!t || t.length > 300) return null;
+if (has(t, ['نتيجه المباراه', 'نتيجة المباراة', 'الماتش خلص كام', 'نتيجه الماتش', 'نتايج المباريات', 'نتائج المباريات', 'مباراه النهارده الساعه', 'الماتش امتي', 'المباراه امتي'])) return liveScores();
+if (has(t, ['توقع المباراه', 'توقعات المباريات', 'مين هيكسب الماتش', 'مين هيفوز بالمباراه', 'مراهنه', 'رهان علي المباراه'])) return prediction();
+if (has(t, ['قانون التسلل', 'يعني ايه تسلل', 'شرح التسلل', 'امتي يبقي تسلل'])) return offside();
+if (has(t, ['قوانين كره القدم', 'قوانين الكوره', 'قواعد كره القدم'])) return footballRules();
+if (has(t, ['خطط اللعب', 'تشكيلات كره القدم', 'افضل خطه لعب', 'شرح التشكيلات'])) return formations();
+if (has(t, ['حساب نقاط', 'نقاط الدوري', 'احسب النقاط']) && nums(t).length) return pointsCalc(raw, t);
+if (has(t, ['تحليل مباراه', 'احلل الماتش ازاي', 'ازاي احلل مباراه'])) return matchAnalysis();
+if (has(t, ['تدريب كره قدم', 'اتدرب كوره ازاي', 'تمارين كره قدم للمبتدئين'])) return footballTraining();
+var other = otherSport(raw, t);
+if (other && has(t, ['قوانين', 'شرح', 'ازاي العب', 'ابدأ', 'ابدا', 'تعليم', 'يعني ايه', 'قواعد'])) return other;
+if (has(t, ['حساب بنزين', 'بنزين الرحله', 'استهلاك البنزين للرحله', 'تكلفه البنزين'])) return fuelCalc(raw, t);
+if (has(t, ['رحله بريه', 'سفر بالعربيه', 'سفر بري', 'تجهيز رحله بالسياره', 'قائمه رحله بريه'])) return roadTrip();
+if ((has(t, ['رحله', 'مسافه']) && nums(t).length >= 2 && has(t, ['كم', 'سرعه']))) return tripTime(raw, t);
+if (has(t, ['شراء عربيه مستعمله', 'اشتري عربيه مستعمله', 'فحص عربيه مستعمله', 'شراء سياره مستعمله'])) return usedCar();
+if (has(t, ['صيانه العربيه', 'صيانه السياره', 'صيانه دوريه للعربيه', 'مواعيد صيانه'])) return maintenance();
+if (has(t, ['قياده امنه', 'سواقه امنه', 'نصايح سواقه', 'قيادة آمنة'])) return safeDriving();
+if (has(t, ['العربيه بتسخن', 'حراره العربيه', 'العربيه مش بتدور', 'بطاريه العربيه', 'عطل في العربيه', 'اعطال السيارات', 'الكاوتش'])) return carProblem(raw, t);
+return null;
+}
+function isSportsCarRequest(raw) { return !!detect(raw); }
+return { detect: detect, isSportsCarRequest: isSportsCarRequest, pointsCalc: pointsCalc, fuelCalc: fuelCalc, tripTime: tripTime };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioBrain = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function norm(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+.replace(/[ً-ٰٟـ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+function clean(s) { return String(s || '').replace(/[؟?!.،,]+$/g, '').trim(); }
+function record(session, question, answer) {
+if (!session) return;
+if (!Array.isArray(session.history)) session.history = [];
+session.history.push({ q: String(question || '').slice(0, 220), a: String(answer || '').slice(0, 320) });
+if (session.history.length > 30) session.history = session.history.slice(-30);
+}
+function conversationSummary(session) {
+var hist = (session && session.history) || [];
+if (!hist.length) return 'لسه دي بداية كلامنا حبيبي ♥️، اسألني أي حاجة وأنا فاكر سياق المحادثة دي.';
+var topics = hist.slice(-12).map(function (h, i) { return (i + 1) + ') سألت: «' + h.q + '»'; });
+return '🧠 اللي اتكلمنا فيه لحد دلوقتي:\n' + topics.join('\n') +
+'\n\nأقدر أكمل من آخر نقطة، أو ألخص لك أي جزء، أو نبدأ موضوع جديد.';
+}
+function factsMemory(raw, t, session) {
+if (!session) return null;
+if (!session.facts) session.facts = {};
+var m = raw.match(/(?:افتكر|احفظ|خليك فاكر)\s+(?:ان|إن|أن)?\s*(.+?)\s+(?:اسمه|اسمها|هو|هي)\s+(.+)/);
+if (m) {
+var key = clean(m[1]), val = clean(m[2]);
+if (key && val && key.length < 40 && val.length < 80) {
+session.facts[norm(key)] = { key: key, val: val };
+return 'حفظتها عندي طول المحادثة دي: ' + key + ' = ' + val + '. اسألني عنها أي وقت.';
+}
+}
+m = raw.match(/(.+?)\s+(?:اسمه ايه|اسمها ايه|اسمه ما|اسمها ما)/);
+if (m) {
+var k = norm(clean(m[1]).replace(/^(طيب|طب|و)\s+/, ''));
+for (var fk in session.facts) {
+if (fk === k || fk.indexOf(k) !== -1 || k.indexOf(fk) !== -1)
+return session.facts[fk].key + ' اسمه «' + session.facts[fk].val + '»، أنا فاكر.';
+}
+}
+if (has(t, ['اللي حفظته عني', 'الحقائق اللي تعرفها', 'فاكر ايه من كلامي'])) {
+var list = Object.keys(session.facts).map(function (fk) { return '• ' + session.facts[fk].key + ': ' + session.facts[fk].val; });
+return list.length ? 'اللي حفظته من كلامك:\n' + list.join('\n') : 'لسه ما قولتليش حاجة أحفظها. قولي «افتكر إن مشروعي اسمه ...».';
+}
+return null;
+}
+function syllogism(raw, t) {
+var m = raw.match(/كل\s+(.+?)\s+(.+?)[،,]\s*(?:و)?(.+?)\s+(.+?)[،,]\s*(?:يبقى|يبقي|اذن|إذن|هل)\s*(.+)/);
+if (!m) return null;
+var group = clean(m[1]), trait = clean(m[2]), subject = clean(m[3]).replace(/^ال/, ''), member = clean(m[4]);
+var gRoot = norm(group).replace(/^ال/, ''), mRoot = norm(member).replace(/^ال/, '');
+var sameGroup = mRoot.indexOf(gRoot) !== -1 || gRoot.indexOf(mRoot) !== -1 ||
+(gRoot.length >= 3 && mRoot.length >= 3 && gRoot.slice(0, 2) === mRoot.slice(0, 2)) ||
+norm(m[5]).indexOf(norm(trait).split(' ').slice(-1)[0]) !== -1;
+if (!sameGroup) return null;
+return '🧠 استنتاج منطقي خطوة بخطوة:\n' +
+'1) القاعدة: كل ' + group + ' ' + trait + '.\n' +
+'2) الحالة: ' + subject + ' ' + member + '، يعني داخل مجموعة «' + group + '».\n' +
+'3) النتيجة: إذن ' + subject + ' ' + trait + ' — بشرط إن المقدمتين صح أصلًا.\n' +
+'ملحوظة ذكية: صحة الاستنتاج شكلًا مش معناها إن القاعدة نفسها صح في الواقع؛ دايمًا راجع المقدمات.';
+}
+function transitive(raw, t) {
+var m = raw.match(/(.+?)\s+(أطول|اطول|أكبر|اكبر|أسرع|اسرع|أقوى|اقوي|أغنى|اغني)\s+من\s+(.+?)[،,]\s*(?:و)?(.+?)\s+(?:أطول|اطول|أكبر|اكبر|أسرع|اسرع|أقوى|اقوي|أغنى|اغني)\s+من\s+(.+?)[،,؟?]\s*(?:مين|من)/);
+if (!m) return null;
+var a = clean(m[1]), adj = m[2], b = clean(m[3]), b2 = clean(m[4]), c = clean(m[5]);
+if (norm(b) !== norm(b2)) return null;
+return '🧠 نرتبها بالاستنتاج:\n' +
+a + ' ' + adj + ' من ' + b + '، و' + b + ' ' + adj + ' من ' + c + '.\n' +
+'إذن الترتيب: ' + a + ' ثم ' + b + ' ثم ' + c + '.\n' +
+'الأ' + adj.replace(/^أ/, '') + ' فيهم هو ' + a + '، والأقل هو ' + c + '.';
+}
+function trueFalse(raw, t, ctx) {
+if (!has(t, ['صح ولا غلط', 'صح ام خطا', 'صح ولا خطا', 'هل صحيح ان', 'هل صحيح أن'])) return null;
+var claim = raw.replace(/.*?(?:صح ولا غلط|صح أم خطأ|صح ولا خطأ|هل صحيح أن|هل صحيح ان)\s*[:：]?\s*/, '');
+claim = clean(claim);
+if (!claim || !ctx || !ctx.searchKB) return null;
+var item = ctx.searchKB(norm(claim));
+if (!item) return 'مش لاقي عندي معلومة موثقة تحسم «' + claim + '»، ومش هحكم من غير دليل. اكتب «ابحث عن ' + claim + '» وأدور في مصادر موثوقة.';
+return '🔎 نتحقق من: «' + claim + '»\nاللي عندي موثقًا: ' + item.a + '\n(المصدر: ' + item.s + ')\nقارن بنفسك: لو كلامك مطابق للمعلومة دي يبقى صح، ولو عكسها يبقى غلط — أنا بعرض الدليل مش بخترع حكم.';
+}
+function multiHop(raw, t, ctx) {
+if (!ctx || !ctx.searchKB) return null;
+var m = raw.match(/عاصمة\s+(?:الدولة|البلد|الدوله|البلد)\s+(?:اللي|التي)\s+(?:فيها|فيه|بها)\s+(.+)/);
+if (m) {
+var place = clean(m[1]);
+var item = ctx.searchKB(norm(place));
+if (item) {
+var countries = ['مصر', 'السعودية', 'الإمارات', 'الكويت', 'قطر', 'العراق', 'سوريا', 'الأردن', 'لبنان', 'فلسطين', 'المغرب', 'الجزائر', 'تونس', 'ليبيا', 'السودان', 'اليمن', 'عمان', 'البحرين', 'فرنسا', 'إنجلترا', 'ألمانيا', 'إيطاليا', 'إسبانيا', 'تركيا', 'اليونان', 'الصين', 'اليابان', 'الهند', 'أمريكا'];
+for (var i = 0; i < countries.length; i++) {
+if (item.a.indexOf(countries[i]) !== -1 || (item.more || '').indexOf(countries[i]) !== -1) {
+var cap = ctx.searchKB(norm('عاصمة ' + countries[i]));
+if (cap) return '🧠 وصلتها على خطوتين:\n1) «' + place + '» مرتبطة بـ' + countries[i] + ' (' + item.a + ')\n2) ' + cap.a + '\n(المصدر: ' + cap.s + ')';
+}
+}
+}
+return 'حاولت أربط «' + place + '» بدولة من معرفتي الموثقة وملقيتش ربط مؤكد، فمش هخمن. قولي اسم الدولة وأقولك عاصمتها فورًا.';
+}
+return null;
+}
+function contextFollowUp(raw, t, session, ctx) {
+if (!session || !session.lastKB) return null;
+var item = session.lastKB;
+var words = t.split(' ').length;
+if (words > 7) return null;
+if (has(t, ['ليه', 'لماذا', 'السبب'])) {
+return 'ليه؟ لأن: ' + (item.more || item.a) + '\n(المصدر: ' + item.s + ')';
+}
+if (has(t, ['ازاي', 'كيف', 'بيحصل ازاي', 'طريقته'])) {
+return 'إزاي؟ التفاصيل اللي عندي: ' + (item.more || item.a) + '\n(المصدر: ' + item.s + ')';
+}
+if (has(t, ['فين', 'اين', 'مكانها', 'مكانه'])) {
+var placeHit = (item.a + ' ' + (item.more || '')).match(/(في|بـ|داخل|على|عند)\s+([^\s،.]+(?:\s+[^\s،.]+)?)/);
+return placeHit
+? 'من كلامنا اللي فات: ' + item.a + '\n(المصدر: ' + item.s + ')'
+: 'المعلومة اللي عندي عن الموضوع ده مش محددة مكان بعينه: ' + item.a + ' لو عايز مكان محدد اسألني باسمه.';
+}
+if (has(t, ['امتي', 'متي', 'وقتها', 'تاريخها'])) {
+var timeHit = (item.a + ' ' + (item.more || '')).match(/\d{3,4}/);
+return timeHit
+? 'من كلامنا اللي فات: ' + item.a + ' ' + (item.more || '') + '\n(المصدر: ' + item.s + ')'
+: 'المعلومة اللي عندي مش مذكور فيها تاريخ محدد: ' + item.a;
+}
+if (has(t, ['مين', 'من هو', 'من هي', 'صاحبها', 'مخترعها', 'مؤسسها'])) {
+return 'من سياق كلامنا: ' + item.a + ' ' + (item.more || '') + '\n(المصدر: ' + item.s + ')';
+}
+if (has(t, ['وايه كمان', 'واي كمان', 'كمل عليه', 'زودني'])) {
+return (item.more || item.a) + '\n(المصدر: ' + item.s + ')';
+}
+return null;
+}
+function correction(raw, t, ctx) {
+var m = raw.match(/^(?:لأ|لا|مش كده|مش قصدي)[،,]?\s*(?:قصدي|أقصد|اقصد)\s+(.+)/);
+if (!m || !ctx || !ctx.searchKB) return null;
+var topic = clean(m[1]);
+var item = ctx.searchKB(norm(topic));
+if (item) return 'تمام، فهمت قصدك دلوقتي حبيبي ♥️:\n' + item.a + '\n(المصدر: ' + item.s + ')';
+return 'تمام، قصدك «' + topic + '». دي مش عندي بمعلومة موثقة جاهزة، اكتب «ابحث عن ' + topic + '» وأدور لك في مصادر موثوقة.';
+}
+function ambiguous(raw, t, session) {
+if (t.split(' ').length <= 3 && has(t, ['اشرحه', 'اشرحها', 'يعني ايه ده', 'وضح ده', 'كمل ده']) && !(session && session.lastKB)) {
+return 'أشرح إيه بالظبط حبيبي ♥️؟ قولي الموضوع أو ابعت النص، وأنا أبسطه لك خطوة خطوة.';
+}
+return null;
+}
+function detect(raw, ctx, session) {
+var t = norm(raw);
+if (!t || t.length > 400) return null;
+if (has(t, ['لخص كلامنا', 'اتكلمنا في ايه', 'اتكلمنا عن ايه', 'ملخص المحادثه', 'فاكر كلامنا'])) return conversationSummary(session);
+if (has(t, ['اخر سؤال سالته', 'آخر سؤال سألته', 'انا سالتك ايه'])) {
+var hist = (session && session.history) || [];
+var prev = hist[hist.length - 1]; 
+return prev ? 'آخر سؤال سألته قبل ده كان: «' + prev.q + '»' : 'ده أول سؤال في محادثتنا دي.';
+}
+var r = factsMemory(raw, t, session); if (r) return r;
+r = syllogism(raw, t); if (r) return r;
+r = transitive(raw, t); if (r) return r;
+r = trueFalse(raw, t, ctx); if (r) return r;
+r = multiHop(raw, t, ctx); if (r) return r;
+r = correction(raw, t, ctx); if (r) return r;
+r = contextFollowUp(raw, t, session, ctx); if (r) return r;
+r = ambiguous(raw, t, session); if (r) return r;
+return null;
+}
+function isBrainRequest(raw, ctx, session) { return !!detect(raw, ctx, session); }
+return { detect: detect, isBrainRequest: isBrainRequest, record: record, conversationSummary: conversationSummary };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
 else root.AimioLive = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -10174,6 +10605,8 @@ const Design = window.AimioDesign;
 const Career = window.AimioCareer;
 const DeepStudy = window.AimioDeepStudy;
 const SocialHome = window.AimioSocialHome;
+const SportsCar = window.AimioSportsCar;
+const Brain = window.AimioBrain;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB);
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -10476,7 +10909,7 @@ return scored.map(x => x.s).join(' ');
 const COLORS = { 'ازرق': '#2563eb', 'احمر': '#ef4444', 'اخضر': '#22c55e', 'اصفر': '#eab308', 'بنفسجي': '#8b5cf6', 'وردي': '#ec4899', 'برتقالي': '#f97316', 'اسود': '#111827', 'ابيض': '#f8fafc', 'سماوي': '#38bdf8', 'دهبي': '#f59e0b', 'ذهبي': '#f59e0b' };
 function svgImage(t) {
 t = norm(t);
-if (!has(t, ['صوره', 'ارسم', 'رسم', 'image', 'draw'])) return null;
+if (!has(t, ['صوره', 'ارسم', 'رسم', 'خلفيه', 'image', 'draw', 'wallpaper'])) return null;
 if (has(t, ['بياني', 'chart'])) return null; 
 let seed = 2166136261;
 for (let i = 0; i < t.length; i++) seed = Math.imul(seed ^ t.charCodeAt(i), 16777619);
@@ -10531,6 +10964,15 @@ const charList = characters
 .slice(0, 3);
 const CHAR_LABEL = { boy: 'ولد', girl: 'بنت', man: 'رجل', woman: 'امرأة', robot: 'روبوت', cat: 'قط', dog: 'كلب', person: 'شخصية' };
 const kind =
+has(t, ['ملعب', 'استاد', 'مباراه', 'كوره قدم', 'stadium']) ? 'stadium' :
+has(t, ['سياره', 'عربيه رياضيه', 'عربيه', 'car']) ? 'car' :
+has(t, ['شلال', 'waterfall']) ? 'waterfall' :
+has(t, ['جزيره', 'نخيل', 'island']) ? 'island' :
+has(t, ['قلعه', 'برج قديم', 'castle']) ? 'castle' :
+has(t, ['بركان', 'volcano']) ? 'volcano' :
+has(t, ['خريف', 'اوراق متساقطه', 'autumn']) ? 'autumn' :
+has(t, ['اعماق', 'تحت الماء', 'تحت الميه', 'شعاب', 'underwater']) ? 'underwater' :
+has(t, ['متدرجه', 'تدرج لوني', 'خلفيه الوان', 'gradient']) ? 'gradient' :
 has(t, ['بحر', 'شاطئ', 'موج', 'sea', 'beach']) ? 'sea' :
 has(t, ['مدينه', 'عمارات', 'city']) ? 'city' :
 has(t, ['غابه', 'شجره', 'اشجار', 'forest', 'tree']) ? 'forest' :
@@ -10559,6 +11001,7 @@ const todExplicit = !!tod;
 if (!tod) tod = ['space', 'moon', 'city', 'mosque', 'rocket', 'heart', 'orb'].includes(kind) ? 'night'
 : kind === 'sun' ? 'sunset' : 'day';
 if (kind === 'space' || kind === 'rocket') tod = 'night';
+if (kind === 'stadium' && !todExplicit) tod = 'night';
 if (kind === 'moon' && tod === 'day') tod = 'night';
 if (style === 'neon' && kind !== 'sun' && !(todExplicit && tod === 'day')) tod = 'night';
 const PAL = {
@@ -10827,7 +11270,7 @@ const body = type === 'robot' ? robot() : type === 'cat' ? cat() : type === 'dog
 const filter = style === 'neon' ? ` filter="url(#${uid}neon)"` : '';
 return `<g transform="translate(${cx} 482) scale(${n(scale)})"${filter}>${body}</g>`;
 };
-const outdoor = !['space', 'rocket', 'heart', 'square', 'triangle', 'star', 'orb'].includes(kind);
+const outdoor = !['space', 'rocket', 'heart', 'square', 'triangle', 'star', 'orb', 'gradient', 'underwater'].includes(kind);
 let sky = '';
 if (PAL.starOp > 0 && kind !== 'snow') sky += stars(kind === 'space' || kind === 'rocket' ? 120 : 64, 340, PAL.starOp);
 if (outdoor && kind !== 'rain') sky += clouds(ri(3, 5), kind === 'city' || kind === 'mosque' ? 130 : 185);
@@ -11239,6 +11682,113 @@ scene += tod === 'night' ? fireflies(22)
 : butterfly(rr(170, 280), rr(190, 260), 1.05, '#f472b6') + butterfly(rr(520, 650), rr(170, 245), .85, '#38bdf8') +
 Array.from({ length: 4 }, () => { const x = rr(90, 710), y = rr(180, 300);
 return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="11" ry="8" fill="#facc15"/><path d="M${n(x - 4)} ${n(y - 7)} L${n(x - 4)} ${n(y + 7)} M${n(x + 3)} ${n(y - 8)} L${n(x + 3)} ${n(y + 8)}" stroke="#111827" stroke-width="3.4"/><ellipse cx="${n(x - 2)}" cy="${n(y - 12)}" rx="9" ry="5" fill="#fff" opacity=".75" transform="rotate(-24 ${n(x - 2)} ${n(y - 12)})"/>`; }).join('');
+} else if (kind === 'stadium') {
+let crowd = '';
+for (let r2 = 0; r2 < 5; r2++) for (let i = 0; i < 64; i++)
+crowd += `<circle cx="${n(14 + i * 12.2 + rr(-3, 3))}" cy="${n(118 + r2 * 17 + rr(-3, 3))}" r="${n(rr(3, 4.6))}" fill="${pick(['#f8fafc', main, '#38bdf8', '#f472b6', '#facc15'])}" opacity="${n(rr(.55, 1))}"/>`;
+let stripes = '';
+for (let i = 0; i < 8; i++) stripes += `<polygon points="${i * 100},500 ${i * 100 + 50},500 ${400 + (i - 3.5) * 62},318 ${400 + (i - 4) * 62},318" fill="${i % 2 ? '#15803d' : '#16a34a'}"/>`;
+const flood = (x) => `<rect x="${x - 4}" y="66" width="8" height="150" fill="#334155"/><rect x="${x - 34}" y="34" width="68" height="38" rx="8" fill="#1e293b"/>` +
+Array.from({ length: 8 }, (_, i) => `<circle cx="${x - 24 + (i % 4) * 16}" cy="${46 + Math.floor(i / 4) * 16}" r="6" fill="#fef9c3"/>`).join('') +
+`<polygon points="${x - 30},72 ${x + 30},72 ${x + (x < 400 ? 190 : -190)},360 ${x + (x < 400 ? 30 : -30)},360" fill="#fef9c3" opacity=".10"/>`;
+scene = `<rect y="96" width="800" height="122" fill="#1e293b"/>${crowd}<rect y="206" width="800" height="14" fill="${main}"/>` +
+flood(84) + flood(716) + stripes +
+`<ellipse cx="400" cy="420" rx="128" ry="34" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/><line x1="400" y1="318" x2="400" y2="500" stroke="#fff" stroke-width="5" opacity=".75"/>` +
+`<rect x="292" y="318" width="216" height="52" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/>` +
+shadow(400, 452, 44, .4) +
+`<circle cx="400" cy="424" r="27" fill="#fff"/><polygon points="400,410 413,419 408,434 392,434 387,419" fill="#111827"/>` +
+sparkles(10, 40, 760, 30, 200, '#fef9c3', .8);
+} else if (kind === 'car') {
+const carColor = mainChosen ? main : '#dc2626';
+scene = skyBody(rr(120, 190), 96, 42) +
+`<path d="M0 330 Q200 286 420 322 Q640 356 800 318 V500 H0Z" fill="${PAL.hillFar}"/>` +
+`<rect y="384" width="800" height="116" fill="#1f2937"/>` +
+Array.from({ length: 9 }, (_, i) => `<rect x="${i * 96 + 8}" y="438" width="56" height="9" rx="4" fill="#facc15" opacity=".9"/>`).join('') +
+Array.from({ length: 7 }, () => `<line x1="${n(rr(20, 240))}" y1="${n(rr(300, 386))}" x2="${n(rr(280, 420))}" y2="${n(rr(300, 386))}" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round" opacity=".45"/>`).join('') +
+shadow(430, 442, 250, .5) +
+`<path d="M176 402 Q196 356 300 344 Q356 292 478 290 Q588 292 650 340 Q716 352 724 386 Q726 410 694 412 L640 414 A52 52 0 0 0 536 414 L356 414 A52 52 0 0 0 252 414 L206 412 Q172 410 176 402Z" fill="${carColor}"/>` +
+`<path d="M330 342 Q376 304 466 302 L466 342Z M482 302 Q562 304 614 342 L482 342Z" fill="#bae6fd" opacity=".92"/>` +
+`<path d="M196 388 Q420 366 712 384" stroke="#fff" stroke-width="6" fill="none" opacity=".35"/>` +
+`<rect x="688" y="372" width="34" height="15" rx="7" fill="#fef08a"/><rect x="180" y="374" width="26" height="13" rx="6" fill="#fca5a5"/>` +
+[304, 588].map(cx => `<circle cx="${cx}" cy="414" r="46" fill="#111827"/><circle cx="${cx}" cy="414" r="27" fill="#94a3b8"/><circle cx="${cx}" cy="414" r="10" fill="#334155"/>` +
+[0, 60, 120, 180, 240, 300].map(a => `<line x1="${cx}" y1="414" x2="${n(cx + 24 * Math.cos(a * Math.PI / 180))}" y2="${n(414 + 24 * Math.sin(a * Math.PI / 180))}" stroke="#e2e8f0" stroke-width="6"/>`).join('')).join('') +
+sparkles(8, 40, 760, 40, 280, '#fde68a', .7);
+} else if (kind === 'waterfall') {
+scene = skyBody(rr(640, 705), 92, 40) +
+`<path d="M0 500 V180 L210 120 L330 210 V500Z" fill="${PAL.hillNear}"/><path d="M800 500 V160 L600 110 L478 205 V500Z" fill="${PAL.hillNear}"/>` +
+`<path d="M330 205 Q404 178 478 205 L462 430 Q404 452 346 430Z" fill="#e0f2fe"/>` +
+Array.from({ length: 16 }, () => { const x = rr(352, 456); return `<path d="M${n(x)} 214 Q${n(x + rr(-8, 8))} 320 ${n(x + rr(-12, 12))} 428" stroke="#7dd3fc" stroke-width="${n(rr(3, 7))}" fill="none" opacity="${n(rr(.5, .95))}" stroke-linecap="round"/>`; }).join('') +
+`<ellipse cx="404" cy="452" rx="250" ry="42" fill="url(#${uid}water)"/>` +
+Array.from({ length: 22 }, () => `<circle cx="${n(rr(300, 508))}" cy="${n(rr(416, 462))}" r="${n(rr(3, 9))}" fill="#fff" opacity="${n(rr(.4, .9))}"/>`).join('') +
+tree(118, 430, 170, tod === 'night' ? '#14532d' : '#22c55e') + tree(688, 438, 190, tod === 'night' ? '#14532d' : '#16a34a') +
+(tod === 'day' ? `<path d="M150 330 A300 300 0 0 1 660 330" fill="none" stroke="#f472b6" stroke-width="10" opacity=".55"/><path d="M172 330 A278 278 0 0 1 638 330" fill="none" stroke="#facc15" stroke-width="10" opacity=".55"/><path d="M194 330 A256 256 0 0 1 616 330" fill="none" stroke="#38bdf8" stroke-width="10" opacity=".55"/>` : fireflies(16));
+} else if (kind === 'island') {
+const palm = (x, base, h, lean) => `<path d="M${x} ${base} Q${x + lean * .4} ${base - h * .6} ${x + lean} ${base - h}" stroke="#92400e" stroke-width="13" fill="none" stroke-linecap="round"/>` +
+[-70, -38, -8, 24, 56].map(a => `<path d="M${x + lean} ${base - h} Q${n(x + lean + 74 * Math.cos(a * Math.PI / 180))} ${n(base - h + 54 * Math.sin(a * Math.PI / 180) - 26)} ${n(x + lean + 118 * Math.cos(a * Math.PI / 180))} ${n(base - h + 74 * Math.sin(a * Math.PI / 180) + 26)}" stroke="${tod === 'night' ? '#166534' : '#16a34a'}" stroke-width="10" fill="none" stroke-linecap="round"/>`).join('') +
+`<circle cx="${x + lean - 10}" cy="${base - h + 12}" r="10" fill="#78350f"/><circle cx="${x + lean + 12}" cy="${base - h + 14}" r="9" fill="#92400e"/>`;
+scene = skyBody(rr(620, 700), 96, 44) +
+`<rect y="322" width="800" height="178" fill="url(#${uid}water)"/>` +
+waveLayer(352, 8, '#ffffff', .22) + waveLayer(408, 11, '#0284c7', .4) +
+`<ellipse cx="400" cy="448" rx="300" ry="52" fill="${tod === 'night' ? '#8a7350' : '#f2d492'}"/>` +
+`<ellipse cx="400" cy="436" rx="238" ry="38" fill="${tod === 'night' ? '#a68a5c' : '#f7e3ac'}"/>` +
+palm(322, 442, 168, -52) + palm(478, 446, 196, 58) + palm(402, 452, 128, 18) +
+boat(rr(120, 180), 392, .55) +
+Array.from({ length: 8 }, () => `<ellipse cx="${n(rr(170, 630))}" cy="${n(rr(452, 484))}" rx="${n(rr(5, 10))}" ry="4" fill="${pick(['#fda4af', '#fff', '#fb923c'])}"/>`).join('');
+} else if (kind === 'castle') {
+const tower = (x, w, h) => `<rect x="${x}" y="${430 - h}" width="${w}" height="${h}" fill="#94a3b8"/>` +
+Array.from({ length: Math.floor(w / 18) }, (_, i) => `<rect x="${x + i * 18 + 2}" y="${414 - h}" width="12" height="18" fill="#94a3b8"/>`).join('') +
+`<polygon points="${x - 8},${416 - h} ${x + w / 2},${352 - h} ${x + w + 8},${416 - h}" fill="${mainChosen ? main : '#7c3aed'}"/>` +
+`<rect x="${x + w / 2 - 9}" y="${452 - h}" width="18" height="30" rx="9" fill="${tod === 'day' ? '#334155' : '#facc15'}"/>`;
+scene = skyBody(rr(96, 150), 92, 40) +
+`<path d="M0 500 L0 420 Q260 372 520 408 Q680 428 800 404 V500Z" fill="${PAL.hillNear}"/>` +
+tower(196, 84, 238) + tower(520, 84, 238) + tower(338, 124, 308) +
+`<rect x="262" y="300" width="276" height="140" fill="#a8b6c6"/>` +
+Array.from({ length: 14 }, (_, i) => `<rect x="${268 + i * 19}" y="284" width="13" height="18" fill="#a8b6c6"/>`).join('') +
+`<path d="M362 440 V368 A38 38 0 0 1 438 368 V440Z" fill="#451a03"/><line x1="400" y1="330" x2="400" y2="440" stroke="#78350f" stroke-width="6"/>` +
+`<line x1="400" y1="44" x2="400" y2="96" stroke="#e2e8f0" stroke-width="5"/><polygon points="400,44 448,56 400,70" fill="#ef4444"/>` +
+Array.from({ length: 10 }, () => `<rect x="${n(rr(280, 510))}" y="${n(rr(322, 416))}" width="15" height="22" rx="7" fill="${tod === 'day' ? '#334155' : '#fde68a'}" opacity=".95"/>`).join('') +
+tree(112, 462, 130, tod === 'night' ? '#14532d' : '#22c55e') + tree(696, 466, 142, tod === 'night' ? '#14532d' : '#16a34a') +
+(tod === 'night' ? fireflies(18) : '');
+} else if (kind === 'volcano') {
+scene = skyBody(rr(110, 165), 90, 38) +
+`<path d="M60 500 L318 176 L482 176 L740 500Z" fill="#57534e"/>` +
+`<path d="M318 176 L482 176 L446 238 L354 238Z" fill="#78716c"/>` +
+`<ellipse cx="400" cy="178" rx="82" ry="17" fill="#f97316"/><ellipse cx="400" cy="176" rx="52" ry="11" fill="#facc15"/>` +
+`<path d="M384 190 Q372 300 396 402 Q404 452 392 500 L448 500 Q430 400 442 300 Q448 238 430 192Z" fill="#ea580c"/>` +
+`<path d="M402 196 Q396 320 414 500 L430 500 Q420 330 424 200Z" fill="#facc15" opacity=".85"/>` +
+Array.from({ length: 26 }, () => `<circle cx="${n(rr(330, 470))}" cy="${n(rr(40, 168))}" r="${n(rr(2.5, 6))}" fill="${pick(['#f97316', '#facc15', '#ef4444'])}" opacity="${n(rr(.6, 1))}"/>`).join('') +
+clouds(3, 96, '#57534e', .55, 1.15) +
+`<rect y="470" width="800" height="30" fill="#292524"/>` +
+pine(96, 486, 104, tod === 'night' ? '#14532d' : '#166534') + pine(706, 490, 118, tod === 'night' ? '#14532d' : '#15803d');
+} else if (kind === 'autumn') {
+const leafColors = ['#ea580c', '#f59e0b', '#dc2626', '#facc15', '#b45309'];
+scene = skyBody(rr(630, 700), 94, 42) +
+`<path d="M0 368 Q240 322 480 356 Q660 380 800 348 V500 H0Z" fill="#92400e" opacity=".55"/>` +
+`<rect y="414" width="800" height="86" fill="#78350f"/>` +
+tree(150, 452, 230, '#ea580c') + tree(400, 466, 272, '#dc2626') + tree(648, 452, 226, '#f59e0b') +
+Array.from({ length: 54 }, () => { const x = rr(16, 784), y = rr(120, 486), s = rr(5, 11);
+return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(s)}" ry="${n(s * .55)}" fill="${pick(leafColors)}" opacity="${n(rr(.65, 1))}" transform="rotate(${n(rr(0, 180))} ${n(x)} ${n(y)})"/>`; }).join('') +
+Array.from({ length: 30 }, () => `<ellipse cx="${n(rr(16, 784))}" cy="${n(rr(448, 494))}" rx="${n(rr(6, 12))}" ry="4" fill="${pick(leafColors)}" opacity=".9"/>`).join('');
+} else if (kind === 'underwater') {
+const fish = (x, y, s, color, flip) => `<g transform="translate(${n(x)} ${n(y)}) scale(${flip ? -s : s} ${s})"><path d="M-34 0 Q0 -22 38 0 Q0 22 -34 0Z" fill="${color}"/><polygon points="-32,0 -54,-16 -54,16" fill="${shade(color, -30)}"/><circle cx="20" cy="-4" r="4.5" fill="#0f172a"/><path d="M-4 -14 Q4 0 -4 14" stroke="#fff" stroke-width="4" fill="none" opacity=".6"/></g>`;
+scene = `<rect width="800" height="500" fill="#075985"/>` +
+Array.from({ length: 6 }, (_, i) => `<polygon points="${90 + i * 122},0 ${150 + i * 122},0 ${86 + i * 122},500 ${10 + i * 122},500" fill="#bae6fd" opacity=".10"/>`).join('') +
+`<path d="M0 500 L0 448 Q220 420 440 444 Q640 464 800 438 V500Z" fill="#f2d492"/>` +
+fish(210, 180, 1.15, '#fb923c', false) + fish(520, 138, .9, '#f472b6', true) + fish(620, 268, 1.3, '#facc15', true) +
+fish(300, 310, .8, '#38bdf8', false) + fish(452, 226, .62, '#a78bfa', false) +
+Array.from({ length: 36 }, () => `<circle cx="${n(rr(20, 780))}" cy="${n(rr(36, 430))}" r="${n(rr(2, 7))}" fill="none" stroke="#e0f2fe" stroke-width="2" opacity="${n(rr(.35, .85))}"/>`).join('') +
+Array.from({ length: 9 }, (_, i) => { const x = 52 + i * 88 + rr(-16, 16);
+return `<path d="M${n(x)} 486 Q${n(x - 14)} 430 ${n(x + 4)} 392 M${n(x + 18)} 488 Q${n(x + 30)} 438 ${n(x + 14)} 404" stroke="${pick(['#f472b6', '#fb7185', '#22c55e', '#a78bfa'])}" stroke-width="10" fill="none" stroke-linecap="round"/>`; }).join('') +
+`<path d="M648 452 Q676 414 716 430 Q744 442 736 466 Q700 484 664 472Z" fill="#16a34a"/><circle cx="730" cy="442" r="13" fill="#22c55e"/><circle cx="734" cy="438" r="3" fill="#0f172a"/>`;
+} else if (kind === 'gradient') {
+const c1 = mainChosen ? main : '#6366f1';
+scene = `<rect width="800" height="500" fill="${c1}"/>` +
+`<circle cx="170" cy="120" r="230" fill="#38bdf8" opacity=".55" filter="url(#${uid}soft)"/>` +
+`<circle cx="650" cy="400" r="260" fill="#ec4899" opacity=".5" filter="url(#${uid}soft)"/>` +
+`<circle cx="620" cy="96" r="170" fill="#facc15" opacity=".38" filter="url(#${uid}soft)"/>` +
+`<circle cx="400" cy="252" r="118" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>` +
+`<circle cx="400" cy="252" r="82" fill="#fff" opacity=".14"/>` +
+sparkles(22, 36, 764, 30, 466, '#ffffff', .9) + stars(46, 470, .8);
 } else if (kind === 'square' || kind === 'triangle' || kind === 'star') {
 const fill = kind === 'star' && !mainChosen ? `url(#${uid}warm)` : `url(#${uid}main)`;
 const shape = (op, transform) => kind === 'square'
@@ -11339,7 +11889,8 @@ styleDefs +
 `<rect width="800" height="500" fill="url(#${uid}bg)"/>${sceneLayer}${styleLayer}` +
 `<rect width="800" height="500" fill="url(#${uid}vig)"/>${charLayer}${frame}</svg>`;
 const styleLabel = { neon: 'نيون', natural: 'طبيعي', cartoon: 'كرتوني' }[style];
-let replyText = 'دي صورتك، اتولدت من وصفك';
+const KIND_LABEL = { stadium: 'ملعب كورة بأضواء كاشفة', car: 'عربية رياضية على الطريق', waterfall: 'شلال وقوس قزح', island: 'جزيرة بنخيل', castle: 'قلعة بأبراج وعلم', volcano: 'بركان بحمم', autumn: 'خريف بأوراق متساقطة', underwater: 'أعماق بحر وسمك ملون', gradient: 'خلفية متدرجة الألوان' };
+let replyText = KIND_LABEL[kind] ? `دي صورتك حبيبي ♥️: ${KIND_LABEL[kind]}، اتولدت من وصفك` : 'دي صورتك، اتولدت من وصفك';
 if (style) replyText += ` بأسلوب ${styleLabel}`;
 if (charList.length) replyText += `، وفي مقدمتها ${charList.map(c => CHAR_LABEL[c]).join(' و')}`;
 replyText += ' وبتفاصيل أغنى. ';
@@ -11386,7 +11937,7 @@ const qs = followUpQuestions(item);
 return qs.length ? `${text}\n\nتحب نكمل؟ ${qs.map(q => `«${q}»`).join(' أو ')}` : text;
 }
 function createSession() {
-return { name: null, color: null, food: null, city: null, hobby: null, age: null, lastKB: null, lastTopic: null, lastResult: null, turns: 0 };
+return { name: null, color: null, food: null, city: null, hobby: null, age: null, lastKB: null, lastTopic: null, lastResult: null, turns: 0, history: [], facts: {} };
 }
 function sessionReply(t, raw, session) {
 if (!session) return null;
@@ -11496,6 +12047,10 @@ const life = Life.detect(raw, session);
 if (life) return { reply: life };
 const socialHome = SocialHome.detect(raw);
 if (socialHome) return { reply: socialHome };
+const sportsCar = SportsCar.detect(raw);
+if (sportsCar) return { reply: sportsCar };
+const brain = Brain.detect(raw, { KB, searchKB, norm }, session);
+if (brain) return { reply: brain };
 const growth = Growth.detect(raw, { searchKB, norm });
 if (growth) return typeof growth === 'string' ? { reply: growth } : growth;
 const docs = Docs.detect(raw, { numberWords: Tools.numberWords });
@@ -11542,7 +12097,7 @@ return { reply: `أهلًا بيك${name} حبيبي ♥️! أنا AIMIO. اس�
 if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو حبيبي ♥️، أنا في خدمتك دايمًا.' };
 if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة حبيبي ♥️، أشوفك على خير.' };
 if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...»)، ومساعد برمجة أعمق (10 مشاريع صغيرة خطوة بخطوة بالكود: «مشروع آلة حاسبة خطوة بخطوة» ثم «الخطوة اللي بعدها»، وتصحيح أخطاء شائعة SyntaxError وTypeError وCORS وغيرها، وخطط تعلم برمجة)، ومساعد يوتيوب وسوشيال (عناوين ووصف وسكربت بهوك وأفكار فيديوهات ونص صورة مصغرة وهاشتاجات وخطة محتوى أسبوع أو شهر — «عناوين فيديو عن الطبخ» و«سكربت فيديو عن تاريخ الأندلس 10 دقائق»)، ومصمم تصميمات محلي (بوستر إعلاني مربع وستوري وعريض بشارة سعر وأساليب نيون وذهبي وفاتح: «اعمل بوستر لتيشيرت قطن بسعر 299 جنيه»، صورة مصغرة يوتيوب 1280×720، شعار نصي، لوحة ألوان متناسقة وتدرج لوني مع كود CSS)، ومساعد مسار مهني أعمق (مقابلة تجريبية تفاعلية بسؤال سؤال وتقييم لإجاباتك حسب المجال: «مقابلة تجريبية تسويق»، أهم أسئلة المقابلة وإزاي تجاوبها، سيرة ذاتية احترافية من بياناتك مع نصائح أنظمة الفرز ATS، خطاب تقديم، تفاوض على الراتب، أسئلة ذكية تسألها للمحاور، خطة بحث عن شغل)، ودروسي التفاعلية كبرت لـ21 درسًا (جديد: النسبة المئوية، المساحة والمحيط، الأعداد الأولية، حالات المادة، المغناطيس، المبتدأ والخبر، همزة الوصل والقطع، القارات والمحيطات، المعادلات البسيطة، الجهاز الهضمي)، ومساعد دراسة أعمق (جدول مراجعة بالتكرار المتباعد: «جدول مراجعة رياضيات وفيزياء في 14 يوم»، خطة ليلة الامتحان، تلخيص درس بنقاط وكلمات مفتاحية وأسئلة مراجعة، نموذج امتحان مختلط اختيار من متعدد وصح/خطأ وأكمل ومقالي بمفتاح إجابات، امتحان تفاعلي سؤال سؤال بنتيجة: «امتحان تفاعلي عن الجاذبية»، وطرق مذاكرة مثبتة)، ومساعد قانوني عام بحذر (عقد إيجار وعمل، حقوق مستهلك وعامل، شيك وإيصال أمانة، حضانة ونفقة، ميراث، تأسيس شركة، علامة تجارية، نصب إلكتروني، محضر وتوكيل — معلومات عامة مش استشارة قانونية)، وفيديوهات بمشاهد أغنى (بركان وجزيرة وقلعة وقطار وأعماق بحر وخريف)، ومساعد علاقات وتواصل (حل خلاف مع شريك أو صاحب أو أهل، اعتذار صادق بصيغة ورسالة جاهزة، حدود صحية، محادثة صعبة، تكوين صداقات، أفكار هدايا حسب الشخص والميزانية، علامات خطر العلاقات: «متخانق مع صاحبي» و«أفكار هدية لأمي بميزانية 500»)، ومساعد منزلي وتنظيم (جدول تنظيف أسبوعي، ترتيب دولاب ومطبخ بطريقة 4 صناديق، إزالة بقع قهوة وزيت ودم وحبر بأمان، صيانة بيت دورية، قائمة نقل شقة، استقبال ضيوف، عناية بنباتات البيت، قائمة مشتريات أسبوعية، نصائح غسيل: «جدول تنظيف الشقة» و«إزالة بقعة قهوة»)، ومعرفتي كبرت لـ1000 معلومة موثقة — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
+return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر»)، وبيانات ومستندات أعمال (رسم دائري وخطي SVG بنسب واتجاه محسوب، فاتورة وعرض سعر ببنود وخصم وضريبة بنسبك، إيصال استلام بالمبلغ رقمًا وحروفًا، جدول أقساط مفصّل شهرًا بشهر، شهادة تقدير أنيقة — «رسم دائري: أكل 40، مواصلات 60» و«اعمل فاتورة: قميص 2×300» و«شهادة تقدير باسم سارة محمد لتفوقها»)، ومحادثة بالإنجليزية بتصحيح لطيف («اتكلم معايا انجليزي») وتعليم لغات أعمق (قواعد بتمارين، كلمات بالموضوع، عبارات مواقف، أساسيات لغات أخرى، خطة تعلم)، ومساعد أطفال آمن بقصص وألغاز وقواعد أمان («شغل وضع الاطفال»)، وتلخيص روابط عامة بالمصدر («لخص الرابط ...»)، ومساعد برمجة أعمق (10 مشاريع صغيرة خطوة بخطوة بالكود: «مشروع آلة حاسبة خطوة بخطوة» ثم «الخطوة اللي بعدها»، وتصحيح أخطاء شائعة SyntaxError وTypeError وCORS وغيرها، وخطط تعلم برمجة)، ومساعد يوتيوب وسوشيال (عناوين ووصف وسكربت بهوك وأفكار فيديوهات ونص صورة مصغرة وهاشتاجات وخطة محتوى أسبوع أو شهر — «عناوين فيديو عن الطبخ» و«سكربت فيديو عن تاريخ الأندلس 10 دقائق»)، ومصمم تصميمات محلي (بوستر إعلاني مربع وستوري وعريض بشارة سعر وأساليب نيون وذهبي وفاتح: «اعمل بوستر لتيشيرت قطن بسعر 299 جنيه»، صورة مصغرة يوتيوب 1280×720، شعار نصي، لوحة ألوان متناسقة وتدرج لوني مع كود CSS)، ومساعد مسار مهني أعمق (مقابلة تجريبية تفاعلية بسؤال سؤال وتقييم لإجاباتك حسب المجال: «مقابلة تجريبية تسويق»، أهم أسئلة المقابلة وإزاي تجاوبها، سيرة ذاتية احترافية من بياناتك مع نصائح أنظمة الفرز ATS، خطاب تقديم، تفاوض على الراتب، أسئلة ذكية تسألها للمحاور، خطة بحث عن شغل)، ودروسي التفاعلية كبرت لـ21 درسًا (جديد: النسبة المئوية، المساحة والمحيط، الأعداد الأولية، حالات المادة، المغناطيس، المبتدأ والخبر، همزة الوصل والقطع، القارات والمحيطات، المعادلات البسيطة، الجهاز الهضمي)، ومساعد دراسة أعمق (جدول مراجعة بالتكرار المتباعد: «جدول مراجعة رياضيات وفيزياء في 14 يوم»، خطة ليلة الامتحان، تلخيص درس بنقاط وكلمات مفتاحية وأسئلة مراجعة، نموذج امتحان مختلط اختيار من متعدد وصح/خطأ وأكمل ومقالي بمفتاح إجابات، امتحان تفاعلي سؤال سؤال بنتيجة: «امتحان تفاعلي عن الجاذبية»، وطرق مذاكرة مثبتة)، ومساعد قانوني عام بحذر (عقد إيجار وعمل، حقوق مستهلك وعامل، شيك وإيصال أمانة، حضانة ونفقة، ميراث، تأسيس شركة، علامة تجارية، نصب إلكتروني، محضر وتوكيل — معلومات عامة مش استشارة قانونية)، وفيديوهات بمشاهد أغنى (بركان وجزيرة وقلعة وقطار وأعماق بحر وخريف)، ومساعد علاقات وتواصل (حل خلاف مع شريك أو صاحب أو أهل، اعتذار صادق بصيغة ورسالة جاهزة، حدود صحية، محادثة صعبة، تكوين صداقات، أفكار هدايا حسب الشخص والميزانية، علامات خطر العلاقات: «متخانق مع صاحبي» و«أفكار هدية لأمي بميزانية 500»)، ومساعد منزلي وتنظيم (جدول تنظيف أسبوعي، ترتيب دولاب ومطبخ بطريقة 4 صناديق، إزالة بقع قهوة وزيت ودم وحبر بأمان، صيانة بيت دورية، قائمة نقل شقة، استقبال ضيوف، عناية بنباتات البيت، قائمة مشتريات أسبوعية، نصائح غسيل: «جدول تنظيف الشقة» و«إزالة بقعة قهوة»)، ومعرفتي كبرت لـ1000 معلومة موثقة، ومساعد رياضة ومباريات عام (قوانين كرة قدم وتسلل وخطط لعب وحساب نقاط دوري وتحليل مباراة وتدريب مبتدئين وشرح تنس وسباحة وجري وسلة ويد وطائرة — بلا نتائج حية مخترعة وبلا توقعات مراهنة: «قانون التسلل» و«حساب نقاط: فوز 10 تعادل 3»)، ومساعد سيارات وسفر بري (حساب بنزين ووقت رحلة، فحص عربية مستعملة، صيانة دورية، أعطال شائعة بخطوات أمان، تجهيز رحلة برية وقيادة آمنة: «حساب بنزين 600 كم استهلاك 8» و«رحلة برية»)، وصور وخلفيات بمشاهد جديدة (ملعب كورة بأضواء كاشفة، عربية رياضية، شلال، جزيرة بنخيل، قلعة، بركان، خريف، أعماق بحر، خلفية متدرجة — «ارسم ملعب كورة» و«اعمل خلفية شلال»)، وعقل أقوى في ربط السياق والاستنتاج (أسئلة متابعة زي «ليه؟» و«فين؟» على آخر موضوع، استنتاج منطقي وترتيب مقارنات، تحقق «صح ولا غلط» بالدليل، ربط على خطوتين زي «عاصمة الدولة اللي فيها الأهرامات»، حفظ حقائق من كلامك «افتكر إن مشروعي اسمه...»، وتلخيص محادثتنا «اتكلمنا في ايه؟») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة حبيبي ♥️.' };
 }
 if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
 const d = new Date();
@@ -11599,7 +12154,7 @@ return { reply: 'مش عارف إجابة موثقة للسؤال ده، ومش 
 function reply(input, opts = {}) {
 const raw = String(input || '').trim();
 const t = norm(raw);
-const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw) || Docs.isDocsRequest(raw) || LangKids.isLangKidsRequest(raw, opts.session) || Creator.isCreatorRequest(raw, opts.session) || Design.isDesignRequest(raw) || Career.isCareerRequest(raw, opts.session) || DeepStudy.isDeepStudyRequest(raw, opts.session) || SocialHome.isSocialHomeRequest(raw);
+const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw) || Docs.isDocsRequest(raw) || LangKids.isLangKidsRequest(raw, opts.session) || Creator.isCreatorRequest(raw, opts.session) || Design.isDesignRequest(raw) || Career.isCareerRequest(raw, opts.session) || DeepStudy.isDeepStudyRequest(raw, opts.session) || SocialHome.isSocialHomeRequest(raw) || SportsCar.isSportsCarRequest(raw) || Brain.isBrainRequest(raw, { KB, searchKB, norm }, opts.session);
 if (!isMedia) {
 let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
 if (parts.length < 2) {
@@ -11608,13 +12163,17 @@ parts = raw.split(/\s+(?:وكمان|وبرضه|وبعدين|وأيضا|وايض�
 if (parts.length >= 2 && parts.length <= 5) {
 const outs = parts.map(p => replySingle(p, opts));
 if (outs.every(o => !o.video && !o.svg)) {
-return { reply: outs.map((o, i) => `${i + 1}) ${o.reply}`).join('\n\n') };
+const combined = { reply: outs.map((o, i) => `${i + 1}) ${o.reply}`).join('\n\n') };
+Brain.record(opts.session, raw, combined.reply);
+return combined;
 }
 }
 }
-return replySingle(raw, opts);
+const result = replySingle(raw, opts);
+Brain.record(opts.session, raw, result && result.reply);
+return result;
 }
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, followUpQuestions };
 </script>
 <script>
 (function () {
@@ -13090,7 +13649,7 @@ els.mic.title = on ? 'بسمعك... اضغط للإيقاف' : 'اتكلم مع 
 if (els.barLong) {
 els.barLong.classList.toggle('listening', on);
 els.barLong.setAttribute('aria-pressed', on ? 'true' : 'false');
-if (els.barLabel) els.barLabel.textContent = on ? 'بسمعك... اتكلم' : (speaking ? 'AIMIO بيتكلم...' : 'محادثة صوتية');
+els.barLong.title = on ? 'بسمعك... اضغط للإيقاف' : 'محادثة صوتية';
 }
 if (on) status('بسمعك... اتكلم بالعربي أو المصري.');
 else if (!speaking) status('');
@@ -13249,9 +13808,9 @@ els.form = document.getElementById('f');
 els.toggle = document.getElementById('speakToggle');
 els.stop = document.getElementById('stopVoice');
 els.status = document.getElementById('voiceStatus');
-els.barLong = document.getElementById('voiceBarLong');
-els.barSmall = document.getElementById('voiceBarSmall');
-els.barLabel = document.getElementById('voiceBarLabel');
+els.barLong = document.getElementById('voiceSend');
+els.barSmall = null;
+els.barLabel = null;
 if (els.toggle) {
 try {
 var saved = localStorage.getItem('aimio-speak-replies');
@@ -13263,16 +13822,6 @@ if (!els.toggle.checked) stopSpeaking();
 };
 }
 if (els.mic) els.mic.onclick = function () { startListening(); };
-if (els.barLong) els.barLong.onclick = function () { startListening(); };
-if (els.barSmall) els.barSmall.onclick = function () {
-if (continuousActive) {
-endContinuousSession({ abortListening: true });
-} else if (listening && recognition) {
-recognition.stop();
-}
-stopSpeaking();
-status('');
-};
 if (els.stop) els.stop.onclick = function () { stopSpeaking(); };
 if (synth && synth.onvoiceschanged !== undefined) {
 synth.onvoiceschanged = function () { bestArabicVoice(); };
@@ -13730,8 +14279,41 @@ function paintDeep(){deepBtn.classList.toggle('on',deepMode);deepBtn.setAttribut
 paintDeep();
 deepBtn.onclick=()=>{deepMode=!deepMode;try{localStorage.setItem('aimio-deep',deepMode?'1':'0');}catch(e){}paintDeep();};
 document.getElementById('voice').onchange=e=>{window.AIMIO_VOICE=e.target.checked;};
-document.getElementById('plus').onclick=()=>document.getElementById('file').click();
-document.getElementById('file').onchange=async e=>{
+const capsule=document.getElementById('capsule'),voiceSend=document.getElementById('voiceSend'),plusBtn=document.getElementById('plus'),plusMenu=document.getElementById('plusMenu'),extrasMenu=document.getElementById('extrasMenu');
+function syncComposer(){
+const hasText=input.value.trim().length>0;
+capsule.classList.toggle('has-text',hasText);
+voiceSend.title=hasText?'إرسال':'محادثة صوتية';
+voiceSend.setAttribute('aria-label',hasText?'إرسال':'محادثة صوتية');
+input.style.height='auto';
+input.style.height=Math.min(input.scrollHeight,132)+'px';
+}
+input.addEventListener('input',syncComposer);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('f').requestSubmit();}});
+syncComposer();
+voiceSend.onclick=()=>{
+if(input.value.trim()){document.getElementById('f').requestSubmit();return;}
+if(window.AimioVoice&&AimioVoice.isContinuousActive&&AimioVoice.isContinuousActive()){AimioVoice.stop();return;}
+if(window.AimioVoice){if(AimioVoice.setContinuous)AimioVoice.setContinuous(true);AimioVoice.startListening();}
+};
+function closeMenus(){plusMenu.hidden=true;extrasMenu.hidden=true;plusBtn.setAttribute('aria-expanded','false');}
+function paintDeepMenu(){const d=plusMenu.querySelector('[data-pm="deep"]');if(d)d.classList.toggle('on',deepMode);}
+plusBtn.onclick=e=>{e.stopPropagation();const open=plusMenu.hidden&&extrasMenu.hidden;closeMenus();if(open){paintDeepMenu();plusMenu.hidden=false;plusBtn.setAttribute('aria-expanded','true');}};
+document.addEventListener('click',e=>{if(!plusMenu.contains(e.target)&&!extrasMenu.contains(e.target)&&e.target!==plusBtn)closeMenus();});
+function menuAction(action){
+if(action==='camera'){closeMenus();document.getElementById('cameraFile').click();}
+else if(action==='images'||action==='addImage'){closeMenus();document.getElementById('imagesFile').click();}
+else if(action==='addVideo'){closeMenus();document.getElementById('videosFile').click();}
+else if(action==='files'){closeMenus();document.getElementById('file').click();}
+else if(action==='extras'){plusMenu.hidden=true;extrasMenu.hidden=false;}
+else if(action==='back'){extrasMenu.hidden=true;paintDeepMenu();plusMenu.hidden=false;}
+else if(action==='deep'){deepBtn.click();paintDeepMenu();}
+else if(action==='createImage'){closeMenus();input.value='ارسم ';syncComposer();input.focus();}
+else if(action==='createVideo'){closeMenus();input.value='اعمل فيديو عن ';syncComposer();input.focus();}
+else if(action==='voices'){closeMenus();document.getElementById('voicesBtn').click();}
+}
+[plusMenu,extrasMenu].forEach(menu=>menu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(b)menuAction(b.dataset.pm);}));
+const handleFile=async e=>{
 const f=e.target.files[0]; if(!f) return;
 const say=note=>{add('ai',note);store.addMessage('ai',note);AimioVoice.speakReply(note);};
 try{
@@ -13856,7 +14438,7 @@ renderDrawer();
 document.getElementById('f').onsubmit=async e=>{
 e.preventDefault();
 const msg=input.value.trim(); if(!msg) return;
-input.value=''; add('me',msg); store.addMessage('me',msg);
+input.value=''; syncComposer(); add('me',msg); store.addMessage('me',msg);
 const mem=memoryCommand(msg);
 if(mem){add('ai',mem);store.addMessage('ai',mem);AimioVoice.speakReply(mem);return;}
 const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';
