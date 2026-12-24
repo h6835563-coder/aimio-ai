@@ -28,5 +28,61 @@
   "scope": ".",
   "short_name": "AIMIO AI",
   "start_url": ".",
-  "theme_color": "#04061a"
+  "theme_color": "#04061a",
+  "id": ".",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "categories": [
+    "productivity",
+    "education",
+    "entertainment"
+  ],
+  "shortcuts": [
+    {
+      "name": "دردشة جديدة",
+      "short_name": "دردشة",
+      "url": ".?shortcut=chat",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "اصنع صورة",
+      "short_name": "صورة",
+      "url": ".?shortcut=image",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "اصنع فيديو",
+      "short_name": "فيديو",
+      "url": ".?shortcut=video",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "محادثة صوتية",
+      "short_name": "صوت",
+      "url": ".?shortcut=voice",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
 }
