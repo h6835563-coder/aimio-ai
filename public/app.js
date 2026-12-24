@@ -162,6 +162,14 @@ function renderMessages() {
 function messageEl(m) {
   const el = document.createElement('div');
   el.className = 'msg ' + m.role + (m.error ? ' error' : '');
+  if (m.role === 'assistant') {
+    const av = document.createElement('img');
+    av.className = 'avatar msg-avatar';
+    av.src = 'avatar.webp';
+    av.alt = '';
+    av.width = 36; av.height = 36;
+    el.appendChild(av);
+  }
   if (m.image || m.generatedImage) {
     const img = document.createElement('img');
     img.src = m.generatedImage || m.image;
@@ -293,6 +301,12 @@ async function sendMedia(kind, prompt) {
   waitText.textContent = kind === 'image'
     ? 'جارٍ إنشاء الصورة… ممكن تاخد ثواني.'
     : 'جارٍ إنشاء الفيديو… ده ممكن ياخد دقيقة أو أكتر، خليك في الصفحة.';
+  const waitAvatar = document.createElement('img');
+  waitAvatar.className = 'avatar msg-avatar avatar-typing';
+  waitAvatar.src = 'avatar.webp'; waitAvatar.alt = '';
+  waitAvatar.width = 36; waitAvatar.height = 36;
+  wait.appendChild(waitAvatar);
+  document.body.classList.add('avatar-typing');
   waitInner.append(spinner, waitText);
   wait.appendChild(waitInner);
   $('#messages').appendChild(wait);
@@ -353,6 +367,7 @@ async function sendMedia(kind, prompt) {
   } finally {
     clearInterval(ticker);
     sending = false;
+    document.body.classList.remove('avatar-typing');
     $('#sendBtn').disabled = false;
     chat.updatedAt = Date.now();
     save(); renderAll(); renderModeHint();
@@ -387,7 +402,8 @@ async function send(text) {
   $('#sendBtn').disabled = true;
   const typing = document.createElement('div');
   typing.className = 'msg assistant typing';
-  typing.innerHTML = '<i></i><i></i><i></i>';
+  typing.innerHTML = '<img class="avatar msg-avatar avatar-typing" src="avatar.webp" alt="" width="36" height="36"><i></i><i></i><i></i>';
+  document.body.classList.add('avatar-typing');
   $('#messages').appendChild(typing);
   $('#messages').scrollTop = $('#messages').scrollHeight;
 
@@ -418,6 +434,7 @@ async function send(text) {
     chat.messages.push({ role: 'assistant', content: e.message, error: true });
   } finally {
     sending = false;
+    document.body.classList.remove('avatar-typing');
     $('#sendBtn').disabled = false;
     chat.updatedAt = Date.now();
     save(); renderAll();
