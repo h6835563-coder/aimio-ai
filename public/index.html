@@ -6400,6 +6400,526 @@ return{detect,LESSONS,lessonList,startLesson,answerLesson,writingAssistant,progr
 });
 </script>
 <script>
+// وحدة النمو في AIMIO Core: عادات وتتبع يومي، كتابة إبداعية أعمق
+// (سيناريو/حوار/شخصيات/حبكة)، ومقارنة بين موضوعين من المعرفة المدمجة
+// والبحث الحي بالمصادر. تعمل محليًا في Node والمتصفح (UMD)، بلا مفاتيح.
+// العادات تُحفظ على جهاز المستخدم فقط (localStorage) ولا تغادره.
+// المقارنة لا تخترع حقائق ولا تعلن «فائزًا» بلا معايير من المستخدم.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AimioGrowth = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function digits(s) {
+    return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+  }
+  function norm(s) {
+    return digits(s)
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[؟?!.،,؛:«»"']/g, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function has(t, arr) { return arr.some(function (w) { return t.indexOf(norm(w)) !== -1; }); }
+  function cleanName(s) {
+    return String(s || '').replace(/[؟?!.،,؛:«»"']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+  function hash(s) {
+    var h = 0, str = String(s || '');
+    for (var i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+  function pick(arr, seed, offset) { return arr[(hash(seed) + (offset || 0)) % arr.length]; }
+
+  // ================= العادات والتتبع اليومي =================
+  var HABIT_KEY = 'aimio-habits-v1';
+  var MAX_HABITS = 20;
+  var injectedStorage = null;
+  var injectedToday = null;
+  var memoryFallback = null;
+
+  function storage() {
+    if (injectedStorage) return injectedStorage;
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
+    } catch (e) { /* بعض المتصفحات تمنع الوصول */ }
+    if (!memoryFallback) {
+      var m = {};
+      memoryFallback = {
+        getItem: function (k) { return k in m ? m[k] : null; },
+        setItem: function (k, v) { m[k] = String(v); },
+        removeItem: function (k) { delete m[k]; }
+      };
+    }
+    return memoryFallback;
+  }
+  function loadHabits() {
+    try {
+      var raw = storage().getItem(HABIT_KEY);
+      var data = raw ? JSON.parse(raw) : null;
+      if (data && Array.isArray(data.habits)) return data.habits.filter(function (h) {
+        return h && h.name && h.days && typeof h.days === 'object';
+      });
+    } catch (e) { /* بيانات تالفة: نبدأ من الصفر بدل الانهيار */ }
+    return [];
+  }
+  function saveHabits(habits) {
+    try { storage().setItem(HABIT_KEY, JSON.stringify({ habits: habits })); return true; }
+    catch (e) { return false; }
+  }
+  function dayStr(d) {
+    var y = d.getFullYear(), m = d.getMonth() + 1, dd = d.getDate();
+    return y + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+  }
+  function today() { return injectedToday || dayStr(new Date()); }
+  function shiftDay(day, delta) {
+    var p = day.split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2] + delta);
+    return dayStr(d);
+  }
+  function findHabit(habits, name) {
+    var n = norm(name);
+    if (!n) return null;
+    var i, hn;
+    for (i = 0; i < habits.length; i++) if (norm(habits[i].name) === n) return habits[i];
+    for (i = 0; i < habits.length; i++) {
+      hn = norm(habits[i].name);
+      if (hn.indexOf(n) !== -1 || n.indexOf(hn) !== -1) return habits[i];
+    }
+    return null;
+  }
+  function streak(habit) {
+    var t = today(), count = 0;
+    var cursor = habit.days[t] ? t : shiftDay(t, -1);
+    while (habit.days[cursor]) { count++; cursor = shiftDay(cursor, -1); }
+    return count;
+  }
+  function bestStreak(habit) {
+    var days = Object.keys(habit.days).filter(function (d) { return habit.days[d]; }).sort();
+    var best = 0, run = 0, prev = null;
+    days.forEach(function (d) {
+      run = (prev && shiftDay(prev, 1) === d) ? run + 1 : 1;
+      if (run > best) best = run;
+      prev = d;
+    });
+    return best;
+  }
+  function last7(habit) {
+    var t = today(), out = [];
+    for (var i = 6; i >= 0; i--) out.push(!!habit.days[shiftDay(t, -i)]);
+    return out;
+  }
+  function habitLine(h) {
+    var week = last7(h);
+    var doneWeek = week.filter(Boolean).length;
+    var marks = week.map(function (d) { return d ? '✅' : '⬜'; }).join('');
+    var total = Object.keys(h.days).filter(function (d) { return h.days[d]; }).length;
+    return '• ' + h.name + (h.days[today()] ? ' — خلصتها النهاردة 🎉' : ' — لسه النهاردة') +
+      '\n  آخر 7 أيام: ' + marks + ' (' + doneWeek + '/7) · السلسلة الحالية: ' + streak(h) +
+      ' يوم · أفضل سلسلة: ' + bestStreak(h) + ' · مجموع الإنجاز: ' + total + ' يوم';
+  }
+  function habitsReport() {
+    var habits = loadHabits();
+    if (!habits.length) {
+      return 'لسه ما عندكش عادات متتبعة. ضيف أول عادة بقول: «ضيف عادة القراءة 10 دقايق» ' +
+        'وبعدين علّم عليها كل يوم بـ«عملت عادة القراءة النهاردة»، وأنا أحسب لك السلسلة والتقدم.';
+    }
+    var doneToday = habits.filter(function (h) { return h.days[today()]; }).length;
+    var weekTotal = 0, weekDone = 0;
+    habits.forEach(function (h) {
+      last7(h).forEach(function (d) { weekTotal++; if (d) weekDone++; });
+    });
+    var pct = weekTotal ? Math.round(weekDone / weekTotal * 100) : 0;
+    var lines = ['📈 تتبع عاداتك — النهاردة خلصت ' + doneToday + ' من ' + habits.length +
+      '، والتزام آخر 7 أيام ' + pct + '%:'];
+    habits.forEach(function (h) { lines.push(habitLine(h)); });
+    lines.push(pct >= 80 ? 'التزام ممتاز، كمل كده وحافظ على السلسلة 🔥' :
+      pct >= 50 ? 'تقدم كويس؛ ركّز على عادة واحدة ناقصة النهاردة وخلصها صغيرة.' :
+      'البداية دايمًا أصعب جزء؛ صغّر العادة لدرجة تبقى سهلة (دقيقتين بس) وعلّم عليها، والسلسلة هتكبر.');
+    lines.push('عاداتك محفوظة على جهازك بس. أوامر: «ضيف عادة ...»، «عملت عادة ... النهاردة»، «امسح عادة ...».');
+    return lines.join('\n');
+  }
+  var HABIT_IDEAS = [
+    ['القراءة 10 دقايق', 'كتاب جنب السرير، و10 دقايق قبل النوم'],
+    ['شرب كوباية مية أول ما تصحى', 'حط الكوباية جنب المنبه من بالليل'],
+    ['المشي 15 دقيقة', 'بعد الغدا على طول، من غير موبايل'],
+    ['كتابة 3 حاجات ممتن ليها', 'في نوتة الموبايل قبل النوم'],
+    ['تمرين ضغط أو سكوات 5 دقايق', 'ابدأ بـ5 عدات بس وزوّد واحدة كل يوم'],
+    ['مراجعة درس أو مهارة 20 دقيقة', 'وقت ثابت بعد الفطار، وموبايل صامت'],
+    ['النوم في معاد ثابت', 'منبه قبل المعاد بساعة يفكرك تهدى'],
+    ['ترتيب المكتب 5 دقايق', 'آخر حاجة قبل ما تقفل شغلك'],
+    ['حفظ آية أو حديث كل يوم', 'مع صلاة الفجر أو أول اليوم'],
+    ['من غير سوشيال أول ساعة', 'سيب الموبايل بعيد أول ما تصحى']
+  ];
+  function habitSuggestions() {
+    var lines = ['🌱 عادات صغيرة تصنع فرق كبير — اختار واحدة أو اتنين بس في الأول:'];
+    HABIT_IDEAS.forEach(function (h, i) { lines.push((i + 1) + ') ' + h[0] + ' — ' + h[1]); });
+    lines.push('قولي «ضيف عادة القراءة 10 دقايق» وأنا أتتبعها معاك يوم بيوم بسلسلة إنجاز وتقرير أسبوعي.');
+    return lines.join('\n');
+  }
+  function habitPlan(name) {
+    var n = cleanName(name) || 'العادة الجديدة';
+    return '🌱 خطة بناء عادة «' + n + '» في 21 يوم:\n' +
+      '• الأيام 1-7 (صغّرها جدًا): اعمل أصغر نسخة ممكنة — دقيقتين بس — في نفس الوقت والمكان كل يوم، واربطها بعادة موجودة (بعد الفطار مثلًا).\n' +
+      '• الأيام 8-14 (ثبّت): زوّد شوية كل يومين، وعلّم على اليوم هنا بـ«عملت عادة ' + n + ' النهاردة» عشان السلسلة تحفزك.\n' +
+      '• الأيام 15-21 (قوّي): وصل للهدف الكامل، وجهّز خطة لليوم الصعب: النسخة الصغيرة دقيقتين تكفي عشان ما تكسرش السلسلة.\n' +
+      '• قاعدة ذهبية: ما تفوّتش يومين ورا بعض أبدًا؛ يوم فات مش فشل، يومين بداية عادة عكسية.\n' +
+      'قولي «ضيف عادة ' + n + '» وأبدأ التتبع معاك من النهاردة.';
+  }
+  function habitsDetect(raw, t) {
+    var m;
+    if (has(t, ['اقترح عادات', 'عادات مفيدة', 'عادات مفيده', 'ابدأ عادات', 'ابدا عادات', 'عايز عادات'])) {
+      return habitSuggestions();
+    }
+    m = raw.match(/(?:ازاي|إزاي|كيف|خطة|خطه)\s+(?:أبني|ابني|أبنى|اكوّن|اكون|أثبت|اثبت|أبدأ|ابدا)?\s*عادة\s+(.+)/) ||
+        raw.match(/خطة عادة\s+(.+)/);
+    if (m && has(t, ['ازاي', 'كيف', 'خطة', 'خطه'])) return habitPlan(m[1]);
+    if (/^(عاداتي|تتبع عاداتي|تقرير العادات|سلسلة عاداتي|تقدم عاداتي|عادات النهاردة)/.test(t) ||
+        has(t, ['وريني عاداتي', 'ايه عاداتي', 'إيه عاداتي'])) {
+      return habitsReport();
+    }
+    m = raw.match(/(?:ضيف|أضف|اضف|زوّد|زود)\s+عادة\s*[:：]?\s*(.+)/) ||
+        raw.match(/عادة جديدة\s*[:：]?\s*(.+)/) ||
+        raw.match(/(?:عايز|عاوز|أريد|اريد|نفسي)\s+(?:أتعود|اتعود|أتعوّد)\s+على\s+(.+)/);
+    if (m) {
+      var name = cleanName(m[1].replace(/\s*(كل يوم|يوميًا|يوميا)\s*$/, ''));
+      if (!name) return 'قولي اسم العادة، زي: «ضيف عادة القراءة 10 دقايق».';
+      var habits = loadHabits();
+      var existing = findHabit(habits, name);
+      if (existing) return 'عادة «' + existing.name + '» موجودة أصلًا في تتبعك.\n' + habitLine(existing);
+      if (habits.length >= MAX_HABITS) return 'وصلت لحد ' + MAX_HABITS + ' عادة متتبعة؛ امسح عادة قديمة الأول بـ«امسح عادة ...» عشان التركيز يفضل عالي.';
+      var habit = { name: name, created: today(), days: {} };
+      habits.push(habit);
+      if (!saveHabits(habits)) return 'معلش، مقدرتش أحفظ العادة على الجهاز دلوقتي (التخزين ممتلئ أو ممنوع). جرّب تفضي مساحة أو تسمح بالتخزين.';
+      return '✅ ضفت عادة «' + name + '» لتتبعك من النهاردة.\n' +
+        'ابدأ بنسخة صغيرة سهلة، ولما تخلصها قولي «عملت عادة ' + name + ' النهاردة» وأحسب لك السلسلة. ' +
+        'وقولي «عاداتي» في أي وقت عشان تشوف تقدمك.';
+    }
+    m = raw.match(/(?:امسح|احذف|شيل|ألغي|الغي)\s+عادة\s+(.+)/);
+    if (m) {
+      var hs = loadHabits();
+      var target = findHabit(hs, cleanName(m[1]));
+      if (!target) return 'ملقيتش عادة بالاسم ده في تتبعك. قولي «عاداتي» عشان تشوف أسماء عاداتك بالظبط.';
+      hs = hs.filter(function (h) { return h !== target; });
+      saveHabits(hs);
+      return '🗑️ مسحت عادة «' + target.name + '» من التتبع. لو عايز ترجعها قولي «ضيف عادة ' + target.name + '».';
+    }
+    m = raw.match(/(?:شيل علامة|الغي علامة|ألغي علامة|مش عملت|ما عملتش)\s+(?:عادة\s+)?(.+?)(?:\s+النهاردة|\s+اليوم)?[؟?!.]*$/);
+    if (m && has(t, ['علامة', 'علامه', 'مش عملت', 'ما عملتش'])) {
+      var hs2 = loadHabits();
+      var tg = findHabit(hs2, cleanName(m[1]));
+      if (!tg) return null;
+      if (!tg.days[today()]) return 'عادة «' + tg.name + '» مش متعلم عليها النهاردة أصلًا.';
+      delete tg.days[today()];
+      saveHabits(hs2);
+      return 'تمام، شلت علامة النهاردة من عادة «' + tg.name + '». لسه تقدر تخلصها وتقولي «عملت عادة ' + tg.name + ' النهاردة».';
+    }
+    m = raw.match(/(?:عملت|خلصت|أنجزت|انجزت|سجّل|سجل|علّم على|علم على|تم)\s+(?:عادة\s+)?(.+?)(?:\s+النهاردة|\s+اليوم)?[؟?!.]*$/);
+    if (m) {
+      var explicit = /عادة/.test(raw);
+      var hs3 = loadHabits();
+      var hit = findHabit(hs3, cleanName(m[1]));
+      if (!hit) {
+        if (!explicit) return null; // «خلصت الشغل» ليست أمر عادات
+        return 'ملقيتش عادة «' + cleanName(m[1]) + '» في تتبعك. ضيفها الأول بـ«ضيف عادة ' + cleanName(m[1]) + '» وبعدين علّم عليها كل يوم.';
+      }
+      if (hit.days[today()]) return 'عادة «' + hit.name + '» متعلم عليها النهاردة أصلًا 🎉\n' + habitLine(hit);
+      hit.days[today()] = true;
+      saveHabits(hs3);
+      var s = streak(hit);
+      var cheer = s >= 30 ? 'سلسلة أسطورية! 🏆' : s >= 7 ? 'أسبوع كامل من الالتزام، عاش! 🔥' :
+        s >= 3 ? 'السلسلة بتكبر، كمل! 💪' : 'بداية ممتازة، بكره نكبر السلسلة.';
+      return '✅ سجلت إنجاز عادة «' + hit.name + '» النهاردة. ' + cheer + '\n' + habitLine(hit);
+    }
+    return null;
+  }
+
+  // ================= كتابة إبداعية أعمق =================
+  var GENRES = [
+    { keys: ['كوميدي', 'كوميديا', 'مضحك'], name: 'كوميدي', tone: 'خفيف ومفارقات ذكية', beat: 'موقف محرج يتصاعد بسوء فهم بسيط' },
+    { keys: ['رعب', 'مرعب', 'مخيف'], name: 'رعب', tone: 'مشحون بالتوتر والظلال', beat: 'صوت غريب يقترب ولا نرى مصدره' },
+    { keys: ['رومانسي', 'حب', 'عشق'], name: 'رومانسي', tone: 'دافئ وحالم', beat: 'لقاء صدفة يغيّر خطط البطلين' },
+    { keys: ['اكشن', 'أكشن', 'مطاردة', 'مطارده'], name: 'أكشن', tone: 'سريع ومليان حركة', beat: 'مطاردة تنتهي بمفاجأة' },
+    { keys: ['خيال علمي', 'فضاء', 'مستقبل', 'روبوت'], name: 'خيال علمي', tone: 'مدهش وأسئلة كبيرة', beat: 'اكتشاف يقلب فهم البطل للعالم' },
+    { keys: ['اطفال', 'أطفال', 'طفل'], name: 'أطفال', tone: 'بريء ومبهج', beat: 'مغامرة صغيرة بدرس كبير' },
+    { keys: ['تاريخي', 'قديم', 'فرعوني', 'عباسي'], name: 'تاريخي', tone: 'مهيب وغني بالتفاصيل', beat: 'قرار مصيري في زمن مضطرب' },
+    { keys: ['دراما', 'درامي', 'حزين', 'مؤثر'], name: 'دراما', tone: 'إنساني عميق', beat: 'مواجهة صريحة طال تأجيلها' }
+  ];
+  function genreOf(t, topic) {
+    for (var i = 0; i < GENRES.length; i++) if (has(t, GENRES[i].keys)) return GENRES[i];
+    return pick(GENRES, topic || 'دراما', 3);
+  }
+  var HERO_NAMES = ['يوسف', 'سارة', 'عمر', 'نور', 'كريم', 'ليلى', 'آدم', 'مريم', 'حسن', 'فريدة'];
+  var PLACES = ['مقهى قديم في وسط البلد', 'محطة قطار وقت الفجر', 'سطح بيت يطل على النيل', 'مكتبة صغيرة ريحتها ورق وذكريات', 'ورشة نجارة في حي شعبي', 'شاطئ هادي قبل الزحمة', 'سوق قديم مليان ألوان وأصوات'];
+  function screenplay(topic, t) {
+    var g = genreOf(t, topic);
+    var scenes = 5;
+    var sm = t.match(/(\d+)\s*مشاهد/);
+    if (sm) scenes = Math.max(3, Math.min(8, parseInt(sm[1], 10)));
+    var hero = pick(HERO_NAMES, topic);
+    var second = pick(HERO_NAMES, topic, 4);
+    if (second === hero) second = pick(HERO_NAMES, topic, 5);
+    var place = pick(PLACES, topic, 1);
+    var beats = [
+      ['الافتتاحية', 'نقابل ' + hero + ' في عالمه العادي، ونلمح من أول لقطة إن «' + topic + '» هيقلب حياته.', hero + ': «أنا تمام كده... مش ناقصني حاجة.» (وهو مش مقتنع)'],
+      ['الشرارة', g.beat + '، و' + hero + ' يلاقي نفسه قدام اختيار ما ينفعش يهرب منه.', second + ': «لو ما اتحركتش دلوقتي، الفرصة هتضيع للأبد.»'],
+      ['التصاعد', 'المحاولة الأولى تفشل، والثمن بيكبر، و' + hero + ' يكتشف إن المشكلة الحقيقية جواه مش بره.', hero + ': «كنت فاكر إني بهرب منهم... أنا كنت بهرب من نفسي.»'],
+      ['نقطة التحول', 'سر قديم يظهر ويغيّر معنى كل اللي فات، و' + hero + ' يقرر يواجه بدل ما يهرب.', second + ': «أخيرًا... دي أول مرة أشوفك واقف مكانك.»'],
+      ['الذروة', 'مواجهة أخيرة في ' + place + '، وكل الخيوط تتجمع في لحظة واحدة.', hero + ': «مهما حصل، المرة دي هكمل للآخر.»'],
+      ['الحل', 'النتيجة مش مثالية لكنها صادقة، و' + hero + ' اتغيّر فعلًا من جواه.', hero + ': «يمكن ما كسبتش كل حاجة... بس كسبت نفسي.»'],
+      ['مشهد إضافي', 'لقطة هادية بعد العاصفة: أثر القرار على اللي حواليه.', second + ': «عارف؟ شكلك بقى أخف.»'],
+      ['الخاتمة', 'صورة أخيرة تربط البداية بالنهاية وتسيب أثر في المشاهد.', '(صمت... ثم ابتسامة صغيرة)']
+    ];
+    var lines = [
+      '🎬 سيناريو «' + topic + '» — ' + g.name + '، أجواء ' + g.tone,
+      'الفكرة في سطر: ' + hero + ' يواجه «' + topic + '» فيكتشف إن الحل يبدأ من تغيير نفسه قبل ما يغيّر العالم.',
+      'الشخصيات: ' + hero + ' (البطل، عنده جرح قديم بيخفيه)، ' + second + ' (الصوت الصريح اللي بيدفعه للمواجهة).',
+      'المكان الأساسي: ' + place + '.',
+      ''
+    ];
+    for (var i = 0; i < scenes; i++) {
+      var b = beats[Math.min(i, beats.length - 1)];
+      var act = i === 0 ? 'الفصل الأول' : (i >= scenes - 2 ? 'الفصل الثالث' : 'الفصل الثاني');
+      lines.push('مشهد ' + (i + 1) + ' — ' + b[0] + ' (' + act + ')');
+      lines.push((i % 2 ? 'خارجي. ' : 'داخلي. ') + place + ' — ' + (i % 2 ? 'نهار' : 'ليل'));
+      lines.push(b[1]);
+      lines.push(b[2]);
+      lines.push('');
+    }
+    lines.push('لو عايز أكمل: قولي «طوّر السيناريو» أو اطلب حوار أطول لمشهد معين، أو غيّر النوع (كوميدي/رعب/رومانسي...).');
+    lines.push('ملحوظة بصراحة: ده هيكل سيناريو بقوالب إبداعية مني، نقطة بداية قوية تطوّرها بصوتك، مش نص نهائي جاهز للتصوير.');
+    return lines.join('\n');
+  }
+  function dialogue(a, b, topic) {
+    var th = topic || 'قرار صعب لازم يتاخد النهاردة';
+    var lines = [
+      '💬 حوار بين ' + a + ' و' + b + ' عن «' + th + '»:',
+      '',
+      a + ': إنت فاكر إن الموضوع سهل؟ أنا بقالي أيام مش بنام من التفكير فيه.',
+      b + ': عارف... بس التأجيل مش هيخليه أسهل، هيخليه أتقل.',
+      a + ': (يضحك بمرارة) إنت دايمًا بتقول كده، وبعدين أنا اللي بدفع التمن.',
+      b + ': والمرة دي أنا جنبك، مش هسيبك لوحدك. بس لازم تختار.',
+      a + ': طب لو اخترت غلط؟',
+      b + ': الغلط اللي تتعلم منه أحسن من الصح اللي ما عملتوش. يلا، قولها بصوت عالي: إنت عايز إيه بجد؟',
+      a + ': (صمت طويل) ...عايز أكمل. حتى لو خايف.',
+      b + ': يبقى اتفقنا. الخوف مش علامة وقوف، الخوف علامة إن الموضوع مهم.',
+      '',
+      'تحليل سريع للحوار: ' + a + ' بيخفي خوفه ورا التردد، و' + b + ' بيدفعه بسؤال مباشر بدل النصيحة الجاهزة — كده الحوار بيكشف الشخصيات من غير شرح. ' +
+      'لو عايز نسخة أطول أو بنبرة تانية (كوميدية/رومانسية/متوترة) قولي.'
+    ];
+    return lines.join('\n');
+  }
+  var FLAWS = ['عنيد ما بيطلبش مساعدة', 'بيخاف من الفشل فبيأجل كل حاجة', 'بيثق في الناس بسرعة زيادة', 'بيخبي مشاعره ورا الهزار', 'مثالي لدرجة إنه ما بيبدأش أبدًا', 'بيغضب بسرعة ويندم أسرع'];
+  var WANTS = ['يثبت نفسه قدام أهله', 'ينقذ شغل عمره من الانهيار', 'يلاقي مكان ينتمي له', 'يصلح غلطة قديمة ما بتسيبوش ينام', 'يحقق حلم طفولته قبل ما العمر يجري', 'يحمي اللي بيحبهم مهما كان الثمن'];
+  var NEEDS = ['يتعلم إن طلب المساعدة مش ضعف', 'يقبل إن الكمال مش شرط للبداية', 'يسامح نفسه قبل ما يطلب سماح غيره', 'يواجه خوفه بدل ما يهرب منه', 'يختار نفسه مرة واحدة على الأقل', 'يثق إن الحب مش لازم يتشري بالتضحية دايمًا'];
+  var VOICES = ['جمل قصيرة وحاسمة، ما بيشرحش كتير', 'بيهزر حتى في أصعب اللحظات', 'بيتكلم بهدوء ويفكر قبل كل كلمة', 'حماسي وسريع، كلامه بيسبق تفكيره', 'بيستخدم أمثال شعبية في كل موقف'];
+  function characterSheet(desc, raw) {
+    var nameM = raw.match(/(?:اسمها|اسمه|يدعى|تدعى|اسم)\s+([^\s،,]+)/);
+    var name = nameM ? cleanName(nameM[1]) : pick(HERO_NAMES, desc);
+    var age = 18 + (hash(desc + 'age') % 35);
+    var lines = [
+      '🧑‍🎨 بطاقة شخصية: ' + name + (desc ? ' — ' + desc : ''),
+      '• السن التقريبي: ' + age + ' سنة',
+      '• عايز إيه (الهدف الظاهر): ' + pick(WANTS, desc, 1),
+      '• محتاج إيه فعلًا (الدرس الداخلي): ' + pick(NEEDS, desc, 2),
+      '• عيبه الأساسي: ' + pick(FLAWS, desc, 3),
+      '• أكبر خوف: ' + pick(['يخسر اللي بيحبهم', 'يكتشف إنه ضيّع عمره في الطريق الغلط', 'يبقى نسخة من الشخص اللي كان بيكرهه', 'يتفضح سرّه قدام الكل'], desc, 4),
+      '• طريقة كلامه: ' + pick(VOICES, desc, 5),
+      '• علامة مميزة: ' + pick(['بيفرك صوابعه لما يتوتر', 'دايمًا معاه دفتر صغير بيكتب فيه', 'بيشرب الشاي من غير سكر وبيفتخر بده', 'بيضحك قبل ما يقول الحقيقة الصعبة', 'بيحتفظ بتذكرة قديمة في محفظته'], desc, 6),
+      '• قوس التطور: يبدأ ' + pick(['هارب من المواجهة', 'مقتنع إنه مش محتاج حد', 'عايش على رضا الناس'], desc, 7) +
+        ' وينتهي ' + pick(['واقف وبيواجه', 'قادر يطلب ويقبل المساعدة', 'مختار طريقه بنفسه'], desc, 8) + '.',
+      '• جملة تلخصه: «' + pick(['أنا ما بخسرش، أنا بتعلم بالطريقة الصعبة', 'سيبها عليّا... بس المرة دي بجد', 'الخوف موجود، بس أنا ماشي برضه', 'كل حاجة ليها وقتها، حتى أنا'], desc, 9) + '»',
+      '',
+      'لو عايز أكتب مشهد أو حوار للشخصية دي، قولي «اكتب حوار بين ' + name + ' وصديقه عن سره» مثلًا.'
+    ];
+    return lines.join('\n');
+  }
+  function plotHelp(topic) {
+    var th = topic || 'قصتك';
+    return '🧩 تطوير حبكة «' + th + '»:\n' +
+      '• السؤال الدرامي: هل يقدر البطل يحقق هدفه قبل ما يخسر أهم حاجة عنده؟\n' +
+      '• الفصل الأول: عالم عادي + حدث يقلب كل حاجة + قرار لا رجعة فيه.\n' +
+      '• الفصل الثاني: محاولات وفشل متصاعد، حليف يخون أو عدو يساعد، وسر يظهر في المنتصف يغيّر المعنى.\n' +
+      '• الفصل الثالث: مواجهة أخيرة يدفع فيها البطل الثمن الحقيقي، ونهاية تجاوب السؤال الدرامي.\n' +
+      '• 3 التواءات ممكنة: 1) الهدف اللي بيجري وراه طلع هو المشكلة نفسها. 2) الشخص اللي بيحاربه بيحميه من حاجة أكبر. 3) النصر ييجي بس بثمن يغيّر البطل للأبد.\n' +
+      '• نهايات بديلة: نهاية سعيدة مستحقة، نهاية مرة لكن صادقة، أو نهاية مفتوحة بسؤال يفضل مع القارئ.\n' +
+      'قولي «اكتب سيناريو عن ' + th + '» وأحوّل الهيكل ده لمشاهد وحوار.';
+  }
+  function creativeDetect(raw, t) {
+    var m;
+    if (has(t, ['كتابة ابداعية', 'كتابة إبداعية', 'مساعد كتابة ابداعي', 'اكتب ابداعي'])) {
+      return '✍️ أقدر أساعدك في الكتابة الإبداعية:\n' +
+        '• سيناريو بمشاهد وحوار: «اكتب سيناريو كوميدي عن موظف بيحلم يبقى طباخ» (وتقدر تحدد عدد المشاهد)\n' +
+        '• حوار بين شخصيتين: «اكتب حوار بين أحمد وصديقه عن السفر»\n' +
+        '• بطاقة شخصية كاملة: «اعمل شخصية بطلة شجاعة اسمها سارة»\n' +
+        '• حبكة ونهايات بديلة: «طوّر قصتي عن صياد لقى كنز»\n' +
+        '• وكمان مقالات وقصص وشعر: «قصة عن البحر»';
+    }
+    m = raw.match(/(?:حوار|محادثة)\s+بين\s+(.+?)\s+و\s*(.+?)(?:\s+عن\s+(.+))?[؟?!.]*$/);
+    if (m) return dialogue(cleanName(m[1]), cleanName(m[2]), m[3] ? cleanName(m[3]) : '');
+    if (has(t, ['اكتب حوار', 'اعمل حوار', 'حوار عن'])) {
+      var tm = raw.match(/حوار\s+(?:عن|حول)\s+(.+)/);
+      return dialogue(pick(HERO_NAMES, raw), pick(HERO_NAMES, raw, 4), tm ? cleanName(tm[1]) : '');
+    }
+    if (has(t, ['سيناريو', 'سكريبت', 'نص مسرحي', 'مسرحية'])) {
+      var topicM = raw.match(/(?:عن|حول)\s+(.+)/) || raw.match(/سيناريو\s*[:：]\s*(.+)/);
+      var topic = topicM ? cleanName(topicM[1].replace(/\s*في\s*\d+\s*مشاهد\s*$/, '')) : '';
+      if (!topic || topic.length < 3) return 'تمام، اكتبلي فكرة السيناريو، زي: «اكتب سيناريو دراما عن أب بيصالح ابنه بعد سنين» — وتقدر تحدد النوع وعدد المشاهد.';
+      return screenplay(topic, t);
+    }
+    if (has(t, ['بطاقة شخصية', 'اعمل شخصية', 'اكتب شخصية', 'صمم شخصية', 'شخصية جديدة', 'ابني شخصية', 'أبني شخصية'])) {
+      var descM = raw.match(/شخصية\s+(.+)/);
+      return characterSheet(descM ? cleanName(descM[1]) : '', raw);
+    }
+    if (has(t, ['طوّر قصتي', 'طور قصتي', 'تطوير قصة', 'حبكة', 'افكار قصة', 'أفكار قصة', 'نهاية بديلة', 'نهايات بديلة'])) {
+      var pm = raw.match(/(?:عن|حول|:|：)\s*(.+)/);
+      return plotHelp(pm ? cleanName(pm[1]) : '');
+    }
+    if (has(t, ['اكتب مشهد', 'اعمل مشهد', 'مشهد عن'])) {
+      var scM = raw.match(/مشهد\s+(?:عن|حول|في)\s+(.+)/);
+      var scTopic = scM ? cleanName(scM[1]) : 'لقاء غير متوقع';
+      var hero = pick(HERO_NAMES, scTopic), second = pick(HERO_NAMES, scTopic, 4);
+      return '🎭 مشهد: «' + scTopic + '»\n' +
+        'داخلي. ' + pick(PLACES, scTopic, 1) + ' — ' + pick(['ليل', 'فجر', 'غروب'], scTopic, 2) + '\n' +
+        hero + ' يدخل مترددًا، و' + second + ' يرفع عينه ببطء كأنه كان مستنيه من زمان.\n' +
+        second + ': كنت عارف إنك هتيجي... بس ما كنتش عارف هتيجي شايل إيه معاك.\n' +
+        hero + ': جاي أصلّح اللي بوظته. أو على الأقل أحاول.\n' +
+        '(صمت ثقيل، ثم ' + second + ' يشاور على الكرسي اللي قدامه)\n' +
+        second + ': اقعد. الكلام الطويل ما يتقالش وانت واقف.\n\n' +
+        'لو عايز أكمل المشهد أو أحوّله لسيناريو كامل، قولي «اكتب سيناريو عن ' + scTopic + '».';
+    }
+    return null;
+  }
+
+  // ================= مقارنة بين موضوعين =================
+  function cleanSide(s) {
+    return cleanName(String(s || '').replace(/^(?:بين|عن)\s+/, '').replace(/\s*(?:من حيث|من ناحية).+$/, ''));
+  }
+  function parseCompare(raw, t) {
+    var m = raw.match(/(?:قارن|مقارنة|الفرق|فرق|قارنلي|قارن لي)\s+بين\s+(.+)/) ||
+            raw.match(/مقارنة\s+(.+?)\s+و\s*(.+)/);
+    var rest = null, a = null, b = null;
+    if (m && m.length === 2) rest = m[1];
+    else if (m && m.length === 3) { a = m[1]; b = m[2]; }
+    if (rest) {
+      var split = rest.match(/^(.+?)\s+و\s+(.+)$/) || rest.match(/^(.+?)\s+و(.+)$/);
+      if (!split) return null;
+      a = split[1]; b = split[2];
+    }
+    if (!a) {
+      m = raw.match(/(?:أيهما|ايهما|مين|من)\s+(?:أفضل|افضل|أحسن|احسن|أقوى|اقوى|أكبر|اكبر)?\s*(.+?)\s+(?:أم|ام|ولا)\s+(.+)/);
+      if (m) { a = m[1]; b = m[2]; }
+    }
+    if (!a && raw.length <= 60 && /[؟?]/.test(raw)) {
+      m = raw.match(/^(.+?)\s+ولا\s+(.+?)[؟?!.]*$/);
+      if (m && !has(t, ['اعمل', 'اكتب', 'ارسم', 'فيديو', 'صورة'])) { a = m[1]; b = m[2]; }
+    }
+    if (!a || !b) return null;
+    var criteriaM = raw.match(/(?:من حيث|من ناحية)\s+(.+?)[؟?!.]*$/);
+    a = cleanSide(a); b = cleanSide(b);
+    if (!a || !b || a.length > 60 || b.length > 60 || norm(a) === norm(b)) return null;
+    // «الفرق بين 2026-01-01 و2026-12-24» حساب تواريخ للأدوات، لا مقارنة موضوعات
+    if (/^[\d\s\/.\-]+$/.test(a) && /^[\d\s\/.\-]+$/.test(b)) return null;
+    return { a: a, b: b, criteria: criteriaM ? cleanName(criteriaM[1]) : '' };
+  }
+  function numbersIn(text) {
+    var found = String(text || '').match(/\d[\d,]*(?:\.\d+)?\s*(?:%|كيلومتر|متر|سنة|سنوات|يوم|أيام|ساعة|درجة|مليون|مليار|ألف)?/g);
+    return found ? found.slice(0, 4) : [];
+  }
+  function sideBlock(label, local, web) {
+    var lines = ['📌 ' + label + ':'];
+    var facts = [];
+    if (local) {
+      lines.push(local.a + (local.more ? ' ' + local.more : ''));
+      lines.push('(المصدر: ' + local.s + ')');
+      facts = facts.concat(numbersIn(local.a + ' ' + (local.more || '')));
+    }
+    if (web && web.found && web.summary) {
+      if (local) lines.push('ومن البحث الحي: ' + web.summary);
+      else lines.push(web.summary);
+      lines.push('(المصدر: ' + (web.sourceName || 'مصدر موثوق') + (web.url ? ' — ' + web.url : '') + ')');
+      facts = facts.concat(numbersIn(web.summary));
+    }
+    if (!local && !(web && web.found)) {
+      lines.push('ملقيتش معلومة موثقة عن «' + label + '» في معرفتي ولا في البحث الحي المتاح، ومش هخترع كلام عنها.');
+    }
+    if (facts.length) lines.push('أرقام مذكورة في المصادر: ' + facts.join('، '));
+    return lines.join('\n');
+  }
+  function composeCompare(compare, webBySide) {
+    webBySide = webBySide || {};
+    var lines = [
+      '⚖️ مقارنة بين «' + compare.a + '» و«' + compare.b + '»' +
+        (compare.criteria ? ' من حيث ' + compare.criteria : '') + ':',
+      '',
+      sideBlock(compare.a, compare.localA, webBySide.a),
+      '',
+      sideBlock(compare.b, compare.localB, webBySide.b),
+      '',
+      '🔍 عشان تقارن بنفسك اسأل عن كل طرف: إيه تعريفه ووظيفته؟ إيه أهم مميزاته وحدوده؟ ' +
+        'وإيه الأرقام الموثقة عنه (حجم/سرعة/تكلفة/عمر)؟' +
+        (compare.criteria ? ' وركّز خصوصًا على معيارك: ' + compare.criteria + '.' : ''),
+      'مش هعلن «فائز» من غير معاييرك، لأن الأفضل بيختلف حسب هدفك وظروفك. ' +
+        'قولي معيارك الأهم (سعر؟ جودة؟ سرعة؟ فايدة؟) وأرتب لك المقارنة عليه بالأدلة اللي فوق.'
+    ];
+    return lines.join('\n');
+  }
+  function compareDetect(raw, t, ctx) {
+    var parsed = parseCompare(raw, t);
+    if (!parsed) return null;
+    var searchKB = ctx && ctx.searchKB, cnorm = (ctx && ctx.norm) || norm;
+    function lookup(side) {
+      if (!searchKB) return null;
+      return searchKB(cnorm(side)) || searchKB(cnorm(side.replace(/^ال/, ''))) || null;
+    }
+    var compare = {
+      a: parsed.a, b: parsed.b, criteria: parsed.criteria,
+      localA: lookup(parsed.a), localB: lookup(parsed.b),
+      liveSides: []
+    };
+    var wantsLive = has(t, ['ابحث', 'بحث', 'دور', 'دوّر', 'من الانترنت', 'من النت', 'مصادر']);
+    if (wantsLive || !compare.localA) compare.liveSides.push('a');
+    if (wantsLive || !compare.localB) compare.liveSides.push('b');
+    var placeholder = compare.liveSides.length
+      ? '⚖️ بقارن بين «' + compare.a + '» و«' + compare.b + '» من معرفتي وببحث حيًا في مصادر موثوقة عن اللي ناقصني…'
+      : composeCompare(compare, {});
+    return { reply: placeholder, compare: compare };
+  }
+
+  function isGrowthRequest(raw) {
+    var t = norm(raw);
+    return has(t, ['عادة', 'عاداتي', 'سيناريو', 'حوار بين', 'شخصية', 'حبكة', 'قارن بين', 'الفرق بين', 'مقارنة بين']) ||
+      !!parseCompare(String(raw || ''), t);
+  }
+  function detect(rawInput, ctx) {
+    var raw = String(rawInput || '').trim();
+    if (!raw) return null;
+    var t = norm(raw);
+    if (has(t, ['فيديو', 'video'])) return null; // الفيديو لمخطط الفيديو
+    var cmp = compareDetect(raw, t, ctx);
+    if (cmp) return cmp;
+    var hab = habitsDetect(raw, t);
+    if (hab) return hab;
+    var cre = creativeDetect(raw, t);
+    if (cre) return cre;
+    return null;
+  }
+
+  return {
+    detect: detect,
+    isGrowthRequest: isGrowthRequest,
+    composeCompare: composeCompare,
+    _parseCompare: parseCompare,
+    _habitsReport: habitsReport,
+    _setStorage: function (s) { injectedStorage = s; },
+    _setToday: function (d) { injectedToday = d; },
+    _loadHabits: loadHabits
+  };
+});
+</script>
+<script>
 // AIMIO Core — بحث حي بلا مفاتيح + تفكير منظم.
 // المصادر المعرفية فقط بلا مفاتيح: ويكيبيديا العربية/الإنجليزية، ثم مكتبة مفتوحة
 // وأرشيف الإنترنت وCrossref للأبحاث، وويكيداتا كبديل أخير.
@@ -7086,6 +7606,7 @@ const Life = window.AimioLife;
 const Business = window.AimioBusiness;
 const Files = window.AimioFiles;
 const LiveInfo = window.AimioLiveInfo;
+const Growth = window.AimioGrowth;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB);
 
 const DIALECT = {
@@ -8492,6 +9013,8 @@ function replySingle(input, opts = {}) {
   if (filesRes) return filesRes;
   const life = Life.detect(raw, session);
   if (life) return { reply: life };
+  const growth = Growth.detect(raw, { searchKB, norm });
+  if (growth) return typeof growth === 'string' ? { reply: growth } : growth;
   const plan = planVideo(raw);
   if (plan) {
     const mins = plan.totalSeconds >= 60
@@ -8536,7 +9059,7 @@ function replySingle(input, opts = {}) {
   if (has(t, ['شكرا', 'متشكر', 'تسلم'])) return { reply: 'العفو، أنا في خدمتك دايمًا.' };
   if (has(t, ['مع السلامه', 'الى اللقاء']) || t === 'باي') return { reply: 'مع السلامة، أشوفك على خير.' };
   if (has(t, ['تقدر تعمل ما', 'مميزاتك', 'قدراتك', 'بتعرف تعمل ما', 'تعمل ما'])) {
-    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي) — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
+    return { reply: 'أقدر دلوقتي: أبحث حيًا في مصادر معرفية موثوقة وأذكر المصدر ورابطه، وأجيب معلومات حية (طقس أي مدينة اليوم وبكره، سعر العملات اليوم، مواقيت الصلاة واتجاه القبلة والشروق والغروب والساعة في أي مدينة)، وأفكر بعمق بخطوات ومقارنة ومراجعة، وأرد من قاعدة معرفتي المدمجة، أحل رياضيات بخطوات (معادلات، نسب، مساحات، أحجام، تحويل وحدات)، أكتب أكواد HTML/CSS/JS/Python، ألخص نصوص، أكتب مقالات وقصص وشعر بسيط، أترجم عربي/إنجليزي ترجمة أساسية، أولد صور بأساليب نيون وطبيعي وكرتوني مع شخصيات مرسومة، وأصنع فيديوهات متعددة المشاهد بحركة كاميرا وانتقالات وشخصيات متحركة وترجمة متزامنة مع الكلام، وعندي أدوات عملية (مؤشر كتلة جسم، تقسيم فاتورة، أقساط، تواريخ وهجري، كلمة مرور قوية، عدّ كلمات واستخراج وترتيب قوائم، أرقام بالحروف)، وأحلل الصور المرفوعة محليًا (ألوان وأبعاد وسطوع) وأقرأ ملفات نصية وPDF نصي وألخصها بذكاء، وعندي آلة حاسبة علمية ومحول وحدات وعملات تقريبي وتقويم، وأدوات دراسة وبيانات (اختبار وبطاقات مراجعة من نص أو موضوع، رسم بياني من أرقام، جدول من بيانات مفصولة بفواصل، خريطة ذهنية، خطة مذاكرة)، وتعليم تفاعلي (دروس مبسطة بأسئلة وتصحيح ونتيجة: «علمني الكسور»)، ومساعد كتابة (رسائل وبريد رسمي وسيرة ذاتية ومنشورات وإعلانات)، وبرمجة أوسع مع شرح الكود سطرًا بسطر، وصفحات صغيرة بتتفتح من الدردشة (آلة حاسبة وملاحظات ومؤقت ولوحة رسم)، وخطط يومية ودراسية أسبوعية، ومساعد سفر ووصفات أكل، وتفكير وحل مشاكل (مسائل كلامية بخطوات: خصم وربح وتقسيم بنسبة وسرعة وشغل معًا ومقارنة عروض واحتمال وتوافيق ومتتاليات وقاسم ومضاعف مشترك ومعادلتان وميزانية 50/30/20، ومساعد قرار وتحليل SWOT وخمسة لماذا وتقسيم مهام)، وألعاب من الدردشة (تخمين رقم وكلمات وأسئلة ذكاء)، ومساعد صحة ولياقة عام بحذر (سعرات ومية وتمرين ونوم)، ومساعد مال شخصي (ميزانية وادخار وصندوق طوارئ وتسجيل مصاريف)، ومساعد أعمال وتسويق (أفكار مشاريع حسب المجال والميزانية، خطة تسويق 30 يوم، كتابة إعلانات ومنشورات سوشيال، أسماء تجارية وشعارات، دراسة جدوى مبسطة بنقطة تعادل، نصائح بيع وخدمة عملاء)، وقراءة ملفات أكثر محليًا (جداول CSV وTSV بإحصائيات، JSON وXML وترجمة SRT/VTT وتقويم ICS)، وتحليل ملفات صوتية ومحاولة تفريغها لنص، ومحرر صور بفلاتر وقص ونص («افتح محرر الصور»)، وتصدير المحادثة («صدّر المحادثة»)، وبفهم لهجات عربية كتير (مصري وشامي وخليجي وعراقي ومغاربي وسوداني ويمني وليبي)، وعادات وتتبع يومي بسلسلة إنجاز وتقرير أسبوعي محفوظة على جهازك («ضيف عادة القراءة» و«عاداتي»)، وكتابة إبداعية أعمق (سيناريو بمشاهد وحوار، حوار بين شخصيتين، بطاقة شخصية كاملة، حبكة ونهايات بديلة)، ومقارنة بين موضوعين من معرفتي والبحث الحي بالمصادر («قارن بين الشمس والقمر») — اسألني «أدواتك ايه؟». ولسه بكبر مرحلة مرحلة.' };
   }
   if (has(t, ['الساعه كم', 'الوقت الان', 'التاريخ', 'النهارده ما', 'اليوم ما'])) {
     const d = new Date();
@@ -8595,7 +9118,7 @@ function replySingle(input, opts = {}) {
 function reply(input, opts = {}) {
   const raw = String(input || '').trim();
   const t = norm(raw);
-  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session);
+  const isMedia = has(t, ['فيديو']) || raw.length > 220 || !!Tools.detectToolRequest(raw) || Study.isStudyRequest(raw) || !!Apps.detect(raw) || !!Files.detect(raw) || Life.isLifeRequest(raw, opts.session) || !!LiveInfo.detect(raw, opts.session) || Growth.isGrowthRequest(raw);
   if (!isMedia) {
     let parts = raw.split(/[؟?]/).map(s => s.trim()).filter(s => s.length > 3);
     if (parts.length < 2) {
@@ -8611,7 +9134,7 @@ function reply(input, opts = {}) {
   return replySingle(raw, opts);
 }
 
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, followUpQuestions };
 </script>
 <script>
 // محرك فيديو AIMIO في المتصفح — مشاهد متتابعة بكاميرا وانتقالات وشخصيات
@@ -10869,6 +11392,15 @@ document.getElementById('f').onsubmit=async e=>{
   if(wasLiveInfo&&window.AimioLiveInfo){
     try{ const liveText=await AimioLiveInfo.answer(msg,{session}); if(liveText) r={reply:liveText}; }
     catch(e){ r={reply:'معلش، مقدرتش أجيب المعلومة الحية دلوقتي عشان الاتصال مش متاح، ومش هخترع أرقام. جرّب تاني بعد شوية.'}; }
+  }
+  if(r.compare&&window.AimioGrowth){
+    const cmp=r.compare, web={};
+    try{
+      await Promise.all((cmp.liveSides||[]).map(async side=>{
+        web[side]=await AimioLive.searchWeb(side==='a'?cmp.a:cmp.b);
+      }));
+    }catch(e){}
+    r={reply:AimioGrowth.composeCompare(cmp,web)};
   }
   const deep=deepMode||/فكّر بعمق|فكر بعمق|تفكير عميق|حلّل بعمق|حلل بعمق/.test(msg);
   const explicit=AimioLive.wantsWeb(msg);
