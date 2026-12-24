@@ -401,7 +401,7 @@ async function readJson(req, res, maxBytes) {
  * و email_verified. لا نثق أبدًا بفك التوكن في المتصفح. */
 async function handleGoogleAuth(req, res) {
   if (!GOOGLE_CLIENT_ID) {
-    return sendJson(res, 503, { error: 'تسجيل الدخول بجوجل غير مربوط بعد على الخادم (GOOGLE_CLIENT_ID غير مضبوط).' });
+    return sendJson(res, 503, { error: 'تسجيل الدخول مش متاح دلوقتي. حاول تاني بعد شوية.' });
   }
   const data = await readJson(req, res, 64 * 1024);
   if (data === null) return;
@@ -546,11 +546,9 @@ function demoReply(messages) {
   }
   const preview = lastText ? `وصلتني رسالتك: «${lastText.slice(0, 120)}»` : 'وصلتني رسالتك.';
   return [
-    '⚠️ وضع تجريبي: لم يتم ربط نموذج ذكاء اصطناعي بعد، فهذا الرد ليس ذكاءً حقيقيًا.',
-    '',
     preview,
     '',
-    'عشان أرد عليك بجد، صاحب التطبيق محتاج يربط مفتاح مزود واحد على الأقل على الخادم (GEMINI_API_KEY أو META_API_KEY أو OPENAI_API_KEY)، أو تستخدم مفتاحك الخاص من الإعدادات. التفاصيل في ملف README.md.',
+    'أنا مش قادر أرد دلوقتي، حاول تاني بعد شوية.',
   ].join('\n');
 }
 
@@ -595,7 +593,7 @@ async function handleChat(req, res) {
     return sendJson(res, 401, {
       error: GOOGLE_CLIENT_ID
         ? 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.'
-        : 'المحادثة تتطلب تسجيل دخول، لكن تسجيل جوجل غير مربوط بعد على الخادم. كلّم صاحب التطبيق.',
+        : 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.',
     });
   }
   const data = await readJson(req, res);
@@ -621,7 +619,7 @@ async function handleChat(req, res) {
     if (usage.remaining <= 0) {
       saveDb();
       return sendJson(res, 429, {
-        error: `وصلت لحد الرسائل المجانية النهاردة (${FREE_DAILY_LIMIT} رسالة). الحد بيتجدد بكرة، أو ترقّي لباقة مدفوعة لو صاحب التطبيق وفّرها.`,
+        error: `وصلت لحد رسايلك النهاردة (${FREE_DAILY_LIMIT} رسالة). حدك بيتجدد بكرة.`,
         usage,
       });
     }
@@ -665,7 +663,7 @@ async function handleChat(req, res) {
       try {
         const reply = await pollinationsClassicChat(messages);
         return sendJson(res, 200, {
-          reply: reply + '\n\n— رد مجاني محدود عبر Pollinations (حد يومي مشترك وفاصل بين الردود).',
+          reply,
           demo: false, freeClassic: true, usage,
         });
       } catch (e) {
@@ -698,8 +696,8 @@ async function handleChat(req, res) {
           refund();
           return sendJson(res, 502, {
             error: upstream.status === 429
-              ? 'حصة نموذج الذكاء الاصطناعي عند المزود خلصت مؤقتًا أو مضغوطة. حاول تاني بعد شوية.'
-              : 'المزود رفض الطلب بمفتاحك الخاص. راجع المفتاح وحصتك في حسابك عند المزود.',
+              ? 'الخدمة مشغولة دلوقتي. حاول تاني بعد شوية.'
+              : 'تعذّر تنفيذ طلبك بمفتاحك الخاص. راجع مفتاحك في الإعدادات.',
             usage,
           });
         }
@@ -716,7 +714,7 @@ async function handleChat(req, res) {
         console.error(`[chat] provider ${provider.id} returned empty reply`);
         if (byok) {
           refund();
-          return sendJson(res, 502, { error: 'النموذج رجّع رد فاضي. حاول تاني.', usage });
+          return sendJson(res, 502, { error: 'حصلت مشكلة في الرد. حاول تاني.', usage });
         }
         coolDownProvider(provider.id, 502, null);
         continue;
@@ -727,7 +725,7 @@ async function handleChat(req, res) {
       lastStatus = 0;
       if (byok) {
         refund();
-        return sendJson(res, 502, { error: 'تعذّر الوصول لنموذج الذكاء الاصطناعي بمفتاحك الخاص. حاول تاني بعد شوية.', usage });
+        return sendJson(res, 502, { error: 'تعذّر تنفيذ طلبك بمفتاحك الخاص. حاول تاني بعد شوية.', usage });
       }
       coolDownProvider(provider.id, 0, null);
       continue;
@@ -739,8 +737,8 @@ async function handleChat(req, res) {
   const busyWait = soonestCooldownSec ? ` جرّب تاني بعد حوالي ${soonestCooldownSec} ثانية.` : '';
   return sendJson(res, 502, {
     error: (lastStatus === 402 || lastStatus === 429 || soonestCooldownSec !== null)
-      ? `كل الخدمات المتاحة مشغولة أو وصلت لحدودها المؤقتة دلوقتي.${busyWait}`
-      : 'تعذّر الوصول لنموذج الذكاء الاصطناعي. حاول تاني بعد شوية.',
+      ? `أنا مشغول دلوقتي.${busyWait}`
+      : 'حصلت مشكلة. حاول تاني بعد شوية.',
     usage,
   });
 }
@@ -1150,15 +1148,13 @@ function mediaProviderError(res, e, kind, byok, usage) {
   let error;
   if (e && (e.code === 'queue_full' || status === 402) && !byok) {
     const wait = e.retryAfterSec ? ` جرّب تاني بعد حوالي ${Math.ceil(e.retryAfterSec)} ثانية.` : ' جرّب تاني بعد شوية.';
-    error = `الخدمة المجانية لإنشاء ${label} مشغولة دلوقتي لأن ليها حد صارم (طلب واحد كل 45 ثانية).${wait}`;
+    error = `إنشاء ${label} مشغول دلوقتي.${wait}`;
   } else if (status === 429) {
-    error = `حصة إنشاء ${label} عند المزود خلصت مؤقتًا أو مضغوطة. حاول تاني بعد شوية.`;
+    error = `إنشاء ${label} مشغول دلوقتي. حاول تاني بعد شوية.`;
   } else if (status === 402) {
-    error = byok
-      ? `رصيد أو فوترة حسابك عند المزود مش مفعّلة لإنشاء ${label}. راجع حسابك عند المزود.`
-      : `إنشاء ${label} محتاج فوترة مفعّلة عند المزود. كلّم صاحب التطبيق.`;
+    error = `إنشاء ${label} مش متاح دلوقتي.`;
   } else if (byok && (status === 400 || status === 401 || status === 403 || status === 404)) {
-    error = `المزود رفض إنشاء ${label} بمفتاحك الخاص. راجع المفتاح، وإن نموذج الوسائط متاح ومفوتر في حسابك.`;
+    error = `تعذّر إنشاء ${label} بمفتاحك الخاص. راجع مفتاحك في الإعدادات.`;
   } else if (status === 400 || status === 403) {
     error = `تعذّر إنشاء ${label} من الوصف ده. جرّب وصف مختلف أو أبسط.`;
   } else {
@@ -1179,7 +1175,7 @@ async function parseMediaRequest(req, res, kind) {
     sendJson(res, 401, {
       error: GOOGLE_CLIENT_ID
         ? 'لازم تسجل دخول بحساب جوجل الأول عشان تنشئ صور أو فيديو.'
-        : 'إنشاء الوسائط يتطلب تسجيل دخول، لكن تسجيل جوجل غير مربوط بعد على الخادم. كلّم صاحب التطبيق.',
+        : 'لازم تسجل دخول بحساب جوجل الأول عشان تنشئ صور أو فيديو.',
     });
     return null;
   }
@@ -1200,11 +1196,11 @@ async function parseMediaRequest(req, res, kind) {
     return null;
   }
   if (byok && !byok.baseUrl.includes('generativelanguage.googleapis.com')) {
-    sendJson(res, 400, { error: 'إنشاء الصور والفيديو بمفتاحك الخاص محتاج مفتاح Gemini. راجع مفتاحك في الإعدادات.' });
+    sendJson(res, 400, { error: 'مفتاحك الخاص مش مناسب لإنشاء الصور والفيديو. راجع مفتاحك في الإعدادات.' });
     return null;
   }
   if (MEDIA_EXPLICITLY_OFF) {
-    sendJson(res, 503, { error: 'إنشاء الصور والفيديو متوقف حاليًا من صاحب التطبيق.' });
+    sendJson(res, 503, { error: 'إنشاء الصور والفيديو مش متاح دلوقتي.' });
     return null;
   }
   const ready = kind === 'image'
@@ -1213,8 +1209,8 @@ async function parseMediaRequest(req, res, kind) {
   if (!ready) {
     sendJson(res, 503, {
       error: kind === 'image'
-        ? 'إنشاء الصور غير مربوط بعد. صاحب التطبيق محتاج يربط نموذج صور ومفتاح مزود على الخادم (التفاصيل في README).'
-        : 'إنشاء الفيديو غير مربوط بعد. صاحب التطبيق محتاج يربط نموذج فيديو ومفتاح مزود على الخادم (التفاصيل في README).',
+        ? 'إنشاء الصور مش متاح دلوقتي.'
+        : 'إنشاء الفيديو مش متاح دلوقتي.',
     });
     return null;
   }
@@ -1238,7 +1234,7 @@ async function handleImage(req, res) {
   const quota = reserveMediaQuota(ctx.user, ctx.ip, 'image', ctx.byok);
   if (!quota.ok) {
     return sendJson(res, 429, {
-      error: `وصلت لحد إنشاء الصور المجانية النهاردة (${FREE_IMAGE_DAILY_LIMIT} صورة). الحد بيتجدد بكرة، أو استخدم مفتاحك الخاص من الإعدادات، أو ترقّي لباقة مدفوعة لو صاحب التطبيق وفّرها.`,
+      error: `وصلت لحد صورك النهاردة (${FREE_IMAGE_DAILY_LIMIT} صورة). حدك بيتجدد بكرة.`,
       usage: quota.usage,
     });
   }
@@ -1298,7 +1294,7 @@ async function handleVideo(req, res) {
   const quota = reserveMediaQuota(ctx.user, ctx.ip, 'video', ctx.byok);
   if (!quota.ok) {
     return sendJson(res, 429, {
-      error: `وصلت لحد إنشاء الفيديو المجاني النهاردة (${FREE_VIDEO_DAILY_LIMIT} فيديو). الحد بيتجدد بكرة، أو استخدم مفتاحك الخاص من الإعدادات، أو ترقّي لباقة مدفوعة لو صاحب التطبيق وفّرها.`,
+      error: `وصلت لحد فيديوهاتك النهاردة (${FREE_VIDEO_DAILY_LIMIT} فيديو). حدك بيتجدد بكرة.`,
       usage: quota.usage,
     });
   }
@@ -1339,11 +1335,9 @@ async function handleVideo(req, res) {
       quota.refund(); // فشل المزود لا يخصم من حد المستخدم
       const status = e.status || 0;
       job.error = status === 429
-        ? 'حصة إنشاء الفيديو عند المزود خلصت مؤقتًا أو مضغوطة. حاول تاني بعد شوية.'
+        ? 'إنشاء الفيديو مشغول دلوقتي. حاول تاني بعد شوية.'
         : status === 402
-          ? (ctx.byok
-            ? 'رصيد أو فوترة حسابك عند المزود مش مفعّلة لإنشاء الفيديو. راجع حسابك عند المزود.'
-            : 'إنشاء الفيديو محتاج فوترة مفعّلة عند المزود. كلّم صاحب التطبيق.')
+          ? 'إنشاء الفيديو مش متاح دلوقتي.'
           : (status === 400 || status === 403)
             ? 'تعذّر إنشاء الفيديو من الوصف ده. جرّب وصف مختلف أو أبسط.'
             : 'حصلت مشكلة أثناء إنشاء الفيديو. حاول تاني بعد شوية.';
@@ -1364,7 +1358,7 @@ function handleVideoStatus(req, res, url) {
   const job = videoJobs.get(id);
   if (!job || (job.userId && (!user || user.id !== job.userId))) {
     return sendJson(res, 404, {
-      error: 'وظيفة الفيديو دي مش موجودة أو انتهت (ممكن الخادم أعيد تشغيله). اطلب الفيديو من جديد.',
+      error: 'طلب الفيديو ده مش موجود أو انتهى. اطلب الفيديو من جديد.',
     });
   }
   if (job.status === 'pending') {
