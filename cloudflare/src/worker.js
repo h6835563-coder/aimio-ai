@@ -48,7 +48,7 @@ function validProviderBaseUrl(raw) {
 function buildProviders(env) {
   const list = [];
   const seen = new Set();
-  const add = (id, label, apiKey, baseUrl, model) => {
+  const add = (id, label, apiKey, baseUrl, model, kind) => {
     const key = typeof apiKey === 'string' ? apiKey.trim() : '';
     const mdl = typeof model === 'string' ? model.trim() : '';
     const base = validProviderBaseUrl(baseUrl);
@@ -56,7 +56,7 @@ function buildProviders(env) {
     const dedupe = base + '|' + mdl + '|' + key;
     if (seen.has(dedupe)) return;
     seen.add(dedupe);
-    list.push({ id, label, apiKey: key, baseUrl: base, model: mdl });
+    list.push({ id, label, apiKey: key, baseUrl: base, model: mdl, kind: kind || null });
   };
   const E = env;
   // الأسرع أولًا، ولو خلصت حصته ينتقل تدريجيًا للأبطأ، والبطيء آخر حاجة قبل المدفوع.
@@ -64,8 +64,8 @@ function buildProviders(env) {
   add('cerebras', 'Cerebras', E.CEREBRAS_API_KEY, E.CEREBRAS_BASE_URL || 'https://api.cerebras.ai/v1', E.CEREBRAS_MODEL);
   add('sambanova', 'SambaNova', E.SAMBANOVA_API_KEY, E.SAMBANOVA_BASE_URL || 'https://api.sambanova.ai/v1', E.SAMBANOVA_MODEL);
   add('gemini', 'Gemini', E.GEMINI_API_KEY,
-    E.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai',
-    E.GEMINI_MODEL || 'gemini-2.5-flash-lite');
+    E.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta',
+    E.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini');
   add('mistral', 'Mistral', E.MISTRAL_API_KEY, E.MISTRAL_BASE_URL || 'https://api.mistral.ai/v1', E.MISTRAL_MODEL);
   if (E.CLOUDFLARE_ACCOUNT_ID && E.CLOUDFLARE_AI_API_TOKEN) {
     add('cloudflare', 'Cloudflare Workers AI', E.CLOUDFLARE_AI_API_TOKEN,
@@ -106,8 +106,10 @@ function buildProviders(env) {
   }
   if (E.AI_API_KEY) {
     add('custom', 'مزود عام', E.AI_API_KEY,
-      E.AI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai',
-      E.AI_MODEL || 'gemini-2.5-flash');
+      E.AI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta',
+      E.AI_MODEL || 'gemini-2.5-flash',
+      !E.AI_BASE_URL || String(E.AI_BASE_URL).includes('generativelanguage.googleapis.com')
+        ? 'gemini' : null);
   }
   // المدفوع أخيرًا — والمسار المجاني المحدود يُحقن قبلهم وقت الطلب.
   add('meta', 'Meta', E.META_API_KEY, E.META_BASE_URL || 'https://api.meta.ai/v1', E.META_MODEL);
@@ -569,7 +571,7 @@ function sanitizeByok(cfg, input) {
   const apiKey = typeof input.apiKey === 'string' ? input.apiKey.trim() : '';
   if (!apiKey) return null;
   if (apiKey.length < 10 || apiKey.length > 300 || /\s/.test(apiKey)) return { invalid: true };
-  let baseUrl = 'https://generativelanguage.googleapis.com/v1beta/openai';
+  let baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
   if (typeof input.baseUrl === 'string' && input.baseUrl.trim()) {
     try {
       const u = new URL(input.baseUrl.trim());
@@ -582,7 +584,10 @@ function sanitizeByok(cfg, input) {
     if (!/^[\w.\-/:]{1,100}$/.test(input.model.trim())) return { invalid: true };
     model = input.model.trim();
   }
-  return { apiKey, baseUrl, model };
+  return {
+    apiKey, baseUrl, model,
+    kind: baseUrl.includes('generativelanguage.googleapis.com') ? 'gemini' : null,
+  };
 }
 
 /* رسالة انتظار بلا أي أرقام إطلاقًا كما طلب صاحب التطبيق. */
@@ -767,6 +772,62 @@ async function pollinationsClassicChat(cfg, messages) {
   }
 }
 
+
+/* Gemini بالنقطة الأصلية generateContent (نقطة OpenAI-compatible كانت
+ * ترجع 404 مع كل النماذج): تحويل رسائل التطبيق لصيغة Gemini —
+ * system تذهب systemInstruction (الهوية في البداية والنهاية كما هي)،
+ * assistant تصبح model، والصور data URI تصبح inlineData. */
+const GEMINI_NATIVE_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+function isGeminiNative(provider) {
+  return provider.kind === 'gemini' ||
+    String(provider.baseUrl || '').includes('generativelanguage.googleapis.com');
+}
+function geminiParts(content) {
+  if (typeof content === 'string') return content.trim() ? [{ text: content }] : [];
+  const parts = [];
+  for (const p of Array.isArray(content) ? content : []) {
+    if (p && p.type === 'text' && typeof p.text === 'string' && p.text.trim()) {
+      parts.push({ text: p.text });
+    } else if (p && p.type === 'image_url' && p.image_url &&
+        typeof p.image_url.url === 'string') {
+      const m = p.image_url.url.match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/);
+      if (m) parts.push({ inlineData: { mimeType: m[1], data: m[2].replace(/\s/g, '') } });
+    }
+  }
+  return parts;
+}
+function geminiChatBody(model, messages) {
+  const systemTexts = [];
+  const contents = [];
+  for (const m of messages) {
+    const parts = geminiParts(m.content);
+    if (!parts.length) continue;
+    if (m.role === 'system') {
+      systemTexts.push(parts.filter((p) => p.text).map((p) => p.text).join('\n'));
+      continue;
+    }
+    const role = m.role === 'assistant' ? 'model' : 'user';
+    const last = contents[contents.length - 1];
+    if (last && last.role === role) last.parts.push(...parts);
+    else contents.push({ role, parts });
+  }
+  while (contents.length && contents[0].role === 'model') contents.shift();
+  const generationConfig = { temperature: 0.7, maxOutputTokens: 1200 };
+  // إيقاف التفكير في flash لرد أسرع (ثوانٍ قليلة كما طلب صاحب التطبيق)
+  if (model === 'gemini-2.5-flash') generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  return {
+    ...(systemTexts.length
+      ? { systemInstruction: { parts: [{ text: systemTexts.join('\n\n') }] } } : {}),
+    contents,
+    generationConfig,
+  };
+}
+function geminiReplyText(res) {
+  const parts = (((res && res.candidates || [])[0] || {}).content || {}).parts || [];
+  return parts.filter((p) => p && !p.thought && typeof p.text === 'string')
+    .map((p) => p.text).join('');
+}
+
 async function handleChat(cfg, request) {
   const ip = clientIp(request);
   if (await rateLimited(cfg, 'chat', ip, RATE_LIMIT)) {
@@ -823,7 +884,7 @@ async function handleChat(cfg, request) {
   const freeChain = cfg.providers.filter((pr) => !PAID_LAST_IDS.has(pr.id));
   const paidChain = cfg.providers.filter((pr) => PAID_LAST_IDS.has(pr.id));
   const attempts = byok
-    ? [{ id: 'byok', label: 'مفتاحك الخاص', apiKey: byok.apiKey, baseUrl: byok.baseUrl, model: byok.model }]
+    ? [{ id: 'byok', label: 'مفتاحك الخاص', apiKey: byok.apiKey, baseUrl: byok.baseUrl, model: byok.model, kind: byok.kind }]
     : [...freeChain, ...(classicFallback ? [{ id: 'pollinations-classic', classic: true }] : []), ...paidChain];
 
   let lastStatus = 0;
@@ -853,15 +914,24 @@ async function handleChat(cfg, request) {
     }
     const timer = setTimeout(() => controller.abort(), cfg.providerTimeoutMs);
     try {
-      const upstream = await fetch(`${provider.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${provider.apiKey}`,
-        },
-        body: JSON.stringify({ model: provider.model, messages, temperature: 0.7, max_tokens: 1200 }),
-        signal: controller.signal,
-      });
+      const gemini = isGeminiNative(provider);
+      const upstream = await fetch(
+        gemini
+          ? `${GEMINI_NATIVE_BASE}/models/${encodeURIComponent(provider.model)}:generateContent`
+          : `${provider.baseUrl}/chat/completions`,
+        {
+          method: 'POST',
+          headers: gemini
+            ? { 'Content-Type': 'application/json', 'x-goog-api-key': provider.apiKey }
+            : {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${provider.apiKey}`,
+            },
+          body: JSON.stringify(gemini
+            ? geminiChatBody(provider.model, messages)
+            : { model: provider.model, messages, temperature: 0.7, max_tokens: 1200 }),
+          signal: controller.signal,
+        });
       if (!upstream.ok) {
         console.error(`[chat] provider ${provider.id} returned HTTP ${upstream.status}`);
         const retryAfterSec = parseRetryAfter(upstream.headers.get('retry-after'));
@@ -869,8 +939,9 @@ async function handleChat(cfg, request) {
         throw { status: upstream.status, retryAfterSec };
       }
       const res = await upstream.json().catch(() => null);
-      const reply = res && res.choices && res.choices[0] && res.choices[0].message
-        ? res.choices[0].message.content : '';
+      const reply = gemini ? geminiReplyText(res)
+        : res && res.choices && res.choices[0] && res.choices[0].message
+          ? res.choices[0].message.content : '';
       if (!reply || !String(reply).trim()) {
         console.error(`[chat] provider ${provider.id} returned empty reply`);
         throw { status: 502 };
