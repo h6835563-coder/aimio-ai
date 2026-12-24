@@ -183,7 +183,7 @@ function renderMessages() {
   const has = chat && chat.messages.length;
   $('#welcome').style.display = has ? 'none' : '';
   box.style.display = has ? '' : 'none';
-  $('#chatTitle').textContent = chat ? chat.title : 'محادثة جديدة';
+  $('#chatTitle').textContent = 'مساعدك الذكي';
   if (!has) return;
   for (const m of chat.messages) box.appendChild(messageEl(m));
   box.scrollTop = box.scrollHeight;
@@ -514,7 +514,7 @@ function renderBrand() {
   $('#brandName').textContent = assistantName();
   document.title = assistantName();
   const name = state.settings.userName.trim();
-  $('#welcomeTitle').textContent = name ? `أهلًا بيك يا ${name}` : 'أهلًا بيك';
+  $('#welcomeTitle').textContent = name ? `مرحبًا بك يا ${name} في` : 'مرحبًا بك في';
 }
 function renderAll() { renderChatList(); renderMessages(); renderBrand(); }
 function closeSidebarMobile() { $('#sidebar').classList.remove('open'); $('#scrim').hidden = true; }
