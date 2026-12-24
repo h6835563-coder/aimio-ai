@@ -2,20 +2,6 @@
 const $ = (s) => document.querySelector(s);
 const STORE_KEY = 'ai_assistant_app_v1';
 const BYOK_KEY = 'aimio_byok_v1'; // منفصل تمامًا عن state عشان المفتاح ما يتزامنش للخادم أبدًا
-const SUGGESTIONS = [
-  { mode: 'chat', title: 'أفكار محتوى', desc: '5 أفكار فيديوهات يوتيوب تجيب مشاهدات',
-    prompt: 'اديني 5 أفكار فيديوهات يوتيوب تجيب مشاهدات',
-    icon: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.3-1 2.1h-5c0-.8-.3-1.6-1-2.1A6 6 0 0 1 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' },
-  { mode: 'chat', title: 'كتابة إعلان', desc: 'سكريبت إعلان قصير لمنتج ملابس يبيع بسرعة',
-    prompt: 'اكتب لي سكريبت إعلان قصير لمنتج ملابس',
-    icon: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17zM13.5 6.5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' },
-  { mode: 'image', title: 'إنشاء صورة', desc: 'قطة برتقالية لابسة نظارة شمس على الشاطئ وقت الغروب',
-    prompt: 'قطة برتقالية لابسة نظارة شمس على الشاطئ وقت الغروب، إضاءة سينمائية دافئة',
-    icon: '<rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5.5-5 4 3.5L17 13l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' },
-  { mode: 'video', title: 'إنشاء فيديو', desc: 'كرة زجاجية بتتدحرج بسرعة على مسار خشبي في غابة',
-    prompt: 'كرة زجاجية بتتدحرج بسرعة على مسار خشبي متعرج في غابة خضراء، لقطة تتبع سلسة',
-    icon: '<rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 9.5v5l4.5-2.5z" fill="currentColor"/>' },
-];
 
 let state = defaultState(); // الضيف جلسة مؤقتة: لا نقرأ أي حالة محفوظة محليًا
 let pendingImage = null; // dataURL بعد التصغير
@@ -750,29 +736,6 @@ $('#memoryBtn').onclick = () => {
 };
 $('#saveMemory').onclick = () => { state.memory = $('#memoryText').value.trim(); save(); };
 
-const sug = $('#suggestions');
-for (const s of SUGGESTIONS) {
-  const b = document.createElement('button');
-  b.className = 'suggest-card';
-  const icon = document.createElement('span');
-  icon.className = 's-icon';
-  icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${s.icon}</svg>`;
-  const body = document.createElement('span');
-  const title = document.createElement('span');
-  title.className = 's-title';
-  title.textContent = s.title;
-  const desc = document.createElement('span');
-  desc.className = 's-desc';
-  desc.textContent = s.desc;
-  body.append(title, desc);
-  b.append(icon, body);
-  b.onclick = () => {
-    // بطاقتا الصورة والفيديو تفعّلان وضعهما تلقائيًا قبل الإرسال
-    setMode(s.mode);
-    send(s.prompt);
-  };
-  sug.appendChild(b);
-}
 
 // ---- بدء التشغيل ----
 applyTheme();
