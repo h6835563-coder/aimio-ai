@@ -3154,6 +3154,7 @@ function pcmToWavBase64(pcmBase64, sampleRate) {
   write(36, 'data'); view.setUint32(40, pcm.length, true); wav.set(pcm, 44);
   return { mimeType: 'audio/wav', data: bytesToBase64(wav.buffer) };
 }
+let ttsQuotaCooldownUntil = 0;
 async function geminiTts(cfg, apiKey, text) {
   // سرعة الصوت أولًا: نموذجان كحد أقصى بمهلات قصيرة، لا سلسلة ٩٠ ثانية
   // لكل نموذج كانت تجعل الهاتف يسقط لصوت الجهاز الروبوتي بعد انتظار طويل.
@@ -3196,9 +3197,11 @@ async function geminiTts(cfg, apiKey, text) {
       throw Object.assign(new Error('provider_no_audio'), { status: 502 });
     } catch (e) {
       lastError = e;
-      // إعادة واحدة بعد مهلة قصيرة عند خطأ عابر (429/5xx/مهلة) لنفس النموذج
-      if (mi === 0 && (!e.status || e.status === 429 || e.status >= 500)) {
-        await new Promise(r => setTimeout(r, 700));
+      // 429 = حصة مستنفدة: إعادة نفس النموذج فورًا تزيد الانتظار والصمت،
+      // فننتقل للنموذج/المسار التالي مباشرة. إعادة قصيرة فقط لعطل عابر.
+      if (e && e.status === 429) ttsQuotaCooldownUntil = Date.now() + 60000;
+      if (mi === 0 && (!e.status || e.status >= 500)) {
+        await new Promise(r => setTimeout(r, 500));
         models.splice(1, 0, model);
       }
       console.log('tts_route_failed', model, e && (e.status || e.name || 'error'));
@@ -3243,10 +3246,19 @@ async function fishTts(cfg, text) {
 async function generateNarrationAudio(cfg, apiKey, text) {
   const attempts = [];
   if (cfg.fishKey && cfg.fishVoiceId) attempts.push(() => fishTts(cfg, text));
-  if (apiKey) attempts.push(() => geminiTts(cfg, apiKey, text));
-  else if (cfg.geminiKey) attempts.push(() => geminiTts(cfg, cfg.geminiKey, text));
   if (cfg.openaiKey) attempts.push(() => openaiTts(cfg, text));
   if (cfg.pollinationsKey) attempts.push(() => pollinationsTts(cfg, text));
+  const geminiCooled = Date.now() < ttsQuotaCooldownUntil;
+  if (!geminiCooled || !attempts.length) {
+    if (apiKey) attempts.push(() => geminiTts(cfg, apiKey, text));
+    else if (cfg.geminiKey) attempts.push(() => geminiTts(cfg, cfg.geminiKey, text));
+  }
+  // حصة مستنفدة ولا بديل بمفتاح: فشل فوري حتى يسقط العميل لصوت الجهاز
+  // الرجالي بسرعة بدل صمت طويل، والتحية/الهوية ثابتتان أصلًا بلا حصة.
+  if (geminiCooled && attempts.length === 1 && (apiKey || cfg.geminiKey) &&
+      !cfg.fishKey && !cfg.openaiKey && !cfg.pollinationsKey) {
+    throw Object.assign(new Error('tts_quota_cooldown'), { status: 429 });
+  }
   if (!attempts.length) throw Object.assign(new Error('tts_unavailable'), { status: 503 });
   if (attempts.length === 1) return attempts[0]();
   // سباق متوازٍ: أول صوت جاهز يكسب. التسلسل القديم كان قد يستهلك
@@ -3294,6 +3306,21 @@ function base64ToBytes(b64) {
   return bytes;
 }
 const ttsMemoryCache = new Map();
+// عبارات ثابتة مسجلة مسبقًا بصوت رجالي عميق في public/voice: تُخدم من
+// الأصول الثابتة قبل أي حصة توليد، فالتحية والهوية لا تسكتان أبدًا.
+const STATIC_TTS_PHRASES = {
+  'اهلا حبيبي انا سامعك اتكلم وانا هرد عليك صوت': '/voice/greeting.mp3',
+  'انا ايمو انشاني وطورني احمد مصطفي': '/voice/identity.mp3',
+};
+function staticTtsKey(text) {
+  return String(text || '')
+    .replace(/[\u064B-\u0652\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/AIMO AI/gi, 'ايمو').replace(/AIMO/gi, 'ايمو')
+    .replace(/[،؛؟.…!]/g, ' ')
+    .replace(/[^\u0600-\u06FF0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
 async function handleTts(cfg, request) {
   const ip = clientIp(request);
   if (await rateLimited(cfg, 'tts', ip, TTS_RATE_LIMIT)) {
@@ -3303,6 +3330,24 @@ async function handleTts(cfg, request) {
   if (error) return error;
   const text = cleanTtsText(data && data.text);
   if (!text) return json(400, { error: 'مفيش نص صالح للنطق.' });
+  const staticPath = STATIC_TTS_PHRASES[staticTtsKey(text)];
+  if (staticPath && cfg.env && cfg.env.ASSETS &&
+      typeof cfg.env.ASSETS.fetch === 'function') {
+    try {
+      const asset = await cfg.env.ASSETS.fetch(
+        new Request(new URL(staticPath, request.url)));
+      if (asset && asset.ok) {
+        return new Response(asset.body, {
+          status: 200,
+          headers: {
+            'Content-Type': 'audio/mpeg',
+            'Cache-Control': 'public, max-age=86400',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
+      }
+    } catch { /* أكمل لمسار التوليد */ }
+  }
   try {
     let audio = text.length <= 160 ? ttsMemoryCache.get(text) : null;
     if (!audio) {
