@@ -2169,6 +2169,107 @@ function fuelReplyText(messages) {
   }
   return null;
 }
+// حاسبة استهلاك الكهرباء الفورية: قدرة الجهاز بالوات × ساعات التشغيل
+// والأيام = كيلو وات ساعة، وتكلفة بسعر كيلو وات يكتبه المستخدم (لا سعر
+// شريحة حي مخترع)، وفرق قراءتي عداد، وقدرة من فولت × أمبير.
+// قصد صريح بكلمة كهرباء/وات/كيلو وات/عداد فقط حتى لا تخطف كلامًا عامًا.
+function electricityReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 300) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2'); // 1,5 جنيه
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
+  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  const elecWord = /(كهربا|كهرباء|كيلو وات|كيلووات|كيلو واط|وات|واط|عداد الكهربا|فاتوره الكهربا|فاتورة الكهربا|امبير|أمبير)/.test(t);
+  if (!elecWord) return null;
+  // سعر شريحة حي أو صورة أو شراء جهاز أو عطل: ليس حسابًا
+  if (/(سعر|اسعار|أسعار|شريحه|شريحة|تعريفه|تعريفة)/.test(t) &&
+      /(النهارده|اليوم|دلوقتي|الحالي|الجديده|الجديدة|كام)/.test(t) &&
+      !/(سعر الكيلو(?: وات)?(?: ساعه)?|الكيلو ب|الكيلو وات ب|كيلو وات ساعه ب)\s*\d/.test(t)) return null;
+  if (/(صوره|صورة|ارسم|اعمل صوره|اشتري|شراء|للبيع|عطلان|بيفصل|قاطع|ماس كهربا|صعقه|صعقة)/.test(t)) return null;
+
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const cur = /ريال/.test(t) ? ' ريال' : /دولار/.test(t) ? ' دولار'
+    : /درهم/.test(t) ? ' درهم' : /دينار/.test(t) ? ' دينار' : ' جنيه';
+
+  // سعر الكيلو وات ساعة من المستخدم فقط
+  const price = num(/(?:سعر الكيلو(?: وات)?(?: ساعه)?|الكيلو وات ساعه ب|الكيلو وات ب|الكيلووات ب|الكيلو ب)\s*(\d+(?:\.\d+)?)/);
+  const priceTxt = (kwh) => sane(price, 10000)
+    ? `، وتكلفتها حوالي ${F(kwh * price)}${cur} بسعر الكيلو وات ${F(price)}${cur} اللي كتبته، من غير رسوم أو شرايح تانية`
+    : '، وقولي سعر الكيلو وات عندك كام وأحسب لك التكلفة بالفلوس، لأني مش هخترع سعر شريحة من عندي';
+
+  // 1) فرق قراءتي عداد: كانت X وبقت Y
+  const meterOld = num(/(?:قرايه|قراءه|العداد)[^0-9]{0,25}(?:كانت|كان|القديمه|القديمة|الاولي|الأولى)?\s*(\d+(?:\.\d+)?)/);
+  const meterNew = num(/(?:بقت|بقيت|بقي|اصبحت|أصبحت|الجديده|الجديدة|دلوقتي|الان|الآن)\s*(\d+(?:\.\d+)?)/);
+  if (/(عداد)/.test(t) && sane(meterOld, 1e9) && sane(meterNew, 1e9)) {
+    if (meterNew < meterOld) {
+      return 'حاضر يا حبيبي ♥️ القراءة الجديدة أقل من القديمة، وده ما ينفعش في العداد العادي، راجع الرقمين واكتبهم تاني: القراءة القديمة كام والجديدة كام؟';
+    }
+    const used = meterNew - meterOld;
+    return `حاضر يا حبيبي ♥️ قراءة العداد من ${F(meterOld)} لحد ${F(meterNew)}، يبقى استهلاكك ${F(used)} كيلو وات ساعة${priceTxt(used)}.`;
+  }
+
+  // قدرة الجهاز: وات صريح، أو كيلو وات كقدرة جهاز، أو فولت × أمبير
+  let watts = num(/(\d+(?:\.\d+)?)\s*(?:وات|واط)(?![\u0600-\u06FF])/);
+  const kwPower = num(/(?:جهاز|قدرته|قدرتها|قدره|قدرة|بيسحب|تسحب|يستهلك)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)\s*(?:كيلو وات|كيلووات|كيلو واط)/);
+  if (!sane(watts, 100000) && sane(kwPower, 100)) watts = kwPower * 1000;
+  const volts = num(/(\d+(?:\.\d+)?)\s*(?:فولت|v\b)/);
+  const amps = num(/(\d+(?:\.\d+)?)\s*(?:امبير|أمبير|a\b)/);
+  if (!sane(watts, 100000) && sane(volts, 1000) && sane(amps, 1000)) watts = volts * amps;
+  if (!sane(watts, 100000)) watts = null;
+
+  // عدد لمبات/مراوح متماثلة
+  let count = num(/(\d+)\s*(?:لمبه|لمبة|لمبات|مروحه|مروحة|مراوح)/);
+  if (!(count !== null && Number.isInteger(count) && count >= 2 && count <= 1000)) count = 1;
+
+  // ساعات التشغيل: في اليوم أو إجمالًا، والدقايق تتحول لساعات
+  let hours = num(/(\d+(?:\.\d+)?)\s*(?:ساعه|ساعة|ساعات)/);
+  if (hours === null && /(ساعتين)/.test(t)) hours = 2;
+  if (hours === null && /(ساعه واحده|ساعة واحدة)/.test(t)) hours = 1;
+  if (hours === null && /(نص ساعه|نصف ساعه)/.test(t)) hours = 0.5;
+  const minutes = num(/(\d+(?:\.\d+)?)\s*(?:دقيقه|دقيقة|دقايق|دقائق)/);
+  if (!sane(hours, 24 * 366) && sane(minutes, 60 * 24 * 366)) hours = minutes / 60;
+  if (!sane(hours, 24 * 366)) hours = null;
+  const perDay = /(يوميا|يوميًا|في اليوم|كل يوم|بالنهار|في النهار)/.test(t);
+
+  // الأيام: صريحة أو شهر/أسبوع
+  let days = num(/(\d+(?:\.\d+)?)\s*(?:يوم|ايام|أيام)/);
+  if (!sane(days, 3660)) days = null;
+  if (days === null && /(في الشهر|شهريا|شهريًا|الشهر كله|لمده شهر|لمدة شهر)/.test(t)) days = 30;
+  if (days === null && /(في الاسبوع|في الأسبوع|اسبوعيا|أسبوعيا|لمده اسبوع|لمدة اسبوع|لمدة أسبوع)/.test(t)) days = 7;
+  if (days === null && perDay && /(فاتوره|فاتورة|شهري|الشهر)/.test(t)) days = 30;
+
+  // 2) استهلاك جهاز: وات × ساعات (× أيام لو التشغيل يومي)
+  if (watts !== null && hours !== null) {
+    const totalHours = perDay && days !== null ? hours * days : hours;
+    const kwh = watts * count * totalHours / 1000;
+    const period = perDay && days !== null
+      ? `شغال ${F(hours)} ساعة في اليوم لمدة ${F(days)} يوم`
+      : `شغال ${F(hours)} ساعة`;
+    const countTxt = count > 1 ? `${F(count)} أجهزة كل واحد ${F(watts)} وات` : `جهاز ${F(watts)} وات`;
+    let dailyTxt = '';
+    if (perDay && days !== null && days !== 1) {
+      dailyTxt = `، يعني حوالي ${F(watts * count * hours / 1000)} كيلو وات ساعة في اليوم الواحد`;
+    }
+    return `حاضر يا حبيبي ♥️ ${countTxt} ${period} يستهلك حوالي ${F(kwh)} كيلو وات ساعة${dailyTxt}${priceTxt(kwh)}. والاستهلاك الحقيقي بيختلف حسب وضع التشغيل، زي درجة التكييف أو سرعة المروحة.`;
+  }
+
+  // 3) فاتورة من استهلاك معلن بالكيلو وات ساعة
+  const kwhTotal = num(/(?:استهلكت|استهلاكي|استهلاكنا|استهلاك)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)\s*(?:كيلو وات|كيلووات|كيلو واط)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:كيلو وات ساعه|كيلووات ساعه|كيلو وات ساعة)/);
+  if (sane(kwhTotal, 1e7) && watts === null) {
+    return `حاضر يا حبيبي ♥️ استهلاك ${F(kwhTotal)} كيلو وات ساعة${priceTxt(kwhTotal)}.`;
+  }
+
+  // 4) قصد حساب صريح وبيانات ناقصة: يطلبها بدل ما يخترع
+  if (/(احسب|حساب|كام|تكلفه|تكلفة|استهلاك|فاتوره|فاتورة|بيسحب|تسحب)/.test(t)) {
+    return 'حاضر يا حبيبي ♥️ قولي قدرة الجهاز بالوات (مكتوبة عليه) وبيشتغل كام ساعة في اليوم وكام يوم، وسعر الكيلو وات عندك لو عايز التكلفة بالفلوس. مثال: لمبة 9 وات شغالة 10 ساعات يوميا لمدة شهر وسعر الكيلو وات 2 جنيه.';
+  }
+  return null;
+}
 function hijriReplyText(messages, now, timeZone) {
   const raw = lastUserText(messages);
   if (!raw || raw.length > 220) return null;
@@ -2722,6 +2823,16 @@ async function handleChatRaw(cfg, request) {
   if (fuelReply) {
     return json(200, {
       reply: fuelReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // حاسبة استهلاك الكهرباء الفورية: وات وساعات وعداد،
+  // بقصد صريح فقط وبسعر كيلو وات من المستخدم حتى لا تُخترع شرايح حية.
+  const electricityReply = electricityReplyText(sanitized);
+  if (electricityReply) {
+    return json(200, {
+      reply: electricityReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -4292,4 +4403,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
