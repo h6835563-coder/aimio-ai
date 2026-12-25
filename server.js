@@ -635,7 +635,7 @@ function isCreatorQuestion(messages) {
     new RegExp(`(?:من|مين) (?:اللي |يلي )?${arVerb}ك${endQ}`),
     new RegExp(`(?:من|مين) (?:يملك|يمتلك)(?:ك| التطبيق| aimo| ايمو| amxo| امكسو| aimio| ايميو)${endQ}`),
     new RegExp(`(?:من|مين) (?:وراك|وراءك|خلفك)${endQ}`),
-    /who (?:made|created|developed|invented|built|designed|founded|owns|programmed) (?:you|aimio|this app|the app)/,
+    /who (?:made|created|developed|invented|built|designed|founded|owns|programmed) (?:you|amxo|aimo|aimio|this app|the app)/,
     /who(?:'s| is) (?:your|the) (?:creator|developer|maker|inventor|owner|founder|programmer|designer)/,
     /your (?:creator|developer|maker|inventor|owner|founder)(?: |$)/,
   ];
@@ -733,6 +733,53 @@ function assistantsReplyText(messages) {
   if (!/(كم|كام) (عدد|عد) (المساعدين|مساعدينك|مساعداتك)|(عدد|عد) (المساعدين|مساعدينك) (لديك|عندك|كام|كم|ايه)|(عندك|لديك) (كام|كم) مساعد|(كم|كام) مساعد (لديك|عندك|معاك)|(كام|كم) (عندك|لديك) مساعد|(مساعدينك|المساعدين) (كم|كام|عددهم كام|عددهم كم|عددهم ايه)|عندك مساعدين (كام|كم)|(عندك|لديك) مساعدين قد ايه|قد ايه مساعد (عندك|لديك)|(كم|كام) واحد مساعد (عندك|لديك)|(كم|كام) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have|انت (?:كام|كم) واحد|(?:فيه|في|عندك|جواك) (?:كام|كم) مساعد جواك|(?:كام|كم) مساعد جواك|(?:كام|كم) (?:اداه|أداة|ادوات) عندك|عندك (?:كام|كم) (?:اداه|ادوات)|انت مساعد واحد ولا (?:كتير|كثير|اكتر)|مساعد واحد ولا (?:كتير|كثير)/.test(t)) return null;
   return 'أنا AMXO، مساعد واحد ذكي. اسألني على طول وأنا أستخدم الأدوات والمصادر المناسبة لسؤالك بنفسي.';
 }
+
+/* وصفة شاي فورية قبل تحويلات المطبخ وأي مزود: سؤال الشاي وصفة،
+ * لا كلمة سر ولا نحو ولا تحويل وحدة. القصد الصريح غير المشروب يمر. */
+function teaReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 400) return null;
+  const t = normalizeAr(raw);
+  if (!/(شاي|كركديه|يانسون|بابونج|ماتشا|اولونج|زنجبيل|قرفه|نعناع)/.test(t)) return null;
+  if (/(اعرب|اعراب|جمع كلمه|جمع الشاي|مثني|مضاد كلمه|مرادف كلمه|نوع كلمه|كلمه سر|كلمه مرور|باسورد|password|صوره|ارسم|فيديو|سعر|بكام|اشتري)/.test(t)) return null;
+  if (/(معلقه|ملعقه) شاي/.test(t) && /(كام|كم|جرام|غرام|مللي|مل|يساوي|تحويل|حول)/.test(t)) return null;
+  if (!/(طريقه|وصفه|بيتعمل|بتتعمل|يتعمل|تتعمل|(ازاي|كيف) (اعمل|احضر|اجهز)|اعمل|اعملي|حضر|تحضير|جهز|عايز اشرب|عاوز اشرب|نفسي في|هاتلي|هات لي)/.test(t)) return null;
+  const types = [
+    ['اخضر', 'الشاي الأخضر', '2-2.5', '75-85', '2-3 دقايق'],
+    ['ابيض', 'الشاي الأبيض', '2-3', '75-85', '3-5 دقايق'],
+    ['اولونج', 'شاي الأولونج', '3-4', '85-95', '3-5 دقايق'],
+    ['ماتشا', 'الماتشا', '1.5-2', '75-80', 'خفق بالخفاقة من غير نقع'],
+    ['كركديه', 'الكركديه', '3-5', '95-100', '5-10 دقايق'],
+    ['يانسون', 'اليانسون', '2-3', '95-100', '5-10 دقايق'],
+    ['بابونج', 'البابونج', '2-3', '95-100', '5-7 دقايق'],
+    ['زنجبيل', 'مشروب الزنجبيل', '3-5', '95-100', '5-10 دقايق'],
+    ['قرفه', 'مشروب القرفة', '2-3', '95-100', '5-10 دقايق'],
+    ['نعناع', 'شاي النعناع', '2-3', '95-100', '5-7 دقايق'],
+    ['اسود', 'الشاي الأسود', '2-3', '95-100', '3-5 دقايق'],
+  ];
+  const found = (/شاي/.test(t) && /نعناع/.test(t) && !/شاي نعناع/.test(t))
+    ? types[types.length - 1] : types.find(([key]) => t.includes(key));
+  const [, name, grams, temp, steep] = found || ['اسود', 'الشاي الأسود', '2-3', '95-100', '3-5 دقايق'];
+  const cupsM = t.match(/(\d+(?:\.\d+)?)\s*(?:كوبايه|كوبايات|كوب|اكواب)/);
+  let cups = /كوبايتين|كوبين/.test(t) ? 2 : (cupsM ? Number(cupsM[1]) : 1);
+  if (!(cups > 0) || cups > 50) cups = 1;
+  const [gMin, gMax] = grams.split('-').map(Number);
+  const fmt = (v) => String(Math.round(v * 100) / 100);
+  const sugar = /(من غير سكر|بدون سكر|بلا سكر)/.test(t)
+    ? 'من غير سكر زي ما طلبت' : 'سكر حسب ذوقك، وابدأ بمعلقة صغيرة للكوباية وزود لو تحب';
+  const milk = /(باللبن|بحليب|شاي بلبن)/.test(t)
+    ? '\nللشاي بلبن: سخّن اللبن لوحده لحد ما يبقى سخن من غير ما يغلي جامد، وصب الشاي المركز عليه بنسبة النص والنص تقريبًا، وبعدين ظبط السكر.' : '';
+  const mint = /نعناع/.test(t) && name === 'الشاي الأسود'
+    ? '\nحط ورق نعناع طازج في الكوباية أو البراد قبل الصب، ومتغليهوش مع الشاي عشان ريحته ما تروحش.' : '';
+  const iced = /(مثلج|ساقع|بارد|ايس)/.test(t)
+    ? '\nلو عايزه ساقع: سيبه يبرد، وبعدين حطه في التلاجة وصبه على تلج، وظبط السكر وهو دافي عشان يدوب أسهل.' : '';
+  return `🍵 طريقة عمل ${name}${cups === 1 ? ' لكوباية واحدة' : ` لـ${fmt(cups)} كوباية`}:\n` +
+    `المقادير: حوالي ${fmt(gMin * cups)}-${fmt(gMax * cups)} جرام ${name} (أو كيس شاي للكوباية لو بتستخدم أكياس)، و${fmt(cups * 250)} مل مية، و${sugar}.\n` +
+    `الطريقة: سخّن المية لحوالي ${temp} درجة${name === 'الشاي الأسود' ? '، يعني تغلي وبعدين تسيبها تهدى ثواني بسيطة' : '، من غير غليان جامد'}، وصبها على الشاي وغطيه وسيبه يتنقع ${steep}.\n` +
+    'شيل الكيس أو صفّي الورق أول ما يوصل للطعم اللي يعجبك، لأن النقع الزيادة بيخليه مر. قلب السكر وقدمه سخن.' +
+    milk + mint + iced;
+}
+
 function cleanReplyText(reply) {
   return String(reply || '')
     .replace(/```[a-zA-Z0-9_-]*\n?/g, '').replace(/```/g, '')
@@ -786,6 +833,15 @@ const GUARD_WRONG_IDENTITY = [
   new RegExp(`(?:أنا|انا)?\\s*(?:شغال|بشتغل|أشتغل|اشتغل)\\s+بنموذج\\s+${GUARD_NAME}(?![\\u0621-\\u064AA-Za-z])`, 'i'),
   new RegExp(`النموذج\\s+(?:اللي|يلي)\\s+(?:شغال|بشتغل)\\s+بيه\\s+(?:هو\\s+)?${GUARD_NAME}(?![\\u0621-\\u064AA-Za-z])`, 'i'),
   new RegExp(`(?:أحمد|احمد)\\s+مصطفى\\s+وفريقه\\s+في\\s+(?:شركة\\s+)?${GUARD_NAME}(?![\\u0621-\\u064AA-Za-z])`, 'i'),
+  // «طوّرني/طوّره فريق AMXO» و«تم تطويري من فريق» و«المطوّر هو فريق»:
+  // أي صانع جماعي/شركة بدل أحمد مصطفى هوية خاطئة مهما كانت الصياغة.
+  /(?:طوّر|طور|أنشأ|انشأ|انشا|صنع|عمل|برمج|صمّم|صمم|درّب|درب|بنى|بني)(?:ني|ه|ها|نا)?\s+(?:بواسطة\s+|من\s+قبل\s+|على\s+يد\s+|من\s+)?(?:فريق|شركة|جهة|مجموعة)(?![\u0621-\u064A])/,
+  /(?:تم\s+)?(?:تطويري|إنشائي|انشائي|تدريبي|صنعي|بنائي|تصميمي|تطويره|إنشاؤه|انشاؤه|تدريبه|صنعه)\s+(?:بواسطة|من\s+قبل|على\s+يد|من)\s+(?:فريق|شركة|جهة|مجموعة|AMXO|AIMO|AIMIO|امكسو|ايمو)(?![\u0621-\u064AA-Za-z])/i,
+  /(?:المطوّر|المطور|الصانع|المنشئ|المنشي|المؤسس|المؤسّس|المالك|صاحب\s+التطبيق)\s+(?:هو\s+|هي\s+)?(?:فريق|شركة|جهة|مجموعة)(?![\u0621-\u064A])/,
+  /(?:أنا|انا)\s+AMXO\s+AI[^.!؟?\n]{0,50}?(?:فريق|شركة|جهة|مجموعة)\s+(?:AMXO|AIMO|AIMIO|امكسو|ايمو)(?![\u0621-\u064AA-Za-z])/i,
+  /\b(?:AMXO|AIMO|AIMIO)(?:\s+AI)?\s+(?:was\s+)?(?:created|developed|built|made|trained|owned)\s+by\s+(?:the\s+)?(?:AMXO|AIMO|AIMIO)?\s*team\b/i,
+  /\b(?:created|developed|built|made|trained|owned)\s+by\s+(?:the\s+)?(?:AMXO|AIMO|AIMIO)\s+team\b/i,
+  /\bmy\s+(?:creator|developer|owner|maker)\s+is\s+(?:the\s+)?(?:AMXO|AIMO|AIMIO)?\s*team\b/i,
 ];
 const GUARD_PROVIDER_CLAUSE = [
   /(?:أنا|انا)\s+(?:متصل|مربوط|مرتبط)\s+(?:بـ|ب|مع)/,
@@ -896,6 +952,13 @@ async function handleChat(req, res) {
   if (assistantsReply) {
     return sendJson(res, 200, {
       reply: assistantsReply,
+      demo: false, usage: user ? usageOf(user) : null,
+    });
+  }
+  const teaReply = teaReplyText(sanitized);
+  if (teaReply) {
+    return sendJson(res, 200, {
+      reply: teaReply,
       demo: false, usage: user ? usageOf(user) : null,
     });
   }
@@ -1849,4 +1912,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { server, todayKey, usageOf, sanitizeState, MEDIA_ENABLED, OWNER_IMAGE_READY, OWNER_VIDEO_READY, __test: { guardReply, isCreatorQuestion, assistantsReplyText, sanitizeMessages, pollinationsClassicChat, IDENTITY_REPLY } };
+module.exports = { server, todayKey, usageOf, sanitizeState, MEDIA_ENABLED, OWNER_IMAGE_READY, OWNER_VIDEO_READY, __test: { guardReply, isCreatorQuestion, assistantsReplyText, teaReplyText, sanitizeMessages, pollinationsClassicChat, IDENTITY_REPLY } };
