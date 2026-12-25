@@ -663,7 +663,7 @@ function isCreatorQuestion(messages) {
   patterns.push(
     /^(?:انت|انتي|أنت) (?:مين|من)(?: |$)/, /^(?:من|مين) (?:انت|انتي|أنت)(?: |$)/,
     /^(?:اسمك|ما اسمك|ايه اسمك|إيه اسمك)(?: ايه| إيه)?(?: |$)/,
-    /(?:شركتك|الشركه اللي|الشركة اللي|جهتك|تبع (?:مين|ايه|إيه)|تابع ل(?:مين|ايه|إيه))/,
+    /(?:شركتك|الشركه اللي|الشركة اللي|جهتك|تبع (?:مين|ايه|إيه|شركه (?:ايه|مين))|تابع ل(?:مين|ايه|إيه)|صاحب التطبيق (?:مين|من))/,
     /(?:من|مين) (?:اللي |يلي )?(?:عمل|صنع|طور|انشا|برمج|صمم)(?:ك| التطبيق| aimo| ايمو| aimio| ايميو)?(?: |$)/,
     /(?:عملك|صنعك|طورك|انشاك|برمجك|صممك) (?:مين|من)(?: |$)/,
     /who are you(?: |$)/, /what(?:'s| is) your name(?: |$)/
@@ -1624,7 +1624,16 @@ function ageReplyText(messages, now, timeZone) {
   const weekdayIntent = /(يوم ايه|ايه اليوم|يوافق يوم|يوم الاسبوع|هيبقي يوم|كان يوم)/.test(t);
   const shiftMatch = t.match(/(بعد|قبل)\s+(\d{1,4})\s*(يوم|ايام|أيام|اسبوع|أسابيع|اسابيع)/);
   if (!ageIntent && !diffIntent && !untilIntent && !weekdayIntent && !shiftMatch) return null;
-  if (!dates.length) return null; // قصد بلا تاريخ: يروح للموديل يكمل معاه
+  if (!dates.length) {
+    const yearOnly = ageIntent && t.match(/(?:سنه|سنة|مواليد|اتولدت|مولود)\s*(19\d{2}|20\d{2})(?!\d)/);
+    if (yearOnly) {
+      const by = Number(yearOnly[1]);
+      if (by > today.y) return 'سنة الميلاد دي لسه في المستقبل يا حبيبي، راجعها واكتبها تاني.';
+      const approx = today.y - by;
+      return `لو اتولدت سنة ${by} يبقى عمرك حوالي ${approx} سنة يا حبيبي ♥️ (حسب عيد ميلادك السنة دي عدى ولا لسه). اكتب تاريخ ميلادك كامل زي 15/3/${by} وأحسب لك العمر باليوم.`;
+    }
+    return null; // قصد بلا تاريخ: يروح للموديل يكمل معاه
+  }
   if (!valid.length) {
     return 'التاريخ ده مش موجود في التقويم يا حبيبي، راجع اليوم والشهر والسنة واكتبه تاني زي 15/3/2000.';
   }
@@ -2379,13 +2388,96 @@ function internetReplyText(messages) {
   }
   return null;
 }
+// حاسبة الدرجات والنسبة المئوية الفورية: نسبة من مجموع، تقدير، درجات
+// ناقصة لهدف معين، ومجموع ومتوسط درجات مواد. لا تنسيق ولا حدود قبول حية.
+function gradesReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 300) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2');
+  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  const gradeWord = /(درجه|درجات|مجموعي|المجموع|نتيجتي|النتيجه|نسبتي|تقدير|امتحان|مواد|جبت|ناقصني|ناقص لي)/.test(t);
+  if (!gradeWord) return null;
+  // تنسيق/قبول كليات/صورة/خصم/بطارية: ليس حساب درجات
+  if (/(تنسيق|كليه|كليات|جامعه|جامعات|الحد الادني|قبول|صوره|ارسم|خصم|بطاريه|زكاه)/.test(t)) return null;
+
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const band = (p) => p >= 85 ? 'ممتاز' : p >= 75 ? 'جيد جدا' : p >= 65 ? 'جيد'
+    : p >= 50 ? 'مقبول' : 'أقل من النجاح في أغلب الأنظمة';
+  const bandNote = 'والتقدير ممكن يختلف حسب المرحلة والجامعة، فده على النظام الشائع';
+
+  // الدرجة والمجموع الكلي: «جبت X من Y» أو «مجموعي X والمجموع الكلي Y»
+  let score = null, total = null;
+  const pair = t.match(/(?:جبت|مجموعي|درجتي|حصلت علي|حصلت على)?\s*(\d+(?:\.\d+)?)\s*(?:درجه|درجات)?\s*من\s*(\d+(?:\.\d+)?)/);
+  if (pair) { score = Number(pair[1]); total = Number(pair[2]); }
+  if (!sane(total, 100000)) {
+    total = num(/(?:المجموع الكلي|المجموع من|من مجموع|النهايه العظمي|النهاية العظمى)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)/);
+    score = num(/(?:جبت|مجموعي|درجتي|حصلت علي)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)/);
+  }
+  if (!sane(score, 100000)) score = null;
+  if (!sane(total, 100000)) total = null;
+
+  // نسبة مستهدفة: «عايز أوصل 90%» أو «أجيب 90 في المية»
+  const target = num(/(?:اوصل|اجيب|عايز|هدفي|هدف|لازم اجيب|محتاج)\s*(?:ل|الى|إلى)?\s*(\d+(?:\.\d+)?)\s*(?:%|في الميه|في المية|بالمية|بالمئه)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|في المية)\s*(?:محتاج|لازم|ناقصني)/);
+  const targetOk = sane(target, 100) ? target : null;
+
+  // 1) ناقص كام درجة لهدف معين
+  if (score !== null && total !== null && targetOk !== null) {
+    if (score > total) return 'حاضر، الدرجة اللي كتبتها أكبر من المجموع الكلي، راجع الرقمين واكتبهم تاني: جبت كام والمجموع الكلي كام؟';
+    const needScore = targetOk * total / 100;
+    const pct = score * 100 / total;
+    if (score >= needScore) {
+      return `حاضر، انت جايب ${F(score)} من ${F(total)} يعني ${F(pct)}%، وده واصل لهدف ${F(targetOk)}% وأعلى منه، برافو عليك.`;
+    }
+    return `حاضر، انت جايب ${F(score)} من ${F(total)} يعني ${F(pct)}%، وعشان توصل ${F(targetOk)}% محتاج مجموع ${F(needScore)} درجة، يعني ناقصك حوالي ${F(needScore - score)} درجة.`;
+  }
+
+  // 2) النسبة والتقدير من درجة ومجموع
+  if (score !== null && total !== null) {
+    if (score > total) return 'حاضر، الدرجة اللي كتبتها أكبر من المجموع الكلي، راجع الرقمين واكتبهم تاني: جبت كام والمجموع الكلي كام؟';
+    const pct = score * 100 / total;
+    return `حاضر، ${F(score)} من ${F(total)} يعني نسبتك ${F(pct)}%، وتقديرها الشائع ${band(pct)}، وناقصك ${F(total - score)} درجة على الدرجة النهائية. ${bandNote}.`;
+  }
+
+  // 3) محتاج كام درجة عشان نسبة معينة من مجموع معروف
+  if (total !== null && targetOk !== null) {
+    return `حاضر، عشان تجيب ${F(targetOk)}% من مجموع كلي ${F(total)} محتاج ${F(targetOk * total / 100)} درجة، يعني تسيب بالكتير ${F(total - targetOk * total / 100)} درجة.`;
+  }
+
+  // 4) نسبة لوحدها وتقديرها
+  const pctOnly = num(/(?:نسبتي|النسبه|جبت|حصلت علي)?\s*(\d+(?:\.\d+)?)\s*(?:%|في الميه|في المية)/);
+  if (sane(pctOnly, 100) && /(تقدير|يعني ايه|كويس|حلو)/.test(t)) {
+    return `حاضر، نسبة ${F(pctOnly)}% تقديرها الشائع ${band(pctOnly)}. ${bandNote}.`;
+  }
+
+  // 5) مجموع ومتوسط درجات مواد: «درجاتي 80 و90 و70»
+  const listMatch = t.match(/(?:درجاتي|درجات|درجات المواد)\s*(?:هي|:)?\s*([\d\sو.]+)/);
+  if (listMatch) {
+    const marks = (listMatch[1].match(/\d+(?:\.\d+)?/g) || []).map(Number).filter((v) => v >= 0 && v <= 100000);
+    if (marks.length >= 2) {
+      const sum = marks.reduce((a, b) => a + b, 0);
+      return `حاضر، درجاتك في ${F(marks.length)} مواد مجموعها ${F(sum)} درجة، ومتوسط المادة الواحدة حوالي ${F(sum / marks.length)} درجة. ولو كل مادة من نفس الدرجة النهائية قولي هي كام وأحسب لك النسبة المئوية على طول.`;
+    }
+  }
+
+  // 6) قصد حساب صريح وبيانات ناقصة
+  if (/(احسب|حساب|كام|نسبه|نسبة|ناقصني|محتاج)/.test(t)) {
+    return 'حاضر، قولي جبت كام درجة والمجموع الكلي كام، وأحسب لك النسبة والتقدير على طول. مثال: جبت 450 من 500 النسبة كام؟ أو قولي هدفك كام في المية وأقولك ناقصك كام درجة.';
+  }
+  return null;
+}
 function hijriReplyText(messages, now, timeZone) {
   const raw = lastUserText(messages);
   if (!raw || raw.length > 220) return null;
   const t = normalizeAr(westernDigits(raw));
   const wantsHijri = /(هجري|بالهجري|للهجري)/.test(t);
   const wantsGreg = /(ميلادي|بالميلادي|للميلادي)/.test(t);
-  const convertIntent = /(حول|حوّل|يوافق|يقابل|كام|امتي|امتى|متي|متى)/.test(t);
+  const convertIntent = /(حول|حوّل|يوافق|يقابل|كام|امتي|امتى|متي|متى|التاريخ الهجري|هجري النهارده|هجري اليوم)/.test(t);
   const note = ' (بتقويم أم القرى، وبداية الشهر ممكن تختلف يوم حسب رؤية الهلال عندك)';
 
   // مناسبة هجرية بسنة: رمضان/عيد الفطر/عيد الأضحى/المولد/عاشوراء/رأس السنة
@@ -2959,6 +3051,15 @@ async function handleChatRaw(cfg, request) {
       usage: user ? await getUsage(cfg, user.id) : null,
     });
   }
+  // حاسبة الدرجات والنسبة الفورية: نسبة وتقدير وهدف، بقصد صريح فقط.
+  const gradesReply = gradesReplyText(sanitized);
+  if (gradesReply) {
+    return json(200, {
+      reply: gradesReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   const moneyReply = moneyReplyText(sanitized);
   if (moneyReply) {
     return json(200, {
@@ -3452,9 +3553,9 @@ function mediaFallbackEnglish(prompt, kind) {
 function mediaNegativeConstraints(original, english) {
   const asksPerson = /رجل|شاب|امرأة|ست\b|سيدة|فتاة|بنت|ولد|طفل|طفلة|إنسان|انسان|شخص|ناس|man|woman|girl|boy|child|person|people/i.test(original);
   const animalOrObject = /قطة|قط\b|كلب|حصان|أسد|اسد|نمر|فيل|جمل|عصفور|طائر|سمكة|فراشة|تنين|روبوت|سيارة|عربية|cat|dog|horse|lion|tiger|elephant|camel|bird|fish|butterfly|dragon|robot|car/i.test(original);
-  let out = english;
+  let out = String(english || '');
   if (!asksPerson && animalOrObject) {
-    out += '. The main subject must be exactly as requested. No people, no girl, no woman, no man, no human face, no human body.';
+    out += (out ? '. ' : '') + 'The main subject must be exactly as requested. No people, no girl, no woman, no man, no human face, no human body.';
   }
   return out;
 }
@@ -4525,4 +4626,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, internetReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, internetReplyText, gradesReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
