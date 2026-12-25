@@ -1120,7 +1120,7 @@ input.addEventListener('input',syncComposer);
 let generating=false,genCtl=null,genSeq=0,genWait=null;
 function setGenerating(on){generating=!!on;capsule.classList.toggle('generating',generating);voiceSend.title=generating?'إيقاف الرد':(input.value.trim()?'إرسال':'محادثة صوتية');voiceSend.setAttribute('aria-label',voiceSend.title);voiceSend.setAttribute('aria-pressed',generating?'true':'false');}
 function stopGeneration(note){genSeq++;if(genCtl){try{genCtl.abort();}catch(e){}genCtl=null;}if(genWait){genWait.remove();genWait=null;}setGenerating(false);if(note){add('ai',note);store.addMessage('ai',note);renderDrawer();}}
-function resetChatState(){stopGeneration(null);const prof=store.profile();session=AimioCore.createSession();['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(prof[k]!==undefined)session[k]=prof[k];});attachedText='';window.__aimoAttachedImageUrl=null;window.__aimoImageOptions={};input.disabled=false;document.body.classList.remove('chat-locked');input.placeholder='اسأل AIMO...';syncComposer();}
+function resetChatState(){stopGeneration(null);const prof=store.profile();session=AimioCore.createSession();['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(prof[k]!==undefined)session[k]=prof[k];});attachedText='';window.__aimoAttachedImageUrl=null;window.__aimoAttachedImagePending=null;window.__aimoImageOptions={};input.disabled=false;document.body.classList.remove('chat-locked');input.placeholder='اسأل AIMO...';syncComposer();}
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('f').requestSubmit();}});
 syncComposer();
 const voiceScreen=document.getElementById('voiceScreen'),vsOrb=document.getElementById('vsOrb'),vsStatus=document.getElementById('vsStatus'),vsMute=document.getElementById('vsMute'),vsInput=document.getElementById('vsInput');
@@ -1195,14 +1195,18 @@ else if(action==='voices'){closeMenus();document.getElementById('voicesBtn').cli
 }
 [plusMenu,extrasMenu].forEach(menu=>menu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(b)menuAction(b.dataset.pm);}));
 const handleFile=async e=>{
-const f=e.target.files[0]; if(!f) return; try{store.addFile(f.name,f.size);}catch(err){}
+const f=e.target.files&&e.target.files[0]; try{e.target.value='';}catch(err){} if(!f) return; try{store.addFile(f.name,f.size);}catch(err){}
 const say=note=>{add('ai',note);store.addMessage('ai',note);AimioVoice.speakReply(note);};
 try{
-if(f.type.startsWith('image/')){
-const url=URL.createObjectURL(f);
+if(f.type.startsWith('image/')||/\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(f.name)){
+const url=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(URL.createObjectURL(f));r.readAsDataURL(f);});
 window.__aimoAttachedImageUrl=url;
+window.__aimoAttachedImagePending=url;
 const d=add('me','');
-d.innerHTML='<img src="'+url+'" style="width:100%;border-radius:14px">';
+d.innerHTML='<img src="'+url+'" alt="الصورة المرفقة" style="display:block;width:100%;max-height:420px;object-fit:contain;border-radius:14px"><div style="margin-top:6px;font-size:13px;opacity:.85">الصورة وصلت وظهرت، اكتب سؤالك عنها وابعت.</div>';
+try{chat.scrollTop=chat.scrollHeight;}catch(err){}
+if(window.AimoReady){try{await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,8000))]);}catch(err){}}
+if(!window.AimioAnalyze||typeof createImageBitmap!=='function'){say('وصلتني الصورة وعرضتها لك فوق. اكتب سؤالك عنها وابعت وأنا أرد عليك.');return;}
 const bmp=await createImageBitmap(f);
 const scale=Math.min(1,320/Math.max(bmp.width,bmp.height));
 const cv=document.createElement('canvas');
@@ -1261,6 +1265,8 @@ say(AimioAnalyze.analyzeText(f.name,attachedText).text);
 say('وصلني الملف «'+f.name+'» بس حصلت مشكلة وأنا بحلله محليًا. جرّب ملف تاني أو صورة أوضح.');
 }
 };
+['cameraFile','imagesFile','file'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',handleFile);});
+const __videosEl=document.getElementById('videosFile');if(__videosEl)__videosEl.addEventListener('change',e=>{if(window.__aimoRefVideo)return;handleFile(e);});
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function cleanReplyText(t){return String(t||'').replace(/```[a-zA-Z0-9_-]*\n?/g,'').replace(/```/g,'').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'$1: $2').replace(/\*\*\*([^*]+)\*\*\*/g,'$1').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*\n]+)\*/g,'$1').replace(/__([^_]+)__/g,'$1').replace(/`([^`\n]+)`/g,'$1').replace(/^\s{0,3}#{1,6}\s+/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/^\s*>\s?/gm,'').replace(/\*{2,}/g,'').replace(/#{2,}/g,'').replace(/\n{3,}/g,'\n\n').trim();}
 function add(cls,text,svg){if(cls==='ai')text=cleanReplyText(text);
@@ -1328,6 +1334,11 @@ if(attachedText)last+='\n\n[نص مرفق]\n'+String(attachedText).slice(0,12000
 if(extra)last+='\n\n[سياق موثوق للاستخدام في الرد]\n'+String(extra).slice(0,12000);
 if(deep)last+='\n\n(فكّر بعمق وحلّل بخطوات واضحة قبل الخلاصة)';
 hist[hist.length-1]={role:'user',content:last};
+if(window.__aimoAttachedImagePending){let imgUrl=window.__aimoAttachedImagePending;window.__aimoAttachedImagePending=null;
+try{const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=imgUrl;});
+const sc=Math.min(1,1024/Math.max(im.naturalWidth||1,im.naturalHeight||1));
+if(sc<1||!/^data:image\/(png|jpeg|webp|gif);base64,/.test(imgUrl)){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round((im.naturalWidth||1)*sc));cv.height=Math.max(1,Math.round((im.naturalHeight||1)*sc));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);imgUrl=cv.toDataURL('image/jpeg',0.85);}}catch(err){}
+if(/^data:image\/(png|jpeg|webp|gif);base64,/.test(imgUrl)&&imgUrl.length<=6000000)hist[hist.length-1]={role:'user',content:[{type:'text',text:last},{type:'image_url',image_url:{url:imgUrl}}]};}
 const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);if(signal){if(signal.aborted)ctl.abort();else signal.addEventListener('abort',()=>ctl.abort(),{once:true});}
 const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist,timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo'),clientNow:new Date().toISOString(),city:((store.profile&&store.profile().city)||'')}),signal:ctl.signal});
 clearTimeout(timer);
