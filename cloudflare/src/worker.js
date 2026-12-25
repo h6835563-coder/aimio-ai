@@ -4084,6 +4084,149 @@ function tafqitReplyText(messages) {
   return `حاضر يا حبيبي ♥️ الرقم ${tafqitEcho(parsed)} بالحروف: ${negPrefix}${tafqitIntWords(intVal, false)}.`;
 }
 
+/* محوّل الأرقام الرومانية الفوري: قصد صريح فقط («حول 2026 لأرقام
+ * رومانية»، «الرقم 49 بالروماني»، «MMXXVI يعني كام»، «حول XIV لرقم
+ * عادي»، roman numerals)، تحويل 1..3999 للروماني والعكس مع التحقق
+ * من الصيغة القياسية (IIII وVX وIL مرفوضة بتنبيه صريح بلا تخمين).
+ * صفر وسالب وكسر وأكبر من 3999 تنبيه صريح. حروف لاتينية عادية بلا
+ * قصد روماني لا تُخطف أبدًا. */
+const ROMAN_TABLE = [
+  [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'],
+  [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'],
+  [4, 'IV'], [1, 'I'],
+];
+const ROMAN_VALUES = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+const ROMAN_STANDARD_RE = /^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+// كلمات إنجليزية عادية مكوّنة من حروف رومانية: لا تُقرأ أرقامًا بسؤال
+// معنى ضعيف («what is mix»)، لكن بقصد تحويل صريح تُعامل كروماني.
+const ROMAN_ENGLISH_WORDS = new Set([
+  'civil', 'mix', 'mild', 'vivid', 'did', 'lid', 'dim', 'mid', 'ill',
+  'mill', 'dill', 'id',
+]);
+function intToRoman(n) {
+  let rest = n, out = '';
+  for (const [value, glyph] of ROMAN_TABLE) {
+    while (rest >= value) { out += glyph; rest -= value; }
+  }
+  return out;
+}
+function romanToInt(s) {
+  let total = 0;
+  for (let i = 0; i < s.length; i++) {
+    const cur = ROMAN_VALUES[s[i]];
+    const next = ROMAN_VALUES[s[i + 1]] || 0;
+    total += cur < next ? -cur : cur;
+  }
+  return total;
+}
+function romanReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 220) return null;
+  let t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/٫/g, '.').replace(/٬/g, ',').replace(/−/g, '-')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  // لا خطف: هوية، صلاة، صور وفيديو، قصة وكود وترجمة ونص، أسعار وشراء
+  // وحجز وعملة، زكاة ومرتب، شرح وتاريخ الأرقام، عمر وميلاد، مقاس
+  // وملابس، عمليات حسابية. التحويل الصريح فقط.
+  if (/(مين اللي عملك|مين عملك|مين صنعك|انشاك|صنعك|انت مين|اسمك ايه|who made|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|صمم|تصميم|قصه|مقال|حكايه|روايه|فيلم|اغنيه|كود|برنامج|سكريبت|ترجم|ترجمه|translate|زكاه|مرتب|راتب|سعر|اسعار|بكام|اشتري|شراء|خصم|توصيل|شحن|حجز|احجز|طيران|فندق|تذكره|تذاكر|جنيه|دولار|فلوس|عمله|price|تاريخ ميلاد|عيد ميلاد|عمري|عندي كام سنه|كام سنه عندي|اشرح|شرح|تاريخ الارقام|اصل الارقام|نشاه الارقام|مقاس|تيشيرت|قميص|بنطلون|فستان|حذاء|حقنه|محلول|وريدي|اجمع|اطرح|اضرب|اقسم|في الميه|بالمايه|٪|%)/.test(t)) return null;
+  if (/(^|\s)(النص|نص|الجمله|جمله|الكلمه|كلمه)(\s|$|[؟?.,،])/.test(t)) return null;
+  if (/\d{1,4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,4}/.test(t)) return null; // تاريخ
+  if (/\d\s*[/:]\s*\d/.test(t)) return null; // كسر أو وقت أو نسبة
+  if (/\d\s*[+*/=×÷]\s*\d/.test(t) || /\d\s+-\s+\d/.test(t)) return null; // حساب
+  if (/\b[ivxlcdm]+\s*[+*/=×÷]\s*(?:[ivxlcdm]+|\d)/.test(t) ||
+      /\d\s*[+*/=×÷]\s*[ivxlcdm]+\b/.test(t)) return null; // حساب بروماني
+
+  const romanKeyword = /(روماني|رومانيه|\broman\b)/.test(t);
+  const convertWord = /(^|\s)(حول|حوله|حولها|احول|نحول|تحويل|convert)(\s|$|[؟?.,،])/.test(t);
+  const arabicContext = /[\u0600-\u06FF]/.test(t);
+  // فواصل آلاف بمسافات مع قصد روماني (2 026)
+  if (romanKeyword) {
+    t = t.replace(/\d{1,3}(?: \d{3})+(?!\d)/g, (m) => m.replace(/ /g, ''));
+  }
+  const digitTokens = [...t.matchAll(/-?\d[\d.,]*\d|-?\d/g)]
+    .map((m) => ({ tok: m[0], index: m.index }));
+  const candidates = [...t.matchAll(/\b[ivxlcdm]+\b/g)].map((m) => m[0]);
+  const zeroWord = /(^|\s)(الصفر|صفر)(\s|$|[؟?.,،])/.test(t);
+
+  const strongFrom = romanKeyword || convertWord ||
+    /(يعني كام|كام|قيمه|يساوي|لرقم عادي|رقم عادي|بالعربي|in numbers|to a number|to number|as a number)/.test(t);
+  const weakMeaning = /(يعني ايه|ايه ده|\bwhat is\b|\bwhat does\b)/.test(t);
+  const eligible = candidates.filter((c) => {
+    if (c.length === 1) {
+      // حرف واحد ملتبس (I ضمير، X مجهول): بقصد روماني أو تحويل صريح فقط،
+      // ولا يُحسب زيادة بجانب رقم في جملة إنجليزية.
+      if (digitTokens.length && !arabicContext) return false;
+      return romanKeyword || convertWord || /(لرقم عادي|رقم عادي|بالعربي)/.test(t);
+    }
+    if (strongFrom) return true;
+    // سؤال معنى ضعيف: صيغة قياسية صحيحة وليست كلمة إنجليزية عادية فقط.
+    return weakMeaning && ROMAN_STANDARD_RE.test(c.toUpperCase()) &&
+      !ROMAN_ENGLISH_WORDS.has(c);
+  });
+  const toIntent = romanKeyword && (digitTokens.length > 0 || zeroWord ||
+    convertWord || /(الرقم|رقم|عدد|العدد)/.test(t) ||
+    /(^|\s)(بالروماني|للروماني|لروماني)(\s|$|[؟?.,،])/.test(t) ||
+    /(اكتب|اكتبلي|write).{0,20}(رقم|عدد|بالروماني|ارقام رومانيه|roman)/.test(t));
+  const fromIntent = eligible.length > 0 && (strongFrom || weakMeaning);
+  const askIntent = !digitTokens.length && !eligible.length && !zeroWord &&
+    ((romanKeyword && (convertWord ||
+      /(اكتب|اكتبلي|write).{0,20}(رقم|عدد|بالروماني|ارقام رومانيه|roman)/.test(t) ||
+      /(عايز|عاوز)\s+(احول|حول|اكتب|ارقام|الارقام|رقم)/.test(t))) ||
+     (convertWord && /(رقم عادي|من الروماني|لرقم)/.test(t)));
+  if (!toIntent && !fromIntent && !askIntent) return null;
+
+  const askNumber = 'حاضر يا حبيبي ♥️ اكتب لي الرقم اللي عايز تحوله وأحوله لك على طول. مثال: حول 2026 لأرقام رومانية، أو اكتب MMXXVI يعني كام.';
+  const oneAtTime = 'حاضر يا حبيبي ♥️ ابعت لي رقم واحد في كل مرة وأحوله لك على طول. مثال: حول 2026 لأرقام رومانية، أو اكتب MMXXVI يعني كام.';
+  if (digitTokens.length > 1 || eligible.length > 1 ||
+      (digitTokens.length && eligible.length) ||
+      (zeroWord && (digitTokens.length || eligible.length))) return oneAtTime;
+
+  if (digitTokens.length === 1) {
+    const { tok, index } = digitTokens[0];
+    let s = tok, neg = false;
+    if (s.startsWith('-')) { neg = true; s = s.slice(1); }
+    if (!neg && /(ناقص|سالب|minus)\s*$/.test(t.slice(0, index))) neg = true;
+    let intPart = null, decimalEcho = null;
+    if (/^\d{1,3}(,\d{3})+$/.test(s)) intPart = s.replace(/,/g, '');
+    else if (/^\d+[.,]\d+$/.test(s)) decimalEcho = s.replace(',', '.');
+    else if (/^\d+$/.test(s)) intPart = s;
+    else {
+      return `حاضر يا حبيبي ♥️ الرقم ${tok} مش مكتوب بصيغة واضحة، اكتبه تاني بعدد صحيح بس زي 2026 وأحوله لك على طول.`;
+    }
+    if (decimalEcho !== null) {
+      return `حاضر يا حبيبي ♥️ الرقم ${neg ? '-' : ''}${decimalEcho} فيه كسر، والأرقام الرومانية القياسية للأعداد الصحيحة بس من 1 لحد 3999. اكتبه عددًا صحيحًا وأحوله لك على طول.`;
+    }
+    const echo = intPart.replace(/^0+(?=\d)/, '');
+    if (echo === '0') {
+      return 'حاضر يا حبيبي ♥️ الرقم 0 مالوش مقابل في الأرقام الرومانية القياسية، لأنها بتبدأ من 1 لحد 3999. جرّب رقم في النطاق ده وأحوله لك على طول.';
+    }
+    if (neg) {
+      return `حاضر يا حبيبي ♥️ الرقم -${echo} سالب، والأرقام الرومانية القياسية للأعداد الموجبة بس من 1 لحد 3999، فمالوش مقابل روماني قياسي.`;
+    }
+    if (echo.length > 4 || Number(echo) > 3999) {
+      return `حاضر يا حبيبي ♥️ الرقم ${echo} أكبر من اللي الأرقام الرومانية القياسية بتوصله، آخرها 3999 وبتتكتب MMMCMXCIX. جرّب رقم أصغر وأحوله لك على طول.`;
+    }
+    return `حاضر يا حبيبي ♥️ الرقم ${echo} بالأرقام الرومانية: ${intToRoman(Number(echo))}.`;
+  }
+
+  if (eligible.length === 1) {
+    const glyph = eligible[0].toUpperCase();
+    if (!ROMAN_STANDARD_RE.test(glyph)) {
+      return `حاضر يا حبيبي ♥️ الصيغة ${glyph} مش صيغة رومانية قياسية صحيحة، فمش هخمّن قصدك. اكتبها بالصيغة القياسية زي XLIX وأحولها لك على طول.`;
+    }
+    return `حاضر يا حبيبي ♥️ الرقم الروماني ${glyph} يعني ${romanToInt(glyph)}.`;
+  }
+
+  if (zeroWord && (romanKeyword || convertWord)) {
+    return 'حاضر يا حبيبي ♥️ الصفر مالوش مقابل في الأرقام الرومانية القياسية، لأنها بتبدأ من 1 لحد 3999. جرّب رقم في النطاق ده وأحوله لك على طول.';
+  }
+  return askNumber;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -4544,6 +4687,16 @@ async function handleChatRaw(cfg, request) {
   if (tafqitReply) {
     return json(200, {
       reply: tafqitReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // محوّل الأرقام الرومانية الفوري: بعد التفقيط وقبل الحاسبة العامة
+  // حتى لا تُقرأ الحروف الرومانية كمتغيرات، وبقصد صريح فقط.
+  const romanReply = romanReplyText(sanitized);
+  if (romanReply) {
+    return json(200, {
+      reply: romanReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -6344,4 +6497,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
