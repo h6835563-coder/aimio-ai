@@ -426,7 +426,7 @@ async function handleGoogleAuth(cfg, request) {
   if (!cfg.googleClientId || !cfg.db) {
     return json(503, { error: 'تسجيل الدخول مش متاح دلوقتي. حاول تاني بعد شوية.' });
   }
-  const { data, error } = await readJson(request, 64 * 1024);
+  const { data, error } = await readJson(request, kind === 'image' ? 9 * 1024 * 1024 : 64 * 1024);
   if (error) return error;
   const credential = data && typeof data.credential === 'string' ? data.credential : '';
   if (!credential || credential.length > 8192) {
@@ -894,6 +894,424 @@ function prayerReplyText(messages, savedCity, now) {
     `ده حساب فلكي بـ${method.label} لتاريخ النهارده، وممكن يختلف دقائق عن الجهة الرسمية، فاعتمد على أذان المسجد. ولو مدينتك غير ${city.name} قولي اسمها.`;
 }
 
+/* الحاسبة الفورية الذكية: إجابة محلية فورية (mind-first) قبل أي مزود
+ * وقبل الحد اليومي، مثل سؤال الصانع والتاريخ والصلاة. Parser خاص آمن
+ * تمامًا: ممنوع eval وFunction، ولا يُفعَّل إلا لتعبير حسابي صِرف أو
+ * طلب حساب صريح، حتى لا يخطف تواريخ أو أرقام تليفون أو أسعار أو
+ * أسئلة عامة فيها أرقام. */
+const CALC_MAX_ABS = 1e15; // سقف القيم: لا Infinity ولا NaN يظهران أبدًا
+const CALC_MAX_LEN = 200;
+const CALC_MAX_TOKENS = 120;
+const CALC_MAX_DEPTH = 20;
+class CalcError extends Error {
+  constructor(code) { super(code); this.code = code; }
+}
+function calcCheckValue(v) {
+  if (typeof v !== 'number' || Number.isNaN(v)) throw new CalcError('DOMAIN');
+  if (!Number.isFinite(v) || Math.abs(v) > CALC_MAX_ABS) throw new CalcError('TOO_BIG');
+  return v === 0 ? 0 : v; // لا سالب صفر في الرد
+}
+const CALC_WORD_NUMBERS = {
+  صفر: 0, واحد: 1, واحده: 1, اتنين: 2, اثنين: 2, اثنان: 2, تلاته: 3, ثلاثه: 3,
+  اربعه: 4, اربع: 4, خمسه: 5, خمس: 5, سته: 6, ست: 6, سبعه: 7, سبع: 7,
+  تمانيه: 8, ثمانيه: 8, تمان: 8, تسعه: 9, تسع: 9, عشره: 10, عشر: 10,
+  عشرين: 20, تلاتين: 30, ثلاثين: 30, اربعين: 40, خمسين: 50, ستين: 60,
+  سبعين: 70, تمانين: 80, ثمانين: 80, تسعين: 90, ميه: 100, مايه: 100, الف: 1000,
+};
+function calcNormalize(text) {
+  let t = String(text || '').toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/٫/g, '.').replace(/٬/g, ',').replace(/٪/g, '%')
+    .replace(/[×✕✖·•]/g, '*').replace(/[÷∕]/g, '/').replace(/−/g, '-')
+    .replace(/\*\*/g, '^').replace(/²/g, '^2').replace(/³/g, '^3');
+  // فواصل آلاف (1,000,000 أو 1_000 أو 1'000) وفاصلة عشرية (1,5)
+  t = t.replace(/\d[\d_,']*(?:\.\d+)?/g, (m) => {
+    const s = m.replace(/[_']/g, '');
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) return s.replace(/,/g, '');
+    if (/^\d+,\d+$/.test(s)) return s.replace(',', '.');
+    return s;
+  });
+  // أرقام بالحروف الشائعة (واحد زائد واحد، خمسين في المية)
+  t = t.replace(/(?<![ء-ي])(صفر|واحده|واحد|اتنين|اثنين|اثنان|تلاته|ثلاثه|اربعه|اربع|خمسه|خمس|سته|ست|سبعه|سبع|تمانيه|ثمانيه|تمان|تسعه|تسع|عشره|عشر|عشرين|تلاتين|ثلاثين|اربعين|خمسين|ستين|سبعين|تمانين|ثمانين|تسعين|ميه|مايه|الف)(?![ء-ي])/g,
+    (m) => String(CALC_WORD_NUMBERS[m]));
+  return t;
+}
+/* كلمات تمنع الخطف نهائيًا: سعر/شراء، ساعة/صلاة، وحدات، شرح، كلام عام. */
+const CALC_BLOCK_WORDS = /(ساعه|الوقت|اذان|صلاه|الفجر|الظهر|العصر|المغرب|العشاء|الشروق|تاريخ|النهارده|اليوم|امتي|متي|بكره|امبارح|سعر|بكام|جنيه|دولار|ريال|درهم|يورو|اشتري|شراء|متجر|منتج|تيشيرت|قميص|بنطلون|فستان|خصم|تخفيض|تليفون|موبايل|رقمي|عمري|عندي|اولاد|ازاي|كيف|اشرح|شرح|يعني ايه|دقيقه|ثانيه|اسبوع|درجه حراره)/;
+const CALC_CREATOR_WORDS = /(مين|من)\s+(عمل|صنع|طور|انشا|برمج|صمم|مخترع|صانع|مطور|مؤسس|مالك|صاحب)|عملك|صنعك|طورك|اسمك|انت مين|مين انت/;
+function calcTokenize(s) {
+  const tokens = [];
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === ' ' || c === '\t' || c === '\n') continue;
+    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(s[i + 1] || ''))) {
+      let j = i;
+      while (j < s.length && /[0-9.]/.test(s[j])) j++;
+      const raw = s.slice(i, j);
+      if (!/^\d+(\.\d+)?$/.test(raw) && !/^\.\d+$/.test(raw)) throw new CalcError('INVALID');
+      if (raw.replace('.', '').length > 18) throw new CalcError('TOO_BIG');
+      const v = Number(raw);
+      if (!Number.isFinite(v) || v > CALC_MAX_ABS) throw new CalcError('TOO_BIG');
+      tokens.push({ t: 'num', v });
+      i = j - 1;
+    } else if (c === '(') {
+      depth++;
+      if (depth > CALC_MAX_DEPTH) throw new CalcError('INVALID');
+      tokens.push({ t: '(' });
+    } else if (c === ')') {
+      depth--;
+      if (depth < 0) throw new CalcError('INVALID');
+      tokens.push({ t: ')' });
+    } else if ('+-*/^%'.includes(c)) {
+      tokens.push({ t: 'op', op: c });
+    } else if (c === '√') {
+      tokens.push({ t: 'sqrt' });
+    } else if (c === '¤') { // «٪ من» داخليًا: ضرب مع عرض «من»
+      tokens.push({ t: 'op', op: 'of' });
+    } else {
+      throw new CalcError('INVALID');
+    }
+    if (tokens.length > CALC_MAX_TOKENS) throw new CalcError('TOO_BIG');
+  }
+  if (depth !== 0) throw new CalcError('INCOMPLETE');
+  return tokens;
+}
+function calcParse(tokens) {
+  let pos = 0;
+  const peek = () => tokens[pos] || null;
+  const isOp = (tok, ops) => tok && tok.t === 'op' && ops.includes(tok.op);
+  function parseExpr() { return parseAdd(); }
+  function parseAdd() {
+    let left = parseMul();
+    while (isOp(peek(), ['+', '-'])) {
+      const op = tokens[pos++].op;
+      const right = parseMul();
+      // نسبة بعد جمع/طرح نسبية: 500 + 20٪ = 600، و500 - 20٪ = 400
+      left = right.t === 'pct'
+        ? { t: 'pctAdd', op, a: left, b: right.a }
+        : { t: 'bin', op, a: left, b: right };
+    }
+    return left;
+  }
+  function parseMul() {
+    let left = parseUnary();
+    for (;;) {
+      const tok = peek();
+      if (isOp(tok, ['*', '/', 'of'])) {
+        pos++;
+        left = { t: 'bin', op: tok.op === 'of' ? '*' : tok.op, a: left, b: parseUnary() };
+      } else if (tok && (tok.t === '(' || tok.t === 'sqrt')) {
+        left = { t: 'bin', op: '*', a: left, b: parseUnary() }; // ضرب ضمني: 2(3+4)
+      } else break;
+    }
+    return left;
+  }
+  function parseUnary() {
+    const tok = peek();
+    if (isOp(tok, ['-', '+'])) {
+      pos++;
+      const inner = parseUnary();
+      return tok.op === '-' ? { t: 'neg', a: inner } : inner;
+    }
+    return parsePower();
+  }
+  function parsePower() {
+    const base = parsePrimary();
+    if (isOp(peek(), ['^'])) {
+      pos++;
+      return { t: 'bin', op: '^', a: base, b: parseUnary() }; // يمين الترابط: 2^3^2
+    }
+    return base;
+  }
+  function parsePrimary() {
+    const tok = peek();
+    if (!tok) throw new CalcError('INCOMPLETE');
+    let node;
+    if (tok.t === 'num') {
+      pos++;
+      node = { t: 'num', v: tok.v };
+    } else if (tok.t === 'sqrt') {
+      pos++;
+      node = { t: 'sqrt', a: parsePrimary() };
+    } else if (tok.t === '(') {
+      pos++;
+      node = parseExpr();
+      if (!peek() || peek().t !== ')') throw new CalcError('INCOMPLETE');
+      pos++;
+    } else if (isOp(tok, ['-', '+'])) {
+      pos++;
+      const inner = parsePrimary();
+      node = tok.op === '-' ? { t: 'neg', a: inner } : inner;
+    } else {
+      throw new CalcError('INVALID');
+    }
+    if (isOp(peek(), ['%'])) {
+      pos++;
+      node = { t: 'pct', a: node };
+    }
+    return node;
+  }
+  const ast = parseExpr();
+  if (pos !== tokens.length) throw new CalcError('INVALID');
+  return ast;
+}
+function calcEval(node) {
+  switch (node.t) {
+    case 'num': return calcCheckValue(node.v);
+    case 'neg': return calcCheckValue(-calcEval(node.a));
+    case 'pct': return calcCheckValue(calcEval(node.a) / 100);
+    case 'sqrt': {
+      const v = calcEval(node.a);
+      if (v < 0) throw new CalcError('SQRT_NEG');
+      return calcCheckValue(Math.sqrt(v));
+    }
+    case 'pctAdd': {
+      const a = calcEval(node.a);
+      const b = calcEval(node.b);
+      return calcCheckValue(node.op === '+' ? a + (a * b) / 100 : a - (a * b) / 100);
+    }
+    case 'bin': {
+      const a = calcEval(node.a);
+      const b = calcEval(node.b);
+      if (node.op === '+') return calcCheckValue(a + b);
+      if (node.op === '-') return calcCheckValue(a - b);
+      if (node.op === '*') return calcCheckValue(a * b);
+      if (node.op === '/') {
+        if (b === 0) throw new CalcError('DIV_ZERO');
+        return calcCheckValue(a / b);
+      }
+      if (node.op === '^') {
+        if (a === 0 && b === 0) throw new CalcError('DOMAIN');
+        if (a === 0 && b < 0) throw new CalcError('DIV_ZERO');
+        if (a < 0 && !Number.isInteger(b)) throw new CalcError('DOMAIN');
+        if (Math.abs(a) !== 1 && a !== 0) {
+          if (Math.abs(b) > 100) throw new CalcError('TOO_BIG');
+          // فحص مسبق لحجم الناتج قبل الحساب: لا أسس ضخمة أبدًا
+          if (b * Math.log10(Math.abs(a)) > 15) throw new CalcError('TOO_BIG');
+        }
+        return calcCheckValue(Math.pow(a, b));
+      }
+      throw new CalcError('INVALID');
+    }
+    default: throw new CalcError('INVALID');
+  }
+}
+function calcGroupInt(intPart) {
+  return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function formatCalcNumber(v) {
+  if (v === 0) return { text: '0', approx: false };
+  const sign = v < 0 ? '-' : '';
+  const abs = Math.abs(v);
+  if (Math.abs(abs - Math.round(abs)) <= 1e-9 * Math.max(1, abs)) {
+    return { text: sign + calcGroupInt(String(Math.round(abs))), approx: false };
+  }
+  if (abs >= 0.0001) {
+    const r = Math.round(abs * 1e6) / 1e6;
+    const approx = Math.abs(r - abs) > 1e-9 * Math.max(1, abs);
+    const [i, f = ''] = r.toFixed(6).split('.');
+    const frac = f.replace(/0+$/, '');
+    return { text: sign + calcGroupInt(i) + (frac ? '.' + frac : ''), approx };
+  }
+  const s = abs.toPrecision(6);
+  const approx = Math.abs(parseFloat(s) - abs) > 1e-12 * abs;
+  if (s.includes('e')) {
+    const [mant, exp] = s.split('e');
+    return { text: sign + mant.replace(/\.?0+$/, '') + '×10^' + Number(exp), approx };
+  }
+  return { text: sign + s.replace(/0+$/, '').replace(/\.$/, ''), approx };
+}
+function calcDisplay(tokens) {
+  const parts = [];
+  tokens.forEach((tok, idx) => {
+    const prev = tokens[idx - 1] || null;
+    if (tok.t === 'num') {
+      parts.push(formatCalcNumber(tok.v).text);
+    } else if (tok.t === 'sqrt') {
+      if (prev && (prev.t === 'num' || prev.t === ')' || (prev.t === 'op' && prev.op === '%'))) parts.push('×');
+      parts.push('جذر');
+    } else if (tok.t === '(') {
+      if (prev && (prev.t === 'num' || prev.t === ')' || (prev.t === 'op' && prev.op === '%'))) parts.push('×');
+      parts.push('(');
+    } else if (tok.t === ')') {
+      parts.push(')');
+    } else if (tok.t === 'op' && tok.op === '%') {
+      parts.push('٪');
+    } else if (tok.t === 'op' && tok.op === 'of') {
+      parts.push('من');
+    } else if (tok.t === 'op' && tok.op === '*') {
+      parts.push('×');
+    } else if (tok.t === 'op' && tok.op === '/') {
+      parts.push('÷');
+    } else if (tok.t === 'op' && tok.op === '^') {
+      parts.push('أس');
+    } else if (tok.t === 'op' && (tok.op === '+' || tok.op === '-')) {
+      const unary = !prev || prev.t === '(' || prev.t === 'sqrt' || prev.t === 'op';
+      parts.push(unary && tok.op === '-' ? '-' : tok.op);
+    }
+  });
+  let out = '';
+  parts.forEach((p, idx) => {
+    if (idx === 0) { out = p; return; }
+    const prev = parts[idx - 1];
+    if (p === ')' || p === '٪' || prev === '(') out += p;
+    else if (prev === '-' && (idx === 1 || parts[idx - 2] === '(' || ['+', '-', '×', '÷', 'أس', 'من'].includes(parts[idx - 2]))) out += p;
+    else out += ' ' + p;
+  });
+  return out;
+}
+function evaluateCalcExpression(symbolExpr) {
+  const tokens = calcTokenize(String(symbolExpr || ''));
+  if (!tokens.length) throw new CalcError('INCOMPLETE');
+  const value = calcEval(calcParse(tokens));
+  const fmt = formatCalcNumber(value);
+  return { value, display: calcDisplay(tokens), resultText: fmt.text, approx: fmt.approx };
+}
+function calcErrorReply(code) {
+  if (code === 'DIV_ZERO') return 'دي مش هتنفع يا حبيبي، القسمة على صفر غير معرفة في الحساب. جرّب رقم غير الصفر وأحسبه لك على طول.';
+  if (code === 'SQRT_NEG') return 'جذر العدد السالب مش معرف في الأعداد الحقيقية يا حبيبي، جرّب عدد موجب وأحسبه لك على طول.';
+  if (code === 'TOO_BIG') return 'الناتج ده ضخم جدًا على الحاسبة السريعة يا حبيبي، جرّب أرقام أصغر شوية وأحسبها لك على طول.';
+  if (code === 'DOMAIN') return 'العملية دي غير معرفة في الحساب يا حبيبي، جرّب أرقام تانية وأحسبها لك على طول.';
+  return 'التعبير ناقص حتة يا حبيبي، اكتبه كامل زي 5 + 3 أو 20٪ من 500 وأحسبه لك على طول.';
+}
+function calcSuccessReply(display, fmt) {
+  return `حاضر يا حبيبي ♥️ ${display} = ${fmt.text}${fmt.approx ? ' تقريبًا' : ''}.`;
+}
+/* تحويل كلمات العمليات المصرية لرموز، بعد إزالة عبارات الطلب الصريح. */
+function calcWordsToSymbols(t) {
+  let s = t;
+  // نسبة مئوية بالكلام بعد رقم: 50 في المية / 50 بالمئة
+  s = s.replace(/([\d)%])\s*(?:في الميه|في المايه|بالميه|بالمايه)/g, '$1%');
+  // الجذر التربيعي
+  s = s.replace(/(?<![ء-ي])(?:الجذر التربيعي|جذر تربيعي|الجذر|جذر|sqrt)\s*(?:ل{1,2}|من)?\s*(?=[\d(√-])/g, ' √');
+  // عبارات مركبة أولًا
+  s = s.replace(/(?<![ء-ي])(?:مضروب في|مضروبه في|مضروب)(?![ء-ي])/g, ' * ');
+  s = s.replace(/(?<![ء-ي])(?:مقسوم علي|مقسومه علي|مقسوم)(?![ء-ي])/g, ' / ');
+  s = s.replace(/(?<![ء-ي])(?:مرفوع لاس|مرفوع لقوه|مرفوع الي اس|مرفوع ل)(?![ء-ي])/g, ' ^ ');
+  // كلمات عملية مفردة بين طرفين
+  s = s.replace(/(?<![ء-ي])(?:زايد|زائد)(?![ء-ي])/g, ' + ');
+  s = s.replace(/(?<![ء-ي])ناقص(?![ء-ي])/g, ' - ');
+  s = s.replace(/(?<![ء-ي])جمع(?![ء-ي])/g, ' + ');
+  s = s.replace(/(?<![ء-ي])طرح(?![ء-ي])/g, ' - ');
+  s = s.replace(/(?<![ء-ي])ضرب(?![ء-ي])/g, ' * ');
+  s = s.replace(/(?<![ء-ي])قسمه(?![ء-ي])/g, ' / ');
+  s = s.replace(/(?<![ء-ي])(?:اس|قوه)(?![ء-ي])/g, ' ^ ');
+  // «في» ضرب و«على» قسمة فقط بين طرفين حسابيين، لا كحرف جر عادي
+  s = s.replace(/([\d)%])\s*في\s*(?=[\d(√-])/g, '$1 * ');
+  s = s.replace(/([\d)%])\s*علي\s*(?=[\d(√-])/g, '$1 / ');
+  s = s.replace(/([\d)%])\s*x\s*(?=[\d(])/g, '$1 * ');
+  // «٪ من» نسبة من عدد
+  s = s.replace(/%\s*من\s*(?=[\d(√-])/g, '%¤');
+  return s;
+}
+const CALC_FILLERS = /(^|\s)(?:من فضلك|لو سمحت|يا حبيبي|حبيبي|بسرعه|دلوقتي|ممكن|تقدر|عايز|عاوز|قولي|ما هو|ما هي|ايه هو|ايه هي|ايه|هو|هي|التالي|الاتي|المساله|العمليه|دي|ده|ليا|لي|نسبه)(?=\s|$)/g;
+function calcStripFillers(t) {
+  let s = t;
+  for (let i = 0; i < 3; i++) s = s.replace(CALC_FILLERS, '$1');
+  return s.replace(/\s+/g, ' ').trim();
+}
+/* يرجع نص الرد لو الرسالة حساب صِرف أو طلب حساب صريح، وإلا null
+ * فيكمل المسار العادي (صلاة/تاريخ/صانع قبلها، ثم المزود). */
+function calcReplyText(messages) {
+  const raw = lastUserText(messages);
+  if (!raw || raw.length > 300) return null;
+  let t = calcNormalize(raw).replace(/\s+/g, ' ').trim();
+  if (!t || t.length > CALC_MAX_LEN + 60) return null;
+  if (CALC_BLOCK_WORDS.test(t) || CALC_CREATOR_WORDS.test(t)) return null;
+  if (/(?<![ء-ي])(?:البيع|للبيع|بيع)(?![ء-ي])/.test(t)) return null; // بيع بحدود كلمة حتى لا تخطف «تربيعي»
+  if (/(?<![ء-ي])(?:كيلومترات|كيلومتر|كيلو|جرامات|جرام|امتار|مترين|متر|لترات|لتر)(?![ء-ي])/.test(t)) return null; // وحدات بحدود كلمة حتى لا تخطف «التربيعي»
+  const explicitVerb = /(^|\s)[وف]?(?:احسبها|احسبلي|احسب|تحسبها|تحسب|اجمع|اطرح|اضرب|اقسم|اوجد|حل)(?=\s|$|:)/.test(t);
+  const explicitNoun = /(^|\s)(?:حساب|ناتج|مجموع|حاصل|قيمه|الفرق بين)(?=\s|$)/.test(t) ||
+    /(?:كام|كم)\s+يساوي|يساوي\s+(?:كام|كم)/.test(t);
+  const explicit = explicitVerb || explicitNoun;
+  // تاريخ صِرف أو وقت صِرف لا يُخطف أبدًا بلا طلب حساب صريح
+  if (!explicit && /\d{1,4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,4}/.test(t)) return null;
+  if (!explicit && /\b\d{1,2}:\d{2}\b/.test(t)) return null;
+  // رقم تليفون مصري/دولي لا يُحسب أبدًا
+  if (/(?<!\d)(?:\+20|0020|0)1[0125]\d{8}(?!\d)/.test(t.replace(/[\s-]/g, ''))) return null;
+  if (/\+\d{10,15}/.test(t.replace(/[\s-]/g, ''))) return null;
+  // علامات ترقيم الجملة، ونقطة ليست عشرية، ونقطتان رأسيتان للقسمة
+  t = t.replace(/[؟?!،؛«»"']/g, ' ');
+  t = t.replace(/(\d)\s*:\s*(\d)/g, '$1/$2').replace(/:/g, ' ');
+  t = t.replace(/\.(?!\d)/g, ' ').replace(/,/g, ' ');
+  t = t.replace(/(^|\s)[وف](احسبها|احسبلي|احسب|تحسب|اجمع|اطرح|اضرب|اقسم|اوجد|حل)(?=\s|$)/g, '$1$2');
+  t = calcStripFillers(t);
+  // أفعال خاصة بمعنى ترتيبي: الفرق بين، اطرح X من Y، اجمع/اضرب بـ«و»
+  const finish = (symbolExpr, displayOverride) => {
+    const r = evaluateCalcExpression(symbolExpr);
+    return calcSuccessReply(displayOverride || r.display, { text: r.resultText, approx: r.approx });
+  };
+  const prepare = (part) => calcWordsToSymbols(calcStripFillers(part)).trim();
+  try {
+    // «احسب مجموع...» و«كام يساوي الفرق بين...»: إزالة مقدمة الطلب أولًا
+    for (let i = 0; i < 4; i++) {
+      const before = t;
+      t = t.replace(/^(?:كام|كم)\s+يساوي\s+/, '').replace(/^يساوي\s+(?:كام|كم)\s+/, '')
+        .replace(/^(?:احسبها|احسبلي|احسب|تحسبها|تحسب|حساب|ناتج|قيمه|اوجد|حل)\s+/, '');
+      t = calcStripFillers(t);
+      if (t === before) break;
+    }
+    let m = t.match(/^الفرق بين\s+(.+?)\s+و\s*(.+)$/);
+    if (m) {
+      const a = evaluateCalcExpression(prepare(m[1]));
+      const b = evaluateCalcExpression(prepare(m[2]));
+      const fmt = formatCalcNumber(calcCheckValue(Math.abs(a.value - b.value)));
+      return calcSuccessReply(`الفرق بين ${a.display} و${b.display}`, fmt);
+    }
+    m = t.match(/^(?:اطرح|طرح)\s+(.+?)\s+من\s*(.+)$/);
+    if (m) {
+      const sub = evaluateCalcExpression(prepare(m[1]));
+      const from = evaluateCalcExpression(prepare(m[2]));
+      const fmt = formatCalcNumber(calcCheckValue(from.value - sub.value));
+      const wrap = (d) => /[+\-×÷]/.test(d) ? `(${d})` : d;
+      return calcSuccessReply(`${wrap(from.display)} - ${wrap(sub.display)}`, fmt);
+    }
+    m = t.match(/^(اجمع|جمع|مجموع|حاصل جمع)\s+(.+)$/);
+    if (m) {
+      const rest = m[2].replace(/\s+و\s*/g, ' + ').replace(/([\d)%])\s*علي\s*(?=[\d(√-])/g, '$1 + ');
+      return finish(prepare(rest));
+    }
+    m = t.match(/^(اضرب|ضرب|حاصل ضرب)\s+(.+)$/);
+    if (m) return finish(prepare(m[2].replace(/\s+و\s*/g, ' * ')));
+    m = t.match(/^(اقسم|قسم|قسمه|حاصل قسمه)\s+(.+)$/);
+    if (m) return finish(prepare(m[2]));
+    // إزالة عبارات الطلب الصريح و«كام/يساوي» من الطرفين
+    let s = t
+      .replace(/(^|\s)(?:احسبها|احسبلي|احسب|تحسبها|تحسب|حساب|ناتج|مجموع|حاصل ضرب|حاصل جمع|حاصل قسمه|حاصل|اوجد|قيمه)(?=\s|$)/g, '$1')
+      .replace(/(?:كام|كم)\s+يساوي/g, ' ').replace(/يساوي\s+(?:كام|كم)/g, ' ')
+      .replace(/(?<![ء-ي])يساوي(?![ء-ي])/g, ' ');
+    s = calcStripFillers(s);
+    for (let i = 0; i < 3; i++) {
+      s = s.replace(/^(?:كام|كم)\s+/, '').replace(/\s+(?:كام|كم)$/, '').trim();
+    }
+    s = calcWordsToSymbols(s).replace(/\s+/g, ' ').trim();
+    if (!s || !/\d/.test(s)) {
+      // «احسب» لوحدها: اطلب التعبير بلطف؛ غيرها يكمل المسار العادي
+      if (/^(احسبها|احسبلي|احسب|تحسب)$/.test(t)) {
+        return 'حاضر يا حبيبي ♥️ اكتب لي العملية زي 5 + 3 أو 20٪ من 500 وأحسبها لك على طول.';
+      }
+      return null;
+    }
+    if (!/^[0-9\s.+\-*/^%()√¤]+$/.test(s)) {
+      // طلب صريح مع تعبير محاوَل وكلمة غريبة: رد لطيف لا خطف ولا انهيار
+      if (explicit && /[+\-*/^%√]/.test(s)) return calcErrorReply('INVALID');
+      return null;
+    }
+    const hasOperation = /[+\-*/^√¤]/.test(s.replace(/^[+-]/, '')) ||
+      (explicit && /%/.test(s));
+    if (!hasOperation && !explicit) return null; // رقم لوحده لا يُخطف أبدًا
+    return finish(s);
+  } catch (e) {
+    if (e instanceof CalcError) return calcErrorReply(e.code);
+    return calcErrorReply('INVALID');
+  }
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -1239,6 +1657,16 @@ async function handleChat(cfg, request) {
       usage: user ? await getUsage(cfg, user.id) : null,
     });
   }
+  // الحاسبة الفورية: إجابة محلية قبل تسجيل الدخول والحد وأي مزود،
+  // وبعد الصلاة والتاريخ والصانع حتى لا تخطف أسئلتهم أبدًا.
+  const calcReply = calcReplyText(sanitized);
+  if (calcReply) {
+    return json(200, {
+      reply: calcReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   if (cfg.requireLogin && !user) {
     return json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.' });
   }
@@ -1463,7 +1891,11 @@ async function parseMediaRequest(cfg, request, kind) {
   if (!ready) {
     return { error: json(503, { error: kind === 'image' ? 'إنشاء الصور مش متاح دلوقتي.' : 'إنشاء الفيديو مش متاح دلوقتي.' }) };
   }
-  return { ip, user, prompt, byok };
+  const options = sanitizeImageOptions(data && data.options);
+  const imageDataUrl = kind === 'image' && data && typeof data.imageDataUrl === 'string' &&
+    /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/.test(data.imageDataUrl) &&
+    data.imageDataUrl.length <= 8 * 1024 * 1024 ? data.imageDataUrl : null;
+  return { ip, user, prompt, byok, options, imageDataUrl };
 }
 
 /* حجز حصة وسائط قبل نداء المزود، مع استرداد عند الفشل. */
@@ -1566,6 +1998,114 @@ const MEDIA_SUBJECTS = [
   [/ثلج|تلج/, 'snow'], [/حديقة/, 'a garden'], [/سوق/, 'a market'],
   [/مدرسة/, 'a school'], [/بيت|منزل/, 'a house'], [/قلعة/, 'a castle'],
 ];
+
+/* استوديو الصور: أنماط ونسب أبعاد وأوضاع تعديل تثري برومبت التوليد. */
+const IMAGE_STYLES = {
+  '3d': 'polished 3D render, octane render, soft studio lighting, depth and volume',
+  cinematic: 'cinematic film still, dramatic lighting, anamorphic lens, film grain, color graded',
+  scifi: 'science fiction concept art, futuristic technology, epic scale',
+  product: 'professional product photography, clean studio background, advertising quality, sharp details',
+  fashion: 'high fashion editorial photography, elegant styling, magazine quality',
+  decor: 'interior design photography, beautifully decorated space, natural light',
+  illustration: 'clear educational illustration, clean shapes, labeled-diagram friendly',
+  diagram: 'educational infographic diagram, clean layout, clear hierarchy, minimal text',
+  portrait: 'professional portrait photography, flattering light, shallow depth of field',
+  nature: 'breathtaking nature landscape photography, golden hour light',
+  architecture: 'architectural photography, strong geometry, dramatic perspective',
+  food: 'appetizing food photography, styled plating, soft window light',
+  animals: 'wildlife photography, sharp focus on the animal, natural habitat',
+  logo: 'minimal logo design, flat vector, clean negative space, no mockup',
+  icon: 'flat app icon design, bold simple shape, centered, clean edges',
+  poster: 'eye-catching poster design, bold composition, strong focal point',
+  bookcover: 'book cover design, evocative composition, space for title at top',
+  social: 'social media post design, vibrant, scroll-stopping composition',
+  anime: 'anime style, clean line art, vibrant cel shading',
+  cartoon: 'cartoon style, playful shapes, bold outlines',
+  photoreal: 'photorealistic, ultra detailed, natural texture',
+  watercolor: 'delicate watercolor painting, soft washes, paper texture',
+  oilpaint: 'classical oil painting, visible brushstrokes, rich color',
+  pixel: 'pixel art, crisp pixels, retro game palette',
+  neon: 'neon glow style, dark background, luminous edges',
+  minimal: 'minimalist design, lots of negative space, few elements',
+  vintage: 'vintage photograph look, warm faded tones, gentle grain',
+  bw: 'black and white photography, strong contrast, timeless',
+  golden: 'luxurious golden tones, elegant highlights',
+  islamic: 'Islamic geometric ornament, arabesque patterns, elegant symmetry',
+  kids: 'cute children illustration, friendly rounded shapes, cheerful colors',
+  wallpaper: 'phone wallpaper, vertical composition, calm focal area for icons',
+  print: 'print-ready artwork, high resolution detail, clean edges',
+  collage: 'artistic collage composition, layered cut-out elements',
+  beforeafter: 'split before-and-after comparison, same angle both sides',
+  textart: 'with the requested text rendered clearly and correctly in the image',
+};
+const IMAGE_STYLE_WORDS = [
+  ['3d', /ثلاثي|3d|ثري دي/i], ['cinematic', /سينمائي/], ['scifi', /خيال علمي/],
+  ['product', /منتج/], ['fashion', /ازياء|أزياء|موضه|موضة/], ['decor', /ديكور/],
+  ['diagram', /مخطط|انفوجرافيك/], ['illustration', /توضيحي/], ['portrait', /بورتريه/],
+  ['nature', /طبيعه|طبيعة|منظر طبيعي/], ['architecture', /عماره|عمارة|مباني/],
+  ['food', /طعام|اكله|أكلة/], ['animals', /حيوان/], ['logo', /شعار|لوجو/],
+  ['icon', /ايقونه|أيقونة/], ['poster', /ملصق|بوستر/], ['bookcover', /غلاف كتاب/],
+  ['social', /سوشيال/], ['anime', /انمي|أنمي/], ['cartoon', /كرتون/],
+  ['watercolor', /مائي/], ['oilpaint', /زيتي/], ['pixel', /بكسل|بيكسل/],
+  ['neon', /نيون/], ['minimal', /مينيمال/], ['vintage', /فينتاج|كلاسيك/],
+  ['bw', /ابيض واسود|أبيض وأسود/], ['golden', /ذهبي|دهبي/], ['islamic', /زخرفه|زخرفة/],
+  ['wallpaper', /خلفيه موبايل|خلفية موبايل/], ['print', /للطباعه|للطباعة/],
+  ['collage', /كولاج/], ['beforeafter', /قبل وبعد/], ['photoreal', /واقعي|فوتوغرافي/],
+];
+const IMAGE_ASPECTS = {
+  square: [1024, 1024], wide: [1280, 720], story: [720, 1280], portrait: [960, 1280],
+  landscape: [1280, 960], banner: [1536, 658], a4: [1240, 1754],
+};
+function sanitizeImageOptions(o) {
+  if (!o || typeof o !== 'object') return {};
+  const out = {};
+  if (IMAGE_STYLES[o.style]) out.style = o.style;
+  if (IMAGE_ASPECTS[o.aspect]) out.aspect = o.aspect;
+  if (['add', 'remove', 'background', 'transparent', 'style', 'enhance', 'denoise', 'colorize', 'restore', 'crop', 'rotate', 'filter'].includes(o.editMode)) out.editMode = o.editMode;
+  if (o.transparent === true) out.transparent = true;
+  return out;
+}
+function imageOptionsFromPrompt(prompt, options) {
+  const out = { ...(options || {}) };
+  const t = String(prompt || '');
+  if (!out.style) {
+    for (const [key, re] of IMAGE_STYLE_WORDS) if (re.test(t)) { out.style = key; break; }
+  }
+  if (!out.aspect) {
+    if (/ستوري|طولي|9:16/.test(t)) out.aspect = 'story';
+    else if (/مربع|1:1/.test(t)) out.aspect = 'square';
+    else if (/عريض|16:9|يوتيوب/.test(t)) out.aspect = 'wide';
+    else if (/بانر|21:9/.test(t)) out.aspect = 'banner';
+    else if (/a4|للطباعه|للطباعة/i.test(t)) out.aspect = 'a4';
+  }
+  if (/خلفيه شفافه|خلفية شفافة/.test(t)) out.transparent = true;
+  return out;
+}
+function enrichImagePrompt(english, options) {
+  let out = english;
+  if (options && options.style && IMAGE_STYLES[options.style]) out += ', ' + IMAGE_STYLES[options.style];
+  if (options && options.aspect && IMAGE_ASPECTS[options.aspect]) {
+    const [w, h] = IMAGE_ASPECTS[options.aspect];
+    out += `. Aspect ratio ${w}:${h}, compose for ${w}x${h}`;
+  }
+  if (options && options.transparent) {
+    out += '. Isolated subject on a fully transparent background, PNG with alpha channel, no background scenery';
+  }
+  if (options && options.editMode === 'background') out += '. Replace only the background, keep the main subject unchanged';
+  if (options && options.editMode === 'remove') out += '. Remove only the requested element, fill naturally, keep everything else unchanged';
+  if (options && options.editMode === 'add') out += '. Add only the requested element, keep the rest of the image unchanged';
+  if (options && options.editMode === 'enhance') out += '. Upscale and enhance detail and sharpness, remove blur';
+  if (options && options.editMode === 'denoise') out += '. Remove noise and grain, clean smooth result';
+  if (options && options.editMode === 'colorize') out += '. Colorize this old photo with natural realistic colors';
+  if (options && options.editMode === 'restore') out += '. Restore this damaged photo, repair scratches and fading';
+  return out;
+}
+function aspectDims(options, maxSide) {
+  const a = options && IMAGE_ASPECTS[options.aspect] ? IMAGE_ASPECTS[options.aspect] : [1024, 1024];
+  const scale = Math.min(1, (maxSide || 1024) / Math.max(a[0], a[1]));
+  return [Math.max(64, Math.round(a[0] * scale / 8) * 8), Math.max(64, Math.round(a[1] * scale / 8) * 8)];
+}
+
 function cleanMediaRequest(prompt, kind) {
   let t = String(prompt || '').replace(/\s+/g, ' ').trim();
   t = t.replace(/^(?:اعمل|اصنع|أنشئ|انشئ|ولّد|ولد|ارسم|صوّر|صور|عايز|عاوز|أريد|اريد|هات|جيب)\s+(?:لي\s+)?(?:صورة|فيديو|مقطع|مشهد)?\s*(?:عن|لـ|ل|فيها|فيه)?\s*/i, '');
@@ -1662,11 +2202,11 @@ async function verifyGeneratedImage(cfg, image, original, englishPrompt, apiKey)
 
 /* صورة المسار المجاني المحدود: حتى 768×768 بشعار صغير، بإيقاع 45 ثانية.
  * بذرة عشوائية جديدة كل محاولة حتى لا ترجع نتيجة مخزنة لطلب سابق. */
-async function pollinationsClassicImage(cfg, prompt, seed) {
+async function pollinationsClassicImage(cfg, prompt, seed, options) {
   await pacerReserve(cfg, 'classic-image', 50000);
   const useSeed = Number.isFinite(seed) ? seed : Math.floor(Math.random() * 1000000000);
   const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
-    `?width=768&height=768&seed=${useSeed}&safe=true&model=flux`;
+    `?width=${aspectDims(options, 1024)[0]}&height=${aspectDims(options, 1024)[1]}&seed=${useSeed}&safe=true&model=flux`;
   try {
     const { buffer, mimeType } = await fetchProviderBinary(url, {}, 120000, 8 * 1024 * 1024);
     if (!mimeType.startsWith('image/')) {
@@ -1680,11 +2220,11 @@ async function pollinationsClassicImage(cfg, prompt, seed) {
     throw e;
   }
 }
-async function pollinationsGenImage(cfg, prompt, seed) {
+async function pollinationsGenImage(cfg, prompt, seed, options) {
   const params = new URLSearchParams({
     model: cfg.pollinationsImageModel || 'black-forest-labs/flux.1-schnell',
     seed: String(Number.isFinite(seed) ? seed : Math.floor(Math.random() * 1000000000)),
-    width: '1024', height: '1024', safe: 'true',
+    width: String(aspectDims(options, 1536)[0]), height: String(aspectDims(options, 1536)[1]), safe: 'true',
   });
   const { buffer, mimeType } = await fetchProviderBinary(
     'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) + '?' + params.toString(),
@@ -1722,13 +2262,43 @@ async function geminiImage(cfg, apiKey, prompt) {
   }
   throw Object.assign(new Error('provider_no_image'), { status: 502 });
 }
-async function openaiImage(cfg, apiKey, prompt) {
+async function geminiImageEdit(cfg, apiKey, prompt, imageDataUrl) {
+  const m = String(imageDataUrl || '').match(/^data:(image\/[a-z]+);base64,([A-Za-z0-9+/=\s]+)$/);
+  if (!m) throw Object.assign(new Error('provider_no_image'), { status: 400 });
+  const model = encodeURIComponent(cfg.geminiImageModel);
+  const res = await fetchProviderJson(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [
+          { text: 'Edit this image exactly as instructed, preserving everything not mentioned: ' + prompt },
+          { inlineData: { mimeType: m[1], data: m[2].replace(/\s/g, '') } },
+        ] }],
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+      }),
+    },
+    120000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
+  );
+  const parts = (((res.candidates || [])[0] || {}).content || {}).parts || [];
+  for (const part of parts) {
+    const inline = part.inlineData || part.inline_data;
+    if (!inline) continue;
+    const mime = inline.mimeType || inline.mime_type;
+    if (typeof mime === 'string' && mime.startsWith('image/') && validBase64(inline.data, MAX_IMAGE_B64_CHARS)) {
+      return { mimeType: mime, data: inline.data.replace(/\s/g, '') };
+    }
+  }
+  throw Object.assign(new Error('provider_no_image'), { status: 502 });
+}
+async function openaiImage(cfg, apiKey, prompt, options) {
   const res = await fetchProviderJson(
     `${cfg.openaiBase}/images/generations`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: cfg.openaiImageModel, prompt, n: 1 }),
+      body: JSON.stringify({ model: cfg.openaiImageModel, prompt, n: 1, size: aspectDims(options, 1536).join('x') }),
     },
     120000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
   );
@@ -1753,18 +2323,19 @@ async function handleImage(cfg, request) {
     });
   }
   const apiKey = ctx.byok ? ctx.byok.apiKey : null;
-  const englishPrompt = await translateMediaPrompt(cfg, ctx.prompt, 'image', apiKey);
+  const imgOptions = imageOptionsFromPrompt(ctx.prompt, ctx.options);
+  const englishPrompt = enrichImagePrompt(await translateMediaPrompt(cfg, ctx.prompt, 'image', apiKey), imgOptions);
   const genReady = cfg.pollinationsEnabled && Boolean(cfg.pollinationsKey);
   const providerRuns = ctx.byok
-    ? [{ id: 'gemini-byok', run: (prompt) => geminiImage(cfg, ctx.byok.apiKey, prompt) }]
+    ? [{ id: 'gemini-byok', run: (prompt) => ctx.imageDataUrl ? geminiImageEdit(cfg, ctx.byok.apiKey, prompt, ctx.imageDataUrl) : geminiImage(cfg, ctx.byok.apiKey, prompt) }]
     : [
         ...(cfg.geminiKey && cfg.geminiImageModel
-          ? [{ id: 'gemini', run: (prompt) => geminiImage(cfg, cfg.geminiKey, prompt) }] : []),
-        ...(genReady ? [{ id: 'pollinations-gen', run: (prompt, seed) => pollinationsGenImage(cfg, prompt, seed) }] : []),
+          ? [{ id: 'gemini', run: (prompt) => ctx.imageDataUrl ? geminiImageEdit(cfg, cfg.geminiKey, prompt, ctx.imageDataUrl) : geminiImage(cfg, cfg.geminiKey, prompt) }] : []),
+        ...(genReady ? [{ id: 'pollinations-gen', run: (prompt, seed) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : pollinationsGenImage(cfg, prompt, seed, imgOptions) }] : []),
         ...(cfg.pollinationsEnabled
-          ? [{ id: 'pollinations-classic', run: (prompt, seed) => pollinationsClassicImage(cfg, prompt, seed) }] : []),
+          ? [{ id: 'pollinations-classic', run: (prompt, seed) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : pollinationsClassicImage(cfg, prompt, seed, imgOptions) }] : []),
         ...(cfg.openaiKey && cfg.openaiImageModel
-          ? [{ id: 'openai', run: (prompt) => openaiImage(cfg, cfg.openaiKey, prompt) }] : []),
+          ? [{ id: 'openai', run: (prompt) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : openaiImage(cfg, cfg.openaiKey, prompt, imgOptions) }] : []),
       ];
   // حتى 3 توليدات: لو التحقق البصري قال المحتوى غلط، نعيد ببذرة جديدة
   // وبرومبت أشد، ولا نعرض الصورة الغلط. لو التحقق غير متاح نرجع
@@ -2008,10 +2579,12 @@ function pcmToWavBase64(pcmBase64, sampleRate) {
   return { mimeType: 'audio/wav', data: bytesToBase64(wav.buffer) };
 }
 async function geminiTts(cfg, apiKey, text) {
-  const models = [...new Set([cfg.geminiTtsModel, 'gemini-2.5-flash-preview-tts',
-    'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-lite-tts'].filter(Boolean))];
+  // سرعة الصوت أولًا: نموذجان كحد أقصى بمهلات قصيرة، لا سلسلة ٩٠ ثانية
+  // لكل نموذج كانت تجعل الهاتف يسقط لصوت الجهاز الروبوتي بعد انتظار طويل.
+  const models = [...new Set([cfg.geminiTtsModel, 'gemini-2.5-flash-preview-tts'].filter(Boolean))].slice(0, 2);
   let lastError = null;
-  for (const model of models) {
+  for (let mi = 0; mi < models.length; mi++) {
+    const model = models[mi];
     try {
       const res = await fetchProviderJson(
         'https://generativelanguage.googleapis.com/v1beta/models/' +
@@ -2030,7 +2603,7 @@ async function geminiTts(cfg, apiKey, text) {
               },
             },
           }),
-        }, 90000, 16 * 1024 * 1024);
+        }, mi === 0 ? 12000 : 8000, 16 * 1024 * 1024);
       for (const cand of (res.candidates || [])) {
         for (const part of ((cand.content && cand.content.parts) || [])) {
           const inline = part.inlineData || part.inline_data;
@@ -2060,14 +2633,14 @@ async function pollinationsTts(cfg, text) {
           Authorization: 'Bearer ' + cfg.pollinationsKey },
         body: JSON.stringify({ model: 'tts-1', voice: 'onyx', input: text,
           response_format: 'mp3' }),
-      }, 90000, 12 * 1024 * 1024);
+      }, 10000, 12 * 1024 * 1024);
     return { mimeType: mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg',
       data: bytesToBase64(buffer) };
   }
   if (!cfg.pollinationsEnabled) throw Object.assign(new Error('tts_unavailable'), { status: 503 });
   const url = 'https://text.pollinations.ai/' + encodeURIComponent(text) +
     '?model=openai-audio&voice=onyx';
-  const { buffer, mimeType } = await fetchProviderBinary(url, {}, 90000, 12 * 1024 * 1024);
+  const { buffer, mimeType } = await fetchProviderBinary(url, {}, 10000, 12 * 1024 * 1024);
   return { mimeType: mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg',
     data: bytesToBase64(buffer) };
 }
@@ -2076,11 +2649,17 @@ async function generateNarrationAudio(cfg, apiKey, text) {
   if (apiKey) attempts.push(() => geminiTts(cfg, apiKey, text));
   else if (cfg.geminiKey) attempts.push(() => geminiTts(cfg, cfg.geminiKey, text));
   attempts.push(() => pollinationsTts(cfg, text));
-  let lastError = null;
-  for (const run of attempts) {
-    try { return await run(); } catch (e) { lastError = e; }
+  if (attempts.length === 1) return attempts[0]();
+  // سباق متوازٍ: أول صوت جاهز يكسب. التسلسل القديم كان قد يستهلك
+  // مهلات النموذجين ثم البديل (~30 ثانية) فيسكت الهاتف تمامًا.
+  // الصوتان رجاليان (Charon / onyx) فلا سقوط لصوت نسائي روبوتي.
+  try {
+    return await Promise.any(attempts.map(run => run()));
+  } catch (e) {
+    const errors = (e && e.errors) || [];
+    throw errors[errors.length - 1] ||
+      Object.assign(new Error('tts_unavailable'), { status: 503 });
   }
-  throw lastError || Object.assign(new Error('tts_unavailable'), { status: 503 });
 }
 
 /* صوت الردود من الخادم: صوت رجل طبيعي عميق بدل صوت الجهاز (اللي عند
@@ -2115,6 +2694,7 @@ function base64ToBytes(b64) {
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
+const ttsMemoryCache = new Map();
 async function handleTts(cfg, request) {
   const ip = clientIp(request);
   if (await rateLimited(cfg, 'tts', ip, TTS_RATE_LIMIT)) {
@@ -2125,7 +2705,14 @@ async function handleTts(cfg, request) {
   const text = cleanTtsText(data && data.text);
   if (!text) return json(400, { error: 'مفيش نص صالح للنطق.' });
   try {
-    const audio = await generateNarrationAudio(cfg, null, text);
+    let audio = text.length <= 160 ? ttsMemoryCache.get(text) : null;
+    if (!audio) {
+      audio = await generateNarrationAudio(cfg, null, text);
+      if (text.length <= 160) {
+        if (ttsMemoryCache.size >= 40) ttsMemoryCache.delete(ttsMemoryCache.keys().next().value);
+        ttsMemoryCache.set(text, audio);
+      }
+    }
     const bytes = base64ToBytes(audio.data);
     if (!bytes.length) throw Object.assign(new Error('tts_empty'), { status: 502 });
     return new Response(bytes, {
@@ -2443,4 +3030,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt };
+export const __test = { calcReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS };
