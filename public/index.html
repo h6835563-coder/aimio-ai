@@ -404,9 +404,10 @@ var STYLES = [
 ['poster', 'ملصقات وبوسترات', 'ملصق|بوستر|poster', 'eye-catching poster design, bold composition, strong focal point'],
 ['bookcover', 'أغلفة كتب', 'غلاف كتاب|اغلفه كتب', 'book cover design, evocative composition, space for title at top'],
 ['social', 'سوشيال ميديا', 'سوشيال ميديا|انستجرام|فيسبوك', 'social media post design, vibrant, scroll-stopping composition'],
-['anime', 'أنمي', 'انمي|أنمي|anime', 'anime style, clean line art, vibrant cel shading'],
+['stickman', 'ستيك مان', 'ستيك ?مان|stickman', 'clean stickman cartoon, big round head, simple bold black stick lines, expressive pose, colorful painterly background, no photorealism, no detailed face'],
+['anime', 'أنمي', 'انمي|أنمي|anime', 'high quality Japanese anime, clean line art, vibrant cel shading, detailed background, studio quality, expressive eyes'],
 ['cartoon', 'كرتون', 'كرتون|كرتوني', 'cartoon style, playful shapes, bold outlines'],
-['photoreal', 'واقعي فوتوغرافي', 'واقعي|فوتوغرافي|حقيقي', 'photorealistic, ultra detailed, natural skin and material texture'],
+['photoreal', 'واقعي فوتوغرافي', 'واقعي|فوتوغرافي|حقيقي', 'ultra photorealistic, shot on a full-frame camera, 85mm lens, natural skin texture with visible pores, realistic anatomy and hands, cinematic natural lighting, sharp focus, ultra detailed, no cartoon, no illustration, no CGI look'],
 ['watercolor', 'ألوان مائية', 'ماييه|مائي', 'delicate watercolor painting, soft washes, paper texture'],
 ['oilpaint', 'رسم زيتي', 'رسم زيتي|زيتي', 'classical oil painting, visible brushstrokes, rich color'],
 ['pixel', 'بكسل آرت', 'بكسل|بيكسل|pixel', 'pixel art, crisp pixels, retro game palette'],
@@ -519,7 +520,7 @@ var SUBJECTS = [
 ['مدرسه', 'school', 'place'], ['مكتبه', 'library', 'place'], ['سوق', 'market', 'place'],
 ['قمر', 'moon', 'nature'], ['شمس', 'sun', 'nature'], ['نجوم', 'stars', 'nature'],
 ['سماء', 'sky', 'nature'], ['مطر', 'rain', 'nature'], ['ثلج', 'snow', 'nature'],
-['رجل', 'man', 'person'], ['امراه', 'woman', 'person'], ['بنت', 'girl', 'person'],
+['رجل', 'man', 'person'], ['امراه', 'woman', 'person'], ['فتاه', 'young woman', 'person'], ['بنت', 'girl', 'person'], ['سيده', 'woman', 'person'], ['شابه', 'young woman', 'person'],
 ['ولد', 'boy', 'person'], ['طفل', 'child', 'person'], ['طفله', 'little girl', 'person'],
 ['شاب', 'young man', 'person'], ['عروسه', 'bride', 'person'], ['عريس', 'groom', 'person'],
 ['طبيب', 'doctor', 'person'], ['مدرس', 'teacher', 'person'], ['فلاح', 'farmer', 'person'],
@@ -628,6 +629,7 @@ var needsTranslation = !subjects.length && /[\u0600-\u06ff]/.test(String(raw || 
 if (needsTranslation) parts.push('User request (translate faithfully, keep every detail): ' + String(raw).trim());
 else if (/[a-z]{3,}/i.test(String(raw || '')) && !subjects.length)
 parts.push(String(raw).trim());
+if (!opts.style) opts.style = 'photoreal';
 var st = styleEn(opts.style);
 if (st) parts.push(st);
 if (opts.lighting && LIGHTING_EN[opts.lighting]) parts.push(LIGHTING_EN[opts.lighting]);
@@ -639,7 +641,10 @@ if (_cat) parts.push(_cat.promptSuffixEn);
 parts.push('Aspect ratio ' + dims.width + ':' + dims.height + ', compose for ' + dims.width + 'x' + dims.height);
 if (!people) parts.push('No people, no person, no girl, no boy, no man, no woman, no human face or hands anywhere in the image');
 if (opts.style !== 'textart') parts.push('No text, no letters, no watermark, no logo unless explicitly requested');
-parts.push('High quality, detailed, coherent anatomy and geometry, no extra or duplicated subjects');
+parts.push('Professional quality, ultra detailed, coherent anatomy and geometry, no extra or duplicated subjects, masterpiece composition');
+if (opts.style === 'anime') parts.push('Consistent character design, clean outlines, no photorealism, no 3D render look');
+if (opts.style === 'stickman') parts.push('Stick figure only: round head, stick arms and legs, bold black outlines, no realistic body, no detailed clothing');
+if (!opts.style || opts.style === 'photoreal' || opts.style === 'portrait' || opts.style === 'cinematic') parts.push('Photorealistic by default, real photograph look, true-to-life colors');
 var negative = ['blurry', 'low quality', 'distorted', 'deformed', 'extra limbs',
 'duplicated subject', 'wrong subject', 'watermark', 'text', 'letters'];
 if (!people) negative.push('people', 'person', 'girl', 'boy', 'man', 'woman', 'human', 'face', 'hands');
@@ -727,7 +732,21 @@ var h = 5381;
 for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
 return 'img-' + h.toString(36);
 }
-return { detect: detect, menu: menu, parseOptions: parseOptions, STYLES: STYLES, ASPECTS: ASPECTS, EDIT_MODES: EDIT_MODES,
+function iterativeTransform(last, followUp) {
+if (!last || !last.prompt) return null;
+var t = norm(followUp);
+var style = /ستيك ?مان|stickman/.test(t) ? 'stickman'
+: /انمي|أنمي|anime/.test(t) ? 'anime'
+: /كرتون/.test(t) ? 'cartoon'
+: /واقعي|حقيقي|فوتوغرافي/.test(t) ? 'photoreal' : (last.style || 'photoreal');
+var more = /اكتر|أكتر|اكثر|أكثر|جدا|اوي/.test(t);
+var built = buildPrompt(last.prompt, { style: style });
+built.prompt += ' Same subject, same character identity, same pose and composition as the previous image, only the style and quality change.' +
+(more ? ' Even higher quality and more detailed than before.' : '');
+built.iterative = true; built.style = style;
+return built;
+}
+return { detect: detect, menu: menu, iterativeTransform: iterativeTransform, parseOptions: parseOptions, STYLES: STYLES, ASPECTS: ASPECTS, EDIT_MODES: EDIT_MODES,
 SUBJECTS: SUBJECTS, detectSubjects: detectSubjects, peopleRequested: peopleRequested,
 detectCount: detectCount, detectColors: detectColors, buildPrompt: buildPrompt,
 retryPrompt: retryPrompt, scoreVerification: scoreVerification,
@@ -751,12 +770,12 @@ return String(s || '')
 }
 const has = (t, arr) => arr.some(w => t.includes(norm(w)));
 const GENRES = [
-['anime-film', 'فيلم أنمي', ['فيلم انمي', 'انمي', 'anime'], 'Japanese anime film style, expressive characters, painted backgrounds'],
+['anime-film', 'فيلم أنمي', ['فيلم انمي', 'انمي', 'anime'], 'high quality Japanese anime film style, expressive characters, clean line art, vibrant cel shading, painted backgrounds, studio quality, consistent character design'],
 ['cinematic', 'سينمائي', ['سينمائي', 'سينما', 'cinematic'], 'cinematic film look, anamorphic lens, dramatic color grade'],
-['realistic', 'واقعي عالي الجودة', ['واقعي', 'حقيقي', 'realistic'], 'photorealistic high quality video, natural skin and lighting'],
+['realistic', 'واقعي عالي الجودة', ['واقعي', 'حقيقي', 'realistic'], 'ultra photorealistic high quality video, shot on a cinema camera, natural skin texture, realistic anatomy, cinematic natural lighting, sharp focus, no cartoon, no CGI look'],
 ['action', 'أكشن وقتال', ['اكشن', 'قتال', 'معركه', 'معارك', 'action'], 'dynamic action fight choreography, fast camera movement'],
 ['fantasy', 'خيال وفانتازيا', ['فانتازيا', 'خيالي', 'مملكه', 'تنين', 'fantasy'], 'epic fantasy world, magical kingdoms, heroic characters'],
-['stickman', 'ستيك مان', ['ستيك مان', 'stickman'], 'clean stickman animation, bold outlines, simple backgrounds'],
+['stickman', 'ستيك مان', ['ستيك مان', 'stickman'], 'clean stickman animation, big round head, simple bold black stick lines, expressive poses, colorful painterly backgrounds, smooth motion, no photorealism'],
 ['2d', 'رسوم 2D', ['2d', 'ثنائي الابعاد', 'رسوم متحركه'], '2D hand-drawn animation, flat colors, smooth motion'],
 ['3d', 'ثلاثي الأبعاد 3D', ['3d', 'ثلاثي الابعاد'], 'polished 3D animation render, soft studio lighting'],
 ['horror', 'رعب وغموض', ['رعب', 'مخيف', 'غموض', 'horror'], 'dark horror mystery atmosphere, fog, suspenseful lighting'],
@@ -906,7 +925,10 @@ if (opts.lighting) parts.push(opts.lighting + ' lighting');
 if (opts.aspect === 'story') parts.push('vertical 9:16 composition');
 else if (opts.aspect === 'square') parts.push('square 1:1 composition');
 else parts.push('widescreen 16:9 composition');
-parts.push('single continuous shot, smooth natural motion, stable subject identity, no morphing, no flicker');
+parts.push('single continuous shot, smooth natural motion, stable subject identity, no morphing, no flicker, professional quality, ultra detailed');
+if (opts.genre === 'stickman') parts.push('Stick figure only: round head, stick arms and legs, bold black outlines throughout');
+if (opts.genre === 'anime-film') parts.push('Consistent anime character design in every frame, no photorealism');
+if (!opts.genre || opts.genre === 'realistic' || opts.genre === 'cinematic') parts.push('Photorealistic by default, real camera footage look');
 if (!peopleRequested(raw) && !opts.allowPeople)
 parts.push('No people, no person, no girl, no boy, no human face or hands anywhere in the shot');
 if (!(opts.features || []).includes('subtitles'))
@@ -984,7 +1006,18 @@ if (!done) { done = true; clearTimeout(timer); resolve(v); }
 }, e => { if (!done) { done = true; clearTimeout(timer); reject(e); } });
 });
 }
-return { GENRES, FORMATS, CAMERAS, FEATURES, parseOptions, parseDurationSec, analyzeFrames, menu, detect, norm,
+function iterativeTransform(last, followUp) {
+if (!last || !last.prompt) return null;
+const t = norm(followUp);
+const genre = /ستيك ?مان|stickman/.test(t) ? 'stickman'
+: /انمي|أنمي|anime/.test(t) ? 'anime-film'
+: /واقعي|حقيقي/.test(t) ? 'realistic' : (last.genre || 'realistic');
+const built = buildScenePrompt(last.prompt, { genre, allowPeople: true });
+built.prompt += ' Same subject, same character identity, same scene and action as the previous video, only the style and quality change.';
+built.iterative = true; built.genre = genre;
+return built;
+}
+return { iterativeTransform, GENRES, FORMATS, CAMERAS, FEATURES, parseOptions, parseDurationSec, analyzeFrames, menu, detect, norm,
 buildScenePrompt, peopleRequested, estimateNarrationSec, planAssembly, muxPlan,
 estimateExport, EXPORT_LIMITS, TIMEOUTS, withTimeout };
 });
