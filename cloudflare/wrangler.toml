@@ -1,4 +1,4 @@
-# AIMO AI — Cloudflare Workers (مجاني، رابط workers.dev دائم بلا تجربة تنتهي)
+# AMXO AI — Cloudflare Workers (مجاني، رابط workers.dev دائم بلا تجربة تنتهي)
 # الرابط النهائي: https://aimio.<subdomain-حسابك>.workers.dev
 # غيّر name لو عايز اسمًا أقصر/مختلفًا قبل أول نشر (الاسم جزء من الرابط).
 
@@ -34,12 +34,12 @@ enabled = true
 # تُضبط بـ npx wrangler secret put <NAME> أو من لوحة Cloudflare.
 # ملحوظة: قيم [vars] هنا تُكتب فوق تعديلات اللوحة عند كل نشر من المجلد ده.
 [vars]
-APP_NAME = "AIMO AI"
+APP_NAME = "AMXO AI"
 CREATOR_NAME = "أحمد مصطفى"
 REQUIRE_LOGIN = "false"
 FREE_DAILY_LIMIT = "30"
-FREE_IMAGE_DAILY_LIMIT = "3"
-FREE_VIDEO_DAILY_LIMIT = "1"
+FREE_IMAGE_DAILY_LIMIT = "10"
+FREE_VIDEO_DAILY_LIMIT = "5"
 POLLINATIONS_ENABLED = "true"
 TIME_ZONE = "Africa/Cairo"
 PROVIDER_TIMEOUT_MS = "12000"
@@ -50,6 +50,7 @@ GEMINI_VIDEO_DURATION_SECONDS = "5"
 AGNES_VIDEO_MODEL = "agnes-video-2.5-flash"
 GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
 GEMINI_TTS_VOICE = "Charon"
+FISH_VOICE_ID = "6947ed73465744379c463f6dc438b949"
 OPENAI_MODEL = "gpt-4o-mini"
 OPENAI_IMAGE_MODEL = "gpt-image-1"
 OPENROUTER_MODEL = "openrouter/free"
