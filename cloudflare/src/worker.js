@@ -3766,6 +3766,10 @@ function imageOptionsFromPrompt(prompt, options) {
 }
 function enrichImagePrompt(english, options) {
   let out = english;
+  const st=(options&&options.style)||'';
+  if(!st||st==='photoreal')out+=', ultra photorealistic, shot on a full-frame camera, 85mm lens, natural skin texture with visible pores, realistic anatomy and hands, cinematic natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look';
+  if(st==='anime')out+=', high quality Japanese anime, clean line art, vibrant cel shading, detailed background, studio quality';
+  if(st==='stickman')out+=', clean stickman cartoon, big round head, simple bold black lines, colorful painterly background';
   if (options && options.style && IMAGE_STYLES[options.style]) out += ', ' + IMAGE_STYLES[options.style];
   if (options && options.aspect && IMAGE_ASPECTS[options.aspect]) {
     const [w, h] = IMAGE_ASPECTS[options.aspect];
