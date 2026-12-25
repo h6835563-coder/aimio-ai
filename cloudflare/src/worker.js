@@ -549,7 +549,9 @@ function sanitizeMessages(input) {
   const out = [];
   for (const m of input.slice(-30)) {
     if (!m || typeof m !== 'object') continue;
-    const role = ['system', 'user', 'assistant'].includes(m.role) ? m.role : null;
+    // رسائل system من العميل تُحذف: تعليمات الهوية من السيرفر فقط،
+    // حتى لا يستطيع أي طلب حقن تعليمات تتجاوز هوية AMXO.
+    const role = ['user', 'assistant'].includes(m.role) ? m.role : null;
     if (!role) continue;
     if (typeof m.content === 'string') {
       const text = m.content.slice(0, 20000).trim();
@@ -6379,7 +6381,9 @@ async function pollinationsClassicChat(cfg, messages) {
     if (!reply || !String(reply).trim()) {
       throw Object.assign(new Error('provider_empty_reply'), { status: 502 });
     }
-    return String(reply).trim();
+    // نفس حارس الهوية على كل المسارات: المسار المجاني لا يمرّر أبدًا
+    // ادعاء هوية خاطئًا أو رقم انتظار أو عدد مساعدين للمستخدم.
+    return guardReply(String(reply).trim());
   } catch (e) {
     if (e.status === 402 || e.status === 429) {
       await pacerBlock(cfg, 'classic-text', e.retryAfterSec || 45);
@@ -6614,7 +6618,7 @@ async function handleChat(cfg, request) {
   try {
     const data = await res.clone().json();
     if (data && (typeof data.reply === 'string' || typeof data.error === 'string')) {
-      // دفاع أخير: سؤال عدد المساعدين جوابه 1000 دائمًا مهما قال أي مسار قبله
+      // دفاع أخير: سؤال عدد المساعدين جوابه مساعد واحد بلا أرقام مهما قال أي مسار قبله
       const forcedCount = assistantsReplyText(messages);
       if (forcedCount && typeof data.reply === 'string') data.reply = forcedCount;
       if (typeof data.reply === 'string') data.reply = balanceEndearment(data.reply, messages);
@@ -8680,4 +8684,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
