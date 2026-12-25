@@ -1898,6 +1898,107 @@ function moneyReplyText(messages) {
   return null;
 }
 
+/* حاسبة القروض والفايدة المركبة والادخار الفورية: قسط شهري لقرض
+ * بفايدة سنوية على رصيد متناقص (أو فايدة ثابتة/بسيطة لو قال كده)،
+ * نمو وديعة/شهادة/استثمار بعائد مركب أو بسيط، ادخار شهري بعائد،
+ * ووقت مضاعفة المبلغ. بأرقام المستخدم فقط، لا عروض بنوك حية ولا
+ * أسعار مخترعة، وبقصد صريح (قرض/وديعة/عائد/فايدة مركبة) مع نسبة
+ * ومدة حتى لا تخطف شراءً أو خصمًا أو حكمًا شرعيًا أو مرتبًا. */
+function loanReplyText(messages) {
+  const raw = lastUserText(messages);
+  if (!raw || raw.length > 280) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2');
+  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  // لا خطف: هوية/صلاة/صورة/زكاة/خصم/ضريبة/مرتب/حكم شرعي/عروض حية
+  if (/(مين اللي عملك|مين عملك|مين صنعك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|زكاه|خصم|تخفيض|ضريبه|مرتب|راتب|حلال|حرام|ربا|احسن بنك|افضل بنك|عروض البنوك|اسعار الفايده في البنوك|سعر الفايده دلوقتي|اشتري|شراء|بكام|سعر الدولار|سعر الذهب)/.test(t)) return null;
+  const loanIntent = /(قرض|تمويل|سلفيه|سلفه|استلف|اقترض)/.test(t);
+  const saveIntent = /(وديعه|شهاده استثمار|شهاده ادخار|حساب توفير|ادخار|استثمار|استثمر|احوش|تحويش|اودع|ايداع)/.test(t);
+  const compoundIntent = /(فايده مركبه|عائد مركب|تراكمي|يتراكم)/.test(t);
+  const doubleIntent = /(يبقي الضعف|يبقى الضعف|يتضاعف|المضاعفه|ضعف المبلغ|الضعف في قد ايه|الضعف بعد كام)/.test(t);
+  if (!loanIntent && !saveIntent && !compoundIntent && !doubleIntent) return null;
+  const nums = moneyNumbers(t);
+  if (nums.some((n) => !Number.isFinite(n.v) || n.v > 1e12)) return null;
+  const pcts = nums.filter((n) => n.pct);
+  const plain = nums.filter((n) => !n.pct);
+  // النسبة: برقم % أو رقم بعد كلمة فايدة/عائد/نسبة مباشرة
+  let rate = pcts.length ? pcts[0].v : null;
+  let rateAt = -1;
+  if (rate === null) {
+    const rm = t.match(/(?:فايده|عائد|نسبه|بنسبه)\s*(?:سنويه|سنوي|شهريه|شهري)?\s*(?:قدرها|قيمتها)?\s*(\d+(?:\.\d+)?)/);
+    if (rm) { rate = Number(rm[1]); rateAt = rm.index + rm[0].lastIndexOf(rm[1]); }
+  }
+  if (rate === null || !(rate >= 0 && rate <= 200)) return null;
+  const monthlyRate = /(شهريا|شهريه|شهري).{0,20}(فايده|عائد)|(فايده|عائد).{0,20}(شهريا|شهريه|شهري)/.test(t);
+  const cur = /جنيه|جنيها/.test(t) ? ' جنيه' : /ريال/.test(t) ? ' ريال'
+    : /دولار/.test(t) ? ' دولار' : /درهم/.test(t) ? ' درهم' : '';
+  const M = (v) => fmtMoney(v) + cur;
+  const P = (v) => fmtMoney(v) + '٪';
+
+  // وقت المضاعفة: بعائد كذا٪ المبلغ يبقى الضعف بعد كام سنة
+  if (doubleIntent && !loanIntent) {
+    if (rate <= 0) return 'بعائد صفر المبلغ مش هيتضاعف يا حبيبي، اديني نسبة عائد أكبر من صفر وأحسبها لك على طول.';
+    const years = Math.log(2) / Math.log(1 + rate / 100);
+    const yTxt = years >= 1 ? `حوالي ${fmtMoney(years)} سنة` : `حوالي ${fmtMoney(years * 12)} شهر`;
+    return `حاضر يا حبيبي ♥️ بعائد سنوي مركب ${P(rate)} أي مبلغ يبقى الضعف بعد ${yTxt}، بشرط العائد يفضل ثابت والفايدة تتراكم على المبلغ.`;
+  }
+
+  // المدة: رقم + شهر/سنة، أو سنتين/سنة واحدة
+  let months = null;
+  let durAt = -1;
+  const dm = t.match(/(\d+(?:\.\d+)?)\s*(شهر|شهور|اشهر|سنه|سنين|سنوات|عام|اعوام)/);
+  if (dm) {
+    durAt = dm.index;
+    months = Number(dm[1]);
+    if (/(سنه|سنين|سنوات|عام|اعوام)/.test(dm[2])) months *= 12;
+  } else if (/سنتين/.test(t)) months = 24;
+  else if (/(سنه واحده|عام واحد)/.test(t)) months = 12;
+  if (months === null || !(months >= 1 && months <= 600) || !Number.isInteger(months)) return null;
+  const years = months / 12;
+  const durTxt = months % 12 === 0
+    ? `${fmtMoney(months / 12)} ${months === 12 ? 'سنة' : months === 24 ? 'سنتين' : 'سنين'}`
+    : `${fmtMoney(months)} شهر`;
+  // المبلغ: أول رقم عادي مش هو رقم المدة ومش النسبة
+  const amounts = plain.filter((n) => n.at !== durAt && n.at !== rateAt && n.v > 0);
+  if (!amounts.length) return null;
+  const amount = amounts[0].v;
+  const simple = /(فايده بسيطه|فايده ثابته|فايده مقطوعه|عائد بسيط|ثابت علي الاصل|علي اصل المبلغ)/.test(t);
+  const annual = monthlyRate ? rate * 12 : rate;
+
+  // قرض: قسط شهري على رصيد متناقص، أو فايدة ثابتة على الأصل لو اتقالت
+  if (loanIntent) {
+    if (simple) {
+      const interest = amount * annual / 100 * years;
+      const total = amount + interest;
+      return `حاضر يا حبيبي ♥️ قرض ${M(amount)} بفايدة ثابتة ${P(annual)} سنويًا على ${durTxt}: إجمالي الفايدة ${M(interest)}، وإجمالي اللي هيتدفع ${M(total)}، والقسط الشهري ${M(total / months)} على ${fmtMoney(months)} شهر. دي حسابات على أرقامك، وشروط أي جهة تمويل ممكن تختلف في الرسوم والمصاريف.`;
+    }
+    const r = annual / 100 / 12;
+    const pay = r === 0 ? amount / months : amount * r / (1 - Math.pow(1 + r, -months));
+    const total = pay * months;
+    return `حاضر يا حبيبي ♥️ قرض ${M(amount)} بفايدة سنوية ${P(annual)} على رصيد متناقص لمدة ${durTxt}: القسط الشهري ${M(pay)} على ${fmtMoney(months)} شهر، وإجمالي اللي هيتدفع ${M(total)}، منها فايدة ${M(total - amount)}. دي حسابات على أرقامك، وشروط أي جهة تمويل ممكن تختلف في الرسوم والمصاريف.`;
+  }
+
+  // ادخار شهري: كل شهر أودع مبلغ بعائد لمدة كذا
+  const monthlyDeposit = /(كل شهر|شهريا).{0,30}(اودع|احوش|ادخر|احط|اضع|ايداع)|(اودع|احوش|ادخر).{0,30}(كل شهر|شهريا)/.test(t);
+  if (monthlyDeposit) {
+    const r = annual / 100 / 12;
+    const fv = r === 0 ? amount * months : amount * ((Math.pow(1 + r, months) - 1) / r);
+    const paid = amount * months;
+    return `حاضر يا حبيبي ♥️ لو حوشت ${M(amount)} كل شهر بعائد سنوي ${P(annual)} لمدة ${durTxt}: اللي دفعته من جيبك ${M(paid)}، وقيمة التحويش في الآخر حوالي ${M(fv)}، يعني عائد حوالي ${M(fv - paid)}، بشرط العائد يفضل ثابت.`;
+  }
+
+  // وديعة/استثمار مرة واحدة: مركب افتراضيًا، بسيط لو اتقال
+  if (simple) {
+    const interest = amount * annual / 100 * years;
+    return `حاضر يا حبيبي ♥️ مبلغ ${M(amount)} بعائد بسيط ${P(annual)} سنويًا لمدة ${durTxt}: العائد ${M(interest)}، والإجمالي في الآخر ${M(amount + interest)}.`;
+  }
+  const periods = monthlyRate ? months : years;
+  const perRate = monthlyRate ? rate : annual;
+  const fv = amount * Math.pow(1 + perRate / 100, periods);
+  return `حاضر يا حبيبي ♥️ مبلغ ${M(amount)} بعائد مركب ${P(perRate)} ${monthlyRate ? 'شهريًا' : 'سنويًا'} لمدة ${durTxt}: هيبقى حوالي ${M(fv)}، يعني عائد حوالي ${M(fv - amount)}، بشرط العائد يفضل ثابت ويتراكم على المبلغ.`;
+}
+
 /* حاسبة الزكاة الفورية: زكاة المال (ربع العشر 2.5٪) مع النصاب بسعر
  * جرام الذهب الذي يكتبه المستخدم (لا سعر ذهب حي مخترع هنا)، وزكاة
  * الذهب بالجرام، وخصم الدين من الصافي، وزكاة الفطر بقيمة الفرد التي
@@ -6265,6 +6366,16 @@ async function handleChatRaw(cfg, request) {
       usage: user ? await getUsage(cfg, user.id) : null,
     });
   }
+  // حاسبة القروض والفايدة المركبة والادخار الفورية: قبل حاسبة
+  // الفلوس حتى لا يُقرأ القسط بفايدة كتقسيط عادي، وبقصد صريح فقط.
+  const loanReply = loanReplyText(sanitized);
+  if (loanReply) {
+    return json(200, {
+      reply: loanReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   const moneyReply = moneyReplyText(sanitized);
   if (moneyReply) {
     return json(200, {
@@ -7984,4 +8095,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
