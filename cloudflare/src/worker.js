@@ -1679,6 +1679,180 @@ function ageReplyText(messages, now, timeZone) {
   return null;
 }
 
+/* حاسبة الفلوس الفورية: خصم وضريبة وبقشيش وتقسيم فاتورة وربح وأقساط
+ * ونسبة تغيّر السعر، محلية تمامًا على السيرفر بلا أي حد يومي. لا تعمل
+ * إلا بقصد صريح (خصم/ضريبة/بقشيش/فاتورة/ربح/قسط) مع أرقام كافية، حتى
+ * لا تخطف كلامًا عامًا عن الأسعار أو التسوق. لا أسعار عملات حية هنا. */
+function moneyNumbers(t) {
+  const out = [];
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(%|في الميه|في المايه|بالميه|بالمايه)?/g)) {
+    out.push({ v: Number(m[1]), pct: Boolean(m[2]), at: m.index, raw: m[0] });
+  }
+  return out;
+}
+function fmtMoney(v) {
+  const r = Math.round(v * 100) / 100;
+  return formatCalcNumber(r).text;
+}
+function moneyReplyText(messages) {
+  const raw = lastUserText(messages);
+  if (!raw || raw.length > 240) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
+  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  const nums = moneyNumbers(t);
+  if (nums.length < 2 && !/(سنتين|سنه واحده)/.test(t)) return null;
+  if (nums.some((n) => !Number.isFinite(n.v) || n.v > 1e12)) return null;
+  const pcts = nums.filter((n) => n.pct);
+  const plain = nums.filter((n) => !n.pct);
+  const cur = /جنيه|جنيها/.test(t) ? ' جنيه' : /ريال/.test(t) ? ' ريال'
+    : /دولار/.test(t) ? ' دولار' : /درهم/.test(t) ? ' درهم' : '';
+  const M = (v) => fmtMoney(v) + cur;
+  const P = (v) => fmtMoney(v) + '٪';
+
+  const discountIntent = /(خصم|تخفيض|تنزيل|سيل|اوفر)/.test(t);
+  const taxIntent = /(ضريبه|قيمه مضافه|vat)/.test(t);
+  const tipIntent = /(بقشيش|تيبس|اكراميه|خدمه)/.test(t);
+  const splitIntent = /(قسم|تقسيم|نقسم|كل واحد|كل شخص|علي كام واحد)/.test(t) &&
+    /(فاتوره|حساب|مبلغ|علي|اشخاص|نفر|افراد|واحد)/.test(t);
+  const profitIntent = /(ربح|مكسب|هامش|خساره|خسرت|كسبت)/.test(t);
+  const installmentIntent = /(قسط|تقسيط|اقساط)/.test(t);
+  const changeIntent = /(زياده|زاد|نقص|قل|انخفض|ارتفع|تغير).{0,30}(في الميه|نسبه|كام)|نسبه (الزياده|النقص|التغير)/.test(t);
+  const shareIntent = /(كام في الميه|نسبتها|نسبته|يمثل كام)/.test(t) && /\d\s+من\s+\d/.test(t);
+
+  // تقسيم فاتورة (مع بقشيش اختياري): فاتورة 800 بقشيش 10% على 4 أشخاص
+  if (splitIntent && plain.length >= 2) {
+    const total = plain[0].v;
+    const people = plain[plain.length - 1].v;
+    if (total > 0 && Number.isInteger(people) && people >= 2 && people <= 1000) {
+      const tipPct = tipIntent && pcts.length ? pcts[0].v : 0;
+      if (tipPct >= 0 && tipPct <= 200) {
+        const tip = total * tipPct / 100;
+        const grand = total + tip;
+        const each = grand / people;
+        return tipPct
+          ? `حاضر يا حبيبي ♥️ الفاتورة ${M(total)} والبقشيش ${P(tipPct)} يعني ${M(tip)}، الإجمالي ${M(grand)}، وكل واحد من ${fmtMoney(people)} يدفع ${M(each)}.`
+          : `حاضر يا حبيبي ♥️ ${M(total)} على ${fmtMoney(people)} يعني كل واحد يدفع ${M(each)}.`;
+      }
+    }
+    return null;
+  }
+
+  // أقساط: 12000 على 12 شهر، مع مقدم وفايدة إجمالية اختيارية
+  if (installmentIntent && plain.length >= 1) {
+    const price = plain[0].v;
+    const monthsMatch = t.match(/(\d+(?:\.\d+)?)\s*(شهر|شهور|سنه|سنين|سنوات)/);
+    let months = null;
+    if (monthsMatch) {
+      months = Number(monthsMatch[1]);
+      if (/سنه|سنين|سنوات/.test(monthsMatch[2])) months *= 12;
+    } else if (/سنتين/.test(t)) months = 24;
+    else if (/سنه واحده/.test(t)) months = 12;
+    if (months === null) return null;
+    if (!(price > 0 && Number.isInteger(months) && months >= 1 && months <= 600)) return null;
+    const downMatch = t.match(/(?:مقدم|دفعه اولي)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
+    const down = downMatch ? Number(downMatch[1]) : 0;
+    if (down < 0 || down >= price) return null;
+    const interestPct = /(فايده|فائده|فوائد)/.test(t) && pcts.length ? pcts[0].v : 0;
+    if (interestPct < 0 || interestPct > 500) return null;
+    const rest = price - down;
+    const interest = rest * interestPct / 100;
+    const totalPay = rest + interest;
+    const each = totalPay / months;
+    const parts = [`حاضر يا حبيبي ♥️ سعر الحاجة ${M(price)}`];
+    if (down) parts.push(`المقدم ${M(down)} والباقي ${M(rest)}`);
+    if (interestPct) parts.push(`الفايدة ${P(interestPct)} على الباقي يعني ${M(interest)}، وإجمالي اللي هيتدفع بعد المقدم ${M(totalPay)}`);
+    parts.push(`القسط الشهري على ${fmtMoney(months)} شهر يبقى ${M(each)} كل شهر.`);
+    return parts.join('، ');
+  }
+
+  // ربح/خسارة: اشتريت بـ300 وبعت بـ450
+  if (profitIntent && plain.length >= 2 && !discountIntent) {
+    const cost = plain[0].v;
+    const sell = plain[1].v;
+    if (cost > 0 && sell >= 0) {
+      const diff = sell - cost;
+      const onCost = diff / cost * 100;
+      const margin = sell > 0 ? diff / sell * 100 : 0;
+      if (diff >= 0) {
+        return `حاضر يا حبيبي ♥️ التكلفة ${M(cost)} والبيع ${M(sell)}، الربح ${M(diff)}، يعني ${P(onCost)} على التكلفة، وهامش الربح من سعر البيع ${P(margin)}.`;
+      }
+      return `حاضر يا حبيبي ♥️ التكلفة ${M(cost)} والبيع ${M(sell)}، دي خسارة ${M(-diff)}، يعني ${P(-onCost)} من التكلفة. خلي بالك قبل ما تبيع بالسعر ده.`;
+    }
+    return null;
+  }
+
+  // نسبة جزء من كل: 45 من 180 كام في المية
+  if (shareIntent && plain.length >= 2 && !discountIntent && !taxIntent && !tipIntent) {
+    const [part, whole] = [plain[0].v, plain[1].v];
+    if (whole > 0) {
+      return `حاضر يا حبيبي ♥️ ${fmtMoney(part)} من ${fmtMoney(whole)} يعني ${P(part / whole * 100)}.`;
+    }
+    return null;
+  }
+
+  // نسبة زيادة/نقص سعر: كان 200 بقى 250
+  if (changeIntent && plain.length >= 2 && !discountIntent && !taxIntent) {
+    const [oldV, newV] = [plain[0].v, plain[1].v];
+    if (oldV > 0) {
+      const diff = newV - oldV;
+      const pct = diff / oldV * 100;
+      if (diff > 0) return `حاضر يا حبيبي ♥️ السعر زاد من ${M(oldV)} لـ${M(newV)}، الزيادة ${M(diff)} يعني ${P(pct)}.`;
+      if (diff < 0) return `حاضر يا حبيبي ♥️ السعر قل من ${M(oldV)} لـ${M(newV)}، النقص ${M(-diff)} يعني ${P(-pct)}.`;
+      return `حاضر يا حبيبي ♥️ مفيش تغيير، السعر ثابت ${M(oldV)}.`;
+    }
+    return null;
+  }
+
+  if (!pcts.length || !plain.length) return null;
+  const price = plain[0].v;
+  if (!(price > 0)) return null;
+
+  // خصم (ممكن خصمين ورا بعض) أو السعر الأصلي قبل الخصم
+  if (discountIntent) {
+    if (pcts.some((p) => p.v < 0 || p.v > 100)) {
+      return 'نسبة الخصم لازم تكون بين صفر و100٪ يا حبيبي، راجعها واكتبها تاني زي خصم 20٪ على 500.';
+    }
+    const reverse = /(بعد الخصم|شامل الخصم).{0,40}(الاصل|قبل الخصم|كان كام)|الاصل.{0,20}كام/.test(t);
+    if (reverse && pcts.length === 1) {
+      if (pcts[0].v >= 100) return null;
+      const original = price / (1 - pcts[0].v / 100);
+      return `حاضر يا حبيبي ♥️ لو بعد خصم ${P(pcts[0].v)} السعر بقى ${M(price)}، يبقى السعر الأصلي قبل الخصم ${M(original)}، وقيمة الخصم ${M(original - price)}.`;
+    }
+    let finalPrice = price;
+    const steps = [];
+    for (const p of pcts.slice(0, 3)) {
+      const cut = finalPrice * p.v / 100;
+      steps.push(`خصم ${P(p.v)} ينقص ${M(cut)}`);
+      finalPrice -= cut;
+    }
+    return `حاضر يا حبيبي ♥️ السعر ${M(price)}، ${steps.join(' وبعدين ')}، والسعر النهائي ${M(finalPrice)}، وانت كده وفرت ${M(price - finalPrice)}.`;
+  }
+
+  // ضريبة مضافة أو السعر قبل الضريبة
+  if (taxIntent) {
+    const pct = pcts[0].v;
+    if (pct < 0 || pct > 200) return null;
+    const reverse = /(شامل الضريبه|شامل ضريبه|بعد الضريبه).{0,40}(قبل|الاصل|كام)|قبل الضريبه.{0,20}كام/.test(t);
+    if (reverse) {
+      const base = price / (1 + pct / 100);
+      return `حاضر يا حبيبي ♥️ لو ${M(price)} شامل ضريبة ${P(pct)}، يبقى السعر قبل الضريبة ${M(base)}، وقيمة الضريبة ${M(price - base)}.`;
+    }
+    const tax = price * pct / 100;
+    return `حاضر يا حبيبي ♥️ السعر ${M(price)} وضريبة ${P(pct)} يعني ${M(tax)}، والإجمالي بعد الضريبة ${M(price + tax)}.`;
+  }
+
+  // بقشيش لوحده
+  if (tipIntent) {
+    const pct = pcts[0].v;
+    if (pct < 0 || pct > 200) return null;
+    const tip = price * pct / 100;
+    return `حاضر يا حبيبي ♥️ الفاتورة ${M(price)} وبقشيش ${P(pct)} يعني ${M(tip)}، والإجمالي ${M(price + tip)}.`;
+  }
+  return null;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -2036,6 +2210,16 @@ async function handleChat(cfg, request) {
   }
   // الحاسبة الفورية: إجابة محلية قبل تسجيل الدخول والحد وأي مزود،
   // وبعد الصلاة والتاريخ والصانع حتى لا تخطف أسئلتهم أبدًا.
+  // حاسبة الفلوس الفورية: خصم/ضريبة/بقشيش/فاتورة/ربح/قسط، قبل الحاسبة
+  // العامة حتى لا تُقرأ النسب والأسعار كعمليات مجردة.
+  const moneyReply = moneyReplyText(sanitized);
+  if (moneyReply) {
+    return json(200, {
+      reply: moneyReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   const calcReply = calcReplyText(sanitized);
   if (calcReply) {
     return json(200, {
@@ -3538,4 +3722,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
