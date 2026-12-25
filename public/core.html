@@ -209,7 +209,69 @@ body.chat-locked #capsule{opacity:.55}
 #attachPreview .ap-thumb img,#attachPreview .ap-thumb video{width:100%;height:100%;object-fit:cover;display:block}
 #attachPreview .ap-x{position:absolute;top:3px;inset-inline-end:3px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(2,6,23,.82);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center}
 #attachPreview .ap-name{flex:1;min-width:0;color:#dbeafe;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* AMXO themes: white-black / dark purple / sky blue (Ahmed 2026-12-25) */
+.theme-row{display:flex;align-items:center;gap:10px;padding:12px 14px;color:inherit;font-size:16px}
+.theme-row .tm-ico{flex:none}
+.theme-swatches{display:flex;gap:8px;margin-inline-start:auto}
+.theme-swatch{width:34px;height:34px;border-radius:50%;border:2px solid rgba(148,163,184,.7);cursor:pointer;padding:0;flex:none}
+.theme-swatch.on{outline:3px solid #38bdf8;outline-offset:2px}
+.theme-swatch[data-theme-set="navy"]{background:linear-gradient(135deg,#04061a 50%,#2563eb 50%)}
+.theme-swatch[data-theme-set="white"]{background:linear-gradient(135deg,#fff 50%,#111 50%)}
+.theme-swatch[data-theme-set="purple"]{background:linear-gradient(135deg,#2e1065 50%,#a855f7 50%)}
+.theme-swatch[data-theme-set="sky"]{background:linear-gradient(135deg,#e0f2fe 50%,#0284c7 50%)}
+html[data-theme="white"] body{color:#111827;background:linear-gradient(180deg,#fff,#f3f4f6)}
+html[data-theme="white"] body::before,html[data-theme="sky"] body::before{opacity:.18}
+html[data-theme="white"] .brand small,html[data-theme="white"] .welcome .hello,html[data-theme="white"] .welcome .ask{color:#111827}
+html[data-theme="white"] .welcome .sub,html[data-theme="white"] .note{color:#4b5563}
+html[data-theme="white"] .welcome .grad{background:linear-gradient(90deg,#111,#6b7280);-webkit-background-clip:text;background-clip:text}
+html[data-theme="white"] .msg.ai{background:#fff;border-color:#d1d5db;color:#111827}
+html[data-theme="white"] .msg.me{background:linear-gradient(135deg,#111827,#374151);color:#fff}
+html[data-theme="white"] #capsule,html[data-theme="white"] .vs-capsule,html[data-theme="white"] #attachPreview{background:#fff;border-color:#111827;box-shadow:0 8px 28px rgba(0,0,0,.16)}
+html[data-theme="white"] #in,html[data-theme="white"] #vsInput{color:#111827}
+html[data-theme="white"] #in::placeholder,html[data-theme="white"] #vsInput::placeholder{color:#6b7280}
+html[data-theme="white"] #plus,html[data-theme="white"] #mic,html[data-theme="white"] #vsPlus{color:#111827;filter:none}
+html[data-theme="white"] #voiceSend{background:radial-gradient(circle at 32% 28%,#4b5563,#111827 60%);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+html[data-theme="white"] #menuBtn,html[data-theme="white"] .top-capsule{background:#fff;border-color:#d1d5db;color:#111827;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+html[data-theme="white"] .top-capsule button{color:#111827}
+html[data-theme="white"] #topMenu,html[data-theme="white"] #plusMenu,html[data-theme="white"] .drawer-card{background:#fff;border-color:#d1d5db;color:#111827}
+html[data-theme="white"] .tm-item,html[data-theme="white"] .pm-item,html[data-theme="white"] .drawer-main,html[data-theme="white"] .drawer-row{color:#111827}
+html[data-theme="white"] #voiceScreen,html[data-theme="white"] #splash{background:linear-gradient(180deg,#fff,#f3f4f6);color:#111827}
+html[data-theme="white"] #vsStatus{color:#111827;text-shadow:none}
+html[data-theme="purple"] body{color:#f5f3ff;background:radial-gradient(760px 500px at 90% -8%,rgba(168,85,247,.42),transparent 62%),radial-gradient(700px 520px at 6% 110%,rgba(217,70,239,.30),transparent 62%),linear-gradient(180deg,#1e0a3c,#150826 55%,#0d0518)}
+html[data-theme="purple"] .brand small,html[data-theme="purple"] .welcome .sub,html[data-theme="purple"] .note{color:#d8b4fe}
+html[data-theme="purple"] .welcome .grad{background:linear-gradient(90deg,#e9d5ff,#c084fc,#f0abfc);-webkit-background-clip:text;background-clip:text}
+html[data-theme="purple"] .msg.ai{background:rgba(46,16,101,.62);border-color:rgba(192,132,252,.55)}
+html[data-theme="purple"] .msg.me{background:linear-gradient(135deg,#7e22ce,#c026d3)}
+html[data-theme="purple"] #capsule,html[data-theme="purple"] .vs-capsule,html[data-theme="purple"] #attachPreview{background:linear-gradient(180deg,rgba(46,16,101,.96),rgba(24,8,52,.97));border-color:rgba(192,132,252,.9);box-shadow:0 0 26px rgba(168,85,247,.55)}
+html[data-theme="purple"] #voiceSend{background:radial-gradient(circle at 32% 28%,#e9d5ff,#9333ea 55%,#6b21a8);box-shadow:0 0 24px rgba(168,85,247,.9)}
+html[data-theme="purple"] #topMenu,html[data-theme="purple"] #plusMenu,html[data-theme="purple"] .drawer-card{background:linear-gradient(180deg,#2e1065,#150826);border-color:rgba(192,132,252,.6)}
+html[data-theme="purple"] #voiceScreen,html[data-theme="purple"] #splash{background:radial-gradient(720px 460px at 92% -6%,rgba(168,85,247,.35),transparent 62%),linear-gradient(180deg,#2e1065,#150826 60%,#0d0518)}
+html[data-theme="sky"] body{color:#0c2d48;background:radial-gradient(760px 500px at 90% -8%,rgba(125,211,252,.55),transparent 62%),linear-gradient(180deg,#f0f9ff,#e0f2fe 55%,#bae6fd)}
+html[data-theme="sky"] .brand small,html[data-theme="sky"] .welcome .hello,html[data-theme="sky"] .welcome .ask{color:#075985}
+html[data-theme="sky"] .welcome .sub,html[data-theme="sky"] .note{color:#0369a1}
+html[data-theme="sky"] .welcome .grad{background:linear-gradient(90deg,#0284c7,#38bdf8);-webkit-background-clip:text;background-clip:text}
+html[data-theme="sky"] .msg.ai{background:rgba(255,255,255,.88);border-color:#7dd3fc;color:#0c2d48}
+html[data-theme="sky"] .msg.me{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff}
+html[data-theme="sky"] #capsule,html[data-theme="sky"] .vs-capsule,html[data-theme="sky"] #attachPreview{background:rgba(255,255,255,.94);border-color:#38bdf8;box-shadow:0 10px 30px rgba(2,132,199,.25)}
+html[data-theme="sky"] #in,html[data-theme="sky"] #vsInput{color:#0c2d48}
+html[data-theme="sky"] #in::placeholder,html[data-theme="sky"] #vsInput::placeholder{color:#0369a1}
+html[data-theme="sky"] #plus,html[data-theme="sky"] #mic,html[data-theme="sky"] #vsPlus{color:#0284c7;filter:none}
+html[data-theme="sky"] #menuBtn,html[data-theme="sky"] .top-capsule{background:rgba(255,255,255,.92);border-color:#7dd3fc;color:#075985}
+html[data-theme="sky"] .top-capsule button{color:#075985}
+html[data-theme="sky"] #topMenu,html[data-theme="sky"] #plusMenu,html[data-theme="sky"] .drawer-card{background:#f0f9ff;border-color:#7dd3fc;color:#0c2d48}
+html[data-theme="sky"] .tm-item,html[data-theme="sky"] .pm-item,html[data-theme="sky"] .drawer-main,html[data-theme="sky"] .drawer-row{color:#0c2d48}
+html[data-theme="sky"] #voiceScreen,html[data-theme="sky"] #splash{background:linear-gradient(180deg,#f0f9ff,#bae6fd);color:#0c2d48}
+html[data-theme="sky"] #vsStatus{color:#075985;text-shadow:none}
 </style>
+<script>(function(){var colors={navy:'#04061a',white:'#ffffff',purple:'#150826',sky:'#e0f2fe'};
+try{var _t=localStorage.getItem('amxoTheme');if(['white','purple','sky'].indexOf(_t)>=0)document.documentElement.dataset.theme=_t;}catch(e){}
+function mark(t){document.querySelectorAll('.theme-swatch').forEach(function(b){b.classList.toggle('on',b.dataset.themeSet===t);});}
+function apply(t){if(t==='navy')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',colors[t]||colors.navy);mark(t);
+try{localStorage.setItem('amxoTheme',t);}catch(e){}}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.theme-swatch');if(b)apply(b.dataset.themeSet);});
+document.addEventListener('DOMContentLoaded',function(){mark(document.documentElement.dataset.theme||'navy');});})();</script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="icon.png" alt=""><b>AMXO AI</b><small>مساعدك الذكي</small></div>
@@ -219,6 +281,8 @@ body.chat-locked #capsule{opacity:.55}
   <div class="top-capsule" id="topCapsule"><button type="button" id="dotsBtn" title="خيارات الدردشة" aria-label="خيارات الدردشة" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/><circle cx="12" cy="19" r="2.1" fill="currentColor"/></svg></button><button type="button" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.5"/><path d="m17.8 3.2 2.9 2.9L13 13.8l-3.6.7.7-3.6Z"/></svg></button></div>
 </header>
 <div id="topMenu" hidden role="menu" aria-label="خيارات الدردشة">
+<div class="theme-row" role="group" aria-label="ألوان التطبيق"><span class="tm-ico">🎨</span><span>الألوان</span><span class="theme-swatches"><button type="button" class="theme-swatch" data-theme-set="navy" title="كحلي" aria-label="كحلي"></button><button type="button" class="theme-swatch" data-theme-set="white" title="أبيض وأسود" aria-label="أبيض وأسود"></button><button type="button" class="theme-swatch" data-theme-set="purple" title="بنفسجي غامق" aria-label="بنفسجي غامق"></button><button type="button" class="theme-swatch" data-theme-set="sky" title="أزرق سماوي" aria-label="أزرق سماوي"></button></span></div>
+<div class="tm-sep"></div>
 <button type="button" class="tm-item" data-top="share" role="menuitem"><span class="tm-ico">⤴</span><span>مشاركة</span></button>
 <button type="button" class="tm-item" data-top="pin" role="menuitem"><span class="tm-ico">📌</span><span id="tmPinLabel">تثبيت</span></button>
 <button type="button" class="tm-item" data-top="lock" role="menuitem"><span class="tm-ico">🔒</span><span id="tmLockLabel">قفل الدردشة</span></button>
