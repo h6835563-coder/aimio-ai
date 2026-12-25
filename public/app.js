@@ -91,7 +91,7 @@ async function pullOrPushState() {
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function activeChat() { return state.conversations.find((c) => c.id === state.activeId) || null; }
-function assistantName() { return state.settings.assistantName.trim() || window.__appName || 'AIMIO AI'; }
+function assistantName() { return state.settings.assistantName.trim() || window.__appName || 'AMXO AI'; }
 
 function newChat() {
   const chat = { id: uid(), title: 'محادثة جديدة', createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
@@ -224,7 +224,7 @@ function messageEl(m) {
       const dl = document.createElement('a');
       dl.textContent = m.video ? 'تحميل الفيديو' : 'تحميل الصورة';
       dl.href = m.video || m.generatedImage;
-      dl.download = m.video ? 'aimio-video.mp4' : 'aimio-image.png';
+      dl.download = m.video ? 'aimo-video.mp4' : 'aimo-image.png';
       actions.appendChild(dl);
     }
     const copy = document.createElement('button');
