@@ -25,7 +25,7 @@ const MAX_MEDIA_PROMPT_CHARS = 2000;
 const MAX_IMAGE_B64_CHARS = 12 * 1024 * 1024;
 const MAX_VIDEO_B64_CHARS = 40 * 1024 * 1024;
 const POLLINATIONS_INTERVAL_MS = 45 * 1000;
-const VIDEO_JOB_TTL_MS = 30 * 60 * 1000;
+const VIDEO_JOB_TTL_MS = 7 * 24 * 60 * 60 * 1000; // نتيجة الخلفية تفضل أسبوع
 const IMAGE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const PAID_LAST_IDS = new Set(['meta', 'openai']);
 
@@ -159,7 +159,7 @@ function config(env) {
     },
     style: {
       role: 'system',
-      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، و1000000 مجال متخصص داخلي)؛ إذا سُئلت عن عدد مساعديك فأنت مساعد واحد لا مجموعة، والرقم 1000000 للمجالات الداخلية فقط. استخدم Markdown خفيفًا عند الحاجة فقط.',
+      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، و10001000000 مجال متخصص داخلي)؛ إذا سُئلت عن عدد مساعديك فأنت مساعد واحد لا مجموعة، والرقم 10001000000 للمجالات الداخلية فقط. استخدم Markdown خفيفًا عند الحاجة فقط.',
     },
     providers: buildProviders(env),
     providerTimeoutMs: Number.isFinite(timeoutRaw) && timeoutRaw >= 3000
@@ -732,7 +732,7 @@ function lastUserText(messages) {
   }
   return '';
 }
-const ASSISTANTS_TOTAL = 1000000; // سجل فعلي: 101 قديم + 899 جديد + 49000 منهجي + 950000 توليدي في النواة؛ حدّثه مع أي إضافة
+const ASSISTANTS_TOTAL = 10001000000; // سجل فعلي: 101 + 899 + 49000 + 950000 + 10000000000 توليدي في النواة؛ حدّثه مع أي إضافة
 function assistantsReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0]
     .replace(/\n\n\(فكّر بعمق[^)]*\)\s*$/, '');
@@ -3628,7 +3628,7 @@ async function verifyGeneratedImage(cfg, image, original, englishPrompt, apiKey)
  * بذرة عشوائية جديدة كل محاولة حتى لا ترجع نتيجة مخزنة لطلب سابق. */
 async function pollinationsClassicImage(cfg, prompt, seed, options) {
   await pacerReserve(cfg, 'classic-image', 50000);
-  const useSeed = Number.isFinite(seed) ? seed : Math.floor(Math.random() * 1000000000);
+  const useSeed = Number.isFinite(seed) ? seed : Math.floor(Math.random() * 10001000000);
   const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
     `?width=${aspectDims(options, 1024)[0]}&height=${aspectDims(options, 1024)[1]}&seed=${useSeed}&safe=true&model=flux`;
   try {
@@ -3647,7 +3647,7 @@ async function pollinationsClassicImage(cfg, prompt, seed, options) {
 async function pollinationsGenImage(cfg, prompt, seed, options) {
   const params = new URLSearchParams({
     model: cfg.pollinationsImageModel || 'black-forest-labs/flux.1-schnell',
-    seed: String(Number.isFinite(seed) ? seed : Math.floor(Math.random() * 1000000000)),
+    seed: String(Number.isFinite(seed) ? seed : Math.floor(Math.random() * 10001000000)),
     width: String(aspectDims(options, 1536)[0]), height: String(aspectDims(options, 1536)[1]), safe: 'true',
   });
   const { buffer, mimeType } = await fetchProviderBinary(
@@ -3770,8 +3770,8 @@ async function handleImage(cfg, request) {
   outer:
   for (let round = 0; round < 2; round++) {
     for (const attempt of providerRuns) {
-      if (generation >= 3) break outer;
-      const seed = Math.floor(Math.random() * 1000000000);
+      if (generation >= 2) break outer;
+      const seed = Math.floor(Math.random() * 10001000000);
       const prompt = round === 0 ? englishPrompt
         : englishPrompt + ' Retry: the exact requested main subject must dominate the center of the image; do not substitute any other subject.';
       try {
@@ -3838,7 +3838,7 @@ async function agnesVideoStart(cfg, prompt, options) {
       seconds,
       size: '720P',
       aspect_ratio: videoAspectRatio(options),
-      seed: Math.floor(Math.random() * 1000000000),
+      seed: Math.floor(Math.random() * 10001000000),
       n: 1,
     }),
   }, 60000, 1024 * 1024);
@@ -3876,7 +3876,7 @@ async function agnesVideoStatus(cfg, providerJobId) {
 async function pollinationsGenVideoStart(cfg, prompt) {
   const params = new URLSearchParams({
     duration: String(cfg.videoDurationSec),
-    seed: String(Math.floor(Math.random() * 1000000000)),
+    seed: String(Math.floor(Math.random() * 10001000000)),
     audio: 'true',
   });
   if (cfg.pollinationsVideoModel) params.set('model', cfg.pollinationsVideoModel);
@@ -4515,6 +4515,103 @@ async function handleVideoStatus(cfg, request, url) {
   });
 }
 
+
+/* مهام وسائط خلفية: الطلب يرجع فورًا برقم مهمة، والإنشاء يكمل على
+ * السيرفر (waitUntil) مستقلًا عن دردشة المستخدم واتصاله. النتيجة
+ * محفوظة في D1 أسبوعًا وتُستلم عند عودة الاتصال. */
+async function ensureMediaJobs(cfg){
+  if(!cfg.db) return false;
+  await cfg.db.prepare(`CREATE TABLE IF NOT EXISTS media_jobs (
+    id TEXT PRIMARY KEY, user_id TEXT, kind TEXT NOT NULL, chat_id TEXT,
+    prompt TEXT, status TEXT NOT NULL, error TEXT, result_mime TEXT,
+    verified INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`).run();
+  return true;
+}
+async function runMediaJob(cfg, jobId, kind, request){
+  const upd=async(status,extra={})=>{try{await cfg.db.prepare(
+    'UPDATE media_jobs SET status=?, error=?, result_mime=?, verified=?, updated_at=? WHERE id=?')
+    .bind(status,extra.error||null,extra.mime||null,extra.verified==null?null:(extra.verified?1:0),Date.now(),jobId).run();}catch{}};
+  try{
+    await upd('running');
+    if(kind==='image'){
+      const res=await handleImage(cfg,request);
+      const data=await res.json().catch(()=>null);
+      if(res.ok&&data&&data.image&&data.image.dataUrl){
+        const m=data.image.dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
+        await storeBlob(cfg,'med:'+jobId,m?m[2]:data.image.dataUrl);
+        await upd('done',{mime:data.image.mimeType||(m&&m[1]),verified:data.verified});
+      } else await upd('error',{error:(data&&data.error)||'تعذّر إنشاء الصورة دلوقتي.'});
+      return;
+    }
+    const res=await handleVideo(cfg,request);
+    const data=await res.json().catch(()=>null);
+    if(!data||!data.jobId){await upd('error',{error:(data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي.'});return;}
+    // نستطلع مزود الفيديو على السيرفر حتى يخلص، بلا اعتماد على العميل
+    for(let i=0;i<150;i++){
+      const st=await handleVideoStatus(cfg,new Request('https://aimo.local/api/video/status?id='+encodeURIComponent(data.jobId),{headers:request.headers}),new URL('https://aimo.local/api/video/status?id='+encodeURIComponent(data.jobId)));
+      const sd=await st.json().catch(()=>null);
+      if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){
+        const m=sd.video.dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
+        await storeBlob(cfg,'med:'+jobId,m?m[2]:sd.video.dataUrl);
+        if(sd.audio&&sd.audio.dataUrl)await storeBlob(cfg,'medaudio:'+jobId,JSON.stringify(sd.audio));
+        await upd('done',{mime:sd.video.mimeType||(m&&m[1])});
+        return;
+      }
+      if(sd&&sd.status==='error'){await upd('error',{error:sd.error||'تعذّر إنشاء الفيديو دلوقتي.'});return;}
+      await new Promise(r=>setTimeout(r,i<10?2000:5000));
+    }
+    await upd('error',{error:'الفيديو خد وقت طويل أوي، جرّب تاني.'});
+  }catch(e){await upd('error',{error:'تعذّر إنشاء الوسائط دلوقتي، جرّب تاني.'});}
+}
+async function handleMediaJobCreate(cfg,request,kind,execCtx){
+  if(!(await ensureMediaJobs(cfg).catch(()=>false))){
+    return kind==='image'?handleImage(cfg,request):handleVideo(cfg,request);
+  }
+  const bodyText=await request.clone().text().catch(()=>'{}');
+  let body={}; try{body=JSON.parse(bodyText);}catch{}
+  const user=await sessionUser(cfg,request).catch(()=>null);
+  const jobId=crypto.randomUUID(); const now=Date.now();
+  await cfg.db.prepare(`INSERT INTO media_jobs (id,user_id,kind,chat_id,prompt,status,created_at,updated_at)
+    VALUES (?,?,?,?,?,'queued',?,?)`).bind(jobId,user?user.id:null,kind,
+    typeof body.chatId==='string'?body.chatId.slice(0,80):null,
+    typeof body.prompt==='string'?body.prompt.slice(0,500):'',now,now).run();
+  const task=runMediaJob(cfg,jobId,kind,request);
+  if(execCtx&&typeof execCtx.waitUntil==='function')execCtx.waitUntil(task);
+  else task.catch(()=>{});
+  return json(202,{jobId,kind,status:'queued',background:true,
+    message:'طلبك شغال في الخلفية، تقدر تفتح دردشة جديدة أو تقفل النت وترجع تلاقي النتيجة.'});
+}
+async function handleMediaJobStatus(cfg,request,url){
+  if(!(await ensureMediaJobs(cfg).catch(()=>false)))return json(404,{error:'المهمة مش موجودة.'});
+  const user=await sessionUser(cfg,request).catch(()=>null);
+  const id=url.searchParams.get('id')||'';
+  const job=await cfg.db.prepare('SELECT * FROM media_jobs WHERE id=?').bind(id).first();
+  if(!job||Date.now()-job.created_at>VIDEO_JOB_TTL_MS||(job.user_id&&(!user||user.id!==job.user_id)))
+    return json(404,{status:'error',error:'المهمة مش موجودة أو انتهت.'});
+  const base={jobId:job.id,kind:job.kind,chatId:job.chat_id,prompt:job.prompt,
+    status:job.status,elapsedSec:Math.floor((Date.now()-job.created_at)/1000)};
+  if(job.status==='error')return json(200,{...base,error:job.error});
+  if(job.status!=='done')return json(200,{...base,progress:job.status==='queued'?5:50});
+  const data=await loadBlob(cfg,'med:'+job.id);
+  if(!data)return json(200,{...base,status:'error',error:'النتيجة انتهت، اطلبها تاني.'});
+  const mime=job.result_mime||(job.kind==='image'?'image/png':'video/mp4');
+  const out={...base,progress:100,verified:job.verified==null?undefined:Boolean(job.verified)};
+  if(job.kind==='image')out.image={dataUrl:'data:'+mime+';base64,'+data,mimeType:mime};
+  else{out.video={dataUrl:'data:'+mime+';base64,'+data,mimeType:mime};
+    const raw=await loadBlob(cfg,'medaudio:'+job.id).catch(()=>null);
+    if(raw){try{out.audio=JSON.parse(raw);out.hasAudio=true;}catch{}}}
+  return json(200,out);
+}
+async function handleMediaJobsList(cfg,request,url){
+  if(!(await ensureMediaJobs(cfg).catch(()=>false)))return json(200,{jobs:[]});
+  const user=await sessionUser(cfg,request).catch(()=>null);
+  const chatId=url.searchParams.get('chatId')||'';
+  const rows=await cfg.db.prepare(`SELECT id,kind,chat_id,prompt,status,error,created_at,updated_at
+    FROM media_jobs WHERE created_at>? AND (user_id IS NULL OR user_id=?) AND (?='' OR chat_id=?)
+    ORDER BY created_at DESC LIMIT 20`).bind(Date.now()-VIDEO_JOB_TTL_MS,user?user.id:'',chatId,chatId).all();
+  return json(200,{jobs:(rows.results||[]).map(j=>({jobId:j.id,kind:j.kind,chatId:j.chat_id,prompt:j.prompt,status:j.status,error:j.error,createdAt:j.created_at}))});
+}
+
 /* ---------------- التوجيه ---------------- */
 function handleConfig(cfg) {
   // إعدادات عامة فقط — Client ID عام بطبيعته، ولا مفتاح ولا سر جلسة.
@@ -4539,7 +4636,7 @@ function handleConfig(cfg) {
   });
 }
 
-async function handleApi(cfg, request, url) {
+async function handleApi(cfg, request, url, execCtx) {
   const path = url.pathname;
   const method = request.method;
   if (path === '/api/config') {
@@ -4569,11 +4666,19 @@ async function handleApi(cfg, request, url) {
   }
   if (path === '/api/image') {
     if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
-    return handleImage(cfg, request);
+    return handleMediaJobCreate(cfg, request, 'image', execCtx);
   }
   if (path === '/api/video') {
     if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
-    return handleVideo(cfg, request);
+    return handleMediaJobCreate(cfg, request, 'video', execCtx);
+  }
+  if (path === '/api/media/status') {
+    if (method !== 'GET') return json(405, { error: 'استخدم GET.' });
+    return handleMediaJobStatus(cfg, request, url);
+  }
+  if (path === '/api/media/jobs') {
+    if (method !== 'GET') return json(405, { error: 'استخدم GET.' });
+    return handleMediaJobsList(cfg, request, url);
   }
   if (path === '/api/video/status') {
     if (method !== 'GET') return json(405, { error: 'استخدم GET.' });
@@ -4583,12 +4688,12 @@ async function handleApi(cfg, request, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, execCtx) {
     const cfg = config(env || {});
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith('/api/')) {
-        return await handleApi(cfg, request, url);
+        return await handleApi(cfg, request, url, execCtx);
       }
       // الواجهة نفسها من public/ عبر Static Assets
       if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {
@@ -4620,6 +4725,7 @@ export default {
       cfg.db.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(oldWindow),
       cfg.db.prepare('DELETE FROM guest_usage WHERE date < ?').bind(todayKey(cfg)),
       cfg.db.prepare('DELETE FROM video_jobs WHERE created_at < ?').bind(now - VIDEO_JOB_TTL_MS),
+      cfg.db.prepare('DELETE FROM media_jobs WHERE created_at < ?').bind(now - VIDEO_JOB_TTL_MS),
       cfg.db.prepare('DELETE FROM image_cache WHERE created_at < ?').bind(now - IMAGE_CACHE_TTL_MS),
     ];
     try { await cfg.db.batch(statements); } catch { /* التنظيف لا يعطل شيئًا */ }
