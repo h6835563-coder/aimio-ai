@@ -1504,6 +1504,181 @@ function unitReplyText(messages) {
   return `${vFmt.text} ${from.name} = ${rFmt.text} ${to.name}${approx} يا حبيبي ♥️`;
 }
 
+/* حاسبة العمر وفروق التواريخ الفورية: محلية تمامًا على السيرفر، بلا أي
+ * مزود أو حد يومي. لا تعمل إلا بقصد صريح (عمري/اتولدت/الفرق بين/فاضل
+ * كام يوم/يوم ايه/بعد كام يوم) مع تاريخ صالح، حتى لا تخطف كلامًا عامًا
+ * ولا أسعارًا ولا مواقيت. التواريخ: 15/3/2000 أو 2000-03-15 أو
+ * 15 مارس 2000، وبأرقام عربية أيضًا. */
+const AR_MONTHS = {
+  'يناير': 1, 'فبراير': 2, 'مارس': 3, 'ابريل': 4, 'أبريل': 4, 'مايو': 5,
+  'يونيو': 6, 'يونيه': 6, 'يوليو': 7, 'يوليه': 7, 'اغسطس': 8, 'أغسطس': 8,
+  'سبتمبر': 9, 'اكتوبر': 10, 'أكتوبر': 10, 'نوفمبر': 11, 'ديسمبر': 12,
+  'كانون الثاني': 1, 'شباط': 2, 'اذار': 3, 'آذار': 3, 'نيسان': 4, 'ايار': 5,
+  'أيار': 5, 'حزيران': 6, 'تموز': 7, 'اب': 8, 'آب': 8, 'ايلول': 9, 'أيلول': 9,
+  'تشرين الاول': 10, 'تشرين الأول': 10, 'تشرين الثاني': 11, 'كانون الاول': 12,
+  'كانون الأول': 12,
+};
+const AR_WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const AR_MONTH_NAMES = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function westernDigits(text) {
+  return String(text || '')
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+}
+function validYmd(y, m, d) {
+  if (!(y >= 1900 && y <= 2200 && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return { y, m, d, utc: dt.getTime() };
+}
+function parseDatesIn(text) {
+  const t = westernDigits(text);
+  const found = [];
+  const push = (y, m, d, raw) => {
+    const v = validYmd(Number(y), Number(m), Number(d));
+    found.push(v ? { ...v, raw, invalid: false } : { raw, invalid: true });
+  };
+  // YYYY-MM-DD أو YYYY/MM/DD
+  for (const m of t.matchAll(/(?<!\d)(19\d{2}|20\d{2}|21\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/g)) {
+    push(m[1], m[2], m[3], m[0]);
+  }
+  if (!found.length) {
+    // DD/MM/YYYY (الترتيب المصري) وDD-MM-YYYY وDD.MM.YYYY
+    for (const m of t.matchAll(/(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](19\d{2}|20\d{2}|21\d{2})(?!\d)/g)) {
+      push(m[3], m[2], m[1], m[0]);
+    }
+  }
+  if (!found.length) {
+    // 15 مارس 2000
+    const names = Object.keys(AR_MONTHS).sort((a, b) => b.length - a.length)
+      .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const re = new RegExp('(?<!\\d)(\\d{1,2})\\s+(' + names + ')\\s+(19\\d{2}|20\\d{2}|21\\d{2})(?!\\d)', 'g');
+    for (const m of t.matchAll(re)) push(m[3], AR_MONTHS[m[2]], m[1], m[0]);
+  }
+  return found;
+}
+function fmtYmd(v) {
+  return `${v.d} ${AR_MONTH_NAMES[v.m]} ${v.y}`;
+}
+function ymdBreakdown(from, to) {
+  // فرق تقويمي سنوات/شهور/أيام من from إلى to (to >= from)
+  let years = to.y - from.y;
+  let months = to.m - from.m;
+  let days = to.d - from.d;
+  if (days < 0) {
+    months -= 1;
+    const prevMonthDays = new Date(Date.UTC(to.y, to.m - 1, 0)).getUTCDate();
+    days += prevMonthDays;
+  }
+  if (months < 0) { years -= 1; months += 12; }
+  return { years, months, days };
+}
+function pluralAr(n, one, two, few, many) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return `${n.toLocaleString('en-US')} ${few}`;
+  return `${n.toLocaleString('en-US')} ${many}`;
+}
+function breakdownText(b) {
+  const parts = [];
+  if (b.years) parts.push(pluralAr(b.years, 'سنة واحدة', 'سنتين', 'سنين', 'سنة'));
+  if (b.months) parts.push(pluralAr(b.months, 'شهر واحد', 'شهرين', 'شهور', 'شهر'));
+  if (b.days || !parts.length) parts.push(pluralAr(b.days, 'يوم واحد', 'يومين', 'أيام', 'يوم'));
+  return parts.join(' و');
+}
+function todayYmd(now, timeZone) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timeZone || 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric',
+    }).formatToParts(now);
+    const o = {}; parts.forEach((x) => { o[x.type] = parseInt(x.value, 10); });
+    return validYmd(o.year, o.month, o.day);
+  } catch {
+    return validYmd(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate());
+  }
+}
+function ageReplyText(messages, now, timeZone) {
+  const raw = lastUserText(messages);
+  if (!raw || raw.length > 220) return null;
+  const t = normalizeAr(westernDigits(raw));
+  const dates = parseDatesIn(raw);
+  const valid = dates.filter((d) => !d.invalid);
+  const today = todayYmd(now instanceof Date ? now : new Date(), timeZone);
+  if (!today) return null;
+
+  const ageIntent = /(عمري|عمره|عمرها|عمرك|اتولدت|اتولد|مولود|مواليد|تاريخ ميلاد|ميلادي|عيد ميلاد)/.test(t);
+  const diffIntent = /(الفرق بين|فرق بين|كام يوم بين|عدد الايام بين|من .{0,30} لحد|من .{0,30} الي)/.test(t);
+  const untilIntent = /(فاضل كام يوم|كام يوم فاضل|باقي كام يوم|كام يوم باقي|عدي كام يوم|كام يوم عدي|مر كام يوم)/.test(t);
+  const weekdayIntent = /(يوم ايه|ايه اليوم|يوافق يوم|يوم الاسبوع|هيبقي يوم|كان يوم)/.test(t);
+  const shiftMatch = t.match(/(بعد|قبل)\s+(\d{1,4})\s*(يوم|ايام|أيام|اسبوع|أسابيع|اسابيع)/);
+  if (!ageIntent && !diffIntent && !untilIntent && !weekdayIntent && !shiftMatch) return null;
+  if (!dates.length) return null; // قصد بلا تاريخ: يروح للموديل يكمل معاه
+  if (!valid.length) {
+    return 'التاريخ ده مش موجود في التقويم يا حبيبي، راجع اليوم والشهر والسنة واكتبه تاني زي 15/3/2000.';
+  }
+
+  // بعد/قبل عدد أيام من تاريخ
+  if (shiftMatch && valid.length === 1) {
+    const n = Number(shiftMatch[2]) * (/اسبوع|أسابيع|اسابيع/.test(shiftMatch[3]) ? 7 : 1);
+    if (n > 36500) return null;
+    const base = valid[0];
+    const target = new Date(base.utc + (shiftMatch[1] === 'بعد' ? n : -n) * 86400000);
+    const tv = validYmd(target.getUTCFullYear(), target.getUTCMonth() + 1, target.getUTCDate());
+    if (!tv) return null;
+    const wd = AR_WEEKDAYS[target.getUTCDay()];
+    return `${shiftMatch[1]} ${pluralAr(n, 'يوم واحد', 'يومين', 'أيام', 'يوم')} من ${fmtYmd(base)} يبقى ${wd} ${fmtYmd(tv)} يا حبيبي ♥️`;
+  }
+
+  // الفرق بين تاريخين
+  if (diffIntent && valid.length >= 2) {
+    let [a, b] = [valid[0], valid[1]];
+    if (a.utc > b.utc) [a, b] = [b, a];
+    const days = Math.round((b.utc - a.utc) / 86400000);
+    const weeks = Math.floor(days / 7);
+    const rem = days % 7;
+    const weekText = weeks
+      ? `، يعني ${pluralAr(weeks, 'أسبوع واحد', 'أسبوعين', 'أسابيع', 'أسبوع')}${rem ? ' و' + pluralAr(rem, 'يوم واحد', 'يومين', 'أيام', 'يوم') : ''}`
+      : '';
+    return `الفرق بين ${fmtYmd(a)} و${fmtYmd(b)} هو ${pluralAr(days, 'يوم واحد', 'يومين', 'أيام', 'يوم')}${weekText}، وبالتقويم ${breakdownText(ymdBreakdown(a, b))} يا حبيبي ♥️`;
+  }
+
+  const d0 = valid[0];
+
+  // فاضل/عدى كام يوم على تاريخ
+  if (untilIntent && valid.length === 1) {
+    const days = Math.round((d0.utc - today.utc) / 86400000);
+    if (days > 0) return `فاضل ${pluralAr(days, 'يوم واحد', 'يومين', 'أيام', 'يوم')} على ${fmtYmd(d0)} يا حبيبي ♥️`;
+    if (days < 0) return `عدى ${pluralAr(-days, 'يوم واحد', 'يومين', 'أيام', 'يوم')} من ${fmtYmd(d0)} لحد النهارده يا حبيبي ♥️`;
+    return `${fmtYmd(d0)} هو النهارده نفسه يا حبيبي ♥️`;
+  }
+
+  // العمر من تاريخ الميلاد
+  if (ageIntent && valid.length === 1) {
+    if (d0.utc > today.utc) {
+      return `تاريخ الميلاد ${fmtYmd(d0)} لسه في المستقبل يا حبيبي، راجعه واكتبه تاني.`;
+    }
+    const age = ymdBreakdown(d0, today);
+    const totalDays = Math.round((today.utc - d0.utc) / 86400000);
+    const bornWd = AR_WEEKDAYS[new Date(d0.utc).getUTCDay()];
+    let next = validYmd(today.y, d0.m, d0.d);
+    if (!next || next.utc < today.utc) next = validYmd(today.y + 1, d0.m, d0.d) ||
+      validYmd(today.y + 1, d0.m, 28); // 29 فبراير في سنة مش كبيسة
+    const toNext = next ? Math.round((next.utc - today.utc) / 86400000) : null;
+    const nextText = toNext === 0
+      ? ' والنهارده عيد الميلاد، كل سنة وانت طيب 🎂'
+      : toNext !== null ? ` وعيد الميلاد الجاي بعد ${pluralAr(toNext, 'يوم واحد', 'يومين', 'أيام', 'يوم')}.` : '';
+    return `العمر ${breakdownText(age)} يا حبيبي ♥️ مولود يوم ${bornWd} ${fmtYmd(d0)}، يعني عشت ${totalDays.toLocaleString('en-US')} يوم لحد النهارده.${nextText}`;
+  }
+
+  // يوم الأسبوع لتاريخ
+  if (weekdayIntent && valid.length === 1) {
+    const wd = AR_WEEKDAYS[new Date(d0.utc).getUTCDay()];
+    return `${fmtYmd(d0)} يوافق يوم ${wd} يا حبيبي ♥️`;
+  }
+  return null;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -1845,6 +2020,16 @@ async function handleChat(cfg, request) {
   if (isCreatorQuestion(sanitized)) {
     return json(200, {
       reply: IDENTITY_REPLY,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // العمر وفروق التواريخ: محلي فوري قبل الحاسبة حتى لا تُقرأ التواريخ
+  // كقسمة، وبعد الصلاة والتاريخ والصانع حتى لا يخطف أسئلتهم.
+  const ageReply = ageReplyText(sanitized, clientNowDate(data), data && data.timezone);
+  if (ageReply) {
+    return json(200, {
+      reply: ageReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -3353,4 +3538,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { greetingReplyText, calcReplyText, unitReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
