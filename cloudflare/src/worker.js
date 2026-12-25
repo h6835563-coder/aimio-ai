@@ -1117,18 +1117,89 @@ function cleanReplyText(reply) {
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 const IDENTITY_REPLY = 'أنا AIMO AI، أنشأني وطوّرني أحمد مصطفى.';
+/* حارس الهوية: أسماء نماذج/شركات أخرى لا تُرفض لمجرد ذكرها كمعلومة عن
+ * غيرنا، بل فقط حين يدّعي الرد أنها هو نفسه أو صانعه/مطوّره. عبارات
+ * الربط بمزوّد تُحذف على مستوى الجملة الجزئية (clause) فيبقى باقي
+ * المعنى، ولو لم يبقَ شيء مفيد يرجع رد آمن قصير. أرقام الانتظار
+ * تتحول لصيغة بلا رقم. */
+const GUARD_NAME_EN = '(?:Gemini|ChatGPT|GPT(?:[- ]?\\d+(?:\\.\\d+)?)?|Claude|Llama|Copilot|Grok|DeepSeek|Mistral|Qwen|OpenAI|Anthropic|Microsoft|Meta|Google|NVIDIA|Nemotron|Bard|Siri|Alexa|Perplexity|Cohere)';
+const GUARD_NAME_AR = '(?:جيميناي|جيميني|شات\\s*جي\\s*بي\\s*تي|شات\\s*جيبيتي|كلود|لاما|كوبايلوت|كوبيلوت|جروك|ديب\\s*سيك|ديبسيك|ميسترال|كوين|أوبن\\s*إيه\\s*آي|اوبن\\s*ايه\\s*اي|أوبن\\s*اي\\s*آي|أنثروبيك|انثروبيك|مايكروسوفت|ميتا|جوجل|غوغل|إنفيديا|انفيديا|نيموترون|سيري|أليكسا|اليكسا|بيربلكسيتي)';
+const GUARD_NAME = `(?:${GUARD_NAME_EN}|${GUARD_NAME_AR})`;
+const GUARD_DESC_AR = '(?:نموذج\\s+لغوي|نموذج\\s+ذكاء\\s+اصطناعي|مساعد\\s+ذكاء\\s+اصطناعي|مساعد\\s+افتراضي|نموذج|مساعد)';
+const GUARD_CREATOR_VERB_AR = '(?:أنشأني|انشأني|طوّرني|طورني|درّبني|دربني|صنعني|عملني|بناني|صمّمني|صممني|أنشأتني|انشأتني|طوّرتني|طورتني|درّبتني|دربتني|صنعتني|عملتني)';
+const GUARD_WRONG_IDENTITY = [
+  // «أنا X» / «اسمي X» / «أنا مساعد اسمه X»
+  new RegExp(`(?:أنا|انا)\\s+(?:هو\\s+|هي\\s+)?(?:${GUARD_DESC_AR}\\s+(?:اسمه|اسمها|يُدعى|يدعى)\\s+)?${GUARD_NAME}(?![\\u0621-\\u064AA-Za-z])`, 'i'),
+  new RegExp(`(?:اسمي|إسمي)\\s+${GUARD_NAME}(?![\\u0621-\\u064AA-Za-z])`, 'i'),
+  // «أنا نموذج لغوي طوّرته/من شركة X» و«أنا من تطوير/تابع لـ X»
+  new RegExp(`(?:أنا|انا)\\s+${GUARD_DESC_AR}\\s+[^.!؟?\\n]{0,30}?(?:طوّرته|طورته|طوّرها|طورها|أنشأته|انشأته|صنعته|درّبته|دربته|من\\s+تطوير|من\\s+صنع|من\\s+إنشاء|من|تابع\\s+لـ?|طوّرني|طورني)\\s*(?:شركة\\s+)?${GUARD_NAME}(?![\\u0621-\\u064AA-Za-z])`, 'i'),
+  new RegExp(`(?:أنا|انا)\\s+(?:من\\s+(?:تطوير|صنع|إنشاء|انشاء)|تابع\\s+لـ?|منتج\\s+من|من\\s+شركة)\\s*(?:شركة\\s+)?(?!أحمد(?![\\u0621-\\u064A])|احمد(?![\\u0621-\\u064A]))[\\u0600-\\u06FFA-Za-z]`, 'i'),
+  // جملة تبدأ بوصف النموذج وصانعه بلا فاعل آخر: «نموذج لغوي طوّرته شركة X»
+  new RegExp(`(?:^|[.!؟?\\n]\\s*)(?:نموذج\\s+لغوي|مساعد\\s+ذكاء\\s+اصطناعي|نموذج\\s+ذكاء\\s+اصطناعي)\\s+(?:طوّرته|طورته|طوّرها|طورها|أنشأته|انشأته|صنعته|درّبته|دربته|من\\s+تطوير|من\\s+صنع|من)\\s*(?:شركة\\s+)?${GUARD_NAME}(?![\\u0621-\\u064AA-Za-z])`, 'i'),
+  // «طوّرني/أنشأني/درّبني/صنعني X» لأي صانع غير أحمد، مع سلسلة أفعال
+  new RegExp(`${GUARD_CREATOR_VERB_AR}(?:\\s+و[\\u0600-\\u06FF]+ني)*\\s+(?:هو\\s+|هي\\s+)?(?!أحمد(?![\\u0621-\\u064A])|احمد(?![\\u0621-\\u064A])|عشان(?![\\u0621-\\u064A])|لأجل(?![\\u0621-\\u064A])|بهدف(?![\\u0621-\\u064A])|من\\s+أجل|و[\\u0600-\\u06FF]+ني(?![\\u0621-\\u064A]))[\\u0600-\\u06FFA-Za-z]`, 'i'),
+  // «مطوّري/صانعي/منشئي/مالكي X» غير أحمد
+  /(?:مطوّري|مطوري|صانعي|منشئي|مالكي|مدرّبي|مدربي)\s+(?:هو\s+|هي\s+)?(?!أحمد(?![\u0621-\u064A])|احمد(?![\u0621-\u064A]))[\u0600-\u06FFA-Za-z]/i,
+  // «تم تطويري بواسطة X» / «تطويري من قبل X»
+  /(?:تم\s+)?(?:تطويري|إنشائي|انشائي|تدريبي|صنعي|بنائي|تصميمي)\s+(?:بواسطة|من\s+قبل|على\s+يد)\s+(?!أحمد(?![\u0621-\u064A])|احمد(?![\u0621-\u064A]))[\u0600-\u06FFA-Za-z]/i,
+  // English: I am X / my name is X
+  new RegExp(`\\b(?:I\\s+am|I'm|my\\s+name\\s+is)\\s+(?:an?\\s+)?(?:AI\\s+)?(?:language\\s+model\\s+|assistant\\s+|model\\s+)?(?:called\\s+|named\\s+)?${GUARD_NAME_EN}\\b`, 'i'),
+  // English: I ... created/developed/trained by X (غير أحمد)
+  /\bI\b[^.!?\n]{0,60}?\b(?:created|developed|trained|made|built|owned)\s+by\s+(?!Ahmed\b|Ahmad\b)[A-Za-z]/i,
+  // English: جملة تبدأ بـ developed by X بلا فاعل آخر، وmy creator is X
+  /(?:^|[.!?\n]\s*)(?:created|developed|trained|made|built)\s+by\s+(?!Ahmed\b|Ahmad\b)[A-Za-z]/i,
+  /\bmy\s+(?:creator|developer|owner|maker)\s+is\s+(?!Ahmed\b|Ahmad\b)[A-Za-z]/i,
+];
+const GUARD_PROVIDER_CLAUSE = [
+  /(?:أنا|انا)\s+(?:متصل|مربوط|مرتبط)\s+(?:بـ|ب|مع)/,
+  /^\s*(?:و\s*)?(?:متصل|مربوط|مرتبط)\s+(?:بـ|ب|مع)/,
+  new RegExp(`(?:^|[\\s،,؛;.!؟?و])(?:أنا|انا|بشتغل|أشتغل|اشتغل|أعمل|اعمل|شغال|ردودي|ردي|بجيب|أجيب|اجيب|أستخدم|استخدم|بستخدم)(?![\\u0621-\\u064A])[^،,؛;.!؟?\\n]{0,40}?(?:عبر|من\\s+خلال|عن\\s+طريق|بواسطة)\\s+(?:مزوّد|مزود|API|واجهة\\s+برمجة|${GUARD_NAME})`, 'i'),
+  /(?:^|[\s،,؛;.!؟?و])(?:أستخدم|استخدم|بستخدم)\s+(?:API|واجهة\s+برمجة|مزوّد|مزود)/i,
+  /^\s*(?:و\s*)?(?:عبر|من\s+خلال|عن\s+طريق)\s+(?:مزوّد|مزود|API)/i,
+  /(?:عبر|من\s+خلال|عن\s+طريق)\s+(?:مزوّد|مزود)\s+(?:خارجي|خارجية)/,
+  /\bI(?:'m|\s+am)?\s+(?:connected|linked|powered)\b/i,
+  /^\s*powered\s+by\b/i,
+  /\b(?:I|my\s+(?:replies|responses|answers))\b[^.!?\n]{0,40}?\b(?:via|through)\s+(?:an?\s+)?(?:API|provider)\b/i,
+  /^\s*(?:via|through)\s+(?:an?\s+)?(?:API|provider)\b/i,
+];
+function stripProviderClauses(r) {
+  const parts = r.split(/([.!؟?؛;\n]+|،|,)/);
+  let dropped = false;
+  let out = '';
+  for (let i = 0; i < parts.length; i += 2) {
+    const clause = parts[i] || '';
+    const delim = parts[i + 1] || '';
+    if (clause.trim() && GUARD_PROVIDER_CLAUSE.some((re) => re.test(clause))) {
+      dropped = true;
+      continue;
+    }
+    out += clause + delim;
+  }
+  if (!dropped) return r;
+  out = out.replace(/^\s*[،,؛;]\s*/, '').replace(/^\s*و\s+/, '')
+    .replace(/\s+([.!؟?،,؛;])/g, '$1').replace(/[،,]\s*([.!؟?])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ').trim();
+  if (!/[\u0600-\u06FFA-Za-z]/.test(out) || out.length < 4) {
+    return 'أنا هنا معاك يا حبيبي، قولي أقدر أساعدك في إيه؟';
+  }
+  return out;
+}
 function guardReply(reply) {
   let r = cleanReplyText(reply);
   r = r.replace(/أحمد\s+حمو/g, 'أحمد مصطفى').replace(/احمد\s+حمو/g, 'أحمد مصطفى');
   r = r.replace(/\bAIMIO\b/gi, 'AIMO');
-  const wrongIdentity =
-    /(?:أنا|انا|I am|I'm)\s+(?:Gemini|ChatGPT|GPT[- ]?\d*|جيميناي|شات جي بي تي|نيموترون)/i.test(r) ||
-    /(?:أنشأني|انشأني|طوّرني|طورني|درّبني|دربني|صنعني|عملني|صاحبي|مالكي|مطوّري|مطوري|صانعي|منشئي)\s+(?:هو\s+|هي\s+)?(?!أحمد مصطفى|احمد مصطفى)[\u0600-\u06FFA-Za-z]/i.test(r) ||
-    /(?:created|developed|made|trained|owned) by\s+(?!Ahmed Mostafa|Ahmad Mostafa)[A-Za-z]/i.test(r) ||
-    /(?:شركة|company)\s+(?:Google|OpenAI|Meta|NVIDIA|جوجل|ميتا)/i.test(r);
-  if (wrongIdentity) return IDENTITY_REPLY;
-  if (r.length < 240 && /(?:أنشأني|انشأني|طوّرني|طورني|صنعني|عملني)/.test(r)) return IDENTITY_REPLY;
-  r = r.replace(/استنى\s*\d+\s*(?:ثانية|ثواني|دقيقة|دقايق)/g, 'استنى لحظة');
+  if (GUARD_WRONG_IDENTITY.some((re) => re.test(r))) return IDENTITY_REPLY;
+  // رد قصير يذكر صانعًا بلا أحمد: هوية ناقصة/خاطئة، نرجع الهوية الصحيحة.
+  if (r.length < 240 && new RegExp(GUARD_CREATOR_VERB_AR).test(r) &&
+      !/أحمد|احمد/.test(r)) return IDENTITY_REPLY;
+  // أرقام الانتظار عربيًا وإنجليزيًا، بأرقام غربية أو عربية أو مكتوبة.
+  const numAr = '(?:\\d+(?:[.,]\\d+)?|[٠-٩]+|[۰-۹]+|واحدة|واحد|اتنين|اثنين|ثلاثة|تلاتة|أربعة|اربعة|خمسة|خمس|ستة|سبعة|ثمانية|تمانية|تسعة|عشرة|عشر|عشرين|ثلاثين|تلاتين|أربعين|اربعين|خمسين|ستين|تسعين|مائة|مية)';
+  const unitAr = '(?:ثانية|ثواني|ثوانٍ|ثوان|ثانيتين|دقيقة|دقائق|دقايق|دقيقتين)';
+  r = r.replace(new RegExp(`(استنى|استني|انتظر|انتظري|الانتظار|انتظار|اصبر|اصبري|مستني)\\s*(?:حوالي\\s+|تقريبًا\\s+|لمدة\\s+|مدة\\s+)?${numAr}\\s*${unitAr}`, 'g'), '$1 لحظة');
+  r = r.replace(new RegExp(`(استنى|استني|انتظر|انتظري|اصبر|اصبري)\\s+(?:حوالي\\s+|تقريبًا\\s+)?${numAr}(?=\\s*(?:[.!؟?,،]|$))`, 'g'), '$1 لحظة');
+  r = r.replace(/\b(please\s+wait|wait|waiting)\s+(?:for\s+)?(?:\d+(?:[.,]\d+)?|one|two|three|four|five|ten|twenty|thirty|sixty)\s*(?:seconds?|secs?|s|minutes?|mins?|m)\b/gi, '$1 a moment');
+  r = r.replace(/\b(wait(?:ing)?\s+time)\s*(?:is|:)?\s*\d+(?:[.,]\d+)?\s*(?:seconds?|secs?|minutes?|mins?)\b/gi, '$1 is a moment');
+  r = stripProviderClauses(r);
   return r;
 }
 
