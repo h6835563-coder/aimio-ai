@@ -732,6 +732,13 @@ function lastUserText(messages) {
   }
   return '';
 }
+function assistantsReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  const t = normalizeAr(raw);
+  if (!t || t.length > 120) return null;
+  if (!/(كم|كام) (عدد|عد) (المساعدين|مساعدينك)( لديك| عندك)?( يا \S+)?$|(عدد|عد) (المساعدين|مساعدينك) (لديك|عندك|كام|كم)|(عندك|لديك) (كام|كم) مساعد|how many assistants/.test(t)) return null;
+  return 'عندي 1000 مساعد يا حبيبي ♥️ كل واحد متخصص في مجال، زي القطط والكاراتيه واليابان واليويو. جرّب تقول «أدوات القطط» أو «أدوات اليابان» وأفتح لك المساعد على طول.';
+}
 function isDateTimeQuestion(messages) {
   const t = normalizeAr(lastUserText(messages));
   if (!t || t.length > 120) return false;
@@ -1853,6 +1860,91 @@ function moneyReplyText(messages) {
   return null;
 }
 
+/* حاسبة الزكاة الفورية: زكاة المال (ربع العشر 2.5٪) مع النصاب بسعر
+ * جرام الذهب الذي يكتبه المستخدم (لا سعر ذهب حي مخترع هنا)، وزكاة
+ * الذهب بالجرام، وخصم الدين من الصافي، وزكاة الفطر بقيمة الفرد التي
+ * يعلنها المستخدم مضروبة في عدد الأفراد. محلية تمامًا على السيرفر بلا
+ * أي حد يومي، ولا تعمل إلا بكلمة زكاة صريحة مع أرقام، حتى لا تخطف
+ * كلامًا عامًا. حساب أرقام فقط، مع تنبيه لمراجعة أهل العلم في الحالات
+ * الخاصة، وليست فتوى. */
+function zakatReplyText(messages) {
+  const raw = lastUserText(messages);
+  if (!raw || raw.length > 260) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
+  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  if (!/زكا(ه|تي|ته|تها|تنا|ة)/.test(t) && !/زكاه/.test(t)) return null;
+  const cur = /جنيه|جنيها/.test(t) ? ' جنيه' : /ريال/.test(t) ? ' ريال'
+    : /دولار/.test(t) ? ' دولار' : /درهم/.test(t) ? ' درهم' : /دينار/.test(t) ? ' دينار' : '';
+  const M = (v) => fmtMoney(v) + cur;
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const sane = (v) => v !== null && Number.isFinite(v) && v >= 0 && v <= 1e12;
+
+  // زكاة الفطر: قيمة الفرد × عدد الأفراد، بلا اختراع قيمة رسمية
+  if (/زكا(ه|ت) الفطر/.test(t)) {
+    const per = num(/(\d+(?:\.\d+)?)\s*(?:جنيه|ريال|دولار|درهم|دينار)?\s*(?:للفرد|عن الفرد|للواحد|عن كل فرد|للفرد الواحد)/) ??
+      num(/(?:للفرد|عن الفرد|قيمه الفرد|قيمة الفرد)\s*(?:ب|هي|يساوي)?\s*(\d+(?:\.\d+)?)/);
+    const people = num(/(\d+)\s*(?:افراد|أفراد|اشخاص|أشخاص|نفر|فرد)/) ??
+      num(/(?:احنا|عددنا|اسرتي|عيلتي|أسرتي)\s*(\d+)/);
+    if (sane(per) && per > 0 && people !== null && Number.isInteger(people) && people >= 1 && people <= 1000) {
+      return `حاضر يا حبيبي ♥️ زكاة الفطر ${M(per)} للفرد، وانتوا ${fmtMoney(people)} فرد، يبقى الإجمالي ${M(per * people)}. ودي على القيمة اللي كتبتها انت، لأن القيمة المعلنة بتختلف من بلد لبلد وسنة لسنة.`;
+    }
+    if (sane(per) && per > 0) {
+      return `حاضر يا حبيبي ♥️ زكاة الفطر للفرد الواحد ${M(per)} على القيمة اللي كتبتها. قولي عدد أفراد أسرتك وأحسب لك الإجمالي على طول.`;
+    }
+    if (people !== null && Number.isInteger(people) && people >= 1 && people <= 1000) {
+      return `انتوا ${fmtMoney(people)} فرد يا حبيبي ♥️ قولي قيمة زكاة الفطر للفرد المعلنة عندك السنة دي كام، وأضربها في ${fmtMoney(people)} وأقولك الإجمالي، لأني مش هخترع لك قيمة رسمية من عندي.`;
+    }
+    return null; // سؤال عام عن زكاة الفطر بلا أرقام: للموديل
+  }
+
+  // سعر جرام الذهب كما كتبه المستخدم (للنصاب أو لقيمة الذهب)
+  const goldPrice = num(/(?:سعر (?:جرام |غرام )?(?:الذهب|الدهب)|سعر الجرام|الجرام ب|جرام (?:الذهب|الدهب) ب)\s*(?:ب|هو|يساوي)?\s*(\d+(?:\.\d+)?)/);
+  // وزن الذهب بالجرام
+  const goldGrams = num(/(\d+(?:\.\d+)?)\s*(?:جرام|غرام|جم)\s*(?:ذهب|دهب)?/);
+  const debt = num(/(?:دين|ديون|مديون ب|عليا دين|علي دين)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
+
+  // زكاة الذهب بالجرام
+  if (goldGrams !== null && /(ذهب|دهب)/.test(t) && sane(goldGrams)) {
+    if (goldGrams < 85) {
+      return `حاضر يا حبيبي ♥️ الذهب اللي معاك ${fmtMoney(goldGrams)} جرام، وده أقل من نصاب الذهب وهو 85 جرام، فلو ده كل مالك اللي عليه الزكاة فلا زكاة عليه لعدم بلوغ النصاب. ولو معاك فلوس تانية بتتكمل معاه، قولي قيمتها وأحسب لك الصافي كله.`;
+    }
+    const gramsOut = goldGrams * 0.025;
+    if (sane(goldPrice) && goldPrice > 0) {
+      const value = goldGrams * goldPrice;
+      return `حاضر يا حبيبي ♥️ معاك ${fmtMoney(goldGrams)} جرام ذهب، وسعر الجرام ${M(goldPrice)} زي ما كتبت، يعني قيمته ${M(value)}، وده فوق النصاب (85 جرام). زكاته ربع العشر 2.5٪ يعني ${M(value * 0.025)}، أو ما يعادل ${fmtMoney(gramsOut)} جرام ذهب. وده بشرط مرور سنة هجرية كاملة عليه، وراجع أهل العلم لو الذهب للزينة أو فيه تفاصيل تانية.`;
+    }
+    return `حاضر يا حبيبي ♥️ معاك ${fmtMoney(goldGrams)} جرام ذهب، وده فوق النصاب (85 جرام). زكاته ربع العشر 2.5٪ يعني ${fmtMoney(gramsOut)} جرام ذهب. ولو قلت لي سعر الجرام عندك أحسبها لك بالفلوس على طول، وبشرط مرور سنة هجرية كاملة عليه.`;
+  }
+
+  // زكاة المال النقدي: أول رقم ليس سعر جرام ولا دينًا ولا وزنًا
+  const used = new Set();
+  const markUsed = (re) => { const m = t.match(re); if (m) used.add(m[1]); };
+  markUsed(/(?:سعر (?:جرام |غرام )?(?:الذهب|الدهب)|سعر الجرام|الجرام ب|جرام (?:الذهب|الدهب) ب)\s*(?:ب|هو|يساوي)?\s*(\d+(?:\.\d+)?)/);
+  markUsed(/(?:دين|ديون|مديون ب|عليا دين|علي دين)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
+  const allNums = [...t.matchAll(/\d+(?:\.\d+)?/g)].map((m) => m[0]);
+  const amountStr = allNums.find((s) => !used.has(s) && Number(s) !== 85 && Number(s) !== 2.5);
+  const amount = amountStr !== undefined ? Number(amountStr) : null;
+  if (!sane(amount) || amount <= 0) return null; // بلا مبلغ: سؤال عام للموديل
+  const net = sane(debt) && debt > 0 ? amount - debt : amount;
+  if (net <= 0) {
+    return `حاضر يا حبيبي ♥️ مالك ${M(amount)} والدين اللي عليك ${M(debt)}، فالصافي بعد الدين صفر أو أقل، فلا زكاة على صافي مش موجود. ولو عندك مال تاني غير ده قولي وأحسبه معاك.`;
+  }
+  const zakat = net * 0.025;
+  const debtText = sane(debt) && debt > 0
+    ? `مالك ${M(amount)}، وبعد خصم الدين ${M(debt)} يبقى الصافي ${M(net)}. `
+    : `مالك ${M(amount)}. `;
+  if (sane(goldPrice) && goldPrice > 0) {
+    const nisab = 85 * goldPrice;
+    if (net < nisab) {
+      return `حاضر يا حبيبي ♥️ ${debtText}ونصاب الزكاة بسعر جرام الذهب اللي كتبته (${M(goldPrice)}) هو 85 جرام يعني ${M(nisab)}، فصافي مالك لسه أقل من النصاب، فلا زكاة عليه دلوقتي لحد ما يبلغ النصاب ويعدي عليه سنة هجرية كاملة.`;
+    }
+    return `حاضر يا حبيبي ♥️ ${debtText}ونصاب الزكاة بسعر جرام الذهب اللي كتبته (${M(goldPrice)}) هو 85 جرام يعني ${M(nisab)}، ومالك فوق النصاب. زكاته ربع العشر 2.5٪ يعني ${M(zakat)}، بشرط مرور سنة هجرية كاملة على المال وهو بالغ النصاب.`;
+  }
+  return `حاضر يا حبيبي ♥️ ${debtText}زكاته ربع العشر 2.5٪ يعني ${M(zakat)}، وده لو المال بلغ النصاب (قيمة 85 جرام ذهب) وعدت عليه سنة هجرية كاملة. ولو قلت لي سعر جرام الذهب عندك أتأكد لك من بلوغ النصاب بالأرقام.`;
+}
+
 /* محوّل الهجري والميلادي الفوري: تحويل التاريخ في الاتجاهين ومواعيد
  * رمضان والعيدين والمولد وعاشوراء ورأس السنة الهجرية، محلي تمامًا على
  * السيرفر بتقويم أم القرى، بلا أي حد يومي. لا يعمل إلا بقصد صريح
@@ -2343,6 +2435,10 @@ async function handleChat(cfg, request) {
       usage: user ? await getUsage(cfg, user.id) : null,
     });
   }
+  const assistantsReply = assistantsReplyText(sanitized);
+  if (assistantsReply) {
+    return json(200, { reply: assistantsReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
+  }
   // العمر وفروق التواريخ: محلي فوري قبل الحاسبة حتى لا تُقرأ التواريخ
   // كقسمة، وبعد الصلاة والتاريخ والصانع حتى لا يخطف أسئلتهم.
   // محوّل الهجري والميلادي الفوري: قبل العمر حتى لا تُقرأ التواريخ
@@ -2367,6 +2463,15 @@ async function handleChat(cfg, request) {
   // وبعد الصلاة والتاريخ والصانع حتى لا تخطف أسئلتهم أبدًا.
   // حاسبة الفلوس الفورية: خصم/ضريبة/بقشيش/فاتورة/ربح/قسط، قبل الحاسبة
   // العامة حتى لا تُقرأ النسب والأسعار كعمليات مجردة.
+  // حاسبة الزكاة الفورية: قبل حاسبة الفلوس حتى لا تُقرأ النسبة كخصم.
+  const zakatReply = zakatReplyText(sanitized);
+  if (zakatReply) {
+    return json(200, {
+      reply: zakatReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   const moneyReply = moneyReplyText(sanitized);
   if (moneyReply) {
     return json(200, {
@@ -3922,4 +4027,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
