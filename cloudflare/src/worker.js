@@ -6330,8 +6330,14 @@ async function handleChatRaw(cfg, request) {
   const user = await sessionUser(cfg, request);
   const { data, error } = await readJson(request);
   if (error) return error;
-  const sanitized = sanitizeMessages(data && data.messages);
-  if (!sanitized) {
+  const sanitizedRaw = sanitizeMessages(data && data.messages);
+  const sanitized = sanitizedRaw && sanitizedRaw.filter((m) => {
+    if (!m || m.role !== 'assistant') return true;
+    const t = typeof m.content === 'string' ? m.content
+      : Array.isArray(m.content) ? m.content.filter((x) => x && x.type === 'text').map((x) => x.text).join(' ') : '';
+    return !/حصلت لخبطة لحظية|النت مش متاح|الإنترنت مش متاح|الانترنت مش متاح/.test(t);
+  });
+  if (!sanitized || !sanitized.length) {
     return json(400, { error: 'طلب غير صالح: مفيش رسائل صالحة في messages.' });
   }
   // مواقيت الصلاة: حساب فلكي ديناميكي لتاريخ اليوم، قبل أي مزود أو حد.
@@ -6674,10 +6680,11 @@ async function handleChatRaw(cfg, request) {
     }
     return false;
   };
-  const attemptOne = async (provider, externalSignal) => {
+  const attemptOne = async (provider, externalSignal, msgs) => {
+    const useMsgs = msgs || messages;
     if (provider.classic) {
       try {
-        return await pollinationsClassicChat(cfg, messages);
+        return await pollinationsClassicChat(cfg, useMsgs);
       } catch (e) {
         console.error(`[chat] provider pollinations-classic failed: HTTP ${e.status || 'network'}`);
         throw { status: e.status || 0, retryAfterSec: e.retryAfterSec, classic: true };
@@ -6705,8 +6712,8 @@ async function handleChatRaw(cfg, request) {
               Authorization: `Bearer ${provider.apiKey}`,
             },
           body: JSON.stringify(gemini
-            ? geminiChatBody(provider.model, messages)
-            : { model: provider.model, messages, temperature: 0.7, max_tokens: 1200 }),
+            ? geminiChatBody(provider.model, useMsgs)
+            : { model: provider.model, messages: useMsgs, temperature: 0.7, max_tokens: 1200 }),
           signal: controller.signal,
         });
       if (!upstream.ok) {
@@ -6802,6 +6809,37 @@ async function handleChatRaw(cfg, request) {
       }
       onProviderFailure(provider, e);
       continue;
+    }
+  }
+  // محاولة أخيرة بسياق صغير نصي فقط (آخر رسالة مستخدم) قبل الاستسلام:
+  // صورة كبيرة أو سياق طويل/ملوث سبب شائع لفشل كل الطرق، خصوصًا أول
+  // رسالة في محادثة جديدة. لا نعيد المحاولة عند حصة مستنفدة (429/402).
+  if (!byok && lastStatus !== 429 && lastStatus !== 402) {
+    const lastUser = [...sanitized].reverse().find((m) => m.role === 'user');
+    const lastTextOnly = lastUser ? lastUserText([lastUser]) : '';
+    const hasImage = sanitized.some((m) => Array.isArray(m.content) &&
+      m.content.some((x) => x && x.type === 'image_url'));
+    if (lastTextOnly && (hasImage || sanitized.length > 1)) {
+      const minimal = [cfg.identity, cfg.style,
+        nowContextMessage(cfg, data && data.timezone, clientNowDate(data)),
+        { role: 'user', content: hasImage
+          ? lastTextOnly + '\n\n(المستخدم أرفق صورة لم أستطع قراءتها هذه المرة؛ رد على كلامه واطلب منه وصف ما في الصورة باختصار لو لزم، من غير ادعاء أنك رأيتها.)'
+          : lastTextOnly },
+        cfg.identityReminder];
+      for (const provider of attempts) {
+        try {
+          const reply = await attemptOne(provider, null, minimal);
+          return json(200, {
+            reply, demo: false,
+            ...(provider.classic ? { freeClassic: true } : {}),
+            usage: await usageNow(),
+          });
+        } catch (e) {
+          lastStatus = (e && e.status) || lastStatus;
+          if (lastStatus === 429 || lastStatus === 402) break;
+          continue;
+        }
+      }
     }
   }
   await refund();
