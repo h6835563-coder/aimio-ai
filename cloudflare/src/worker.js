@@ -2007,6 +2007,128 @@ function loanReplyText(messages) {
  * طول قدم/محيط) حتى لا يخطف سعرًا أو شراءً أو طلب منتج أو صورة أو
  * هوية أو صلاة أو وزنًا وطولًا عامًا أو نصيحة موضة، ولا أسعار ولا
  * منتجات مخترعة هنا أبدًا. */
+/* محوّل ألوان فوري للمصممين وصناع المحتوى: HEX وRGB وHSL رايح جاي،
+ * أسماء ألوان عربية أساسية، تفتيح وتغميق بنسبة، لون مكمّل، ونسبة تباين
+ * ولون النص الأنسب (أسود أو أبيض) بمعيار WCAG. قصد صريح فقط: طلبات
+ * الصور والفيديو والتصميم والدهان وتنسيق الملابس والشراء تمر للموديل. */
+function colorReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 300) return null;
+  const src = westernDigits(raw).replace(/٪/g, '%').toLowerCase();
+  const t = normalizeAr(src);
+  if (/(صوره|صور|ارسم|رسومات|فيديو|فيديوهات|تصميم صوره|صمم لي|صمملي|دهان|بويه|طلاء الحائط|نقاشه|البس ايه|يليق عليا|تنسيق الوان الملابس|سعر|بكام|اشتري|شراء|اطلب|مين اللي عملك|مين عملك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|لون بشره|لون عين|لون شعري|صبغه شعر|صبغة شعر)/.test(t)) return null;
+  const NAMED = {
+    'احمر': 'FF0000', 'اخضر': '008000', 'ازرق': '0000FF', 'اصفر': 'FFFF00',
+    'برتقالي': 'FFA500', 'بنفسجي': '800080', 'موف': '9370DB', 'وردي': 'FFC0CB',
+    'بينك': 'FF69B4', 'بني': '8B4513', 'اسود': '000000', 'ابيض': 'FFFFFF',
+    'رمادي': '808080', 'فضي': 'C0C0C0', 'ذهبي': 'FFD700', 'كحلي': '000080',
+    'سماوي': '87CEEB', 'فيروزي': '40E0D0', 'تركوازي': '30D5C8', 'زيتوني': '808000',
+    'بيج': 'F5F5DC', 'كريمي': 'FFFDD0', 'عنابي': '800020', 'نبيتي': '722F37',
+    'ليموني': 'ADFF2F', 'خردلي': 'E1AD01', 'نيلي': '4B0082', 'مرجاني': 'FF7F50',
+    'سلموني': 'FA8072', 'خزامي': 'E6E6FA', 'نعناعي': '98FF98', 'شوكولاتي': '7B3F00',
+  };
+  const parseHex = (h) => {
+    let x = h.replace('#', '').toLowerCase();
+    if (x.length === 3) x = x.split('').map((c) => c + c).join('');
+    if (!/^[0-9a-f]{6}$/.test(x)) return null;
+    return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16));
+  };
+  const toHex = (rgb) => '#' + rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const rgbToHsl = ([r, g, b]) => {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0;
+    if (d) {
+      if (mx === r) h = ((g - b) / d) % 6;
+      else if (mx === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60; if (h < 0) h += 360;
+    }
+    const l = (mx + mn) / 2;
+    const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    return [Math.round(h), Math.round(sat * 100), Math.round(l * 100)];
+  };
+  const hslToRgb = (h, s, l) => {
+    h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+    const seg = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x]
+      : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return seg.map((v) => Math.round((v + m) * 255));
+  };
+  const luminance = (rgb) => rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const nearestName = (rgb) => {
+    let best = null, bestD = Infinity;
+    for (const [name, hex] of Object.entries(NAMED)) {
+      const o = parseHex(hex);
+      const d = (rgb[0] - o[0]) ** 2 + (rgb[1] - o[1]) ** 2 + (rgb[2] - o[2]) ** 2;
+      if (d < bestD) { bestD = d; best = name; }
+    }
+    return best;
+  };
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const describe = (rgb) => {
+    const hex = toHex(rgb), [h, s, l] = rgbToHsl(rgb);
+    const withBlack = contrast(rgb, [0, 0, 0]), withWhite = contrast(rgb, [255, 255, 255]);
+    const textCol = withBlack >= withWhite ? 'الأسود' : 'الأبيض';
+    const comp = toHex(hslToRgb(h + 180, s, l));
+    return `اللون ${hex} أقرب اسم له ${nearestName(rgb)}. بصيغة RGB هو rgb(${rgb.join(', ')}) وبصيغة HSL هو hsl(${h}, ${s}%, ${l}%). لون النص الأنسب فوقه ${textCol} (تباين الأسود ${F(withBlack)}:1 والأبيض ${F(withWhite)}:1)، واللون المكمّل له ${comp}.`;
+  };
+  // جمع الألوان المذكورة بالترتيب: HEX ثم RGB ثم HSL ثم اسم عربي
+  const found = [];
+  for (const m of src.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})\b/g)) {
+    const rgb = parseHex(m[1]); if (rgb) found.push({ rgb, at: m.index });
+  }
+  for (const m of src.matchAll(/rgb\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*\)/g)) {
+    const rgb = [Number(m[1]), Number(m[2]), Number(m[3])];
+    if (rgb.every((v) => v <= 255)) found.push({ rgb, at: m.index });
+  }
+  for (const m of src.matchAll(/hsl\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*%\s*[, ]\s*(\d{1,3})\s*%\s*\)/g)) {
+    const [h, s, l] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    if (h <= 360 && s <= 100 && l <= 100) found.push({ rgb: hslToRgb(h, s, l), at: m.index });
+  }
+  found.sort((a, b) => a.at - b.at);
+  const colors = found.map((f) => f.rgb);
+  const colorWord = /(لون|الوان|hex|rgb|hsl|هيكس|تباين|درجه اللون|كود اللون)/.test(t);
+  const adjust = /(افتح|فتح|تفتيح|اخف|غمق|تغميق|ادكن|اظلم)/.test(t);
+  const pctM = src.match(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|في المايه)/) || t.match(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|في المايه)/);
+
+  // تباين بين لونين صريحين
+  if (colors.length >= 2 && /(تباين|ينفع|مناسب|واضح|مقروء|contrast)/.test(t)) {
+    const ratio = contrast(colors[0], colors[1]);
+    const aa = ratio >= 4.5 ? 'ينفع للنص العادي والصغير' : ratio >= 3 ? 'ينفع للعناوين والنص الكبير بس، والنص الصغير هيبقى صعب' : 'ضعيف ومش مناسب للنص، القراءة هتبقى صعبة';
+    return `نسبة التباين بين ${toHex(colors[0])} و${toHex(colors[1])} هي ${F(ratio)}:1، وده ${aa} حسب معيار وضوح النص الشائع.`;
+  }
+  // تفتيح أو تغميق بنسبة
+  if (colors.length >= 1 && adjust) {
+    const pct = pctM ? Number(pctM[1]) : 20;
+    if (!(pct > 0 && pct <= 100)) return null;
+    const lighten = /(افتح|فتح|تفتيح|اخف)/.test(t);
+    const target = lighten ? 255 : 0;
+    const out = colors[0].map((v) => v + (target - v) * pct / 100);
+    return `${lighten ? 'تفتيح' : 'تغميق'} ${toHex(colors[0])} بنسبة ${F(pct)}% يديك ${toHex(out)}، وبصيغة RGB هو rgb(${out.map((v) => Math.round(v)).join(', ')}).`;
+  }
+  // تحويل أو وصف لون واحد صريح
+  if (colors.length >= 1 && (colorWord || /(حوّل|حول|يعادل|بصيغه|بصيغة|ايه هو|ما هو)/.test(t) || src.trim().startsWith('#'))) {
+    return describe(colors[0]);
+  }
+  // كود لون بالاسم العربي
+  const nameIntent = /(كود|درجه|درجة|hex|هيكس|رقم اللون)/.test(t);
+  if (nameIntent && colorWord) {
+    for (const [name, hex] of Object.entries(NAMED)) {
+      if (new RegExp('(^| )(ال)?' + name + '( |$|ي)').test(t)) {
+        return `كود اللون ${name} الأساسي هو #${hex}، وبصيغة RGB هو rgb(${parseHex(hex).join(', ')}). الدرجات بتختلف شوية بين التصميمات، فلو عايز درجة معينة ابعت الكود وأنا أظبطها لك.`;
+      }
+    }
+  }
+  return null;
+}
 function sizeReplyText(messages) {
   const raw = lastUserText(messages);
   if (!raw || raw.length > 280) return null;
@@ -6583,6 +6705,15 @@ async function handleChatRaw(cfg, request) {
   }
   // محوّل مقاسات الملابس والأحذية الفوري: قبل القروض والفلوس
   // والحاسبة العامة حتى لا تُقرأ المقاسات كأرقام مجردة، وبقصد صريح فقط.
+  // محوّل الألوان الفوري: قبل المقاسات والفلوس والحاسبة، بقصد صريح فقط.
+  const colorReply = colorReplyText(sanitized);
+  if (colorReply) {
+    return json(200, {
+      reply: colorReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   const sizeReply = sizeReplyText(sanitized);
   if (sizeReply) {
     return json(200, {
@@ -8352,4 +8483,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
