@@ -22206,6 +22206,233 @@ return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
 <script>
 (function (root, factory) {
 if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioCycling = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function digits(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+}
+function norm(s) {
+return digits(s).replace(/(٬|,)(?=\d{3}\b)/g, '').replace(/(٫)/g, '.')
+.replace(/[ً-ٰٟـ]/g, '')
+.replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+.replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function int(x) { return Math.round(x).toLocaleString('ar-EG'); }
+function num(x) {
+var r = Math.round(x * 100) / 100;
+return r.toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+}
+function grab(t, re) { var m = t.match(re); return m ? parseFloat(m[1]) : null; }
+function clock(totalSec) {
+totalSec = Math.round(totalSec);
+var h = Math.floor(totalSec / 3600), m = Math.floor((totalSec % 3600) / 60), s = totalSec % 60;
+var parts = [];
+if (h) parts.push(int(h) + ' ساعة');
+if (m) parts.push(int(m) + ' دقيقة');
+if (s || !parts.length) parts.push(int(s) + ' ثانية');
+return parts.join(' و');
+}
+function timeSec(t) {
+var h = grab(t, /(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)/);
+if (h === null && /ساعتين/.test(t)) h = 2;
+if (h === null && /(?:في|لمده)\s*ساعه\b/.test(t)) h = 1;
+if (h === null && /(^|\s)ساعه(\s|$)/.test(t)) h = 1;
+var m = grab(t, /(\d+(?:\.\d+)?)\s*(?:دقيقه|دقايق)/) || 0;
+var s = grab(t, /(\d+(?:\.\d+)?)\s*(?:ثانيه|ثواني)/) || 0;
+return (h || 0) * 3600 + m * 60 + s;
+}
+function distKm(t) {
+var km = grab(t, /(\d+(?:\.\d+)?)\s*(?:كم|كيلومتر)/);
+if (km) return km;
+var m = grab(t, /(\d+(?:\.\d+)?)\s*متر/);
+return m ? m / 1000 : null;
+}
+var CONCEPTS = [
+['خوذه|سلامه.*عجله|سلامه.*دراجه|امان.*عجله', 'سلامة ركوب العجلة 🪖',
+'خوذة مقاسها مظبوط ومربوطة كويس أهم حاجة، ومعاها نور قدام أبيض وورا أحمر لو بتركب بالليل، وهدوم فاتحة أو عاكسة.\n' +
+'امشِ مع اتجاه العربيات مش عكسه، وبص وراك قبل ما تغير حارة، واعمل إشارة بإيدك قبل اللف. وافحص الفرامل والكاوتش قبل كل طلعة.'],
+['فرامل.*عجله|افرم ازاي|الفرمله', 'الفرملة الصح على العجلة 🛑',
+'الفرامل اللي قدام أقوى وبتوقف أسرع، بس اضغطها بالتدريج مش خبطة واحدة عشان ما تتقلبش لقدام، واستخدم اللي ورا معاها للتوازن.\n' +
+'في المطر مسافة الوقوف بتطول، فابدأ بدري وهدّي. ولو الفرامل بتصفر أو ضعيفة، دي صيانة قبل ما تركب تاني.'],
+['غيارات.*عجله|نقلات|انقل غيار|استخدم التروس', 'استخدام غيارات العجلة ⚙️',
+'الغيار الخفيف (ترس صغير قدام وكبير ورا) للطلوع والبداية، والغيار التقيل للسرعة على المستوي. انقل قبل ما المطلع يشد عليك، مش وانت واقف على البدال بقوة.\n' +
+'خلي رجلك تلف بكادنس مريح حوالي ٧٠–٩٠ لفة في الدقيقة، وما تلفش السلسلة مايلة على آخر ترس قدام وورا عكس بعض.'],
+['اطلع مطلع|طلوع.*عجله|كوبري.*عجله|منحدر', 'طلوع المطالع بالعجلة ⛰️',
+'انقل لغيار خفيف بدري، واقعد على الكرسي ولف رجلك بسرعة ثابتة بدل ما تدوس بتقل. قسّم المطلع الطويل حتت صغيرة وبص قدامك مش لتحت.\n' +
+'في النزول: فرامل بالتدريج قبل المنحنى مش جواه، ووزنك لورا سنة، وايدك ثابتة.'],
+['ثقب|خرم.*كاوتش|كاوتش نام|بنشر', 'تصليح ثقب الكاوتش 🔧',
+'فك العجلة، وطلّع الشمبر بملاعق الكاوتش، وانفخه سنة ودور على الخرم بصوت الهوا أو بمية وصابون. صنفر حوالين الخرم، حط اللزقة واضغط كويس، واستنى دقايق قبل النفخ.\n' +
+'قبل ما تركب الشمبر، مرر صباعك جوه الكاوتش بحذر عشان تشيل أي شوك أو زجاج سبب الخرم، وإلا هيخرم تاني. وخد معاك دايمًا شمبر احتياطي ومنفاخ.'],
+['سلسله.*عجله|تزييت|زيت السلسله|صيانه.*عجله', 'صيانة السلسلة والعجلة 🔩',
+'نضف السلسلة بفرشة وقماشة، وحط نقطة زيت سلسلة على كل حلقة وانت بتلف البدال لورا، وبعدين امسح الزيادة — الزيت الزيادة بيلم تراب.\n' +
+'السلسلة بتتاكل مع الاستخدام وبتتغير عادة كل ٢٠٠٠–٣٠٠٠ كم حسب الاستخدام؛ سلسلة مستهلكة بتاكل التروس الغالية، ففحصها بأداة قياس عند أي محل عجل أوفر.'],
+['ركبتي بتوجعني.*عجله|وجع ركبه.*عجله|الم ركبه.*دراجه', 'وجع الركبة مع ركوب العجلة 🦵',
+'وجع الركبة على العجلة غالبًا من كرسي واطي أو غيارات تقيلة على طول. ارفع الكرسي لحد ما رجلك تبقى شبه مفرودة تحت (انحناءة بسيطة)، واستخدم غيارات أخف وكادنس أعلى.\n' +
+'⚠️ لو الوجع بيزيد أو فيه تورم أو ما بيروحش مع الراحة، دي محتاجة دكتور — AIMIO مش بيقدر يشخص.'],
+['اركب.*بالليل|عجله بالليل|ركوب ليلي|نور العجله', 'الركوب بالليل 🌙',
+'نور أبيض قدام ونور أحمر ورا شغالين ومشحونين، وعواكس على البدالات والعجل، وهدوم فاتحة أو سترة عاكسة.\n' +
+'هدّي سرعتك لأن الحفر والمطبات مش باينة، وامشِ في شوارع منورة على قد ما تقدر، وبلاش سماعات في ودنك الاتنين.'],
+['ابدا.*عجله|اتعلم.*عجله|مبتدي.*دراجه|اول مره اركب', 'بداية ركوب العجلة 🚲',
+'ابدأ بطلعات قصيرة ٢٠–٣٠ دقيقة على أرض مستوية وشارع هادي، ٣ مرات في الأسبوع، وزود الوقت بالتدريج حوالي ١٠٪ أسبوعيًا.\n' +
+'اتأكد من مقاس العجلة وارتفاع الكرسي، والبس خوذة، وخد مية. السرعة هتيجي لوحدها مع الاستمرار.'],
+['اختار عجله|عجله مناسبه|مقاس العجله|مقاس الفريم', 'اختيار مقاس العجلة 📏',
+'المقاس الصح: وانت واقف فوق الفريم يكون فيه مسافة مريحة، ووانت قاعد على الكرسي رجلك شبه مفرودة لما البدال تحت، ودراعك مرتاح مش مفرود على آخره.\n' +
+'جرّب العجلة قبل ما تشتري لو تقدر، والمقاس الغلط بيوجع الضهر والركب مهما كانت العجلة غالية.']
+];
+var QUIZ = [
+{ q: 'ركبت ٢٠ كم في ساعة، سرعتك المتوسطة كام كم/ساعة؟', a: ['20', '٢٠', 'عشرين'] },
+{ q: 'الفرامل الأقوى في الوقوف: اللي قدام ولا اللي ورا؟', a: ['قدام', 'الاماميه', 'الأمامية'] },
+{ q: 'لطلوع مطلع تستخدم غيار خفيف ولا تقيل؟', a: ['خفيف'] },
+{ q: 'الكادنس المريح لمعظم الناس حوالي كام لفة في الدقيقة؟ (٧٠–٩٠ ولا ٢٠–٣٠)', a: ['70', '٧٠', '80', '٨٠', '90', '٩٠'] },
+{ q: 'ترس قدام ٥٠ وورا ٢٥، نسبة التروس كام؟', a: ['2', '٢', 'اتنين'] },
+{ q: 'أهم حاجة سلامة على العجلة إيه؟', a: ['خوذه', 'خوذة'] },
+{ q: 'السلسلة بتتغير عادة بعد كام كم تقريبًا؟ (٢٠٠٠–٣٠٠٠ ولا ٢٠٠–٣٠٠)', a: ['2000', '٢٠٠٠', '3000', '٣٠٠٠'] },
+{ q: 'بالليل النور اللي ورا لونه إيه؟', a: ['احمر', 'أحمر'] },
+{ q: 'ارتفاع الكرسي التقريبي = طول الرجل × كام؟ (٠٫٨٨٣ ولا ٠٫٥)', a: ['0.883', '٠٫٨٨٣', '883'] },
+{ q: 'قبل ما تركب الشمبر بعد خرم، لازم تدور على إيه جوه الكاوتش؟', a: ['شوك', 'زجاج', 'سبب الخرم', 'حاجه حاده'] }
+];
+function menu() {
+return '🚲 أدوات الدراجات في AIMIO (محلية، أرقام إرشادية تعليمية):\n' +
+'• سرعة: «ركبت عجلة 20 كم في ساعة سرعتي كام»\n' +
+'• زمن: «أركب عجلة 30 كم بسرعة 15 كم/ساعة ياخد وقت قد إيه»\n' +
+'• تروس: «ترس قدام 50 وورا 25 وكادنس 90 سرعتي كام»\n' +
+'• ارتفاع كرسي من طول رجلك، ومدى بطارية عجلة كهربا، وسعرات تقريبية\n' +
+'• ضغط كاوتش إرشادي من عرضه\n' +
+'• مفاهيم: سلامة وخوذة، فرامل، غيارات، مطالع، ثقب، سلسلة وصيانة، ركوب ليلي، بداية من الصفر، مقاس العجلة\n' +
+'• اختبار دراجات من ١٠ أسئلة\n' +
+'بصراحة: دي إرشادات عامة، مش أسعار ولا صيانة بديلة عن فني — والخوذة أولًا دايمًا.';
+}
+function detect(raw, session) {
+var t = norm(raw);
+if (!t) return null;
+if (session && session.cyclingQuiz) {
+var quiz = session.cyclingQuiz;
+if (/(الغاء|وقف|خلاص|كفايه)/.test(t)) {
+session.cyclingQuiz = null;
+return '🚲 تمام، وقفنا اختبار الدراجات. نتيجتك لحد دلوقتي: ' + int(quiz.score) + ' من ' + int(quiz.index) + '.';
+}
+var current = QUIZ[quiz.index];
+var ok = current.a.some(function (x) { return t.indexOf(norm(x)) !== -1; });
+if (ok) quiz.score++;
+var feedback = ok ? '✅ صح يا بطل!' : '❌ مش دي. الإجابة: ' + current.a[0] + '.';
+quiz.index++;
+if (quiz.index >= QUIZ.length) {
+var finalScore = quiz.score;
+session.cyclingQuiz = null;
+return feedback + '\n🏁 خلص الاختبار! نتيجتك: ' + int(finalScore) + ' من ' + int(QUIZ.length) +
+(finalScore >= 8 ? ' — راكب فاهم 🚲' : finalScore >= 5 ? ' — شاطر، كمل كده.' : ' — لسه بنتعلم، اسألني «أدوات الدراجات» وراجع الأساسيات.');
+}
+return feedback + '\nالسؤال ' + int(quiz.index + 1) + ' من ' + int(QUIZ.length) + ': ' + QUIZ[quiz.index].q;
+}
+if (/(ادوات الدراجات|مساعد الدراجات|ادوات العجله|مساعد العجله)/.test(t)) return menu();
+if (/(اختبار دراجات|اختبرني في الدراجات|اختبار عجله)/.test(t)) {
+if (session) session.cyclingQuiz = { index: 0, score: 0 };
+return '🚲 يلا بينا! اختبار دراجات من ' + int(QUIZ.length) + ' أسئلة، جاوب برقم أو كلمة، وقول «إلغاء» لو عايز توقف.\nالسؤال ١ من ' + int(QUIZ.length) + ': ' + QUIZ[0].q;
+}
+if (/(صوره|ارسم|اعمل صوره)/.test(t)) return null;
+if (/(سعر(?!ات)|بكام|اشتري|احجز|حجز|اشتراك)/.test(t)) return null;
+if (/(طقس|الجو).*(بكره|النهارده|هيبقي|توقع)/.test(t) || /توقع.*(طقس|جو)/.test(t)) return null;
+if (/(عربيه|سياره|عربيتي)/.test(t)) return null;
+var bikeWord = /(عجله|دراجه|بايك|cycling|كادنس.*عجله|ترس|تروس)/.test(t);
+if (/(ترس|تروس)/.test(t)) {
+var front = grab(t, /(?:قدام|امامي|الامامي)\s*(\d+(?:\.\d+)?)/) || grab(t, /(\d+(?:\.\d+)?)\s*(?:سنه|سن)\s*(?:قدام|امامي)/);
+var rear = grab(t, /(?:ورا|خلفي|الخلفي)\s*(\d+(?:\.\d+)?)/) || grab(t, /(\d+(?:\.\d+)?)\s*(?:سنه|سن)\s*(?:ورا|خلفي)/);
+var cad = grab(t, /كادنس\s*(\d+(?:\.\d+)?)/);
+if (front && rear) {
+var ratio = front / rear;
+var circ = 2.1;
+var dev = ratio * circ;
+var out = '⚙️ نسبة التروس:\n' +
+'ترس قدام ' + num(front) + ' ÷ ورا ' + num(rear) + ' = نسبة حوالي ' + num(ratio) +
+'، يعني كل لفة بدال العجلة اللي ورا بتلف ' + num(ratio) + ' لفة، وبتتقدم حوالي ' + num(dev) +
+' متر (بافتراض محيط عجلة ٢٫١ متر معلن، بيختلف مع مقاس الكاوتش).';
+if (cad) out += '\nعند كادنس ' + num(cad) + ' لفة/دقيقة سرعتك حوالي ' + num(cad * dev * 60 / 1000) + ' كم/ساعة.';
+return out;
+}
+if (/(نسبه|سرعتي|كادنس)/.test(t)) {
+return '⚙️ قولي الترس اللي قدام واللي ورا، زي: «ترس قدام 50 وورا 25 وكادنس 90 سرعتي كام».';
+}
+}
+if (/(ارتفاع الكرسي|كرسي العجله|ظبط الكرسي)/.test(t)) {
+var inseam = grab(t, /(?:طول رجلي|رجلي)\s*(\d+(?:\.\d+)?)\s*(?:سم|سنتيمتر)/) || grab(t, /(\d+(?:\.\d+)?)\s*(?:سم|سنتيمتر)/);
+if (inseam) {
+return '📏 ارتفاع الكرسي التقريبي:\n' +
+'طول رجلك ' + num(inseam) + ' سم × ٠٫٨٨٣ = حوالي ' + num(inseam * 0.883) +
+' سم من قلب البدال لوش الكرسي (معادلة إرشادية شائعة).\n' +
+'ابدأ من الرقم ده وعدّل ٥ مم كل مرة حسب راحتك؛ رجلك تحت تبقى شبه مفرودة بانحناءة بسيطة، ووركك ما يتهزش وانت بتلف.';
+}
+return '📏 قولي طول رجلك من جوه بالسم، زي: «ارتفاع كرسي العجلة طول رجلي 80 سم».';
+}
+if (/(بطاريه|عجله كهربا|دراجه كهربا)/.test(t) && /(مدي|يمشي|تمشي|مسافه|كم)/.test(t)) {
+var wh = grab(t, /(\d+(?:\.\d+)?)\s*(?:وات ساعه|وات|wh)/);
+if (wh) {
+return '🔋 مدى بطارية العجلة الكهربا التقريبي:\n' +
+'بطارية ' + num(wh) + ' وات ساعة، باستهلاك معلن حوالي ١٠–١٥ وات ساعة لكل كم حسب المساعدة والوزن والمطالع = مدى حوالي ' +
+int(wh / 15) + '–' + int(wh / 10) + ' كم.\n' +
+'المساعدة العالية والهوا المضاد والكاوتش الناقص بيقللوا المدى جامد؛ الرقم ده تقدير مش وعد.';
+}
+return '🔋 قولي سعة البطارية بالوات ساعة، زي: «بطارية عجلة كهربا 500 وات ساعة تمشي كام كم».';
+}
+if (/(ضغط).*(كاوتش|عجله|دراجه)/.test(t) || /(كاوتش).*(ضغط|انفخ)/.test(t)) {
+var width = grab(t, /(\d+(?:\.\d+)?)\s*(?:مم|مليمتر)/);
+if (width) {
+var range = width <= 23 ? '١٠٠–١٢٠' : width <= 25 ? '٩٠–١١٠' : width <= 28 ? '٧٠–٩٥' :
+width <= 32 ? '٦٠–٨٠' : width <= 38 ? '٤٥–٦٥' : '٣٥–٥٥';
+return '🛞 ضغط الكاوتش الإرشادي:\n' +
+'كاوتش عرض ' + num(width) + ' مم: حوالي ' + range + ' PSI كنقطة بداية شائعة لوزن متوسط.\n' +
+'⚠️ الرقم الحاسم هو المكتوب على جنب الكاوتش نفسه (الحد الأقصى) — ما تعديهوش أبدًا، والوزن الأتقل والطريق المكسر بيغيروا الرقم المريح.';
+}
+return '🛞 قولي عرض الكاوتش بالمم، زي: «ضغط كاوتش عجلة عرض 28 مم كام»، ودايمًا بص على الحد الأقصى المكتوب على جنب الكاوتش.';
+}
+if (bikeWord && /(سعرات|كالوري|حرق)/.test(t)) {
+var weight = grab(t, /وزني\s*(\d+(?:\.\d+)?)/);
+var hours = timeSec(t) / 3600;
+var speedIn = grab(t, /سرعه\s*(\d+(?:\.\d+)?)/);
+var dCal = distKm(t);
+if (!hours && dCal && speedIn) hours = dCal / speedIn;
+if (weight && hours > 0) {
+var spd = speedIn || (dCal ? dCal / hours : 16);
+var met = spd < 16 ? 4 : spd < 20 ? 6.8 : spd < 25 ? 8 : 10;
+return '🚲 سعرات ركوب العجلة التقريبية:\n' +
+'بافتراض معلن حوالي ' + num(met) + ' MET عند سرعة حوالي ' + num(spd) + ' كم/ساعة، وزنك ' + num(weight) +
+' كيلو ومدة ' + num(hours) + ' ساعة = حوالي ' + int(met * weight * hours) + ' سعرة.\n' +
+'ده تقدير عام؛ الهوا والمطالع والمساعدة الكهربا بيفرقوا، ومش خطة تغذية طبية.';
+}
+return '🚲 قولي وزنك والمدة أو السرعة، زي: «وزني 70 كيلو ركبت عجلة ساعة بسرعة 20 سعرات كام».';
+}
+if (bikeWord && /سرعه/.test(t) && /(ياخد وقت|هاخد وقت|وقت قد ايه|زمن)/.test(t)) {
+var d2 = distKm(t);
+var spd2 = grab(t, /سرعه\s*(\d+(?:\.\d+)?)/);
+if (d2 && spd2) {
+return '🚲 زمن الرحلة:\n' +
+'مسافة ' + num(d2) + ' كم بسرعة متوسطة ' + num(spd2) + ' كم/ساعة = حوالي ' + clock(d2 / spd2 * 3600) + ' ركوب متواصل.\n' +
+'زود وقفات المية والإشارات فوق الرقم ده.';
+}
+return '🚲 قولي المسافة والسرعة، زي: «أركب عجلة 30 كم بسرعة 15 كم/ساعة ياخد وقت قد إيه».';
+}
+if (bikeWord && /(سرعتي|سرعه)/.test(t)) {
+var d1 = distKm(t), s1 = timeSec(t);
+if (d1 && s1) {
+return '🚲 سرعة العجلة:\n' +
+'مسافة ' + num(d1) + ' كم في ' + clock(s1) + ' = سرعة متوسطة حوالي ' + num(d1 / (s1 / 3600)) + ' كم/ساعة.';
+}
+}
+for (var j = 0; j < CONCEPTS.length; j++) {
+if (new RegExp(CONCEPTS[j][0]).test(t)) {
+return CONCEPTS[j][1] + '\n' + CONCEPTS[j][2];
+}
+}
+return null;
+}
+return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
 else root.AimioLive = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -22931,6 +23158,7 @@ const Fishing = window.AimioFishing;
 const Camping = window.AimioCamping;
 const Swimming = window.AimioSwimming;
 const Running = window.AimioRunning;
+const Cycling = window.AimioCycling;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB).concat(Spell.vocabularyFromTexts((Mind.CONCEPTS||[]).flatMap(x=>[x.title].concat(x.keys||[])))).concat(Spell.vocabularyFromTexts((Understand.MEANINGS||[]).flatMap(m=>m.phrases||[])));
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -24694,6 +24922,8 @@ const camping = Camping.detect(raw, session);
 if (camping) return { reply: camping, tool: 'camping' };
 const swimming = Swimming.detect(raw, session);
 if (swimming) return { reply: swimming, tool: 'swimming' };
+const cycling = Cycling.detect(raw, session);
+if (cycling) return { reply: cycling, tool: 'cycling' };
 const running = Running.detect(raw, session);
 if (running) return { reply: running, tool: 'running' };
 const coding = Coding.detect(raw, session);
@@ -25050,7 +25280,7 @@ if (retry && !retry.needsLive) result = retry;
 Brain.record(opts.session, raw, result && result.reply);
 return result;
 }
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, Geography, Biology, Human3, Economy, Human5, Coding, Music, Environment, Agriculture, Travel, Cooking, Photo, HomeFix, Electronics, Sewing, Pets, Fitness, FirstAid, RealEstate, Events, Cars, Parenting, Weather, Chess, Coffee, Fishing, Camping, Swimming, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, Geography, Biology, Human3, Economy, Human5, Coding, Music, Environment, Agriculture, Travel, Cooking, Photo, HomeFix, Electronics, Sewing, Pets, Fitness, FirstAid, RealEstate, Events, Cars, Parenting, Weather, Chess, Coffee, Fishing, Camping, Swimming, Running, Cycling, followUpQuestions };
 </script>
 <script>
 (function () {
