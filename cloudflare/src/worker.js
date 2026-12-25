@@ -732,7 +732,7 @@ function lastUserText(messages) {
   }
   return '';
 }
-const ASSISTANTS_TOTAL = 100001000000; // سجل فعلي: 101 + 899 + 49000 + 950000 + 10000000000 + 90000000000 توليدي في النواة؛ حدّثه مع أي إضافة
+const ASSISTANTS_TOTAL = 1000000000001000000n; // سجل فعلي: 101 + 899 + 49000 + 950000 + 10000000000 + 90000000000 توليدي في النواة؛ حدّثه مع أي إضافة
 function assistantsReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0]
     .replace(/\n\n\(فكّر بعمق[^)]*\)\s*$/, '');
