@@ -120,6 +120,10 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 #voiceSend .vs-arrow{display:none;font-size:27px;font-weight:800;line-height:1}
 #capsule.has-text #voiceSend .vs-wave{display:none}
 #capsule.has-text #voiceSend .vs-arrow{display:block}
+#voiceSend .vs-stop{display:none;width:18px;height:18px;border-radius:5px;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.18)}
+#capsule.generating #voiceSend .vs-wave,#capsule.generating #voiceSend .vs-arrow{display:none}
+#capsule.generating #voiceSend .vs-stop{display:block}
+#capsule.generating #voiceSend{animation:pulse 1.1s ease-in-out infinite}
 #voiceSend.listening{background:radial-gradient(circle at 32% 28%,#fda4af,#dc2626 55%,#9333ea);box-shadow:0 0 28px rgba(220,38,38,.95);animation:pulse 1.1s ease-in-out infinite}
 #voiceSend.listening .vs-wave i{animation:wave 1s ease-in-out infinite}
 #voiceSend.listening .vs-wave i:nth-child(2){animation-delay:.12s}#voiceSend.listening .vs-wave i:nth-child(3){animation-delay:.24s}#voiceSend.listening .vs-wave i:nth-child(4){animation-delay:.36s}#voiceSend.listening .vs-wave i:nth-child(5){animation-delay:.48s}
@@ -131,10 +135,10 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 /* قائمة + : كارت فوق الكبسولة ناحية اليمين */
 #plusMenu,#extrasMenu{position:absolute;right:2px;bottom:calc(100% + 12px);z-index:40;width:min(340px,88vw);background:linear-gradient(180deg,rgba(16,23,64,.98),rgba(8,12,40,.98));border:1.5px solid rgba(56,189,248,.75);border-radius:30px;padding:14px 12px;box-shadow:0 18px 50px rgba(2,6,23,.75),0 0 34px rgba(56,189,248,.5),0 0 60px rgba(124,58,237,.35);backdrop-filter:blur(14px)}
 #plusMenu[hidden],#extrasMenu[hidden]{display:none!important}
-#imageStudio{position:absolute;right:2px;bottom:calc(100% + 12px);z-index:41;width:min(380px,92vw);max-height:62vh;overflow:auto;background:linear-gradient(180deg,rgba(16,23,64,.98),rgba(8,12,40,.98));border:1.5px solid rgba(56,189,248,.75);border-radius:30px;padding:16px;box-shadow:0 18px 50px rgba(2,6,23,.75),0 0 34px rgba(56,189,248,.5);backdrop-filter:blur(14px);color:#f1f5ff}
-#imageStudio[hidden]{display:none!important}
-#imageStudio h3{margin:4px 0 10px;font-size:19px}
-#imageStudio h4{margin:14px 0 8px;font-size:15px;color:#bae6fd}
+#imageStudio,#videoStudio{position:absolute;right:2px;bottom:calc(100% + 12px);z-index:41;width:min(380px,92vw);max-height:62vh;overflow:auto;background:linear-gradient(180deg,rgba(16,23,64,.98),rgba(8,12,40,.98));border:1.5px solid rgba(56,189,248,.75);border-radius:30px;padding:16px;box-shadow:0 18px 50px rgba(2,6,23,.75),0 0 34px rgba(56,189,248,.5);backdrop-filter:blur(14px);color:#f1f5ff}
+#imageStudio[hidden],#videoStudio[hidden]{display:none!important}
+#imageStudio h3,#videoStudio h3{margin:4px 0 10px;font-size:19px}
+#imageStudio h4,#videoStudio h4{margin:14px 0 8px;font-size:15px;color:#bae6fd}
 .is-chips{display:flex;flex-wrap:wrap;gap:7px}
 .is-chip{border:1px solid rgba(125,211,252,.55);background:rgba(37,99,235,.16);color:#e0f2fe;border-radius:999px;padding:7px 12px;font-family:inherit;font-size:14px;cursor:pointer}
 .is-chip.on{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border-color:#38bdf8}
@@ -245,14 +249,14 @@ body.chat-locked #capsule{opacity:.55}
 <div class="composer-wrap">
 <form id="f">
 <div id="capsule">
-  <button type="button" id="voiceSend" title="محادثة صوتية" aria-label="محادثة صوتية" aria-pressed="false"><span class="vs-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="vs-arrow" aria-hidden="true">↑</span></button>
+  <button type="button" id="voiceSend" title="محادثة صوتية" aria-label="محادثة صوتية" aria-pressed="false"><span class="vs-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="vs-arrow" aria-hidden="true">↑</span><span class="vs-stop" aria-hidden="true"></span></button>
   <button type="button" id="mic" title="اتكلم مع AIMO" aria-label="اتكلم مع AIMO" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
   <textarea id="in" rows="1" placeholder="اسأل AIMO..." autocomplete="off" aria-label="اكتب رسالتك"></textarea>
   <button type="button" id="plus" title="إرفاق وأدوات" aria-label="إرفاق وأدوات" aria-haspopup="menu" aria-expanded="false">+</button>
 </div>
 <div id="plusMenu" hidden role="menu" aria-label="إرفاق وأدوات"><button type="button" class="pm-item" data-pm="camera" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.6"/></svg></span><span class="pm-label">الكاميرا</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="images" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">الصور</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="files" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 12-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L12 4.4a3.7 3.7 0 0 1 5.2 5.2l-8.3 8.3a1.85 1.85 0 0 1-2.6-2.6L14 7.6"/></svg></span><span class="pm-label">الملفات</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="extras" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span><span class="pm-label">المكونات الإضافية</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="deep" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><span class="pm-label">فكّر بعمق أكبر</span><span class="pm-check">✓</span></button></div>
-<div id="extrasMenu" hidden role="menu" aria-label="المكونات الإضافية"><button type="button" class="pm-item" data-pm="createImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg></span><span class="pm-label">إنشاء صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="createVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></span><span class="pm-label">إنشاء فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">إضافة صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/><path d="M9.5 9.5v5l4-2.5Z"/></svg></span><span class="pm-label">إضافة فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="voices" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span><span class="pm-label">الأصوات</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="imageStudio" role="menuitem"><span class="pm-ico">🎨</span><span class="pm-label">استوديو الصور</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="back" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></span><span class="pm-label">رجوع</span><span class="pm-check">✓</span></button></div>
-<div id="imageStudio" hidden role="dialog" aria-label="استوديو الصور"><button type="button" id="isClose" aria-label="إغلاق">✕</button><h3>🎨 استوديو الصور</h3><h4>النمط</h4><div class="is-chips" id="isStyles"></div><h4>نسبة الأبعاد</h4><div class="is-chips" id="isAspects"></div><h4>تعديل صورة مرفقة</h4><div class="is-chips" id="isEdits"></div><button type="button" id="isApply">تمام، اكتب وصف الصورة</button></div>
+<div id="extrasMenu" hidden role="menu" aria-label="المكونات الإضافية"><button type="button" class="pm-item" data-pm="createImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg></span><span class="pm-label">إنشاء صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="createVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></span><span class="pm-label">إنشاء فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">إضافة صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/><path d="M9.5 9.5v5l4-2.5Z"/></svg></span><span class="pm-label">إضافة فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="voices" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span><span class="pm-label">الأصوات</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="imageStudio" role="menuitem"><span class="pm-ico">🎨</span><span class="pm-label">استوديو الصور</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="videoStudio" role="menuitem"><span class="pm-ico">🎬</span><span class="pm-label">استوديو الفيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="back" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></span><span class="pm-label">رجوع</span><span class="pm-check">✓</span></button></div>
+<div id="imageStudio" hidden role="dialog" aria-label="استوديو الصور"><button type="button" id="isClose" aria-label="إغلاق">✕</button><h3>🎨 استوديو الصور</h3><h4>النمط</h4><div class="is-chips" id="isStyles"></div><h4>نسبة الأبعاد</h4><div class="is-chips" id="isAspects"></div><h4>تعديل صورة مرفقة</h4><div class="is-chips" id="isEdits"></div><button type="button" id="isApply">تمام، اكتب وصف الصورة</button></div><div id="videoStudio" hidden role="dialog" aria-label="استوديو الفيديو"><button type="button" id="vsClose" aria-label="إغلاق">✕</button><h3>🎬 استوديو الفيديو</h3><h4>النوع</h4><div class="is-chips" id="vsGenres"></div><h4>التنسيق</h4><div class="is-chips" id="vsFormats"></div><h4>الكاميرا</h4><div class="is-chips" id="vsCameras"></div><h4>إمكانيات</h4><div class="is-chips" id="vsFeatures"></div><button type="button" id="vsRef">📼 حلّل فيديو مرجعي واعمل مونتاج زيه</button><button type="button" id="vsApply">تمام، اكتب وصف الفيديو</button></div>
 </form>
 <div class="note"><button type="button" id="voicesBtn" aria-expanded="false" title="اختر صوت AIMO" hidden>🎙️ الأصوات</button><button type="button" id="deepBtn" aria-pressed="false" title="تحليل بخطوات ومقارنة ومراجعة" hidden>🧠 فكّر بعمق</button><input type="checkbox" id="speakToggle" hidden><input type="checkbox" id="voice" hidden> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span>قد يخطئ AIMO أحيانًا، تحقق من المعلومات المهمة.</div>
 <div id="voicesPanel" hidden>
@@ -11291,9 +11295,12 @@ var lead = { 'لخص': 'summary', 'ملخص': 'summary', 'انواع': 'types', 
 if (lead[first]) return lead[first];
 if (hasW(['مميزات', 'مزايا', 'ايجابيات', 'فوائد', 'فوايد']) && hasW(['عيوب', 'سلبيات', 'اضرار'])) return 'proscons';
 if (/^(ليه|لماذا|عشان ايه)( |$)/.test(t)) return 'why';
+if (/^(ازاي|كيف)( |$)/.test(t)) return 'how';
+if (/^(رايك|تنصحني)( |$)/.test(t)) return 'advice';
 if (hasW(['فوائد', 'فوايد', 'اهميه', 'ما فايده', 'نفع'])) return 'benefits';
 if (hasW(['عيوب', 'اضرار', 'سلبيات', 'مخاطر'])) return 'cons';
 if (hasW(['اسباب', 'سبب', 'ليه', 'لماذا', 'عشان ايه'])) return 'why';
+if (/^(رايك|تنصحني)( |$)/.test(t)) return 'advice';
 if (hasW(['ازاي', 'كيف', 'طريقه', 'خطوات', 'بيشتغل', 'يعمل', 'اعمل ايه', 'احافظ', 'اتعلم'])) return 'how';
 if (hasW(['رايك', 'تنصحني', 'نصيحه', 'افضل', 'احسن', 'اختار'])) return 'advice';
 if (hasW(['لخص', 'ملخص', 'باختصار'])) return 'summary';
@@ -22861,7 +22868,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.tennisQuiz) {
 var quiz = session.tennisQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.tennisQuiz = null;
 return '🎾 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار تنس» لو عايز تبدأ من جديد.';
 }
@@ -23126,7 +23133,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.basketballQuiz) {
 var quiz = session.basketballQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.basketballQuiz = null;
 return '🏀 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار كرة سلة» لو عايز تبدأ من جديد.';
 }
@@ -23380,7 +23387,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.volleyballQuiz) {
 var quiz = session.volleyballQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.volleyballQuiz = null;
 return '🏐 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار كرة طائرة» لو عايز تبدأ من جديد.';
 }
@@ -23598,7 +23605,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.handballQuiz) {
 var quiz = session.handballQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.handballQuiz = null;
 return '🤾 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار كرة يد» لو عايز تبدأ من جديد.';
 }
@@ -23807,7 +23814,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.tableTennisQuiz) {
 var quiz = session.tableTennisQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.tableTennisQuiz = null;
 return '🏓 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار تنس طاولة» لو عايز تبدأ من جديد.';
 }
@@ -24021,7 +24028,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.squashQuiz) {
 var quiz = session.squashQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.squashQuiz = null;
 return '🔴 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار إسكواش» لو عايز تبدأ من جديد.';
 }
@@ -24268,7 +24275,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.padelQuiz) {
 var quiz = session.padelQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.padelQuiz = null;
 return '🟢 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار بادل» لو عايز تبدأ من جديد.';
 }
@@ -24517,7 +24524,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.badmintonQuiz) {
 var quiz = session.badmintonQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.badmintonQuiz = null;
 return '🏸 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار بادمنتون» لو عايز تبدأ من جديد.';
 }
@@ -24727,7 +24734,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.golfQuiz) {
 var quiz = session.golfQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.golfQuiz = null;
 return '⛳ وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار جولف» لو عايز تبدأ من جديد.';
 }
@@ -24915,7 +24922,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.bowlingQuiz) {
 var quiz = session.bowlingQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.bowlingQuiz = null;
 return '🎳 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار بولينج» لو عايز تبدأ من جديد.';
 }
@@ -25129,7 +25136,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.boxingQuiz) {
 var quiz = session.boxingQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.boxingQuiz = null;
 return '🥊 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ملاكمة» لو عايز تبدأ من جديد.';
 }
@@ -25361,7 +25368,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.martialArtsQuiz) {
 var quiz = session.martialArtsQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.martialArtsQuiz = null;
 return '🥋 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار فنون قتالية» لو عايز تبدأ من جديد.';
 }
@@ -25565,7 +25572,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.weightliftingQuiz) {
 var quiz = session.weightliftingQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.weightliftingQuiz = null;
 return '🏋️ وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار رفع أثقال» لو عايز تبدأ من جديد.';
 }
@@ -25763,7 +25770,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.yogaQuiz) {
 var quiz = session.yogaQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.yogaQuiz = null;
 return '🧘 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار يوغا» لو عايز تبدأ من جديد.';
 }
@@ -25960,7 +25967,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.billiardsQuiz) {
 var quiz = session.billiardsQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.billiardsQuiz = null;
 return '🎱 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار بلياردو» لو عايز تبدأ من جديد.';
 }
@@ -26187,7 +26194,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.dartsQuiz) {
 var quiz = session.dartsQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.dartsQuiz = null;
 return '🎯 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار دارتس» لو عايز تبدأ من جديد.';
 }
@@ -26379,7 +26386,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.archeryQuiz) {
 var quiz = session.archeryQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.archeryQuiz = null;
 return '🏹 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار رماية» لو عايز تبدأ من جديد.';
 }
@@ -26567,7 +26574,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.skatingQuiz) {
 var quiz = session.skatingQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.skatingQuiz = null;
 return '⛸️ وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار تزلج» لو عايز تبدأ من جديد.';
 }
@@ -26767,7 +26774,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.climbingQuiz) {
 var quiz = session.climbingQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.climbingQuiz = null;
 return '🧗 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار تسلق» لو عايز تبدأ من جديد.';
 }
@@ -26947,7 +26954,7 @@ var t = norm(String(raw).replace(/(\d)[.٫](\d)/g, '$1<dot>$2')).replace(/<dot>/
 if (!t) return null;
 if (session && session.equestrianQuiz) {
 var quiz = session.equestrianQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.equestrianQuiz = null;
 return '🐎 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار فروسية» لو عايز تبدأ من جديد.';
 }
@@ -27147,7 +27154,7 @@ var t = norm(String(raw).replace(/(\d)[.٫](\d)/g, '$1<dot>$2')).replace(/<dot>/
 if (!t) return null;
 if (session && session.sailingQuiz) {
 var quiz = session.sailingQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.sailingQuiz = null;
 return '⛵ وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار شراع» لو عايز تبدأ من جديد.';
 }
@@ -27340,7 +27347,7 @@ var t = norm(String(raw).replace(/(\d)[.٫](\d)/g, '$1<dot>$2')).replace(/<dot>/
 if (!t) return null;
 if (session && session.droneQuiz) {
 var quiz = session.droneQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.droneQuiz = null;
 return '🛸 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار درون» لو عايز تبدأ من جديد.';
 }
@@ -27537,7 +27544,7 @@ var t = norm(String(raw).replace(/(\d)[.٫](\d)/g, '$1<dot>$2')).replace(/<dot>/
 if (!t) return null;
 if (session && session.trainsQuiz) {
 var quiz = session.trainsQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.trainsQuiz = null;
 return '🚆 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار قطارات» لو عايز تبدأ من جديد.';
 }
@@ -27730,7 +27737,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.skincareQuiz) {
 var quiz = session.skincareQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.skincareQuiz = null;
 return '🧴 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار عناية بالبشرة» لو عايز تبدأ من جديد.';
 }
@@ -27914,7 +27921,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.haircareQuiz) {
 var quiz = session.haircareQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.haircareQuiz = null;
 return '💇 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار شعر» لو عايز تبدأ من جديد.';
 }
@@ -28114,7 +28121,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.perfumeQuiz) {
 var quiz = session.perfumeQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.perfumeQuiz = null;
 return '🌸 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار عطور» لو عايز تبدأ من جديد.';
 }
@@ -28301,7 +28308,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.drawingQuiz) {
 var quiz = session.drawingQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.drawingQuiz = null;
 return '🎨 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار رسم» لو عايز تبدأ من جديد.';
 }
@@ -28461,7 +28468,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.calligraphyQuiz) {
 var quiz = session.calligraphyQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.calligraphyQuiz = null;
 return '✒️ وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار الخط العربي» لو عايز تبدأ من جديد.';
 }
@@ -28585,7 +28592,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.cinemaQuiz) {
 var quiz = session.cinemaQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.cinemaQuiz = null;
 return '✦ وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار السينما والمسرح» لو عايز تبدأ من جديد.';
 }
@@ -28705,7 +28712,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.booksQuiz) {
 var quiz = session.booksQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.booksQuiz = null;
 return '📚 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار الكتب والقراءة» لو عايز تبدأ من جديد.';
 }
@@ -28836,7 +28843,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.poetryQuiz) {
 var quiz = session.poetryQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.poetryQuiz = null;
 return '🪶 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار الشعر والأدب» لو عايز تبدأ من جديد.';
 }
@@ -29051,7 +29058,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.puzzleQuiz) {
 var quiz = session.puzzleQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.puzzleQuiz = null;
 return '🧩 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ألغاز» لو عايز تبدأ من جديد.';
 }
@@ -29072,7 +29079,7 @@ return feedback + '\nالسؤال ' + int(quiz.index + 1) + ' من ' + int(QUIZ.
 if (session && session.puzzleRiddle) {
 var st = session.puzzleRiddle;
 var riddle = RIDDLES[st.index];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.puzzleRiddle = null;
 return '🧩 وقفنا اللغز. الإجابة كانت: ' + riddle.a[0] + '. قول «اديني لغز» لو عايز واحد تاني.';
 }
@@ -29249,7 +29256,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.sudokuQuiz) {
 var quiz = session.sudokuQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.sudokuQuiz = null;
 return '🔢 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار سودوكو» لو عايز تبدأ من جديد.';
 }
@@ -29450,7 +29457,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.teaQuiz) {
 var quiz = session.teaQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.teaQuiz = null;
 return '🍵 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار شاي» لو عايز تبدأ من جديد.';
 }
@@ -29621,7 +29628,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.beekeepingQuiz) {
 var quiz = session.beekeepingQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.beekeepingQuiz = null;
 return '🐝 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار نحل» لو عايز تبدأ من جديد.';
 }
@@ -29802,7 +29809,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.poultryQuiz) {
 var quiz = session.poultryQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.poultryQuiz = null;
 return '🐔 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار دواجن» لو عايز تبدأ من جديد.';
 }
@@ -29997,7 +30004,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.aquariumQuiz) {
 var quiz = session.aquariumQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.aquariumQuiz = null;
 return '🐠 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار أسماك زينة» لو عايز تبدأ من جديد.';
 }
@@ -30180,7 +30187,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.phonerepairQuiz) {
 var quiz = session.phonerepairQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.phonerepairQuiz = null;
 return '🔧 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار صيانة موبايل» لو عايز تبدأ من جديد.';
 }
@@ -30377,7 +30384,7 @@ var t = norm(raw);
 if (!t) return null;
 if (session && session.drinksQuiz) {
 var quiz = session.drinksQuiz;
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+if (/(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session.drinksQuiz = null;
 return '🥤 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار مشروبات» لو عايز تبدأ من جديد.';
 }
@@ -30617,6 +30624,153 @@ return { detect: detect, menu: menu, parseOptions: parseOptions, STYLES: STYLES,
 <script>
 (function (root, factory) {
 if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioVideoStudio = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function norm(s) {
+return String(s || '')
+.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+.replace(/[ً-ٰٟـ]/g, '')
+.replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+const has = (t, arr) => arr.some(w => t.includes(norm(w)));
+const GENRES = [
+['anime-film', 'فيلم أنمي', ['فيلم انمي', 'انمي', 'anime'], 'Japanese anime film style, expressive characters, painted backgrounds'],
+['cinematic', 'سينمائي', ['سينمائي', 'سينما', 'cinematic'], 'cinematic film look, anamorphic lens, dramatic color grade'],
+['realistic', 'واقعي عالي الجودة', ['واقعي', 'حقيقي', 'realistic'], 'photorealistic high quality video, natural skin and lighting'],
+['action', 'أكشن وقتال', ['اكشن', 'قتال', 'معركه', 'معارك', 'action'], 'dynamic action fight choreography, fast camera movement'],
+['fantasy', 'خيال وفانتازيا', ['فانتازيا', 'خيالي', 'مملكه', 'تنين', 'fantasy'], 'epic fantasy world, magical kingdoms, heroic characters'],
+['stickman', 'ستيك مان', ['ستيك مان', 'stickman'], 'clean stickman animation, bold outlines, simple backgrounds'],
+['2d', 'رسوم 2D', ['2d', 'ثنائي الابعاد', 'رسوم متحركه'], '2D hand-drawn animation, flat colors, smooth motion'],
+['3d', 'ثلاثي الأبعاد 3D', ['3d', 'ثلاثي الابعاد'], 'polished 3D animation render, soft studio lighting'],
+['horror', 'رعب وغموض', ['رعب', 'مخيف', 'غموض', 'horror'], 'dark horror mystery atmosphere, fog, suspenseful lighting'],
+['scifi', 'خيال علمي', ['خيال علمي', 'فضاء', 'روبوت', 'sci-fi'], 'science fiction world, futuristic technology, neon accents'],
+['educational', 'تعليمي', ['تعليمي', 'شرح', 'درس'], 'clear educational animation, simple diagrams, friendly pacing'],
+['ad', 'إعلان', ['اعلان', 'تسويقي', 'منتج'], 'commercial advertisement style, hero product shots, bright lighting'],
+['nature', 'طبيعة ومدن', ['طبيعه', 'مدينه', 'مناظر'], 'beautiful nature and city scenery, aerial drone shots'],
+['story', 'قصة متحركة', ['قصه متحركه', 'حكايه', 'قصص'], 'animated story with clear beginning, middle and end'],
+['kids', 'أطفال', ['اطفال', 'كرتون اطفال'], 'colorful kids cartoon, cheerful characters, safe friendly mood'],
+['documentary', 'وثائقي', ['وثائقي', 'documentary'], 'documentary style, observational camera, natural sound'],
+['music-video', 'كليب موسيقي', ['كليب', 'اغنيه', 'موسيقي'], 'music video rhythm, beat-synced cuts, stylish lighting'],
+['sports', 'رياضي', ['رياضي', 'مباراه', 'كوره'], 'dynamic sports coverage, slow-motion highlights'],
+['cooking', 'طبخ', ['طبخ', 'وصفه', 'مطبخ'], 'cooking show style, overhead shots, appetizing close-ups'],
+['travel', 'سفر وسياحة', ['سفر', 'سياحه', 'رحله'], 'travel film, sweeping landscapes, golden hour light'],
+];
+const FORMATS = [
+['shorts', 'شورتس/ريلز 9:16', ['شورتس', 'ريلز', 'shorts', 'reels', 'ستوري'], 'story'],
+['youtube', 'يوتيوب 16:9', ['يوتيوب', 'youtube'], 'wide'],
+['film', 'فيلم كامل', ['فيلم كامل', 'فيلم طويل'], 'wide'],
+['episode', 'حلقة أنمي/مسلسل', ['حلقه', 'مسلسل', 'انمي حلقه'], 'wide'],
+['square', 'مربع 1:1', ['مربع', 'انستجرام'], 'square'],
+['ad-format', 'إعلان قصير', ['اعلان قصير'], 'story'],
+];
+const CAMERAS = [
+['close-up', 'لقطة قريبة', ['لقطه قريبه', 'كلوز']],
+['aerial', 'لقطة جوية/درون', ['لقطه جويه', 'درون', 'من فوق']],
+['wide-shot', 'لقطة واسعة', ['لقطه واسعه', 'من بعيد']],
+['tracking', 'تتبع حركة', ['تتبع', 'كاميرا بتتحرك', 'tracking']],
+['slow-motion', 'حركة بطيئة', ['بطيئه', 'سلو موشن', 'slow motion']],
+['timelapse', 'تايم لابس', ['تايم لابس', 'timelapse']],
+['pov', 'منظور الشخصية', ['منظور', 'pov']],
+['orbit', 'دوران حول البطل', ['دوران', 'orbit']],
+];
+const FEATURES = [
+['voiceover', 'تعليق صوتي عربي', ['تعليق صوتي', 'بصوت', 'راوي']],
+['dialogue', 'حوار بين الشخصيات', ['حوار', 'يتكلموا', 'حوار بين']],
+['lipsync', 'مزامنة شفاه', ['مزامنه شفاه', 'شفايف', 'lip sync']],
+['talking', 'شخصيات تتكلم', ['شخصيه تتكلم', 'يتكلم', 'ناطق']],
+['expressions', 'تعابير وجه وجسم', ['تعابير', 'ملامح']],
+['consistency', 'ثبات الشخصيات', ['ثبات الشخصيه', 'نفس الشخصيه', 'شخصيات ثابته']],
+['multi-scene', 'مشاهد متعددة', ['مشاهد', 'متعدد المشاهد', 'مشهد ورا مشهد']],
+['transitions', 'انتقالات ناعمة', ['انتقالات', 'ناعمه', 'smooth']],
+['music', 'موسيقى', ['موسيقى', 'موسيقي']],
+['sfx', 'مؤثرات صوتية', ['مؤثرات صوتيه', 'اصوات']],
+['vfx', 'مؤثرات بصرية VFX', ['مؤثرات بصريه', 'vfx', 'انفجار']],
+['subtitles', 'ترجمة/نص على الشاشة', ['ترجمه', 'نص على الشاشه', 'كتابه على']],
+['animate-image', 'تحريك صورة ثابتة', ['حرك الصوره', 'تحريك صوره', 'الصوره دي تتحرك']],
+['image-to-video', 'صورة إلى فيديو', ['من الصوره', 'image to video']],
+['text-to-video', 'نص إلى فيديو', ['من النص', 'text to video']],
+['reference-style', 'مونتاج زي فيديو مرجعي', ['زي الفيديو', 'مونتاج زيه', 'نفس اسلوب الفيديو', 'زى الفيديو']],
+['4k', 'جودة 4K', ['4k', 'فور كي']],
+['epic-battle', 'معركة ملحمية', ['معركه ملحميه', 'حرب كبيره']],
+['open-world', 'عالم مفتوح', ['عالم مفتوح', 'ممالك']],
+['characters', 'تصميم شخصيات رئيسية وفرعية', ['تصميم شخصيات', 'شخصيات رئيسيه']],
+];
+function parseDurationSec(t) {
+let m;
+if (has(t, ['ساعتين'])) return 7200;
+if ((m = t.match(/(\d+(?:\.\d+)?)\s*(ساعه|ساعات)/))) return Math.round(parseFloat(m[1]) * 3600);
+if (/(^|\s)ساعه(\s|$)/.test(t)) return 3600;
+if (has(t, ['نص ساعه', 'نصف ساعه'])) return 1800;
+if (has(t, ['ربع ساعه'])) return 900;
+if (has(t, ['دقيقتين'])) return 120;
+if ((m = t.match(/(\d+(?:\.\d+)?)\s*(دقيقه|دقائق|دقايق)/))) return Math.round(parseFloat(m[1]) * 60);
+if (/(^|\s)دقيقه(\s|$)/.test(t)) return 60;
+if ((m = t.match(/(\d+(?:\.\d+)?)\s*(ثانيه|ثواني|ثوان)/))) return Math.round(parseFloat(m[1]));
+return null;
+}
+function parseOptions(raw) {
+const t = norm(raw);
+const out = { features: [] };
+for (const [id, , words] of GENRES) if (has(t, words)) { out.genre = id; break; }
+for (const [id, , words, aspect] of FORMATS) if (has(t, words)) { out.format = id; out.aspect = aspect; break; }
+for (const [id, , words] of CAMERAS) if (has(t, words)) { out.camera = id; break; }
+for (const [id, , words] of FEATURES) if (has(t, words)) out.features.push(id);
+const dur = parseDurationSec(t);
+if (dur) out.durationSec = dur;
+if (has(t, ['اضاءه سينمائيه', 'اضاءه دراميه'])) out.lighting = 'cinematic';
+else if (has(t, ['اضاءه دافيه', 'ذهبي'])) out.lighting = 'warm';
+else if (has(t, ['نيون'])) out.lighting = 'neon';
+else if (has(t, ['اضاءه طبيعيه'])) out.lighting = 'natural';
+return out;
+}
+function analyzeFrames(samples, durationSec, width, height) {
+const s = (samples || []).filter(x => x && isFinite(x.r));
+if (s.length < 2) return null;
+const cuts = [];
+for (let i = 1; i < s.length; i++) {
+const d = Math.abs(s[i].r - s[i - 1].r) + Math.abs(s[i].g - s[i - 1].g) + Math.abs(s[i].b - s[i - 1].b);
+if (d > 90) cuts.push(s[i].t);
+}
+const dur = durationSec || s[s.length - 1].t || 0;
+const avg = k => Math.round(s.reduce((a, x) => a + x[k], 0) / s.length);
+const palette = { r: avg('r'), g: avg('g'), b: avg('b') };
+const brightness = Math.round((palette.r + palette.g + palette.b) / 3);
+const shotCount = cuts.length + 1;
+const avgShotSec = dur > 0 ? Math.round((dur / shotCount) * 10) / 10 : null;
+const aspect = width && height ? (height > width * 1.1 ? 'story' : width > height * 1.1 ? 'wide' : 'square') : null;
+const pacing = avgShotSec == null ? null : avgShotSec <= 2.5 ? 'سريع' : avgShotSec <= 5 ? 'متوسط' : 'هادئ';
+const warmth = palette.r - palette.b;
+const mood = brightness < 70 ? 'داكن سينمائي' : brightness > 170 ? 'مشرق' : warmth > 25 ? 'دافئ' : warmth < -25 ? 'بارد' : 'متوازن';
+return {
+durationSec: Math.round(dur), aspect, cuts: cuts.length, shotCount,
+avgShotSec, pacing, palette, brightness, mood,
+hex: '#' + [palette.r, palette.g, palette.b].map(v => v.toString(16).padStart(2, '0')).join(''),
+};
+}
+function menu() {
+const lines = ['🎬 استوديو الفيديو في AIMO — قولّي نوع الفيديو ومدته وأنا أجهّز المشاهد والتعليق والمونتاج:'];
+lines.push('الأنواع: ' + GENRES.map(g => g[1]).join('، ') + '.');
+lines.push('التنسيقات: ' + FORMATS.map(f => f[1]).join('، ') + '.');
+lines.push('الكاميرا: ' + CAMERAS.map(c => c[1]).join('، ') + '.');
+lines.push('إمكانيات: ' + FEATURES.map(f => f[1]).join('، ') + '.');
+lines.push('تقدر تبعتلي فيديو مرجعي وأحلّل أسلوب مونتاجه (إيقاع القطع والألوان والانتقالات) وأطبّق أسلوب شبهه على مشاهدك — بنفس الأسلوب لا بنسخ المحتوى.');
+lines.push('مثال: «اعمل فيديو أنمي ٤٠ دقيقة عن مملكة خيالية بتعليق صوتي عربي وموسيقى» أو «اعمل شورتس واقعي ٣٠ ثانية عن قط».');
+return lines.join('\n');
+}
+function detect(raw) {
+const t = norm(raw);
+if (has(t, ['استوديو الفيديو', 'ادوات الفيديو', 'انواع الفيديو', 'مساعد الفيديو', 'امكانيات الفيديو'])) return menu();
+return null;
+}
+return { GENRES, FORMATS, CAMERAS, FEATURES, parseOptions, parseDurationSec, analyzeFrames, menu, detect, norm };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
 else root.AimioCricket = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -30659,7 +30813,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -30773,7 +30929,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -30887,7 +31045,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -31001,7 +31161,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -31115,7 +31277,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -31229,7 +31393,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -31343,7 +31509,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -31457,7 +31625,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -31571,7 +31741,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -31685,7 +31857,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -31799,7 +31973,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -31913,7 +32089,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -32027,7 +32205,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -32141,7 +32321,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -32255,7 +32437,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -32369,7 +32553,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -32483,7 +32669,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -32597,7 +32785,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -32711,7 +32901,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -32825,7 +33017,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -32939,7 +33133,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -33053,7 +33249,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -33167,7 +33365,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -33281,7 +33481,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -33395,7 +33597,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -33509,7 +33713,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -33623,7 +33829,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -33737,7 +33945,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -33851,7 +34061,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -33965,7 +34177,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -34079,7 +34293,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -34193,7 +34409,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -34307,7 +34525,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -34421,7 +34641,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -34535,7 +34757,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -34649,7 +34873,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -34763,7 +34989,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -34877,7 +35105,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -34991,7 +35221,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -35105,7 +35337,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -35219,7 +35453,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -35333,7 +35569,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -35447,7 +35685,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -35561,7 +35801,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -35675,7 +35917,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -35789,7 +36033,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -35903,7 +36149,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -36017,7 +36265,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -36131,7 +36381,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -36245,7 +36497,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -36359,7 +36613,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -36473,7 +36729,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -36587,7 +36845,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -36701,7 +36961,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -36815,7 +37077,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -36929,7 +37193,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -37043,7 +37309,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -37157,7 +37425,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -37271,7 +37541,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -37385,7 +37657,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -37499,7 +37773,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -37613,7 +37889,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -37727,7 +38005,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -37841,7 +38121,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -37955,7 +38237,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -38069,7 +38353,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -38183,7 +38469,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -38297,7 +38585,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -38411,7 +38701,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -38525,7 +38817,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -38639,7 +38933,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -38753,7 +39049,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -38867,7 +39165,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -38981,7 +39281,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -39095,7 +39397,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -39209,7 +39513,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -39323,7 +39629,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -39437,7 +39745,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -39551,7 +39861,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -39665,7 +39977,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -39779,7 +40093,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -39893,7 +40209,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -40007,7 +40325,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -40121,7 +40441,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -40235,7 +40557,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -40349,7 +40673,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -40463,7 +40789,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -40577,7 +40905,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -40691,7 +41021,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -40805,7 +41137,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -40919,7 +41253,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -41033,7 +41369,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -41147,7 +41485,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -41261,7 +41601,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -41375,7 +41717,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -41489,7 +41833,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -41603,7 +41949,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -41717,7 +42065,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -41831,7 +42181,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -41945,7 +42297,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -42059,7 +42413,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -42173,7 +42529,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -42287,7 +42645,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -42401,7 +42761,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -42515,7 +42877,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -42629,7 +42993,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -42743,7 +43109,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -42857,7 +43225,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -42971,7 +43341,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -43085,7 +43457,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -43199,7 +43573,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -43313,7 +43689,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -43427,7 +43805,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -43541,7 +43921,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -43655,7 +44037,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -43769,7 +44153,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -43883,7 +44269,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -43997,7 +44385,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -44111,7 +44501,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -44225,7 +44617,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -44339,7 +44733,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -44453,7 +44849,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -44567,7 +44965,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -44681,7 +45081,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -44795,7 +45197,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -44909,7 +45313,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -45023,7 +45429,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -45137,7 +45545,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -45251,7 +45661,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -45365,7 +45777,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -45479,7 +45893,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -45593,7 +46009,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -45707,7 +46125,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -45821,7 +46241,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -45935,7 +46357,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -46049,7 +46473,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -46163,7 +46589,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -46277,7 +46705,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -46391,7 +46821,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -46505,7 +46937,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -46619,7 +47053,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -46733,7 +47169,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -46847,7 +47285,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -46961,7 +47401,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -47075,7 +47517,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -47189,7 +47633,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -47303,7 +47749,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -47417,7 +47865,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -47531,7 +47981,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -47645,7 +48097,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -47759,7 +48213,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -47873,7 +48329,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -47987,7 +48445,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -48101,7 +48561,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -48215,7 +48677,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -48329,7 +48793,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -48443,7 +48909,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -48557,7 +49025,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -48671,7 +49141,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -48785,7 +49257,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -48899,7 +49373,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -49013,7 +49489,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -49127,7 +49605,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -49241,7 +49721,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -49355,7 +49837,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -49469,7 +49953,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -49583,7 +50069,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -49697,7 +50185,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -49811,7 +50301,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -49925,7 +50417,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -50039,7 +50533,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -50153,7 +50649,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -50267,7 +50765,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -50381,7 +50881,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -50495,7 +50997,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -50609,7 +51113,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -50723,7 +51229,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -50837,7 +51345,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -50951,7 +51461,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -51065,7 +51577,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -51179,7 +51693,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -51293,7 +51809,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -51407,7 +51925,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -51521,7 +52041,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -51635,7 +52157,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -51749,7 +52273,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -51863,7 +52389,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -51977,7 +52505,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -52091,7 +52621,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -52205,7 +52737,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -52319,7 +52853,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -52433,7 +52969,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -52547,7 +53085,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -52661,7 +53201,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -52775,7 +53317,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -52889,7 +53433,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -53003,7 +53549,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -53117,7 +53665,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -53231,7 +53781,9 @@ if (!t) return null;
 var qkey = DATA.slug + 'Quiz';
 if (session && session[qkey]) {
 var quiz = session[qkey];
-if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+var curQ = QUIZ[quiz.index];
+var isAnswer = curQ && String(curQ[1]).split('/').some(function (a) { return norm(a) && t.indexOf(norm(a)) !== -1; });
+if (!isAnswer && /(^|\s)(الغاء|وقف|كفايه|خلاص)(\s|$)/.test(t)) {
 session[qkey] = null;
 return EM + ' وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار ' + DATA.trigger + '» لو عايز تبدأ من جديد.';
 }
@@ -54070,6 +54622,7 @@ const Aquarium = window.AimioAquarium;
 const PhoneRepair = window.AimioPhoneRepair;
 const Drinks = window.AimioDrinks;
 const ImageStudio = window.AimioImageStudio;
+const VideoStudio = window.AimioVideoStudio;
 const Cricket = window.AimioCricket;
 const Rugby = window.AimioRugby;
 const Icehockey = window.AimioIcehockey;
@@ -56046,6 +56599,8 @@ return null;
 if (occasion) return { reply: occasion };
 const imageStudio = ImageStudio.detect(raw);
 if (imageStudio) return { reply: imageStudio, tool: 'imagestudio' };
+const videoStudio = VideoStudio.detect(raw);
+if (videoStudio) return { reply: videoStudio, tool: 'videostudio' };
 for (const [mod, slug] of NewAssistants) {
 if (session && session[slug + 'Quiz']) { const r = mod.detect(raw, session); if (r) return { reply: r, tool: slug }; }
 }
@@ -59146,6 +59701,13 @@ c.updated = Date.now();
 state.conversations.sort(function (a, b) { return b.updated - a.updated; });
 save(); return c;
 },
+addMessageTo: function (id, role, text) {
+var c = conv(id) || conv(state.activeId) || api.newConversation();
+c.messages.push({ role: role, text: String(text || ''), ts: Date.now() });
+if (c.messages.length > MAX_MSGS) c.messages.splice(0, c.messages.length - MAX_MSGS);
+c.updated = Date.now();
+save(); return c;
+},
 togglePin: function (id) { var c = conv(id); if (c) { c.pinned = !c.pinned; save(); } return c; },
 archiveConversation: function (id) { var c = conv(id); if (c) { c.archived = true; save(); } return c; },
 setLocked: function (id, locked) { var c = conv(id); if (c) { c.locked = !!locked; save(); } return c; },
@@ -59275,7 +59837,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 <script>
 const chat=document.getElementById('chat'),input=document.getElementById('in');
 let attachedText='';
-const session=AimioCore.createSession();
+let session=AimioCore.createSession();
 const store=AimioMemory.createStore((()=>{try{return window.localStorage;}catch(e){return null;}})());
 ['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(store.profile()[k]!==undefined)session[k]=store.profile()[k];});
 let deepMode=false;
@@ -59289,12 +59851,15 @@ const capsule=document.getElementById('capsule'),voiceSend=document.getElementBy
 function syncComposer(){
 const hasText=input.value.trim().length>0;
 capsule.classList.toggle('has-text',hasText);
-voiceSend.title=hasText?'إرسال':'محادثة صوتية';
-voiceSend.setAttribute('aria-label',hasText?'إرسال':'محادثة صوتية');
+if(!generating){voiceSend.title=hasText?'إرسال':'محادثة صوتية';voiceSend.setAttribute('aria-label',hasText?'إرسال':'محادثة صوتية');}
 input.style.height='auto';
 input.style.height=Math.min(input.scrollHeight,132)+'px';
 }
 input.addEventListener('input',syncComposer);
+let generating=false,genCtl=null,genSeq=0,genWait=null;
+function setGenerating(on){generating=!!on;capsule.classList.toggle('generating',generating);voiceSend.title=generating?'إيقاف الرد':(input.value.trim()?'إرسال':'محادثة صوتية');voiceSend.setAttribute('aria-label',voiceSend.title);voiceSend.setAttribute('aria-pressed',generating?'true':'false');}
+function stopGeneration(note){genSeq++;if(genCtl){try{genCtl.abort();}catch(e){}genCtl=null;}if(genWait){genWait.remove();genWait=null;}setGenerating(false);if(note){add('ai',note);store.addMessage('ai',note);renderDrawer();}}
+function resetChatState(){stopGeneration(null);const prof=store.profile();session=AimioCore.createSession();['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(prof[k]!==undefined)session[k]=prof[k];});attachedText='';window.__aimoAttachedImageUrl=null;window.__aimoImageOptions={};input.disabled=false;document.body.classList.remove('chat-locked');input.placeholder='اسأل AIMO...';syncComposer();}
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('f').requestSubmit();}});
 syncComposer();
 const voiceScreen=document.getElementById('voiceScreen'),vsOrb=document.getElementById('vsOrb'),vsStatus=document.getElementById('vsStatus'),vsMute=document.getElementById('vsMute'),vsInput=document.getElementById('vsInput');
@@ -59344,6 +59909,7 @@ vsMute.onclick=()=>{if(window.AimioVoice&&AimioVoice.setMuted)vsPaint({muted:Aim
 document.getElementById('vsPlus').onclick=()=>document.getElementById('file').click();
 vsInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&vsInput.value.trim()){input.value=vsInput.value.trim();vsInput.value='';syncComposer();document.getElementById('f').requestSubmit();}});
 voiceSend.onclick=()=>{
+if(generating){stopGeneration('تمام حبيبي ♥️ وقفت الرد. اكتب اللي بعده وأنا معاك.');input.focus();return;}
 if(input.value.trim()){document.getElementById('f').requestSubmit();return;}
 openVoiceScreen();
 };
@@ -59362,6 +59928,7 @@ else if(action==='deep'){deepBtn.click();paintDeepMenu();}
 else if(action==='createImage'){closeMenus();input.value='ارسم ';syncComposer();input.focus();}
 else if(action==='createVideo'){closeMenus();input.value='اعمل فيديو عن ';syncComposer();input.focus();}
 else if(action==='imageStudio'){closeMenus();openImageStudio();}
+else if(action==='videoStudio'){closeMenus();openVideoStudio();}
 else if(action==='voices'){closeMenus();document.getElementById('voicesBtn').click();}
 }
 [plusMenu,extrasMenu].forEach(menu=>menu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(b)menuAction(b.dataset.pm);}));
@@ -59454,7 +60021,7 @@ if(!c||!c.messages.length){chat.innerHTML=WELCOME;return;}
 c.messages.forEach(m=>add(m.role,m.text));
 }
 if(store.active()&&store.active().messages.length) showConversation(store.active());
-document.getElementById('newChat').onclick=()=>{store.newConversation();showConversation(null);renderDrawer();input.focus();};
+document.getElementById('newChat').onclick=()=>{resetChatState();store.newConversation();showConversation(null);applyLock();renderDrawer();input.focus();};
 function fmtDue(ts){return ts?new Date(ts).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}):'من غير وقت محدد';}
 function memoryCommand(msg){
 const rem=AimioMemory.parseReminder(msg);
@@ -59489,7 +60056,7 @@ if('Notification' in window&&Notification.permission==='granted')new Notificatio
 renderDrawer();
 });
 },20000);
-async function aimioApiReply(msg,deep,extra){
+async function aimioApiReply(msg,deep,extra,signal){
 try{
 const conv=store.active();
 let hist=(conv?conv.messages:[]).filter(m=>m&&m.text).slice(-12).map(m=>({role:m.role==='me'?'user':'assistant',content:String(m.text).slice(0,4000)}));
@@ -59499,7 +60066,7 @@ if(attachedText)last+='\n\n[نص مرفق]\n'+String(attachedText).slice(0,12000
 if(extra)last+='\n\n[سياق موثوق للاستخدام في الرد]\n'+String(extra).slice(0,12000);
 if(deep)last+='\n\n(فكّر بعمق وحلّل بخطوات واضحة قبل الخلاصة)';
 hist[hist.length-1]={role:'user',content:last};
-const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
+const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);if(signal){if(signal.aborted)ctl.abort();else signal.addEventListener('abort',()=>ctl.abort(),{once:true});}
 const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist,timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo'),clientNow:new Date().toISOString(),city:((store.profile&&store.profile().city)||'')}),signal:ctl.signal});
 clearTimeout(timer);
 if(!res.ok)return null;
@@ -59527,6 +60094,49 @@ panel.hidden=false;
 document.getElementById('isClose').onclick=()=>{document.getElementById('imageStudio').hidden=true;};
 document.getElementById('isApply').onclick=()=>{document.getElementById('imageStudio').hidden=true;
 if(!input.value.trim())input.value='ارسم ';syncComposer();input.focus();};
+window.__aimoVideoOptions={features:[]};
+function openVideoStudio(){
+const panel=document.getElementById('videoStudio');if(!panel||!window.AimioVideoStudio)return;
+const build=(id,items,key,multi)=>{const box=document.getElementById(id);box.innerHTML='';
+items.forEach(it=>{const b=document.createElement('button');b.type='button';
+const on=()=>multi?window.__aimoVideoOptions.features.includes(it[0]):window.__aimoVideoOptions[key]===it[0];
+b.className='is-chip'+(on()?' on':'');b.textContent=it[1];
+b.onclick=()=>{if(multi){const f=window.__aimoVideoOptions.features;const i=f.indexOf(it[0]);if(i>=0)f.splice(i,1);else f.push(it[0]);}
+else window.__aimoVideoOptions[key]=window.__aimoVideoOptions[key]===it[0]?undefined:it[0];
+b.classList.toggle('on',on());};
+box.appendChild(b);});};
+build('vsGenres',AimioVideoStudio.GENRES,'genre');
+build('vsFormats',AimioVideoStudio.FORMATS,'format');
+build('vsCameras',AimioVideoStudio.CAMERAS,'camera');
+build('vsFeatures',AimioVideoStudio.FEATURES,'features',true);
+panel.hidden=false;
+}
+document.getElementById('vsClose').onclick=()=>{document.getElementById('videoStudio').hidden=true;};
+document.getElementById('vsApply').onclick=()=>{document.getElementById('videoStudio').hidden=true;
+if(!input.value.trim())input.value='اعمل فيديو ';syncComposer();input.focus();};
+document.getElementById('vsRef').onclick=()=>{document.getElementById('videoStudio').hidden=true;window.__aimoRefVideo=true;document.getElementById('videosFile').click();};
+async function analyzeReferenceVideo(file){
+const url=URL.createObjectURL(file);const v=document.createElement('video');
+v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
+await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=rej;});
+const dur=isFinite(v.duration)?v.duration:0;const samples=[];const cv=document.createElement('canvas');
+cv.width=32;cv.height=32;const ctx=cv.getContext('2d',{willReadFrequently:true});
+const N=Math.min(40,Math.max(8,Math.round(dur)));
+for(let i=0;i<N;i++){const t=dur*(i+0.5)/N;
+await new Promise(res=>{const to=setTimeout(res,1500);v.onseeked=()=>{clearTimeout(to);res();};v.currentTime=t;});
+try{ctx.drawImage(v,0,0,32,32);const d=ctx.getImageData(0,0,32,32).data;let r=0,g=0,b=0;
+for(let p=0;p<d.length;p+=16){r+=d[p];g+=d[p+1];b+=d[p+2];}
+const n=d.length/16;samples.push({t,r:r/n,g:g/n,b:b/n});}catch(e){}}
+const prof=window.AimioVideoStudio?AimioVideoStudio.analyzeFrames(samples,dur,v.videoWidth,v.videoHeight):null;
+URL.revokeObjectURL(url);return prof;
+}
+document.getElementById('videosFile').addEventListener('change',async e=>{
+const f=e.target.files&&e.target.files[0];if(!f||!window.__aimoRefVideo)return;window.__aimoRefVideo=false;
+try{const prof=await analyzeReferenceVideo(f);
+if(prof){window.__aimoVideoOptions.reference=prof;
+input.value='اعمل فيديو بمونتاج زي الفيديو المرجعي: إيقاع '+prof.pacing+'، متوسط اللقطة '+prof.avgShotSec+' ثانية، ألوان '+prof.mood+'، عن ';
+syncComposer();input.focus();}}catch(err){}
+});
 async function localImageEdit(mode){
 const url=window.__aimoAttachedImageUrl;if(!url)return null;
 const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
@@ -59554,7 +60164,7 @@ const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*s
 cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
 return cv.toDataURL('image/jpeg',0.88);}catch(e){return null;}
 }
-async function aimioMedia(kind,prompt,bubble,fallbackSvg){
+async function aimioMedia(kind,prompt,bubble,fallbackSvg,signal,localVideo){
 try{
 let imgOptions={};
 if(kind==='image'){
@@ -59566,9 +60176,13 @@ if(localUrl){bubble.innerHTML='عدّلتها لك على الجهاز حبيب�
 }
 }
 const mediaBody={prompt};
+if(kind==='video'){const parsed=window.AimioVideoStudio?AimioVideoStudio.parseOptions(prompt):{};
+mediaBody.videoOptions=Object.assign({},parsed,window.__aimoVideoOptions||{});
+mediaBody.videoOptions.features=[...new Set([...(parsed.features||[]),...((window.__aimoVideoOptions||{}).features||[])])];}
 if(kind==='image'){mediaBody.options=imgOptions;
 if(window.__aimoAttachedImageUrl&&imgOptions.editMode)mediaBody.imageDataUrl=await attachedImageDataUrl();}
-const res=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(mediaBody)});
+bubble.innerHTML='<div class="circle"></div><div>'+(kind==='image'?'برسم صورتك حبيبي ♥️':'بصنع فيديوك بالصوت حبيبي ♥️')+'</div>';
+const res=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(mediaBody),signal});
 const data=await res.json().catch(()=>null);
 if(kind==='image'){
 if(!res.ok||!data||!data.image||!data.image.dataUrl)throw new Error((data&&data.error)||'تعذّر إنشاء الصورة دلوقتي حبيبي ♥️ حاول تاني.');
@@ -59577,7 +60191,8 @@ bubble.innerHTML=(data.verified===false?'الصورة جاهزة حبيبي ♥�
 if(!res.ok||!data||!data.jobId)throw new Error((data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي حبيبي ♥️ حاول تاني.');
 for(let i=0;i<90;i++){
 await new Promise(r=>setTimeout(r,4000));
-const sr=await fetch('/api/video/status?id='+encodeURIComponent(data.jobId));
+bubble.innerHTML='<div class="circle"></div><div>الفيديو بيتصنع حبيبي ♥️ ثواني ويجهز بالصوت</div>';
+const sr=await fetch('/api/video/status?id='+encodeURIComponent(data.jobId),{signal});
 const sd=await sr.json().catch(()=>null);
 if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){
 const hasAudio=Boolean(sd.audio&&sd.audio.dataUrl);
@@ -59598,21 +60213,27 @@ return hasAudio?'ده فيديوك بالصوت حبيبي ♥️':'ده فيد�
 if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر إنشاء الفيديو دلوقتي حبيبي ♥️ حاول تاني.');
 }
 throw new Error('الفيديو لسه بيتصنع حبيبي ♥️ جرّب تاني بعد شوية.');
-}catch(e){if(kind==='image'&&fallbackSvg){bubble.innerHTML='دي صورتك حبيبي ♥️ رسمتها لك على طول'+fallbackSvg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fallbackSvg)+'">تنزيل الصورة</a>';return 'دي صورتك حبيبي ♥️';}bubble.textContent=e.message||'تعذّر إنشاء الوسائط دلوقتي حبيبي ♥️';return bubble.textContent;}
+}catch(e){if(e&&e.name==='AbortError')throw e;if(kind==='image'&&fallbackSvg){bubble.innerHTML='دي صورتك حبيبي ♥️ رسمتها لك على طول'+fallbackSvg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fallbackSvg)+'">تنزيل الصورة</a>';return 'دي صورتك حبيبي ♥️';}if(kind==='video'&&localVideo&&window.AimioVideoEngine){try{bubble.innerHTML='ده فيديوك حبيبي ♥️ عملته لك على الجهاز بمشاهد متحركة وتعليق صوتي';await AimioVideoEngine.makeVideo(localVideo,bubble);return 'ده فيديوك حبيبي ♥️';}catch(err){}}bubble.textContent=e.message||'تعذّر إنشاء الوسائط دلوقتي حبيبي ♥️';return bubble.textContent;}
 }
 document.getElementById('f').onsubmit=async e=>{
 e.preventDefault();
 const msg=input.value.trim(); if(!msg) return;
+if(generating)return;
+const mySeq=++genSeq;genCtl=new AbortController();const signal=genCtl.signal;
+const convAtSend=store.active()?store.active().id:null;
 input.value=''; syncComposer(); add('me',msg); store.addMessage('me',msg);
-const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';
+const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';genWait=wait;setGenerating(true);
+try{
 const deep=deepMode||/فكّر بعمق|فكر بعمق|تفكير عميق|حلّل بعمق|حلل بعمق/.test(msg);
 let local={}; try{local=AimioCore.reply(msg,{session,text:attachedText})||{};}catch(err){local={};}
 let extra='';
 if(local.svg||local.video){
 const kind=local.video?'video':'image';
 const prompt=(local.video&&local.video.title)?(msg+' — '+local.video.title):(AimioCore.norm?AimioCore.norm(msg):msg);
-const doneText=await aimioMedia(kind,prompt,wait,local.svg||null);
-store.addMessage('ai',doneText);renderDrawer();AimioVoice.speakReply(doneText);return;
+const doneText=await aimioMedia(kind,prompt,wait,local.svg||null,signal,local.video||null);
+if(mySeq!==genSeq)return;
+if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',doneText);else store.addMessage('ai',doneText);
+renderDrawer();AimioVoice.speakReply(doneText);return;
 }
 const mem=memoryCommand(msg);
 if(mem)extra='تم تنفيذ طلب المستخدم داخل التطبيق: '+mem+' أكّد له باختصار ودفء.';
@@ -59623,13 +60244,14 @@ else if(local.linkSummary&&window.AimioLangKids){const t=await AimioLangKids.sum
 else if(local.compare&&window.AimioLive){const cmp=local.compare;const both=await Promise.all((cmp.liveSides||[]).map(s=>AimioLive.searchWeb(s==='a'?cmp.a:cmp.b).catch(()=>null)));const found=both.filter(x=>x&&x.found);if(found.length)extra+=(extra?'\n':'')+found.map(x=>x.title+': '+x.summary+' المصدر: '+x.sourceName+' '+x.url).join('\n');}
 else if(AimioLive.wantsWeb(msg)){const web=await AimioLive.searchWeb(AimioLive.cleanQuery(msg)||msg).catch(()=>null);if(web&&web.found)extra+=(extra?'\n':'')+web.title+': '+web.summary+' المصدر: '+web.sourceName+' '+web.url;}
 }catch(err){}
-const apiReply=await aimioApiReply(msg,deep,extra);
+const apiReply=await aimioApiReply(msg,deep,extra,signal);
+if(mySeq!==genSeq)return;
 let r;
 if(apiReply){r={reply:apiReply,svg:local.svg,video:local.video,app:local.app,action:local.action,format:local.format,voiceProfile:local.voiceProfile};}
 else if(local.reply){r={reply:local.reply,svg:local.svg,video:local.video,app:local.app,action:local.action,format:local.format,voiceProfile:local.voiceProfile};}
 else{r={reply:'معلش حبيبي ♥️ النت مش متاح دلوقتي، جرّب تاني لما يرجع.'};}
-wait.remove(); if(r.voiceProfile&&window.AimioVoice&&AimioVoice.setVoiceProfile)AimioVoice.setVoiceProfile(r.voiceProfile); const bubble=add('ai',r.reply);
-store.addMessage('ai',r.reply);
+wait.remove();genWait=null; if(r.voiceProfile&&window.AimioVoice&&AimioVoice.setVoiceProfile)AimioVoice.setVoiceProfile(r.voiceProfile); const bubble=add('ai',r.reply);
+if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',r.reply);else store.addMessage('ai',r.reply);
 const patch={};['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(session[k]!==undefined)patch[k]=session[k];});
 if(Object.keys(patch).length)store.setProfile(patch);
 renderDrawer();
@@ -59639,6 +60261,16 @@ else if(r.app&&window.AimioApps) AimioApps.open(r.app);
 if(r.action==='export'&&window.AimioFiles){
 const conv=store.active();
 AimioFiles.exportConversation(conv?conv.messages:[],r.format||'txt',conv?conv.title:'محادثة AIMO AI');
+}
+}catch(err){
+if(mySeq===genSeq&&!(err&&err.name==='AbortError')){
+let fb='';try{fb=(AimioCore.reply(msg,{session,text:attachedText})||{}).reply||'';}catch(e2){}
+const text=fb||'أنا معاك حبيبي ♥️ حصلت لخبطة لحظية، اكتب رسالتك تاني وأنا أرد عليك على طول.';
+if(genWait){genWait.remove();genWait=null;}
+add('ai',text);if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',text);else store.addMessage('ai',text);renderDrawer();
+}
+}finally{
+if(mySeq===genSeq){genCtl=null;genWait=null;setGenerating(false);syncComposer();}
 }
 };
 const drawer=document.getElementById('drawer'),drawerBody=document.getElementById('drawerBody');
@@ -59664,15 +60296,15 @@ const row=el('div','drawer-row'+(store.active()&&store.active().id===c.id?' on':
 const main=el('button','drawer-main');
 main.appendChild(el('b','',c.title));
 main.appendChild(el('small','',new Date(c.updated).toLocaleString('ar-EG',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})+' · '+c.messages.length+' رسالة'));
-main.onclick=()=>{store.setActive(c.id);showConversation(c);drawer.hidden=true;};
+main.onclick=()=>{resetChatState();store.setActive(c.id);showConversation(c);applyLock();drawer.hidden=true;};
 const del=el('button','drawer-del','🗑');del.title='حذف المحادثة';
-del.onclick=()=>{if(confirm('حذف المحادثة دي نهائيًا من جهازك؟')){store.deleteConversation(c.id);showConversation(store.active());paint();}};
+del.onclick=()=>{if(confirm('حذف المحادثة دي نهائيًا من جهازك؟')){store.deleteConversation(c.id);resetChatState();showConversation(store.active());applyLock();paint();}};
 row.appendChild(main);row.appendChild(del);list.appendChild(row);
 });
 };
 search.oninput=paint;
 const nb=el('button','drawer-add','✎ محادثة جديدة');
-nb.onclick=()=>{store.newConversation();showConversation(null);drawer.hidden=true;input.focus();};
+nb.onclick=()=>{resetChatState();store.newConversation();showConversation(null);applyLock();drawer.hidden=true;input.focus();};
 drawerBody.appendChild(search);drawerBody.appendChild(nb);drawerBody.appendChild(list);paint();
 }else if(drawerTab==='tasks'){
 const row=el('div','drawer-form');
@@ -59785,7 +60417,7 @@ else toast('لإضافة AIMO للشاشة الرئيسية: افتح قائمة
 }
 else if(action==='archive'){
 if(!c||!c.messages.length){toast('مفيش دردشة تتأرشف دلوقتي.');return;}
-store.archiveConversation(c.id);store.newConversation();showConversation(null);renderDrawer();toast('أرشفت الدردشة وبدأت واحدة جديدة 🗄');
+store.archiveConversation(c.id);resetChatState();store.newConversation();showConversation(null);applyLock();renderDrawer();toast('أرشفت الدردشة وبدأت واحدة جديدة 🗄');
 }
 else if(action==='delete'){
 if(!c||!c.messages.length){toast('مفيش دردشة تتحذف دلوقتي.');return;}
