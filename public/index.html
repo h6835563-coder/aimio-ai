@@ -1660,6 +1660,7 @@ window.addEventListener('online',resumeMediaJobs);
 setTimeout(resumeMediaJobs,1500);
 function lastMediaCtx(){try{return JSON.parse(localStorage.getItem('aimoLastMedia')||'null');}catch(e){return null;}}
 function saveLastMedia(kind,prompt,style){try{localStorage.setItem('aimoLastMedia',JSON.stringify({kind,prompt,style:style||'',at:Date.now()}));}catch(e){}}
+function noSvgStyle(prompt){const st=styleOf(prompt);return st==='photoreal'||st==='anime'||st==='stickman'||/فتاه|فتاة|بنت|امرأه|امرأة|رجل|شخص|انسان|إنسان|girl|woman|man|person|people/i.test(prompt);}
 function styleOf(t){t=String(t||'');if(/ستيك ?مان|stickman/i.test(t))return 'stickman';if(/انمي|أنمي|anime/i.test(t))return 'anime';if(/واقعي|فوتوغرافي|حقيقي|realistic|photoreal/i.test(t))return 'photoreal';if(/كرتون|cartoon/i.test(t))return 'cartoon';if(/ثلاثي|3d/i.test(t))return '3d';return '';}
 async function aimioMedia(kind,prompt,bubble,fallbackSvg,signal,localVideo){
 const mediaT0=Date.now();
@@ -1694,7 +1695,7 @@ throw new Error((data&&data.error)||'تعذّر بدء الإنشاء دلوقت
 saveMediaJob({jobId:data.jobId,kind,prompt,chatId:mediaBody.chatId,created:Date.now()});
 bubble.dataset.jobId=data.jobId;
 mediaProgress(kind==='image'?'برسم صورتك في الخلفية':'بصنع فيديوك في الخلفية');
-const wantStyle=styleOf(prompt);const pollRounds=(wantStyle==='photoreal'||wantStyle==='anime'||/فتاه|فتاة|بنت|امرأه|امرأة|رجل|شخص|girl|woman|man|person/i.test(prompt))?120:20;for(let i=0;i<pollRounds;i++){
+const wantStyle=styleOf(prompt);const pollRounds=(wantStyle==='photoreal'||wantStyle==='anime'||wantStyle==='stickman'||/فتاه|فتاة|بنت|امرأه|امرأة|رجل|شخص|girl|woman|man|person/i.test(prompt))?120:20;for(let i=0;i<pollRounds;i++){
 await new Promise(r=>setTimeout(r,500));
 try{
 const sr=await mediaFetch('/api/media/status?id='+encodeURIComponent(data.jobId),{},5000);
@@ -1706,7 +1707,8 @@ if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر الإنشاء 
 throw Object.assign(new Error('background'),{backgroundJob:data.jobId});
 }catch(e){clearInterval(mediaTimer);const bgJob=e&&e.backgroundJob?e.backgroundJob:null;if(bgJob){pollMediaJob(bgJob,kind,bubble,prompt,mediaChatId);bubble.innerHTML='<div>طلبك شغال في الخلفية، ودي نسخة سريعة على طول لحد ما تجهز الأصلية</div>';}
 if(window.AimoReady){try{await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,30000))]);}catch(err){}}
-if(kind==='image'&&bgJob&&(styleOf(prompt)==='photoreal'||styleOf(prompt)==='anime')){bubble.innerHTML='<div class="circle"></div><div>برسمها بجودة عالية في الخلفية، هتظهر هنا أول ما تجهز</div>';return {text:'دي صورتك',media:{jobId:bgJob,kind:'image',status:'pending',prompt}};}
+if(kind==='image'&&bgJob&&noSvgStyle(prompt)){bubble.innerHTML='<div class="circle"></div><div>برسمها بجودة عالية في الخلفية، هتظهر هنا أول ما تجهز</div>';return {text:'دي صورتك',media:{jobId:bgJob,kind:'image',status:'pending',prompt}};}
+if(kind==='image'&&noSvgStyle(prompt)){bubble.innerHTML='<div class="circle"></div><div>برسمها بجودة عالية، هتظهر هنا أول ما تجهز</div>';return {text:'دي صورتك',media:bgJob?{jobId:bgJob,kind:'image',status:'pending',prompt}:null};}
 if(kind==='image'){let svg=fallbackSvg;if(!svg&&window.AimioCore&&AimioCore.svgImage){try{const g=AimioCore.svgImage(prompt);svg=g&&g.svg;}catch(err){}}
 if(svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+svg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">تنزيل الصورة</a>';if(!bgJob){const lid='local-'+Date.now();bubble.dataset.jobId=lid;cacheMediaResult(lid,'image',{svg});return {text:'دي صورتك',media:{jobId:lid,kind:'image',status:'done'}};}return {text:'دي صورتك',media:{jobId:bgJob,kind:'image',status:'pending',prompt}};}}
 if(kind==='video'){let plan=localVideo;if(!plan&&window.AimioCore&&AimioCore.planVideo){try{plan=AimioCore.planVideo(prompt);}catch(err){}}
@@ -1728,10 +1730,10 @@ if(mediaIntent&&window.AimioCore&&AimioCore.__loading&&window.AimoReady){wait.in
 const lastCtx=lastMediaCtx();
 const iterative=!!lastCtx&&/(واقعي|انمي|أنمي|ستيك ?مان|كرتون|ثلاثي|اكثر|أكثر|كمان|غيرها|خليها|خليه|عدل|عدّل|حولها|حوّلها|نفسها|نفسه)/i.test(msg)&&!/(مش عايز|بلاش)/.test(msg);
 let local={}; try{local=AimioCore.reply(msg,{session,text:attachedText})||{};}catch(err){local={};}
-if(iterative&&!local.svg&&!local.video){const st=styleOf(msg);const base=lastCtx.prompt;const full=base+' — نفس الموضوع والشخصية بالضبط، حوّل الأسلوب إلى '+(st==='photoreal'?'واقعي فوتوغرافي عالي الجودة':st==='anime'?'أنمي عالي الجودة':st==='stickman'?'ستيك مان':msg);local=lastCtx.kind==='video'?{video:(AimioCore.planVideo?AimioCore.planVideo(full):{title:full})}:{svg:((AimioCore.svgImage&&AimioCore.svgImage(full))||{}).svg,iterativePrompt:full};if(!local.svg&&lastCtx.kind!=='video')local={svg:'<svg></svg>',iterativePrompt:full};}
+if(iterative&&!local.svg&&!local.video){const st=styleOf(msg);const base=lastCtx.prompt;const full=base+' — نفس الموضوع والشخصية بالضبط، حوّل الأسلوب إلى '+(st==='photoreal'?'واقعي فوتوغرافي عالي الجودة':st==='anime'?'أنمي عالي الجودة':st==='stickman'?'ستيك مان':msg);local=lastCtx.kind==='video'?{video:(AimioCore.planVideo?AimioCore.planVideo(full):{title:full})}:{mediaPrompt:full,iterativePrompt:full};}
 if(mediaIntent&&!local.svg&&!local.video){const wantVideo=/فيديو|مقطع|\b(video|clip)\b/i.test(msg);local=wantVideo?{video:(AimioCore.planVideo?AimioCore.planVideo(msg):null)}:{svg:((AimioCore.svgImage&&AimioCore.svgImage(msg))||{}).svg};if(!local.video&&!local.svg)local={};}
 let extra='';
-if(local.svg||local.video){
+if(local.svg||local.video||local.mediaPrompt){
 const kind=local.video?'video':'image';
 const prompt=local.iterativePrompt||((local.video&&local.video.title)?(msg+' — '+local.video.title):(AimioCore.norm?AimioCore.norm(msg):msg));
 const mediaRes=await aimioMedia(kind,prompt,wait,local.svg||null,null,local.video||null);
@@ -1749,7 +1751,7 @@ else if(local.linkSummary&&window.AimioLangKids){const t=await AimioLangKids.sum
 else if(local.compare&&window.AimioLive){const cmp=local.compare;const both=await Promise.all((cmp.liveSides||[]).map(s=>AimioLive.searchWeb(s==='a'?cmp.a:cmp.b).catch(()=>null)));const found=both.filter(x=>x&&x.found);if(found.length)extra+=(extra?'\n':'')+found.map(x=>x.title+': '+x.summary+' المصدر: '+x.sourceName+' '+x.url).join('\n');}
 else if(AimioLive.wantsWeb(msg)){const web=await AimioLive.searchWeb(AimioLive.cleanQuery(msg)||msg).catch(()=>null);if(web&&web.found)extra+=(extra?'\n':'')+web.title+': '+web.summary+' المصدر: '+web.sourceName+' '+web.url;}
 }catch(err){}
-const identityQ=/(مين|من)\s+(اللي\s+)?(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك|برمجك|صممك|اخترعك)|من انت|انت مين|who (made|created|developed) you/i.test(msg);const countQ=!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(msg)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|how many assistants|assistants do you have/i.test(msg);const directLocal=!!local.reply&&(local.tool==='assistants'||local.reply==='أنا AIMO AI، أنشأني وطوّرني أحمد مصطفى.'||(identityQ&&/أحمد مصطفى/.test(local.reply))||(countQ&&/10000/.test(local.reply))||(local.tool&&/(^|\s)(أدوات|ادوات|اختبار|مساعد)\s/.test(msg)));
+const identityQ=/(مين|من)\s+(اللي\s+)?(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك|برمجك|صممك|اخترعك)|من انت|انت مين|who (made|created|developed) you/i.test(msg);const countQ=!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(msg)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|how many assistants|assistants do you have/i.test(msg);const directLocal=!!local.reply&&(local.tool==='assistants'||local.reply==='أنا AIMO AI، أنشأني وطوّرني أحمد مصطفى.'||(identityQ&&/أحمد مصطفى/.test(local.reply))||(countQ&&/مساعد واحد/.test(local.reply))||(local.tool&&/(^|\s)(أدوات|ادوات|اختبار|مساعد)\s/.test(msg)));
 const apiReply=directLocal?null:await aimioApiReply(msg,deep,extra,signal);
 if(mySeq!==genSeq)return;
 let r;
