@@ -8769,9 +8769,17 @@ async function handleMediaJobsList(cfg,request,url){
   if(!(await ensureMediaJobs(cfg).catch(()=>false)))return json(200,{jobs:[]});
   const user=await sessionUser(cfg,request).catch(()=>null);
   const chatId=url.searchParams.get('chatId')||'';
+  // خصوصية: قائمة الوظائف لصاحبها فقط. المسجّل يرى وظائفه وحده،
+  // والضيف لا يرى شيئًا إلا وظائف يعرف معرّفاتها بنفسه (ids من جهازه)،
+  // فلا تتسرّب نصوص طلبات ضيوف آخرين لأي زائر.
+  const ids=(url.searchParams.get('ids')||'').split(',')
+    .map(x=>x.trim()).filter(x=>/^[A-Za-z0-9-]{8,64}$/.test(x)).slice(0,20);
+  if(!user&&!ids.length)return json(200,{jobs:[]});
+  const idClause=ids.length?` OR (user_id IS NULL AND id IN (${ids.map(()=>'?').join(',')}))`:'';
+  const binds=[Date.now()-VIDEO_JOB_TTL_MS,user?user.id:'',user?user.id:'',...ids,chatId,chatId];
   const rows=await cfg.db.prepare(`SELECT id,kind,chat_id,prompt,status,error,created_at,updated_at
-    FROM media_jobs WHERE created_at>? AND (user_id IS NULL OR user_id=?) AND (?='' OR chat_id=?)
-    ORDER BY created_at DESC LIMIT 20`).bind(Date.now()-VIDEO_JOB_TTL_MS,user?user.id:'',chatId,chatId).all();
+    FROM media_jobs WHERE created_at>? AND ((?<>'' AND user_id=?)${idClause}) AND (?='' OR chat_id=?)
+    ORDER BY created_at DESC LIMIT 20`).bind(...binds).all();
   return json(200,{jobs:(rows.results||[]).map(j=>({jobId:j.id,kind:j.kind,chatId:j.chat_id,prompt:j.prompt,status:j.status,error:j.error,createdAt:j.created_at}))});
 }
 
@@ -8905,4 +8913,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
