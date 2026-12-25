@@ -5008,6 +5008,74 @@ const algParen = (r) => (r.n < 0 ? `(${algFmtRat(r)})` : algFmtRat(r));
 function algEvalPoly(p, x) { // تعويض دقيق بقيمة كسرية
   return algAdd(algAdd(p[0], algMul(p[1], x)), algMul(p[2], algMul(x, x)));
 }
+// حاسبة إحصاء فورية: متوسط حسابي ووسيط ومنوال ومدى وتباين وانحراف
+// معياري ومتوسط مرجح، بقصد صريح فقط حتى لا تخطف درجات أو فلوسًا.
+function statsReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 400) return null;
+  const t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/٫/g, '.')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  const intent = /(متوسط|وسيط|منوال|مدي|انحراف (?:ال)?معياري|تباين|احصا|mean|median|mode|standard deviation|variance)/.test(t);
+  if (!intent) return null;
+  // لا خطف: هوية وصلاة وصور وفيديو وأسعار ودرجات امتحان وتواريخ
+  if (/(مين اللي عملك|مين عملك|انت مين|صلاه|مواقيت|اذان|صوره|فيديو|ارسم|سعر|بكام|اشتري|خصم|مرتب|زكاه|درجات|امتحان|مجموع الدرجات|شهاده|تاريخ|عيد ميلاد|عمري)/.test(t)) return null;
+  const fmt = (v) => formatCalcNumber(v).text;
+  const nums = [...t.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+  const ask = 'حاضر يا حبيبي ♥️ ابعت لي الأرقام وأحسب لك المتوسط والوسيط والمنوال والمدى والانحراف المعياري على طول. مثال: متوسط الأرقام 4 و8 و15 و16 و23 و42.';
+  // متوسط مرجح: «قيمة 80 وزنها 3 وقيمة 90 وزنها 1» أو «80 بوزن 3»
+  if (/مرجح|بوزن|وزنها|اوزان/.test(t)) {
+    const pairs = [...t.matchAll(/(-?\d+(?:\.\d+)?)\s*(?:بوزن|وزنها|وزنه|×|x|\*)\s*(-?\d+(?:\.\d+)?)/g)]
+      .map((m) => [Number(m[1]), Number(m[2])]);
+    if (pairs.length < 2) return 'حاضر يا حبيبي ♥️ اكتب كل قيمة ووزنها وأحسب المتوسط المرجح على طول. مثال: متوسط مرجح: 80 بوزن 3 و90 بوزن 1.';
+    const wSum = pairs.reduce((s, p) => s + p[1], 0);
+    if (wSum === 0) return 'حاضر يا حبيبي ♥️ مجموع الأوزان صفر، فالمتوسط المرجح غير معرّف. راجع الأوزان وابعته تاني.';
+    const wm = pairs.reduce((s, p) => s + p[0] * p[1], 0) / wSum;
+    const detail = pairs.map((p) => `${fmt(p[0])}×${fmt(p[1])}`).join(' + ');
+    return `المتوسط المرجح = (${detail}) ÷ ${fmt(wSum)} = ${fmt(wm)}.`;
+  }
+  if (nums.length < 2) return ask;
+  if (nums.length > 100) return 'حاضر يا حبيبي ♥️ الأرقام كتيرة قوي على الحساب الفوري هنا (أكتر من 100 رقم)، قسّمها دفعات وأحسب كل دفعة على طول.';
+  const sorted = [...nums].sort((a, b) => a - b);
+  const n = nums.length;
+  const sum = nums.reduce((s, v) => s + v, 0);
+  const mean = sum / n;
+  const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  const freq = new Map();
+  for (const v of nums) freq.set(v, (freq.get(v) || 0) + 1);
+  const maxF = Math.max(...freq.values());
+  const modes = [...freq.entries()].filter((e) => e[1] === maxF).map((e) => e[0]).sort((a, b) => a - b);
+  const range = sorted[n - 1] - sorted[0];
+  const variance = nums.reduce((s, v) => s + (v - mean) ** 2, 0) / n;
+  const sd = Math.sqrt(variance);
+  const modeText = maxF === 1 ? 'لا يوجد منوال (كل رقم ظهر مرة واحدة)'
+    : modes.map(fmt).join(' و') + ` (ظهر ${maxF} مرات)`;
+  const wantAll = /(احصا|كلهم|كلها)/.test(t) ||
+    (/متوسط/.test(t) && /وسيط/.test(t));
+  if (wantAll) {
+    return `الأرقام مرتبة: ${sorted.map(fmt).join('، ')}. العدد ${n} والمجموع ${fmt(sum)}. المتوسط الحسابي ${fmt(mean)}، والوسيط ${fmt(median)}، والمنوال ${modeText}، والمدى ${fmt(range)}، والتباين ${fmt(variance)}، والانحراف المعياري ${fmt(sd)}.`;
+  }
+  if (/انحراف (?:ال)?معياري|standard deviation/.test(t)) {
+    return `المتوسط ${fmt(mean)}، والانحراف المعياري للأرقام ${nums.map(fmt).join('، ')} = ${fmt(sd)} (التباين ${fmt(variance)}).`;
+  }
+  if (/تباين|variance/.test(t)) {
+    return `المتوسط ${fmt(mean)}، والتباين للأرقام ${nums.map(fmt).join('، ')} = ${fmt(variance)}، والانحراف المعياري ${fmt(sd)}.`;
+  }
+  if (/وسيط|median/.test(t)) {
+    return `الأرقام مرتبة: ${sorted.map(fmt).join('، ')}. الوسيط = ${fmt(median)}.`;
+  }
+  if (/منوال|mode/.test(t)) {
+    return `المنوال للأرقام ${nums.map(fmt).join('، ')}: ${modeText}.`;
+  }
+  if (/مدي/.test(t) && !/متوسط/.test(t)) {
+    return `المدى = أكبر رقم ${fmt(sorted[n - 1])} − أصغر رقم ${fmt(sorted[0])} = ${fmt(range)}.`;
+  }
+  return `المتوسط الحسابي للأرقام ${nums.map(fmt).join('، ')} = المجموع ${fmt(sum)} ÷ العدد ${n} = ${fmt(mean)}.`;
+}
+
 function algebraReplyText(messages) {
   const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw0 || raw0.length > 260) return null;
@@ -5845,6 +5913,14 @@ async function handleChatRaw(cfg, request) {
   // حاسبة الجبر والكسور الفورية: بعد الهندسة وقبل الزكاة والحاسبة
   // العامة حتى لا تُقرأ المعادلة كحساب عام ولا الكسر كتاريخ أو قسمة
   // عادية، وبقصد صريح فقط فمسارات الفلوس والدرجات لا تُمس.
+    const statsReply = statsReplyText(sanitized);
+  if (statsReply) {
+    return json(200, {
+      reply: statsReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   const algebraReply = algebraReplyText(sanitized);
   if (algebraReply) {
     return json(200, {
@@ -7652,4 +7728,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, statsReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
