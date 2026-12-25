@@ -1,4 +1,4 @@
-# AIMIO AI — Cloudflare Workers (مجاني، رابط workers.dev دائم بلا تجربة تنتهي)
+# AIMO AI — Cloudflare Workers (مجاني، رابط workers.dev دائم بلا تجربة تنتهي)
 # الرابط النهائي: https://aimio.<subdomain-حسابك>.workers.dev
 # غيّر name لو عايز اسمًا أقصر/مختلفًا قبل أول نشر (الاسم جزء من الرابط).
 
@@ -34,7 +34,7 @@ enabled = true
 # تُضبط بـ npx wrangler secret put <NAME> أو من لوحة Cloudflare.
 # ملحوظة: قيم [vars] هنا تُكتب فوق تعديلات اللوحة عند كل نشر من المجلد ده.
 [vars]
-APP_NAME = "AIMIO AI"
+APP_NAME = "AIMO AI"
 CREATOR_NAME = "أحمد مصطفى"
 REQUIRE_LOGIN = "false"
 FREE_DAILY_LIMIT = "30"
