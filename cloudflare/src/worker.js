@@ -4880,20 +4880,20 @@ function algTerminating(r) { // مقام عوامله 2 و5 فقط: عشري م�
   return d === 1;
 }
 // قيمة كسر مع عدد كسري أو عشري: "7/3، يعني 2 و1/3، وحوالي 2.33"
-function algValueText(r) {
-  if (r.d === 1) return String(r.n);
-  const base = algFmtRat(r);
+function algNoteText(r) {
+  if (r.d === 1) return '';
   const dec = r.n / r.d;
   const decText = algTerminating(r)
     ? algFmtDec(dec, 6) : 'حوالي ' + geoFmt(dec);
   if (r.n > r.d) {
     const whole = Math.floor(r.n / r.d);
     const rem = r.n - whole * r.d;
-    return `${base}، يعني ${whole} و${rem}/${r.d}` +
+    return `، يعني ${whole} و${rem}/${r.d}` +
       (algTerminating(r) ? '' : `، و${decText}`);
   }
-  return `${base}، يعني ${decText}`;
+  return `، يعني ${decText}`;
 }
+function algValueText(r) { return algFmtRat(r) + algNoteText(r); }
 // كثير حدود درجة <= 2: [ثابت، معامل المجهول، معامل التربيع] كسور دقيقة
 const algPolyConst = (r) => [r, algRat(0), algRat(0)];
 const algPolyAdd = (p, q) => p.map((c, i) => algAdd(c, q[i]));
@@ -5022,18 +5022,22 @@ function algebraReplyText(messages) {
   // «اكس تربيع/مربع/اس 2» و«س تربيع» و«x مربع» تصبح ^2 قبل منع خطف الهندسة
   t = t.replace(/(^|[^ء-يa-z])(اكس|x|س)\s*(?:تربيع|مربع|اس\s*2)(?![0-9ء-ي])/g, '$1$2^2');
   t = t.replace(/(^|[^ء-يa-z])(?:ال)?اكس(?![ء-ي])/g, '$1x');
+  // «أبسط صورة/صورة كسر/صورة عشرية» عبارات كسور لا صور: تُحمى من منع الخطف
+  t = t.replace(/ابسط صوره/g, 'ابسط-هيئه')
+    .replace(/صوره كسر/g, 'هيئه-كسر')
+    .replace(/صوره عشريه/g, 'هيئه-عشريه');
   // لا خطف: هوية، صلاة، صور وفيديو ورسم، أسعار وشراء وخصم وضريبة
   // وقسط ومرتب وزكاة، تواريخ وعمر وتوقيت، هندسة ودهان وسيراميك،
   // وحدات ودرجات امتحان، كرة ورياضة، قصة وكود وترجمة، مطبخ وصحة
   // وبنزين وكهرباء ونت ونوم، روماني وتفقيط، كيمياء وفيزياء، تحليل
   // عوامل، متباينات وأنظمة، تناسب بأسعار (يبقى للموديل).
-  if (/(مين اللي عملك|مين عملك|مين صنعك|انشاك|صنعك|انت مين|اسمك ايه|who made|من صنع|من انشا|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|رسومات|صمم|تصميم|image|video|draw|سعر|اسعار|بكام|اشتري|شراء|خصم|ضريبه|قسط|اقساط|مرتب|راتب|زكاه|جنيه|دولار|فلوس|فاتوره|ربح|خساره|بقشيش|توصيل|شحن|حجز|احجز|تذكره|تذاكر|طيران|فندق|عمله|price|buy|قرض|بنك|تاريخ|عيد ميلاد|عمري|كام سنه|الساعه|شهر|مساحه|محيط|حجم|مثلث|مستطيل|دايره|مكعب|اسطوانه|مخروط|فيثاغورس|متوازي|شبه منحرف|مربع|دهان|بويه|طلاء|نقاشه|سيراميك|بلاط|بورسلين|زاويه|زوايا|متر|سنتيمتر|كيلومتر|كيلو|جرام|لتر|ميل|بوصه|قدم|يارد|فهرنهايت|درجات|امتحان|مجموع الدرجات|شهاده|نتيجه|كره|ماتش|مباراه|دوري|بطوله|لاعب|قصه|حكايه|روايه|مقال|كود|برنامج|سكريبت|ترجم|ترجمه|translate|شعر|اغنيه|فيلم|مطبخ|وصفه|وصفات|كوب|ملعقه|فرن|سعرات|وزني|طولي|بنزين|كهربا|تحميل|باقه|نوم|سرعه|مسافه|عربيه|سياره|روماني|بالحروف|تفقيط|كيمياء|كيميائي|فيزياء|ذره|جزيء|حلل|تحليل|عامل مشترك|مفكوك|متباينه|معادلتين|مجهولين|تناسب|النسبه بين|معدل الوحده|√|جذر تربيعي|لوغاريتم|جا |جتا|ظا)/.test(t)) return null;
+  if (/(مين اللي عملك|مين عملك|مين صنعك|انشاك|صنعك|انت مين|اسمك ايه|who made|من صنع|من انشا|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|رسومات|صمم|تصميم|image|video|draw|سعر|اسعار|بكام|اشتري|شراء|خصم|ضريبه|قسط|اقساط|مرتب|راتب|زكاه|جنيه|دولار|فلوس|فاتوره|ربح|خساره|بقشيش|توصيل|شحن|حجز|احجز|تذكره|تذاكر|طيران|فندق|عمله|price|buy|قرض|بنك|تاريخ|عيد ميلاد|عمري|كام سنه|الساعه|شهر|مساحه|محيط|حجم|مثلث|مستطيل|دايره|مكعب|اسطوانه|مخروط|فيثاغورس|متوازي|شبه منحرف|مربع|دهان|بويه|طلاء|نقاشه|سيراميك|بلاط|بورسلين|زاويه|زوايا|متر|سنتيمتر|كيلومتر|كيلو|جرام|لتر|ميل|بوصه|قدم|يارد|فهرنهايت|درجات|امتحان|مجموع الدرجات|شهاده|نتيجه|كره|ماتش|مباراه|دوري|بطوله|لاعب|قصه|حكايه|روايه|مقال|كود|برنامج|سكريبت|ترجم|ترجمه|translate|شعر|اغنيه|فيلم|مطبخ|وصفه|وصفات|كوب|ملعقه|فرن|سعرات|وزني|طولي|بنزين|كهربا|تحميل|باقه|نوم|سرعه|مسافه|عربيه|سياره|روماني|بالحروف|تفقيط|كيمياء|كيميايي|فيزياء|ذره|جزيء|حلل|تحليل|عامل مشترك|مفكوك|متباينه|معادلتين|مجهولين|تناسب|النسبه بين|معدل الوحده|√|جذر تربيعي|لوغاريتم|جا |جتا|ظا)/.test(t)) return null;
   if (/(^|\s)(سم|مم)(\s|$|[؟?.,،])/.test(t)) return null; // وحدة طول
   if (/[<>|]/.test(t)) return null; // متباينة أو قيمة مطلقة: للموديل
-  if (/\d{1,4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,4}/.test(t)) return null; // تاريخ
+  if (/\d{1,4}\s*([-/])\s*\d{1,2}\s*\1\s*\d{1,4}/.test(t)) return null; // تاريخ بفاصل واحد مكرر حتى لا تُقرأ طرحة كسرين تاريخًا
   if (/\d\s*\/\s*\d\s*\/\s*\d/.test(t)) return null; // كسر على كسر ملتبس أو تاريخ
   if (/\d\s*:\s*\d/.test(t)) return null; // وقت أو نسبة بصيغة نقطتين
-  if (t.includes('%') && !/(لكسر|ككسر|صوره كسر)/.test(t) &&
+  if (t.includes('%') && !/(لكسر|ككسر|هيئه-كسر)/.test(t) &&
       !/\d\s*\/\s*\d/.test(t)) return null; // نسبة عامة: درجات أو فلوس
   // مجهول تانٍ أو حروف لاتينية غريبة: للموديل بلا تخمين
   const tLatin = t.replace(/\b(solve|find|equation|quadratic|linear|fraction|fractions|simplify|decimal|percent|percentage|value|what|is|the|for|please|calculate|compute|root|roots|of|to|a|an|and|plus|minus|times|divided|by|in|lowest|terms)\b/g, ' ');
@@ -5158,9 +5162,15 @@ function algebraReplyText(messages) {
         } catch (e) { /* أكمل: سؤال توضيح أو null */ }
       }
     }
-    if (!theoryWord && !fracTokens.length) {
+    if (!theoryWord && !fracTokens.length && equationWord) {
       return /(تربيعي|quadratic)/.test(t) ? askQuadratic : askEquation;
     }
+    // «حل 2x + 3» أو «اوجد قيمة س» بلا معادلة كاملة: سؤال بمثال،
+    // أما «جذر 16» و«احسب 5+3» فليست جبرًا وتكمل لمساراتها
+    if (!theoryWord && !fracTokens.length &&
+        /(حل|اوجد|قيمه)/.test(t) &&
+        (/(^|[^a-z])x(?![a-z])|\dx/.test(t) ||
+         /(^|[^ء-ي])س(?=$|[^ء-ي])|\dس/.test(t))) return askEquation;
     if (theoryWord && !fracTokens.length) return null; // شرح نظري
   }
 
@@ -5177,7 +5187,7 @@ function algebraReplyText(messages) {
     return `حاضر يا حبيبي ♥️ الكسر ${f.raw}: نقسم البسط والمقام على ${g}، فيبقى في أبسط صورة ${algValueText(r)}.`;
   };
   // تحويل عشري أو نسبة مئوية لكسر عند طلب صريح
-  const toFracWord = /(لكسر|ككسر|صوره كسر|كسر اعتيادي|fraction)/.test(t);
+  const toFracWord = /(لكسر|ككسر|هيئه-كسر|كسر اعتيادي|fraction)/.test(t);
   if (toFracWord) {
     const pct = t.match(/(-?\d+(?:\.\d+)?)\s*%/);
     const dec = t.match(/-?\d+\.\d+/);
@@ -5202,7 +5212,7 @@ function algebraReplyText(messages) {
     }
   }
   // تحويل كسر لعشري أو نسبة مئوية عند طلب صريح فقط
-  const wantDecimal = /(كعشري|لعشري|عدد عشري|صوره عشريه|decimal)/.test(t);
+  const wantDecimal = /(كعشري|لعشري|عدد عشري|هيئه-عشريه|decimal)/.test(t);
   const wantPercent = /(كنسبه|نسبه مئويه|في الميه|بالمايه|percent)/.test(t) ||
     (t.includes('%') && fracTokens.length === 1);
   if ((wantDecimal || wantPercent) && fracTokens.length === 1) {
@@ -5268,18 +5278,16 @@ function algebraReplyText(messages) {
       const step = A.r.d === B.r.d
         ? `${a2}/${lcm} ${opSym} ${b2}/${lcm} = ${rawText}`
         : `نوحّد المقامات على ${lcm} فتبقى ${a2}/${lcm} ${opSym} ${b2}/${lcm} = ${rawText}`;
-      const simp = rawText === algFmtRat(res) ? '' : '، وبعد التبسيط';
-      return `حاضر يا حبيبي ♥️ ${echo}: ${step}${simp} ${algValueText(res)}.`;
+      return `حاضر يا حبيبي ♥️ ${echo}: ${step}${rawText === algFmtRat(res) ? algNoteText(res) : '، وبعد التبسيط ' + algValueText(res)}.`;
     }
     if (op === '×' || op === '*') {
       const rawN = A.r.n * B.r.n, rawD = A.r.d * B.r.d;
       const res = algRat(rawN, rawD);
-      const rawText = `${rawN}/${rawD}`;
+      const rawText = rawD === 1 ? String(rawN) : `${rawN}/${rawD}`;
       const step = (A.isFrac && B.isFrac)
-        ? `نضرب البسط في البسط والمقام في المقام: ${rawText}` +
-          (rawText === algFmtRat(res) ? '' : '، وبعد التبسيط')
-        : '=';
-      return `حاضر يا حبيبي ♥️ ${echo}: ${step} ${algValueText(res)}.`;
+        ? `نضرب البسط في البسط والمقام في المقام: ${rawText}`
+        : null;
+      return `حاضر يا حبيبي ♥️ ${echo}${step === null ? ' = ' + algValueText(res) : ': ' + step + (rawText === algFmtRat(res) ? algNoteText(res) : '، وبعد التبسيط ' + algValueText(res))}.`;
     }
     // قسمة
     if (algZero(B.r)) {
@@ -5288,12 +5296,11 @@ function algebraReplyText(messages) {
     const flipped = algRat(B.r.d * (B.r.n < 0 ? -1 : 1), Math.abs(B.r.n));
     const rawN = A.r.n * flipped.n, rawD = A.r.d * flipped.d;
     const res = algRat(rawN, rawD);
-    const rawText = `${rawN}/${rawD}`;
+    const rawText = rawD === 1 ? String(rawN) : `${rawN}/${rawD}`;
     const step = B.isFrac
-      ? `نقلب الكسر التاني ونضرب: ${algFmtRat(A.r)} × ${algFmtRat(flipped)} = ${rawText}` +
-        (rawText === algFmtRat(res) ? '' : '، وبعد التبسيط')
-      : '=';
-    return `حاضر يا حبيبي ♥️ ${echo}: ${step} ${algValueText(res)}.`;
+      ? `نقلب الكسر التاني ونضرب: ${algFmtRat(A.r)} × ${algFmtRat(flipped)} = ${rawText}`
+      : null;
+    return `حاضر يا حبيبي ♥️ ${echo}${step === null ? ' = ' + algValueText(res) : ': ' + step + (rawText === algFmtRat(res) ? algNoteText(res) : '، وبعد التبسيط ' + algValueText(res))}.`;
   };
   if (opMatch) {
     const A = parseOperand(opMatch[1].trim());
@@ -5310,12 +5317,12 @@ function algebraReplyText(messages) {
   }
   // صيغ كلامية بين كسرين: «1/2 زائد 1/3» و«اجمع الكسرين 1/2 و1/3»
   const wordBetween = t.match(new RegExp(
-    `(${operand})\\s+(زائد|ناقص|ضرب|قسمه|علي|في)\\s+(${operand})`));
-  if (wordBetween && /(زائد|ناقص|ضرب|قسمه)/.test(wordBetween[2])) {
+    `(${operand})\\s+(زايد|ناقص|ضرب|قسمه|علي|في)\\s+(${operand})`));
+  if (wordBetween && /(زايد|ناقص|ضرب|قسمه)/.test(wordBetween[2])) {
     const A = parseOperand(wordBetween[1].trim());
     const B = parseOperand(wordBetween[3].trim());
     if (A.isFrac && B.isFrac) {
-      const op = { 'زائد': '+', 'ناقص': '-', 'ضرب': '×', 'قسمه': '÷' }[wordBetween[2]];
+      const op = { 'زايد': '+', 'ناقص': '-', 'ضرب': '×', 'قسمه': '÷' }[wordBetween[2]];
       return finishOp(A, B, op);
     }
   }
@@ -5337,7 +5344,7 @@ function algebraReplyText(messages) {
     return askFracOp;
   }
   // تبسيط كسر واحد بقصد صريح، أو ذكر «كسر» معه
-  const simplifyWord = /(بسط|تبسيط|اختصر|ابسط صوره|simplify)/.test(t);
+  const simplifyWord = /(بسط|تبسيط|اختصر|ابسط-هيئه|simplify)/.test(t);
   if (fracTokens.length === 1 &&
       (simplifyWord || /(^|\s)(الكسر|كسر)(\s|$|[؟?.,،])/.test(t))) {
     if (bigFrac) return tooBig;
@@ -7186,12 +7193,12 @@ function videoErrorMessage(status) {
 
 /* استوديو الفيديو: أنواع/تنسيقات/كاميرا تثري وصف المشهد الإنجليزي. */
 const VIDEO_GENRES = {
-  'anime-film': 'Japanese anime film style, expressive characters, painted backgrounds',
+  'anime-film': 'high quality Japanese anime film style, expressive characters, clean line art, vibrant cel shading, painted backgrounds, studio quality, consistent character design, no photorealism',
   cinematic: 'cinematic film look, anamorphic lens, dramatic color grade',
-  realistic: 'photorealistic high quality video, natural lighting',
+  realistic: 'ultra photorealistic high quality video, cinema camera, natural skin texture, realistic anatomy, cinematic natural lighting, sharp focus, no cartoon, no CGI look',
   action: 'dynamic action fight choreography, fast camera movement',
   fantasy: 'epic fantasy world, magical kingdoms, heroic characters',
-  stickman: 'clean stickman animation, bold outlines, simple backgrounds',
+  stickman: 'clean stickman animation, big round head, simple bold black stick lines, expressive poses, colorful painterly backgrounds, smooth motion, no photorealism',
   '2d': '2D hand-drawn animation, flat colors, smooth motion',
   '3d': 'polished 3D animation render, soft studio lighting',
   horror: 'dark horror mystery atmosphere, fog, suspenseful lighting',
@@ -7250,6 +7257,9 @@ function enrichVideoPrompt(prompt, options) {
   const o = options || {};
   let out = String(prompt || '');
   if (o.genre && VIDEO_GENRES[o.genre]) out += ', ' + VIDEO_GENRES[o.genre];
+  if (!o.genre || o.genre === 'realistic' || o.genre === 'cinematic') out += ', ultra photorealistic, real camera footage look, professional quality, ultra detailed, stable subject identity, no morphing, no flicker';
+  if (o.genre === 'stickman') out += ', stick figure only with round head and stick arms and legs in every frame';
+  if (o.genre === 'anime-film') out += ', consistent anime character design in every frame';
   if (o.camera) out += ', camera: ' + o.camera.replace(/-/g, ' ');
   const f = o.features || [];
   if (f.includes('consistency')) out += ', keep the same main character design consistent in every shot';
