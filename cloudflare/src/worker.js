@@ -741,7 +741,7 @@ function assistantsReplyText(messages) {
   // كل الصيغ: «كام مساعد عندك» كانت بتفلت للموديل فيخترع 300 (بلاغ حي 2026-12-25)
   if (/(في الشركه|في الفريق|في المدرسه|في المكتب|في المستشفي|في النادي)/.test(t)) return null;
   if (!/(كم|كام) (عدد|عد) (المساعدين|مساعدينك|مساعداتك)|(عدد|عد) (المساعدين|مساعدينك) (لديك|عندك|كام|كم|ايه)|(عندك|لديك) (كام|كم) مساعد|(كم|كام) مساعد (لديك|عندك|معاك)|(كام|كم) (عندك|لديك) مساعد|(مساعدينك|المساعدين) (كم|كام|عددهم كام|عددهم كم|عددهم ايه)|عندك مساعدين (كام|كم)|(عندك|لديك) مساعدين قد ايه|قد ايه مساعد (عندك|لديك)|(كم|كام) واحد مساعد (عندك|لديك)|(كم|كام) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have/.test(t)) return null;
-  return 'أنا مساعد واحد ذكي، مش مجموعة مساعدين. جوايا أدوات ومصادر متخصصة بستخدمها حسب سؤالك: بحث إنترنت بمصادر، حساب، تاريخ ومواقيت صلاة، صور وفيديو، ملفات، و' + ASSISTANTS_TOTAL + ' مجالًا متخصصًا داخليًا. اسألني على طول وأنا أختار الأداة المناسبة بنفسي.';
+  return 'أنا AIMO، مساعد واحد ذكي. اسألني على طول وأنا أستخدم الأدوات والمصادر المناسبة لسؤالك بنفسي.';
 }
 function isDateTimeQuestion(messages) {
   const t = normalizeAr(lastUserText(messages));
@@ -2633,6 +2633,85 @@ function kitchenReplyText(messages) {
   }
   return null;
 }
+// حاسبة تشطيب البيت الفورية: دهان وسيراميك وبلاط، بقصد صريح فقط
+// وبأرقام المستخدم؛ التغطية والهالك تقريبيان ويُذكران صراحة.
+function homeReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 400) return null;
+  let src = westernDigits(raw);
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
+  const t = normalizeAr(src);
+  const paint = /(دهان|دهانات|بويه|طلاء|نقاشه|وش دهان|اوشاش)/.test(t);
+  const tiles = /(سيراميك|بلاط|بورسلين|بلاطه|بلاطات)/.test(t);
+  if (!paint && !tiles) return null;
+  if (/(اشتري|سعر|بكام|صوره|ارسم|صلاه|اذان|مين اللي عملك|زكاه|خصم|لون ايه|الوان)/.test(t)) return null;
+
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const dims = t.match(/(\d+(?:\.\d+)?)\s*(?:في|x|×|\*)\s*(\d+(?:\.\d+)?)/);
+  const areaGiven = num(/(?:مساحه|مساحتها|مساحته)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)\s*(?:متر|م\b)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:متر مربع|م2|م²)/)
+    ?? num(/ل(?:مساحه)?\s*(\d+(?:\.\d+)?)\s*متر/);
+  const coats = /(وش واحد|وش بس|مره واحده)/.test(t) ? 1
+    : /(تلات اوشاش|ثلاثه اوشاش|3 اوشاش|ثلاث اوشاش)/.test(t) ? 3
+    : /(اربع اوشاش|4 اوشاش)/.test(t) ? 4 : 2;
+
+  // 1) لترات دهان معروفة ← تغطي كام متر
+  const liters = num(/(\d+(?:\.\d+)?)\s*(?:لتر|لترات)\s*(?:دهان|بويه|طلاء)?/);
+  if (paint && liters !== null && liters > 0 && liters <= 10000 && /(يغطي|تغطي|يكفي|تكفي|كام متر)/.test(t) && areaGiven === null) {
+    return `حاضر، ${F(liters)} لتر دهان يغطي حوالي ${F(liters * 10)} متر مربع وش واحد، أو حوالي ${F(liters * 5)} متر مربع لو هتدهن وشين، على أساس إن اللتر بيغطي حوالي 10 متر في الوش الواحد. التغطية الفعلية بتختلف حسب نوع الدهان وحالة الحيطة، فبص على المكتوب على العلبة قبل ما تبدأ.`;
+  }
+
+  // 2) دهان: مساحة أو حيطة طول في عرض ← كام لتر
+  if (paint && /(كام لتر|محتاج|يحتاج|يلزم|احسب)/.test(t)) {
+    let area = areaGiven;
+    let areaLabel = area !== null ? `${F(area)} متر مربع` : null;
+    if (area === null && dims) {
+      const a = Number(dims[1]); const b = Number(dims[2]);
+      if (a > 0 && b > 0 && a <= 200 && b <= 200) {
+        area = a * b;
+        areaLabel = `حيطة ${F(a)} في ${F(b)} متر، يعني مساحتها ${F(area)} متر مربع`;
+      }
+    }
+    if (area !== null && area > 0 && area <= 100000) {
+      const need = area * coats / 10;
+      const buy = Math.ceil(need * 2) / 2;
+      return `حاضر، ${areaLabel} بدهان ${coats === 1 ? 'وش واحد' : coats === 2 ? 'وشين' : F(coats) + ' أوشاش'} تحتاج حوالي ${F(need)} لتر دهان، فاشتري ${F(buy)} لتر عشان يبقى معاك زيادة بسيطة. الحساب على أساس إن اللتر بيغطي حوالي 10 متر مربع في الوش الواحد، والتغطية الفعلية بتختلف حسب نوع الدهان وحالة الحيطة، فبص على المكتوب على العلبة.`;
+    }
+    return 'حاضر، قولي مساحة الحيطان بالمتر المربع أو طول الحيطة وارتفاعها، وعدد الأوشاش لو مش وشين، وأحسب لك كام لتر دهان تحتاج. مثال: حيطة 4 في 3 دهان وشين كام لتر؟';
+  }
+
+  // 3) سيراميك/بلاط: مساحة + مقاس البلاطة بالسم ← كام بلاطة وكرتونة
+  if (tiles) {
+    const wastePct = num(/(?:هالك|زياده|احتياطي)\s*(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/) ?? 10;
+    let tileW = null; let tileH = null;
+    const tileDims = t.match(/(\d+(?:\.\d+)?)\s*(?:في|x|×)\s*(\d+(?:\.\d+)?)\s*(?:سم|سنتي|سنتيمتر)/);
+    if (tileDims) { tileW = Number(tileDims[1]); tileH = Number(tileDims[2]); }
+    const countGiven = num(/(\d+(?:\.\d+)?)\s*(?:بلاطه|بلاطات)/);
+    // بلاطات معروفة العدد ← تغطي كام متر
+    if (countGiven !== null && tileW && /(يغطوا|تغطي|يغطي|كام متر)/.test(t)) {
+      const each = tileW * tileH / 10000;
+      return `حاضر، ${F(countGiven)} بلاطة مقاس ${F(tileW)} في ${F(tileH)} سم، البلاطة الواحدة ${F(each)} متر مربع، يعني يغطوا حوالي ${F(countGiven * each)} متر مربع من غير حساب هالك القص والكسر.`;
+    }
+    let area = areaGiven;
+    if (area === null) {
+      const roomDims = t.match(/(?:اوضه|غرفه|حمام|مطبخ|ارضيه|مساحه)[^0-9]*(\d+(?:\.\d+)?)\s*(?:في|x|×)\s*(\d+(?:\.\d+)?)\s*(?:متر|م\b)/);
+      if (roomDims) area = Number(roomDims[1]) * Number(roomDims[2]);
+    }
+    if (area !== null && area > 0 && area <= 100000 && tileW && tileW > 0 && tileH > 0 && tileW <= 300 && tileH <= 300) {
+      const each = tileW * tileH / 10000;
+      const exact = area / each;
+      const withWaste = Math.ceil(exact * (1 + wastePct / 100) - 1e-9);
+      const perBox = num(/(?:الكرتونه فيها|كرتونه فيها|في الكرتونه)\s*(\d+(?:\.\d+)?)/);
+      const boxText = perBox && perBox > 0 ? `، ولو الكرتونة فيها ${F(perBox)} بلاطات يبقى محتاج ${F(Math.ceil(withWaste / perBox))} كرتونة` : '';
+      return `حاضر، مساحة ${F(area)} متر مربع ببلاط ${F(tileW)} في ${F(tileH)} سم: البلاطة الواحدة ${F(each)} متر مربع، يعني حوالي ${F(Math.ceil(exact))} بلاطة بالظبط، ومع هالك قص وكسر ${F(wastePct)}% يبقى اشتري حوالي ${F(withWaste)} بلاطة${boxText}. واتأكد إن كل الكراتين من نفس رقم التشغيلة عشان درجة اللون تبقى واحدة.`;
+    }
+    if (/(احسب|كام بلاطه|محتاج)/.test(t)) {
+      return 'حاضر، قولي مساحة الأرضية بالمتر المربع ومقاس البلاطة بالسم، وأحسب لك عدد البلاطات مع الهالك. مثال: سيراميك 60 في 60 سم لمساحة 20 متر كام بلاطة؟';
+    }
+  }
+  return null;
+}
 function hijriReplyText(messages, now, timeZone) {
   const raw = lastUserText(messages);
   if (!raw || raw.length > 220) return null;
@@ -3215,6 +3294,15 @@ async function handleChatRaw(cfg, request) {
   }
   // حاسبة الدرجات والنسبة الفورية: نسبة وتقدير وهدف، بقصد صريح فقط.
   // مساعد المطبخ الفوري: أكواب وملاعق وفرن ووصفات، بقصد صريح فقط.
+  // حاسبة تشطيب البيت الفورية: دهان وسيراميك، بقصد صريح فقط.
+  const homeReply = homeReplyText(sanitized);
+  if (homeReply) {
+    return json(200, {
+      reply: homeReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   const kitchenReply = kitchenReplyText(sanitized);
   if (kitchenReply) {
     return json(200, {
@@ -4913,4 +5001,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
