@@ -65,9 +65,9 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;color:#e0e7ff}
 .drawer-head b{font-size:17px}
 #drawerClose{width:38px;height:38px;border-radius:50%;border:1px solid rgba(56,189,248,.7);background:rgba(37,99,235,.18);color:#bae6fd;cursor:pointer;font-size:16px}
-.drawer-tabs{display:flex;gap:8px;margin:14px 0}
-.drawer-tabs button{flex:1;border:1.5px solid rgba(56,189,248,.6);background:rgba(8,15,40,.72);color:#bae6fd;border-radius:999px;padding:8px 4px;cursor:pointer;font-family:inherit;font-size:14px}
-.drawer-tabs button.on{background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff;border-color:#c4b5fd}
+.drawer-tabs{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.drawer-tabs button{flex:none;width:100%;text-align:right;padding-inline:16px;border:1.5px solid rgba(56,189,248,.6);background:rgba(8,15,40,.72);color:#bae6fd;border-radius:999px;padding:8px 4px;cursor:pointer;font-family:inherit;font-size:14px}
+.drawer-tabs button.on{background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff;border-color:#c4b5fd}html[data-theme="white"] .drawer-tabs button{background:#fff;border-color:#111827;color:#111827}html[data-theme="white"] .drawer-tabs button.on{background:#111827;color:#fff;border-color:#111827}html[data-theme="purple"] .drawer-tabs button{background:rgba(46,16,101,.72);border-color:rgba(192,132,252,.65);color:#e9d5ff}html[data-theme="purple"] .drawer-tabs button.on{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border-color:#d8b4fe}html[data-theme="sky"] .drawer-tabs button{background:#fff;border-color:#7dd3fc;color:#075985}html[data-theme="sky"] .drawer-tabs button.on{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border-color:#38bdf8}
 .drawer-search{width:100%;box-sizing:border-box;background:rgba(10,15,42,.85);border:1.5px solid rgba(99,102,241,.6);border-radius:999px;color:#fff;padding:10px 16px;font-family:inherit;font-size:15px;outline:none;margin-bottom:10px}
 .drawer-date{width:100%;box-sizing:border-box;background:rgba(10,15,42,.85);border:1.5px solid rgba(99,102,241,.6);border-radius:999px;color:#bae6fd;padding:9px 16px;font-family:inherit;margin-bottom:10px;color-scheme:dark}
 .drawer-add{width:100%;border:0;border-radius:999px;padding:10px;background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff;font-family:inherit;font-size:15px;cursor:pointer;margin-bottom:12px;box-shadow:0 0 18px rgba(99,102,241,.6)}
@@ -224,7 +224,7 @@ body.chat-locked #capsule{opacity:.55}
 .theme-swatches{display:flex;gap:8px;margin-inline-start:auto}
 .theme-swatch{width:34px;height:34px;border-radius:50%;border:2px solid rgba(148,163,184,.7);cursor:pointer;padding:0;flex:none}
 .theme-swatch.on{outline:3px solid #38bdf8;outline-offset:2px}
-.theme-swatch[data-theme-set="navy"]{background:linear-gradient(135deg,#04061a 50%,#2563eb 50%)}
+
 .theme-swatch[data-theme-set="white"]{background:linear-gradient(135deg,#fff 50%,#111 50%)}
 .theme-swatch[data-theme-set="purple"]{background:linear-gradient(135deg,#2e1065 50%,#a855f7 50%)}
 .theme-swatch[data-theme-set="sky"]{background:linear-gradient(135deg,#e0f2fe 50%,#0284c7 50%)}
@@ -272,24 +272,24 @@ html[data-theme="sky"] .tm-item,html[data-theme="sky"] .pm-item,html[data-theme=
 html[data-theme="sky"] #voiceScreen,html[data-theme="sky"] #splash{background:linear-gradient(180deg,#f0f9ff,#bae6fd);color:#0c2d48}
 html[data-theme="sky"] #vsStatus{color:#075985;text-shadow:none}
 </style>
-<script>(function(){var colors={navy:'#04061a',white:'#ffffff',purple:'#150826',sky:'#e0f2fe'};
-try{var _t=localStorage.getItem('amxoTheme');if(['white','purple','sky'].indexOf(_t)>=0)document.documentElement.dataset.theme=_t;}catch(e){}
+<script>(function(){var colors={white:'#ffffff',purple:'#150826',sky:'#e0f2fe'};
+try{var _t=localStorage.getItem('amxoTheme');document.documentElement.dataset.theme=(['white','purple','sky'].indexOf(_t)>=0?_t:'purple');}catch(e){document.documentElement.dataset.theme='purple';}
 function mark(t){document.querySelectorAll('.theme-swatch').forEach(function(b){b.classList.toggle('on',b.dataset.themeSet===t);});}
-function apply(t){if(t==='navy')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
-var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',colors[t]||colors.navy);mark(t);
+function apply(t){if(['white','purple','sky'].indexOf(t)<0)t='purple';document.documentElement.dataset.theme=t;
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',colors[t]||colors.purple);mark(t);
 try{localStorage.setItem('amxoTheme',t);}catch(e){}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.theme-swatch');if(b)apply(b.dataset.themeSet);});
-document.addEventListener('DOMContentLoaded',function(){mark(document.documentElement.dataset.theme||'navy');});})();</script>
+document.addEventListener('DOMContentLoaded',function(){mark(document.documentElement.dataset.theme||'purple');});})();</script>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icon.png" alt=""><b>AMXO AI</b><small>مساعدك الذكي</small></div>
+<div id="splash" aria-hidden="true"><b>AMXO AI</b><small>مساعدك الذكي</small></div>
 <header>
   <button type="button" id="menuBtn" title="المكتبة والدردشات" aria-label="المكتبة والدردشات">≡</button>
-  <div class="brand"><img src="icon.png" alt=""><div><b>AMXO AI</b><small>مساعدك الذكي</small></div></div>
+  <div class="brand"><div><b>AMXO AI</b><small>مساعدك الذكي</small></div></div>
   <div class="top-capsule" id="topCapsule"><button type="button" id="dotsBtn" title="خيارات الدردشة" aria-label="خيارات الدردشة" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/><circle cx="12" cy="19" r="2.1" fill="currentColor"/></svg></button><button type="button" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.5"/><path d="m17.8 3.2 2.9 2.9L13 13.8l-3.6.7.7-3.6Z"/></svg></button></div>
 </header>
 <div id="topMenu" hidden role="menu" aria-label="خيارات الدردشة">
-<div class="theme-row" role="group" aria-label="ألوان التطبيق"><span class="tm-ico">🎨</span><span>الألوان</span><span class="theme-swatches"><button type="button" class="theme-swatch" data-theme-set="navy" title="كحلي" aria-label="كحلي"></button><button type="button" class="theme-swatch" data-theme-set="white" title="أبيض وأسود" aria-label="أبيض وأسود"></button><button type="button" class="theme-swatch" data-theme-set="purple" title="بنفسجي غامق" aria-label="بنفسجي غامق"></button><button type="button" class="theme-swatch" data-theme-set="sky" title="أزرق سماوي" aria-label="أزرق سماوي"></button></span></div>
+<div class="theme-row" role="group" aria-label="ألوان التطبيق"><span class="tm-ico">🎨</span><span>الألوان</span><span class="theme-swatches"><button type="button" class="theme-swatch" data-theme-set="white" title="أبيض وأسود" aria-label="أبيض وأسود"></button><button type="button" class="theme-swatch" data-theme-set="purple" title="بنفسجي غامق" aria-label="بنفسجي غامق"></button><button type="button" class="theme-swatch" data-theme-set="sky" title="أزرق سماوي" aria-label="أزرق سماوي"></button></span></div>
 <div class="tm-sep"></div>
 <button type="button" class="tm-item" data-top="share" role="menuitem"><span class="tm-ico">⤴</span><span>مشاركة</span></button>
 <button type="button" class="tm-item" data-top="pin" role="menuitem"><span class="tm-ico">📌</span><span id="tmPinLabel">تثبيت</span></button>
@@ -305,7 +305,7 @@ document.addEventListener('DOMContentLoaded',function(){mark(document.documentEl
 </div>
 <div id="toast" hidden role="status" aria-live="polite"></div>
 <div id="chat">
-  <div class="welcome"><img src="icon.png" alt="">
+  <div class="welcome">
     <p class="hello">مرحبًا بك في</p>
     <h1><span class="grad">AMXO AI</span></h1>
     <p class="ask">كيف يمكنني مساعدتك اليوم؟</p>
@@ -319,7 +319,7 @@ document.addEventListener('DOMContentLoaded',function(){mark(document.documentEl
 </div></div>
 
 <div id="voiceScreen" hidden role="dialog" aria-modal="true" aria-label="محادثة صوتية مع AMXO">
-<div class="vs-top"><img src="icon.png" alt=""><div><b>AMXO AI</b><small>محادثة صوتية</small></div></div>
+<div class="vs-top"><div><b>AMXO AI</b><small>محادثة صوتية</small></div></div>
 <div class="vs-stage"><div id="vsOrb" aria-hidden="true"></div><div id="vsStatus" aria-live="polite">أنا سامعك</div></div>
 <div class="vs-bottom"><button type="button" id="vsClose" title="إغلاق المحادثة الصوتية" aria-label="إغلاق المحادثة الصوتية">✕</button><button type="button" id="vsMute" title="كتم الميكروفون" aria-label="كتم الميكروفون" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path class="vs-slash" d="M3 3l18 18" hidden/></svg></button><div class="vs-capsule"><input id="vsInput" placeholder="اكتب أو اتكلم..." autocomplete="off" aria-label="اكتب رسالتك في المحادثة الصوتية"><button type="button" id="vsPlus" title="إرفاق ملف أو صورة" aria-label="إرفاق ملف أو صورة">+</button></div></div>
 </div>
@@ -1529,7 +1529,7 @@ d.innerHTML=html;
 if(svg) d.innerHTML+=svg;
 chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d;
 }
-const WELCOME='<div class="welcome"><img src="icon.png" alt=""><p class="hello">مرحبًا بك في</p><h1><span class="grad">AMXO AI</span></h1><p class="ask">كيف يمكنني مساعدتك اليوم؟</p><p class="sub">اسأل، اكتب، لخّص، أو استكشف أي فكرة... أنا هنا لخدمتك</p></div>';
+const WELCOME='<div class="welcome"><p class="hello">مرحبًا بك في</p><h1><span class="grad">AMXO AI</span></h1><p class="ask">كيف يمكنني مساعدتك اليوم؟</p><p class="sub">اسأل، اكتب، لخّص، أو استكشف أي فكرة... أنا هنا لخدمتك</p></div>';
 function showConversation(c){
 chat.innerHTML='';
 if(!c||!c.messages.length){chat.innerHTML=WELCOME;return;}
