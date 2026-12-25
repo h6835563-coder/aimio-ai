@@ -598,16 +598,16 @@ function demoReply(messages) {
 
 /* تحيات بسيطة تُجاب محليًا فورًا: لا تنتظر مزودًا ولا تسقط أبدًا برسالة نت. */
 function greetingReplyText(messages) {
-  const last = [...messages].reverse().find((m) => m.role === 'user');
-  if (!last) return null;
-  let text = '';
-  if (typeof last.content === 'string') text = last.content;
-  else if (Array.isArray(last.content)) text = last.content.filter((x) => x && x.type === 'text').map((x) => x.text).join(' ');
-  const t = text.toLowerCase().replace(/[ً-ٰٟ]/g, '').replace(/[^\u0600-\u06FFa-z ]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (/^(السلام عليكم|سلام عليكم|وعليكم السلام)( ورحمة الله( وبركاته)?)?$/.test(t)) return 'وعليكم السلام ورحمة الله وبركاته حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
-  if (/^(اهلا|أهلا|هلا|هاي|صباح الخير|مساء الخير|ازيك|ازياك|عامل ايه|عاملة ايه|اخبارك ايه|hello|hi|hey)( يا ايمو| يا aimo| يا امكسو| يا amxo)?$/.test(t)) return 'أهلًا بيك حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
-  if (/^(شكرا|شكرًا|متشكر|تسلم|thanks|thank you)( يا ايمو| يا aimo| يا امكسو| يا amxo| جدا)?$/.test(t)) return 'العفو حبيبي ♥️ أنا في خدمتك دايمًا.';
-  if (/^(مع السلامة|سلام|باي|bye|goodbye)$/.test(t)) return 'مع السلامة حبيبي ♥️ أنا هنا وقت ما تحتاجني.';
+  const t = normalizeAr(stripInjectedSuffix(lastUserText(messages)))
+    .replace(/ازيكك/g, 'ازيك').replace(/اهلاا+/g, 'اهلا').replace(/مرحباا+/g, 'مرحبا').replace(/شكراا+/g, 'شكرا');
+  if (!t || t.length > 90) return null;
+  const name = '(?: يا (?:ايمو|aimo|امكسو|amxo|حبيبي|صاحبي))?';
+  if (new RegExp(`^(?:السلام عليكم|سلام عليكم|وعليكم السلام)(?: ورحمه الله(?: وبركاته)?)?${name}$`).test(t)) return 'وعليكم السلام ورحمة الله وبركاته حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (new RegExp(`^(?:صباح الخير|صباح النور|صباح الفل|صباح الورد)${name}(?: عامل ايه| اخبارك ايه)?$`).test(t)) return 'صباح النور حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (new RegExp(`^(?:مساء الخير|مساء النور|مساء الفل|مساء الورد)${name}(?: عامل ايه| اخبارك ايه)?$`).test(t)) return 'مساء النور حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (new RegExp(`^(?:اهلا وسهلا|اهلا|هلا|مرحبا|هاي|سلام|ازيك|ازياك|عامل ايه|عامله ايه|اخبارك ايه|اخبارك|hello|hi|hey)${name}(?: عامل ايه| اخبارك ايه| عاملين ايه)?$`).test(t)) return 'أهلًا بيك حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (new RegExp(`^(?:شكرا|متشكر|تسلم|تسلم ايدك|ربنا يخليك|thanks|thank you)(?: جدا| اوي| كتير| ليك| لك)*${name}$`).test(t)) return 'العفو حبيبي ♥️ أنا في خدمتك دايمًا.';
+  if (/^(?:مع السلامه|باي|bye|goodbye|اشوفك بعدين|سلامات)$/.test(t)) return 'مع السلامة حبيبي ♥️ أنا هنا وقت ما تحتاجني.';
   return null;
 }
 
@@ -794,9 +794,12 @@ function assistantsReplyText(messages) {
 function capabilitiesReplyText(messages) {
   const t = normalizeAr(stripInjectedSuffix(lastUserText(messages)));
   if (!t || t.length > 140) return null;
-  const mediaQ = /(تقدر|تعرف|ممكن|هل|ينفع).{0,30}(صور|صوره|فيديو|فيديوهات)|(صور وفيديوهات|فيديوهات وصور)/.test(t)
-    && /(تقدر|تعرف|تعمل|تصنع|تنشي|تنشئ|تولد|ترسم)/.test(t);
+  const mediaQ = /(تقدر|تعرف|تستطيع|ممكن|هل|ينفع).{0,35}(صور|صوره|فيديو|فيديوهات|ترسم|رسم)|(صور وفيديوهات|فيديوهات وصور)/.test(t)
+    && /(تقدر|تعرف|تستطيع|تعمل|تصنع|تنشي|تنشئ|انشاء|تولد|ترسم|رسم)/.test(t);
   if (mediaQ) return 'أيوه أقدر. أنا AMXO، مساعد واحد ذكي، قولي بالكلام بس «اعمل صورة كذا» أو «اعمل فيديو كذا» وأعمله لك، ولو قلت بعدها «واقعية أكثر» أو «خليها أنمي» أو «خليها ستيك مان» أكمل على نفس العمل.';
+  if (/(تقدر|تعرف|تستطيع|ممكن|هل|ينفع).{0,35}(تتكلم صوت|ترد صوت|محادثه صوتيه|دردشه صوتيه|تسمعني|صوت)/.test(t)) return 'أيوه أقدر أتكلم معاك صوت. افتح زر الموجات الصوتية واتكلم، وأنا أرد عليك صوت جوه شاشة المحادثة الصوتية.';
+  if (/(تقدر|تعرف|تستطيع|ممكن|هل|ينفع).{0,35}(تبحث|تدور|بحث).{0,20}(النت|الانترنت|الويب|مصدر|مصادر)?/.test(t) && /(نت|انترنت|ويب|مصدر)/.test(t)) return 'أيوه أقدر أبحث في النت عن المعلومات الحديثة وأقولك المصدر. اسألني على طول، زي «ابحث عن آخر أخبار كذا».';
+  if (/(تقدر|تعرف|تستطيع|ممكن|هل|ينفع).{0,35}(تقرا|تقرأ|تحلل|تشوف).{0,20}(ملف|ملفات|صوره|صور|مرفق)/.test(t)) return 'أيوه أقدر أقرأ الملفات والصور اللي ترفعها وأحللها وألخصها. ارفعها من علامة الزائد واسألني عنها.';
   if (/^(تقدر تعمل ايه|تعمل ايه|تقدر تعمل اي|ايه اللي تقدر تعمله|ما هي قدراتك|قدراتك ايه|امكانياتك ايه|ايه امكانياتك|بتعرف تعمل ايه|تعرف تعمل ايه|ماذا تستطيع|what can you do)/.test(t)) {
     return 'أنا AMXO، مساعد واحد ذكي أستخدم أدوات ومصادر مخصصة بنفسي. أقدر أرد وأشرح وأبحث في النت بمصدر، وأحسب وأحوّل وحدات وأفتكر مهامك، وأعمل صور وفيديوهات لما تطلب بالكلام، وأقرأ ملفات وصور ترفعها، وأتكلم معاك صوت. قولي تحب نبدأ بإيه؟';
   }
@@ -805,10 +808,16 @@ function capabilitiesReplyText(messages) {
 function isDateTimeQuestion(messages) {
   const t = normalizeAr(stripInjectedSuffix(lastUserText(messages)));
   if (!t || t.length > 120) return false;
-  return /(?:النهارده|النهاردة|اليوم|تاريخ اليوم|تاريخ النهارده).{0,20}(?:كام|ايه|إيه|كم)|(?:كام|ايه|إيه|كم).{0,20}(?:النهارده|النهاردة|تاريخ اليوم|اليوم)|تاريخ اليوم|اليوم ايه|النهارده ايه|الساعه كام|الساعة كام|الوقت دلوقتي|كام الساعه|what(?:'s| is) (?:today|the date|the time)|what day is (?:it|today)/.test(t);
+  if (/(تاريخ ميلاد|عيد ميلاد|تاريخ انتهاء|تاريخ صلاحيه|من تاريخ|الي تاريخ|بين تاريخ)/.test(t)) return false;
+  return /(?:النهارده|اليوم|تاريخ اليوم|تاريخ النهارده|التاريخ النهارده|التاريخ اليوم).{0,25}(?:كام|ايه|كم|تاريخ)?|(?:كام|ايه|كم).{0,25}(?:النهارده|تاريخ اليوم|اليوم|التاريخ)|^(?:بكره|غدا|غدًا|امبارح|امس|أمس)(?: ايه| كام| تاريخه ايه| اليوم ايه)?$|(?:بكره|غدا|امبارح|امس).{0,20}(?:ايه|كام|تاريخ|يوم)|تاريخ اليوم|اليوم ايه|النهارده ايه|الساعه كام|الوقت دلوقتي|كام الساعه|what(?:'s| is) (?:today|the date|the time)|what day is (?:it|today|tomorrow|yesterday)/.test(t);
 }
-function dateTimeReply(cfg, clientTz, when) {
-  const n = nowParts(cfg, clientTz, when);
+function dateTimeReply(cfg, clientTz, when, messages) {
+  const t = messages ? normalizeAr(stripInjectedSuffix(lastUserText(messages))) : '';
+  const offset = /(بكره|غدا|tomorrow)/.test(t) ? 1 : /(امبارح|امس|yesterday)/.test(t) ? -1 : 0;
+  const target = new Date((when instanceof Date ? when : new Date()).getTime() + offset * 24 * 3600 * 1000);
+  const n = nowParts(cfg, clientTz, target);
+  const label = offset === 1 ? 'بكرة' : offset === -1 ? 'امبارح كان' : 'النهارده';
+  if (offset !== 0) return `${label} ${n.date} يا حبيبي ♥️` + (n.hijri ? ` ويوافق هجريًا ${n.hijri} تقريبًا.` : '');
   const tzLabel = n.timeZone === 'Africa/Cairo' ? 'بتوقيت القاهرة' : `بتوقيت ${n.timeZone}`;
   return `النهارده ${n.date} يا حبيبي ♥️ والساعة ${n.time} ${tzLabel}.` +
     (n.hijri ? ` ويوافق هجريًا ${n.hijri} تقريبًا.` : '');
@@ -883,7 +892,7 @@ function isPrayerQuestion(messages) {
   const t = normalizeAr(lastUserText(messages));
   if (!t || t.length > 140) return false;
   const name = '(الفجر|الظهر|العصر|المغرب|العشاء|الشروق)';
-  return /مواقيت الصلاه|اوقات الصلاه|وقت الصلاه|مواقيت الاذان|اوقات الاذان|الاذان امتي|امتي الاذان/.test(t) ||
+  return /مواقيت الصلاه|اوقات الصلاه|وقت الصلاه|مواقيت الاذان|اوقات الاذان|الاذان امتي|امتي الاذان|صلاه (?:الفجر|الظهر|العصر|المغرب|العشاء) امتي/.test(t) ||
     new RegExp(name + ' (امتي|الساعه كام)').test(t) ||
     new RegExp('(امتي|الساعه كام) (اذان )?' + name).test(t) ||
     new RegExp('(وقت|اذان) ' + name).test(t);
@@ -955,11 +964,15 @@ function fmtPrayerClock(hours) {
   return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
 }
 function prayerReplyText(messages, savedCity, now) {
+  const q = normalizeAr(stripInjectedSuffix(lastUserText(messages)));
+  const offset = /(بكره|غدا)/.test(q) ? 1 : /(امبارح|امس)/.test(q) ? -1 : 0;
+  const target = new Date((now instanceof Date ? now : new Date()).getTime() + offset * 24 * 3600 * 1000);
   const city = findPrayerCity(lastUserText(messages), savedCity);
-  const { times, localHour, method } = prayerTimesFor(city, now);
+  const { times, localHour, method } = prayerTimesFor(city, target);
   const date = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
     timeZone: city.tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  }).format(now);
+  }).format(target);
+  const dayLabel = offset === 1 ? 'بكرة' : offset === -1 ? 'امبارح' : 'النهارده';
   const list = [
     ['الفجر', times.fajr], ['الشروق', times.sunrise], ['الظهر', times.dhuhr],
     ['العصر', times.asr], ['المغرب', times.maghrib], ['العشاء', times.isha],
@@ -972,13 +985,19 @@ function prayerReplyText(messages, savedCity, now) {
     const dh = Math.floor(diffMin / 60), dm = diffMin % 60;
     nextLine = `الصلاة الجاية ${next[0]} الساعة ${fmtPrayerClock(next[1])}، فاضل عليها ${dh ? dh + ' ساعة و' : ''}${dm} دقيقة.`;
   } else {
-    const tomorrow = prayerTimesFor(city, new Date(now.getTime() + 24 * 3600 * 1000));
+    const tomorrow = prayerTimesFor(city, new Date(target.getTime() + 24 * 3600 * 1000));
     const diffMin = Math.round((24 - localHour + tomorrow.times.fajr) * 60);
     nextLine = `الصلاة الجاية الفجر بكرة الساعة ${fmtPrayerClock(tomorrow.times.fajr)}، فاضل عليها ${Math.floor(diffMin / 60)} ساعة و${diffMin % 60} دقيقة.`;
   }
-  return `مواقيت الصلاة في ${city.name} النهارده (${date}) يا حبيبي ♥️\n` +
-    list.map(([n, h]) => `${n} ${fmtPrayerClock(h)}`).join('\n') + '\n' + nextLine + '\n' +
-    `ده حساب فلكي بـ${method.label} لتاريخ النهارده، وممكن يختلف دقائق عن الجهة الرسمية، فاعتمد على أذان المسجد. ولو مدينتك غير ${city.name} قولي اسمها.`;
+  const specific = list.find(([n]) => q.includes(normalizeAr(n)));
+  const wantsAll = /(مواقيت|اوقات|كل الصلوات|الصلوات كلها)/.test(q);
+  if (specific && !wantsAll) {
+    return `${specific[0]} في ${city.name} ${dayLabel} (${date}) الساعة ${fmtPrayerClock(specific[1])} يا حبيبي ♥️\n` +
+      `ده حساب فلكي بـ${method.label}، وممكن يختلف دقائق عن الجهة الرسمية، فاعتمد على أذان المسجد.`;
+  }
+  return `مواقيت الصلاة في ${city.name} ${dayLabel} (${date}) يا حبيبي ♥️\n` +
+    list.map(([n, h]) => `${n} ${fmtPrayerClock(h)}`).join('\n') + (offset === 0 ? '\n' + nextLine : '') + '\n' +
+    `ده حساب فلكي بـ${method.label} لتاريخ ${dayLabel}، وممكن يختلف دقائق عن الجهة الرسمية، فاعتمد على أذان المسجد. ولو مدينتك غير ${city.name} قولي اسمها.`;
 }
 
 /* الحاسبة الفورية الذكية: إجابة محلية فورية (mind-first) قبل أي مزود
@@ -6785,7 +6804,7 @@ async function handleChatRaw(cfg, request, parsed) {
   // سؤال التاريخ/الساعة: إجابة محلية فورية صحيحة، قبل أي مزود أو حد.
   if (isDateTimeQuestion(route)) {
     return json(200, {
-      reply: dateTimeReply(cfg, data && data.timezone, clientNowDate(data)),
+      reply: dateTimeReply(cfg, data && data.timezone, clientNowDate(data), route),
       demo: false,
       usage: null,
     });
@@ -7446,7 +7465,43 @@ async function deleteBlob(cfg, owner) {
  * نترجم الوصف قبل أي خدمة، مع تثبيت الموضوع الرئيسي والنفي والعدد والألوان،
  * حتى لا تتحول «قطة» إلى فتاة أو محتوى آخر. الترجمة بموديل النص المربوط،
  * وعند تعذرها قاموس موضوعات شائعة + قيود صريحة، لا برومبت عربي خام. */
+
+/* نفي الميديا وأسلوب آخر ذكر: «مش عايزها انمي عايزها واقعية» واقعية،
+ * و«قطة بدون بنت» قطة فقط مع حارس لا أشخاص. */
+function splitNegations(text) {
+  const src = String(text || '');
+  const negated = [];
+  const re = /(?:بدون|من غير|بلا|مش عايزها|مش عايزه|مش عايز|مش عاوزها|مش عاوزه|مش عاوز|لا أريد|لا اريد|متعملش|ما تعملش|بلاش)\s+([^\n،,؛:]+?)(?=\s+(?:عايزها|عايزه|عايز|عاوزها|عاوزه|عاوز|لكن|بس)(?:\s|:|$)|[:،,؛\n]|$)/g;
+  const positive = src.replace(re, (m, span) => {
+    const words = String(span || '').trim().split(/\s+/).filter(Boolean);
+    // «بدون ناس» span قصير؛ لا نبتلع بقية وصف طويل بعد النفي.
+    const kept = words.slice(0, 4).join(' ');
+    if (kept) negated.push(kept);
+    return ' ' + words.slice(4).join(' ') + ' ';
+  }).replace(/\s+/g, ' ').trim();
+  return { positive, negated };
+}
+function lastMentionStyle(text, table) {
+  let { positive } = splitNegations(text);
+  const ctxAt = positive.search(/—\s*نفس (?:الموضوع|العمل|الشخصية)|نفس الموضوع:/);
+  if (ctxAt > 0) positive = positive.slice(0, ctxAt);
+  let best = null;
+  for (const [key, re] of table) {
+    const g = new RegExp(re.source, 'gi');
+    let m;
+    while ((m = g.exec(positive))) {
+      if (!best || m.index >= best.at) best = { key, at: m.index };
+      if (m.index === g.lastIndex) g.lastIndex++;
+    }
+  }
+  return best && best.key;
+}
+function wantsSilentVideo(prompt) {
+  return /(فيديو صامت|صامت|من غير صوت|بدون صوت|بلا صوت|موسيقى بس|موسيقي بس|silent|no voiceover|music only)/i.test(String(prompt || ''));
+}
+
 const MEDIA_SUBJECTS = [
+  [/قطط/, 'cats'], [/كلاب/, 'dogs'], [/خيول/, 'horses'], [/طيور/, 'birds'], [/أسماك|اسماك/, 'fish'], [/ورود/, 'roses'],
   [/قطة|قط\b|هرة/, 'a cat'], [/كلب/, 'a dog'], [/حصان/, 'a horse'],
   [/أسد|اسد/, 'a lion'], [/نمر/, 'a tiger'], [/فيل/, 'an elephant'],
   [/جمل/, 'a camel'], [/عصفور|طائر|طير/, 'a bird'], [/سمكة|سمك/, 'a fish'],
@@ -7538,7 +7593,7 @@ function imageOptionsFromPrompt(prompt, options) {
   const out = { ...(options || {}) };
   const t = String(prompt || '');
   if (!out.style) {
-    for (const [key, re] of IMAGE_STYLE_WORDS) if (re.test(t)) { out.style = key; break; }
+    out.style = lastMentionStyle(t, IMAGE_STYLE_WORDS) || out.style;
   }
   if (!out.aspect) {
     if (/ستوري|طولي|9:16/.test(t)) out.aspect = 'story';
@@ -7553,7 +7608,10 @@ function imageOptionsFromPrompt(prompt, options) {
 function enrichImagePrompt(english, options) {
   let out = english;
   const st=(options&&options.style)||'';
-  if(!st||st==='photoreal')out+=', ultra photorealistic, shot on a full-frame camera, 85mm lens, natural skin texture with visible pores, realistic anatomy and hands, cinematic natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look';
+  if(!st||st==='photoreal'){
+    const person=/\b(man|woman|girl|boy|child|person|people|portrait|face|model)\b|رجل|شاب|امرأة|فتاة|بنت|ولد|طفل|شخص|ناس/i.test(out);
+    out+=person?', ultra photorealistic, shot on a full-frame camera, 85mm lens, natural skin texture with visible pores, realistic anatomy and hands, cinematic natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look':', ultra photorealistic detailed photograph, shot on a full-frame camera, natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look';
+  }
   if(st==='anime')out+=', high quality Japanese anime, clean line art, vibrant cel shading, detailed background, studio quality';
   if(st==='stickman')out+=', clean stickman cartoon, big round head, simple bold black lines, colorful painterly background';
   if (options && options.style && IMAGE_STYLES[options.style]) out += ', ' + IMAGE_STYLES[options.style];
@@ -7588,22 +7646,44 @@ function cleanMediaRequest(prompt, kind) {
 function mediaFallbackEnglish(prompt, kind) {
   const clean = cleanMediaRequest(prompt, kind);
   if (!/[\u0600-\u06FF]/.test(clean)) return clean;
-  const found = MEDIA_SUBJECTS.filter(([re]) => re.test(clean)).map(([, en]) => en);
-  const style = /أنمي|انمي/.test(clean) ? ', anime style'
-    : /نيون/.test(clean) ? ', neon style'
-    : /واقعي|حقيقي|فوتوغرافي/.test(clean) ? ', photorealistic, highly detailed'
-    : /كرتون/.test(clean) ? ', cartoon style'
-    : /مائي/.test(clean) ? ', watercolor style' : ', detailed, high quality';
-  const time = /بالليل|ليلًا|ليلا/.test(clean) ? ', at night'
-    : /النهار|نهارًا|نهارا/.test(clean) ? ', in daylight' : '';
-  const subject = found.length ? [...new Set(found)].join(' and ') : 'the exact subject described by the user';
-  return `${kind === 'video' ? 'A short cinematic video of' : 'An image of'} ${subject}${time}${style}, centered main subject, clear and unmistakable`;
+  const { positive, negated } = splitNegations(clean);
+  const found = MEDIA_SUBJECTS.filter(([re]) => re.test(positive)).map(([, en]) => en);
+  const styleKey = lastMentionStyle(clean, [
+    ['anime', /أنمي|انمي/], ['neon', /نيون/], ['photoreal', /واقعي|حقيقي|فوتوغرافي/],
+    ['cartoon', /كرتون/], ['watercolor', /مائي/], ['stickman', /ستيك ?مان/],
+  ]);
+  const style = styleKey === 'anime' ? ', anime style'
+    : styleKey === 'neon' ? ', neon style'
+    : styleKey === 'photoreal' ? ', photorealistic, highly detailed'
+    : styleKey === 'cartoon' ? ', cartoon style'
+    : styleKey === 'watercolor' ? ', watercolor style'
+    : styleKey === 'stickman' ? ', clean stickman cartoon style'
+    : ', detailed, high quality';
+  const time = /بالليل|ليلًا|ليلا/.test(positive) ? ', at night'
+    : /النهار|نهارًا|نهارا/.test(positive) ? ', in daylight' : '';
+  const counts = [['واحد|واحدة','one'],['اتنين|اثنين|اثنان','two'],['ثلاث|تلات|ثلاثة|تلاتة','three'],['أربع|اربع|أربعة|اربعة','four'],['خمس|خمسة','five'],['ست|ستة','six'],['سبع|سبعة','seven'],['ثمان|تمان|ثمانية|تمانية','eight'],['تسع|تسعة','nine'],['عشر|عشرة','ten']];
+  const count = (counts.find(([re]) => new RegExp('(^|\\s)(?:' + re + ')(\\s|$)').test(positive)) || [])[1] || '';
+  const colors = [['أحمر|احمر|حمراء|حمرا','red'],['أزرق|ازرق|زرقاء|زرقا','blue'],['أسود|اسود|سوداء|سودا','black'],['أبيض|ابيض|بيضاء|بيضا','white'],['أخضر|اخضر|خضراء|خضرا','green'],['أصفر|اصفر|صفراء|صفرا','yellow'],['برتقالي','orange'],['وردي','pink'],['بنفسجي','purple'],['ذهبي|دهبي','golden']];
+  const color = colors.filter(([re]) => new RegExp(re).test(positive)).map(([, en]) => en).join(' and ');
+  const actions = [['بتلعب|بيلعب|تلعب|يلعب|لعب','playing'],['بيجري|بتجري|يجري|تجري','running'],['بيضحك|بتضحك|يضحك|تضحك','laughing'],['بينام|بتنام|نايم|نائمة','sleeping'],['بيطير|بتطير|يطير|تطير','flying'],['بيعوم|بتعوم|يسبح|تسبح','swimming']];
+  const action = actions.filter(([re]) => new RegExp(re).test(positive)).map(([, en]) => en).join(' and ');
+  let subject = found.length ? [...new Set(found)].join(' and ') : 'the exact subject described by the user';
+  if (count && !subject.includes(count)) subject = count + ' ' + subject.replace(/^an? /, '');
+  if (color) subject += ', ' + color;
+  if (action) subject += ', ' + action;
+  const banned = [...new Set(MEDIA_SUBJECTS.filter(([re]) => re.test(negated.join(' ')))
+    .map(([, en]) => en.replace(/^(?:a|an|the) /, '')))];
+  const noPart = banned.length ? ', no ' + banned.join(', no ') : '';
+  return `${kind === 'video' ? 'A short cinematic video of' : 'An image of'} ${subject}${time}${style}${noPart}, centered main subject, clear and unmistakable`;
 }
 function mediaNegativeConstraints(original, english) {
-  const asksPerson = /رجل|شاب|امرأة|ست\b|سيدة|فتاة|بنت|ولد|طفل|طفلة|إنسان|انسان|شخص|ناس|man|woman|girl|boy|child|person|people/i.test(original);
-  const animalOrObject = /قطة|قط\b|كلب|حصان|أسد|اسد|نمر|فيل|جمل|عصفور|طائر|سمكة|فراشة|تنين|روبوت|سيارة|عربية|cat|dog|horse|lion|tiger|elephant|camel|bird|fish|butterfly|dragon|robot|car/i.test(original);
+  const parts = splitNegations(original);
+  const personRe = /رجل|شاب|امرأة|ست\b|سيدة|فتاة|بنت|ولد|طفل|طفلة|إنسان|انسان|شخص|ناس|man|woman|girl|boy|child|person|people/i;
+  const asksPerson = personRe.test(parts.positive);
+  const negatesPerson = personRe.test(parts.negated.join(' '));
+  const animalOrObject = /قطة|قطط|قط\b|كلب|كلاب|حصان|خيول|أسد|اسد|نمر|فيل|جمل|عصفور|طائر|طيور|سمكة|أسماك|فراشة|تنين|روبوت|سيارة|عربية|cat|dog|horse|lion|tiger|elephant|camel|bird|fish|butterfly|dragon|robot|car/i.test(parts.positive);
   let out = String(english || '');
-  if (!asksPerson && animalOrObject) {
+  if (negatesPerson || (!asksPerson && animalOrObject)) {
     out += (out ? '. ' : '') + 'The main subject must be exactly as requested. No people, no girl, no woman, no man, no human face, no human body.';
   }
   return out;
@@ -8049,11 +8129,16 @@ function cleanVideoTopic(prompt) {
 }
 function videoNarrationText(prompt) {
   const raw = String(prompt || '');
+  if (wantsSilentVideo(raw)) return '';
   const quoted = raw.match(/[«"“]([^»"”]{3,220})[»"”]/);
   if (quoted && /(قول|يقول|تقول|تعليق|صوت|حوار)/.test(raw)) return quoted[1].trim();
   return 'أهلًا بيك حبيبي، ده فيديو عن ' + cleanVideoTopic(raw) + '. استمتع بالمشهد.';
 }
-function videoPromptWithAudio(prompt, narration) {
+function videoPromptWithAudio(prompt, narration, silent) {
+  if (silent === true || wantsSilentVideo(prompt) || wantsSilentVideo(narration)) {
+    return String(prompt || '').trim() + '\n\nAUDIO REQUIREMENT: Silent video, no voiceover and no dialogue.' +
+      (/(موسيقى بس|موسيقي بس|music only)/i.test(String(prompt || '')) ? ' Background music only.' : ' Natural ambient sound only if needed.');
+  }
   narration = String(narration || '').trim() || videoNarrationText(prompt);
   return String(prompt || '').trim() +
     '\n\nIMPORTANT AUDIO REQUIREMENT: This video must NOT be silent. Include clear audible Arabic voiceover/dialogue and natural ambient sound throughout. ' +
@@ -8411,7 +8496,7 @@ function videoOptionsFromPrompt(prompt, given) {
       ['cinematic', /سينمائي|سينما/], ['3d', /3d|ثلاثي/], ['2d', /2d|رسوم متحركه|رسوم متحركة/],
       ['educational', /تعليمي|شرح|درس/], ['ad', /اعلان|إعلان|منتج/],
       ['realistic', /واقعي|حقيقي/]];
-    for (const [id, re] of map) if (re.test(t)) { out.genre = id; break; }
+    out.genre = lastMentionStyle(t, map) || out.genre;
   }
   if (!out.format) {
     if (/شورتس|ريلز|shorts|reels|ستوري/i.test(t)) out.format = 'shorts';
@@ -8820,4 +8905,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
