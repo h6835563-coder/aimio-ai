@@ -583,6 +583,21 @@ function demoReply(messages) {
   return [preview, '', 'أنا مش قادر أرد دلوقتي، حاول تاني بعد شوية.'].join('\n');
 }
 
+/* تحيات بسيطة تُجاب محليًا فورًا: لا تنتظر مزودًا ولا تسقط أبدًا برسالة نت. */
+function greetingReplyText(messages) {
+  const last = [...messages].reverse().find((m) => m.role === 'user');
+  if (!last) return null;
+  let text = '';
+  if (typeof last.content === 'string') text = last.content;
+  else if (Array.isArray(last.content)) text = last.content.filter((x) => x && x.type === 'text').map((x) => x.text).join(' ');
+  const t = text.toLowerCase().replace(/[ً-ٰٟ]/g, '').replace(/[^\u0600-\u06FFa-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/^(السلام عليكم|سلام عليكم|وعليكم السلام)( ورحمة الله( وبركاته)?)?$/.test(t)) return 'وعليكم السلام ورحمة الله وبركاته حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (/^(اهلا|أهلا|هلا|هاي|صباح الخير|مساء الخير|ازيك|ازياك|عامل ايه|عاملة ايه|اخبارك ايه|hello|hi|hey)( يا ايمو| يا aimo)?$/.test(t)) return 'أهلًا بيك حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (/^(شكرا|شكرًا|متشكر|تسلم|thanks|thank you)( يا ايمو| يا aimo| جدا)?$/.test(t)) return 'العفو حبيبي ♥️ أنا في خدمتك دايمًا.';
+  if (/^(مع السلامة|سلام|باي|bye|goodbye)$/.test(t)) return 'مع السلامة حبيبي ♥️ أنا هنا وقت ما تحتاجني.';
+  return null;
+}
+
 /* BYOK: مفتاح المستخدم الخاص، يُستخدم في هذا الطلب فقط ولا يُحفظ ولا يُسجَّل. */
 const BYOK_ALLOWED_HOSTS = new Set([
   'generativelanguage.googleapis.com',
@@ -1666,6 +1681,10 @@ async function handleChat(cfg, request) {
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
+  }
+  const greetReply = greetingReplyText(sanitized);
+  if (greetReply) {
+    return json(200, { reply: greetReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
   }
   if (cfg.requireLogin && !user) {
     return json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.' });
@@ -3030,4 +3049,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { calcReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS };
+export const __test = { greetingReplyText, calcReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS };
