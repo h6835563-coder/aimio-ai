@@ -186,6 +186,8 @@ function config(env) {
     openaiBase: String(env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
     pollinationsEnabled,
     pollinationsKey,
+    fishKey: String(env.FISH_API_KEY || '').trim(),
+    fishVoiceId: String(env.FISH_VOICE_ID || '').trim(),
     pollinationsImageModel: String(env.POLLINATIONS_IMAGE_MODEL || '').trim(),
     pollinationsTextModel: String(env.POLLINATIONS_TEXT_MODEL || 'openai-fast').trim(),
     pollinationsVideoModel: String(env.POLLINATIONS_VIDEO_MODEL || '').trim(),
@@ -2786,7 +2788,7 @@ function pcmToWavBase64(pcmBase64, sampleRate) {
 async function geminiTts(cfg, apiKey, text) {
   // سرعة الصوت أولًا: نموذجان كحد أقصى بمهلات قصيرة، لا سلسلة ٩٠ ثانية
   // لكل نموذج كانت تجعل الهاتف يسقط لصوت الجهاز الروبوتي بعد انتظار طويل.
-  const models = [...new Set([cfg.geminiTtsModel, 'gemini-2.5-flash-preview-tts'].filter(Boolean))].slice(0, 2);
+  const models = [...new Set([cfg.geminiTtsModel, 'gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'].filter(Boolean))];
   let lastError = null;
   for (let mi = 0; mi < models.length; mi++) {
     const model = models[mi];
@@ -2803,12 +2805,11 @@ async function geminiTts(cfg, apiKey, text) {
             generationConfig: {
               responseModalities: ['AUDIO'],
               speechConfig: {
-                languageCode: 'ar-EG',
                 voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.geminiTtsVoice || 'Charon' } },
               },
             },
           }),
-        }, mi === 0 ? 12000 : 8000, 16 * 1024 * 1024);
+        }, mi === 0 ? 15000 : 12000, 16 * 1024 * 1024);
       for (const cand of (res.candidates || [])) {
         for (const part of ((cand.content && cand.content.parts) || [])) {
           const inline = part.inlineData || part.inline_data;
@@ -2824,7 +2825,15 @@ async function geminiTts(cfg, apiKey, text) {
         }
       }
       throw Object.assign(new Error('provider_no_audio'), { status: 502 });
-    } catch (e) { lastError = e; }
+    } catch (e) {
+      lastError = e;
+      // إعادة واحدة بعد مهلة قصيرة عند خطأ عابر (429/5xx/مهلة) لنفس النموذج
+      if (mi === 0 && (!e.status || e.status === 429 || e.status >= 500)) {
+        await new Promise(r => setTimeout(r, 700));
+        models.splice(1, 0, model);
+      }
+      console.log('tts_route_failed', model, e && (e.status || e.name || 'error'));
+    }
   }
   throw lastError || Object.assign(new Error('provider_no_audio'), { status: 502 });
 }
@@ -2836,24 +2845,40 @@ async function pollinationsTts(cfg, text) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json',
           Authorization: 'Bearer ' + cfg.pollinationsKey },
-        body: JSON.stringify({ model: 'tts-1', voice: 'onyx', input: text,
+        body: JSON.stringify({ model: 'openai/tts-1', voice: 'onyx', input: text,
           response_format: 'mp3' }),
       }, 10000, 12 * 1024 * 1024);
     return { mimeType: mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg',
       data: bytesToBase64(buffer) };
   }
-  if (!cfg.pollinationsEnabled) throw Object.assign(new Error('tts_unavailable'), { status: 503 });
-  const url = 'https://text.pollinations.ai/' + encodeURIComponent(text) +
-    '?model=openai-audio&voice=onyx';
-  const { buffer, mimeType } = await fetchProviderBinary(url, {}, 10000, 12 * 1024 * 1024);
-  return { mimeType: mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg',
-    data: bytesToBase64(buffer) };
+  // النقطة القديمة text.pollinations.ai ماتت (404 مؤكد 2026-12-25)
+  // والجديدة تتطلب مفتاحًا؛ بلا مفتاح لا نضيع وقتًا في طلب محكوم بالفشل.
+  throw Object.assign(new Error('tts_unavailable'), { status: 503 });
+}
+async function openaiTts(cfg, text) {
+  const { buffer, mimeType } = await fetchProviderBinary(cfg.openaiBase + '/audio/speech', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.openaiKey },
+    body: JSON.stringify({ model: 'tts-1', voice: 'onyx', input: text, response_format: 'mp3' }),
+  }, 12000, 12 * 1024 * 1024);
+  return { mimeType: mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg', data: bytesToBase64(buffer) };
+}
+async function fishTts(cfg, text) {
+  const { buffer, mimeType } = await fetchProviderBinary('https://api.fish.audio/v1/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.fishKey, model: 's3-pro-free' },
+    body: JSON.stringify({ text, reference_id: cfg.fishVoiceId, format: 'mp3' }),
+  }, 15000, 12 * 1024 * 1024);
+  return { mimeType: mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg', data: bytesToBase64(buffer) };
 }
 async function generateNarrationAudio(cfg, apiKey, text) {
   const attempts = [];
+  if (cfg.fishKey && cfg.fishVoiceId) attempts.push(() => fishTts(cfg, text));
   if (apiKey) attempts.push(() => geminiTts(cfg, apiKey, text));
   else if (cfg.geminiKey) attempts.push(() => geminiTts(cfg, cfg.geminiKey, text));
-  attempts.push(() => pollinationsTts(cfg, text));
+  if (cfg.openaiKey) attempts.push(() => openaiTts(cfg, text));
+  if (cfg.pollinationsKey) attempts.push(() => pollinationsTts(cfg, text));
+  if (!attempts.length) throw Object.assign(new Error('tts_unavailable'), { status: 503 });
   if (attempts.length === 1) return attempts[0]();
   // سباق متوازٍ: أول صوت جاهز يكسب. التسلسل القديم كان قد يستهلك
   // مهلات النموذجين ثم البديل (~30 ثانية) فيسكت الهاتف تمامًا.
@@ -2931,7 +2956,9 @@ async function handleTts(cfg, request) {
     });
   } catch (e) {
     const status = e && e.status === 429 ? 429 : 503;
-    return json(status, { error: 'الصوت مش متاح دلوقتي حبيبي ♥️ حاول تاني بعد شوية.' });
+    console.log('tts_failed', e && (e.status || e.name || 'error'));
+    return json(status, { error: 'الصوت مش متاح دلوقتي حبيبي ♥️ حاول تاني بعد شوية.' },
+      { 'X-TTS-Status': String((e && e.status) || 0) });
   }
 }
 
