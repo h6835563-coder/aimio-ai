@@ -4227,6 +4227,611 @@ function romanReplyText(messages) {
   return askNumber;
 }
 
+/* حاسبة الهندسة الفورية: مساحة ومحيط المربع والمستطيل والمثلث والدائرة
+ * ومتوازي الأضلاع وشبه المنحرف، وحجم المكعب ومتوازي المستطيلات
+ * والأسطوانة والكرة والمخروط، ونظرية فيثاغورس رايح جاي. قصد هندسي
+ * صريح فقط وبأرقام المستخدم ووحداته، مع القانون المختصر وذكر الأرقام
+ * الأصلية. نقص البيانات سؤال واحد بمثال، والمستحيل (صفر/سالب، مثلث
+ * لا يصح، وتر أصغر من ضلع) تنبيه صريح بلا تخمين. شرح نظري بلا حساب
+ * ودهان وسيراميك وكرة قدم ودائرة اجتماعية/كهربائية لا تُخطف أبدًا. */
+function geoFmt(v) {
+  if (!Number.isFinite(v)) return String(v);
+  const r = Math.round(v * 100) / 100;
+  if (r === 0 && v !== 0) { // قيم صغيرة جدًا: دقة أكثر حتى لا تظهر صفرًا
+    const s = v.toPrecision(3);
+    return s.includes('e') ? s : s.replace(/0+$/, '').replace(/\.$/, '');
+  }
+  const sign = r < 0 ? '-' : '';
+  const [i, f = ''] = Math.abs(r).toFixed(2).split('.');
+  const frac = f.replace(/0+$/, '');
+  return sign + calcGroupInt(i) + (frac ? '.' + frac : '');
+}
+function geometryReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 260) return null;
+  let t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/٫/g, '.').replace(/٬/g, ',').replace(/−/g, '-')
+    .replace(/π/g, ' باي ')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  // لا خطف: هوية، صلاة، صور وفيديو ورسم، أسعار وشراء وخصم ومرتب وزكاة،
+  // دهان وسيراميك وبلاط (مسار البيت)، مطبخ ووصفات، مقاسات ملابس، كرة
+  // قدم ومباريات، دائرة اجتماعية/كهربائية، أسطوانة غاز، مكعبات ثلج،
+  // شرح وتعريف وبرهان وزوايا وتشابه، عمر وتواريخ، قصة وكود وترجمة.
+  if (/(مين اللي عملك|مين عملك|مين صنعك|انشاك|صنعك|انت مين|اسمك ايه|who made|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|رسومات|صمم|تصميم|قصه|مقال|حكايه|روايه|كود|برنامج|سكريبت|ترجم|ترجمه|translate|سعر|اسعار|بكام|اشتري|شراء|خصم|ضريبه|توصيل|شحن|حجز|احجز|جنيه|دولار|فلوس|price|buy|image|video|draw|مرتب|راتب|يوميه|زكاه|دهان|بويه|طلاء|نقاشه|سيراميك|بلاط|بورسلين|مطبخ|وصفه|وصفات|مكونات|فرن|صينيه|مقاس|تيشيرت|قميص|بنطلون|فستان|حذاء|ماتش|مباراه|كره قدم|دوري|شاشه|تلفزيون|موبايل|غاز|اكسجين|ثلج|روبيك|برمودا|سحري|طاليس|جيتار|كهربا|كهربائي|انتخاب|اجتماعي|اصحاب|معارف|ملف|ذاكره|تخزين|جيجا|صوت|مرور|كوكب|الارضيه|تاريخ ميلاد|عيد ميلاد|عمري|كام سنه|اشرح|شرح|يعني ايه|تعريف|برهان|اثبت|تشابه|تطابق|احداثيات|معادله|ميل المستقيم|في الميه|بالمايه|٪|%)/.test(t)) return null;
+  if (/(قياس الزاويه|اوجد الزاويه|احسب الزاويه|الزاويه كام|زوايا المثلث كام|درجه)/.test(t)) return null;
+  if (/\d{1,4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,4}/.test(t)) return null; // تاريخ
+  if (/\d\s*\/\s*\d/.test(t)) return null; // كسر أو تاريخ: للموديل
+  if (/\d\s*\+\s*\d/.test(t)) return null; // عملية حسابية عامة
+  if (/\d\s*-\s*\d/.test(t)) return null; // طرح أو أبعاد ملتبسة
+  // فواصل: قائمة أرقام بفواصل لاتينية، أو فاصلة آلاف، أو فاصلة عشرية
+  if (/\d\s*,\s*\d\s*,\s*\d/.test(t)) t = t.replace(/(\d)\s*,\s*(?=\d)/g, '$1 ');
+  else {
+    t = t.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+    t = t.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
+  }
+
+  // كشف الشكل بعد تجريد وحدات المساحة/الحجم حتى لا يُقرأ «متر مربع» مربعًا
+  const tShape = t
+    .replace(/(متر|سم|سنتيمتر|كيلومتر|مم|ملليمتر|cm|mm|km)\s+(مربع|مكعب)/g, 'وحده')
+    .replace(/\b(square|cubic)\s+(centimeters?|meters?|millimeters?|cm|mm|m)\b/g, 'unit');
+  const has = (re) => re.test(tShape);
+  const isCuboid = has(/(?:^|\s)(?:[وف]|[وف]?ل{1,2})?متوازي\s+المستطيلات|(?:^|\s)(?:[وف]|[وف]?ل{1,2})?متوازي\s+مستطيلات|\bcuboid\b/);
+  const isParallelogram = has(/(?:^|\s)(?:[وف]|[وف]?ل{1,2})?متوازي\s+(الاضلاع|اضلاع)|\bparallelogram\b/);
+  const isTrapezoid = has(/(?:^|\s)(?:[وف]|[وف]?ل{1,2})?شبه\s+(المنحرف|منحرف)|\btrapezoid\b/);
+  const isPyth = has(/فيثاغورس|\bpythagoras\b|\bpythagorean\b/) ||
+    (has(/(^|\s)(?:[وف]|[وف]?ل{1,2})?(الوتر|وتر)(\s|$|[؟?.,،])|\bhypotenuse\b/) &&
+     has(/مثلث|قائم|قائمه|ضلع|\btriangle\b/));
+  const isSquare = has(/(^|\s)(?:[وف]|[وف]?ل{1,2})?(المربع|مربع)(\s|$|[؟?.,،])|\bsquare\b/);
+  const isRect = !isCuboid &&
+    has(/(^|\s)(?:[وف]|[وف]?ل{1,2})?(المستطيل|مستطيل|مستطيله)(\s|$|[؟?.,،])|\brectangle\b/);
+  const isTriangle = has(/(^|\s)(?:[وف]|[وف]?ل{1,2})?(المثلث|مثلث|مثلثات)(\s|$|[؟?.,،])|\btriangle\b/);
+  const isCircle = has(/(^|\s)(?:[وف]|[وف]?ل{1,2})?(الدايره|دايره)(\s|$|[؟?.,،])|\bcircle\b/);
+  const isCube = has(/(^|\s)(?:[وف]|[وف]?ل{1,2})?(المكعب|مكعب|مكعبات)(\s|$|[؟?.,،])|\bcube\b/);
+  const isCylinder = has(/(^|\s)(?:[وف]|[وف]?ل{1,2})?(الاسطوانه|اسطوانه)(\s|$|[؟?.,،])|\bcylinder\b/);
+  const isSphere = has(/(^|\s)(?:[وف]|[وف]?ل{1,2})?(الكره|كره)(\s|$|[؟?.,،])|\bsphere\b/);
+  const isCone = has(/(^|\s)(?:[وف]|[وف]?ل{1,2})?(المخروط|مخروط)(\s|$|[؟?.,،])|\bcone\b/);
+  const shapes = [
+    ['cuboid', isCuboid], ['parallelogram', isParallelogram],
+    ['trapezoid', isTrapezoid], ['pyth', isPyth], ['square', isSquare],
+    ['rect', isRect], ['triangle', isTriangle && !isPyth],
+    ['circle', isCircle], ['cube', isCube], ['cylinder', isCylinder],
+    ['sphere', isSphere], ['cone', isCone],
+  ].filter(([, on]) => on).map(([name]) => name);
+  if (!shapes.length) return null; // بلا شكل صريح: حاسبة عامة أو غيرها
+  const shape = shapes[0];
+
+  const wantArea = /(مساحه|\barea\b)/.test(t);
+  const wantPerim = /(محيط|\bperimeter\b|\bcircumference\b)/.test(t);
+  const wantVolume = /(حجم|\bvolume\b)/.test(t);
+  const wantSurface = /(مساحه\s+السطح|السطح|سطحها|سطحه|جانبيه|كليه|\bsurface\b)/.test(t);
+  const calcWord = /(احسب|حساب|اوجد|كام|قد\s+ايه|يساوي|عايز\s+اعرف|عاوز\s+اعرف|\bcalculate\b|\bfind\b|\bhow\s+(much|many|long)\b)/.test(t);
+  const dimLabel = /(ضلع|اضلاع|طول|عرض|ارتفاع|قاعده|قاعدتين|قاعدتي|قطر|وتر|ابعاد|نصف\s+قطر|\bside\b|\blength\b|\bwidth\b|\bheight\b|\bbase\b|\bradius\b|\bdiameter\b)/.test(t);
+
+  // أرقام النص مع وحدة كل رقم إن وُجدت بعده مباشرة
+  const UNIT_FACTOR = { 'مم': 0.1, 'سم': 1, 'متر': 100, 'كيلومتر': 100000 };
+  const normUnit = (u) => ({ 'سنتيمتر': 'سم', 'سنتي': 'سم', 'cm': 'سم',
+    'ملليمتر': 'مم', 'mm': 'مم', 'امتار': 'متر', 'm': 'متر', 'م': 'متر',
+    'km': 'كيلومتر' }[u] || u);
+  const tokens = [...t.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => {
+    const tok = { raw: m[0], value: Number(m[0]), index: m.index,
+      end: m.index + m[0].length, unit: null };
+    if (tok.value > 0 && /(ناقص|سالب|minus)\s*$/.test(t.slice(0, tok.index))) {
+      tok.value = -tok.value; tok.raw = '-' + tok.raw;
+    }
+    const um = t.slice(tok.end).match(/^\s*(سنتيمتر|سم|سنتي|ملليمتر|مم|كيلومتر|متر|امتار|cm|mm|km|m|م(?=\s|$|[؟?.,،]))(?=\s|$|[؟?.,،])/);
+    if (um) tok.unit = normUnit(um[1]);
+    return tok;
+  });
+  // «استخدم باي 3.14» ليست بُعدًا
+  const usable = tokens.filter((tok) =>
+    !(tok.value === 3.14 && /(باي|ط\s*=)/.test(t)));
+  const globalUnit = /بالسم|بالسنتيمتر/.test(t) ? 'سم'
+    : /بالمم|بالملليمتر/.test(t) ? 'مم'
+    : /بالمتر/.test(t) ? 'متر'
+    : /بالكيلومتر/.test(t) ? 'كيلومتر' : null;
+
+  // شرح نظري بلا أرقام يمر للموديل، والقصد الصريح فقط يُحسب هنا
+  if (/(نظريه|قانون|ما هي|ما هو|ايه هي|ايه هو)/.test(t) && !usable.length) return null;
+  const narrative = /(عندي|كان عندي|رسمت|شفت|اشتريت)/.test(t);
+  const intent = wantArea || wantPerim || wantVolume || wantSurface ||
+    calcWord || (dimLabel && usable.length > 0 && !narrative);
+  if (!intent) return null;
+  if (shapes.length > 1) {
+    return 'حاضر يا حبيبي ♥️ ابعت لي شكل واحد في كل مرة بأبعاده وأحسبه لك على طول. مثال: مساحة مربع ضلعه 5 سم كام؟';
+  }
+  if (/\d\.\.\d/.test(t)) {
+    return 'حاضر يا حبيبي ♥️ الرقم ده مش مكتوب بصيغة واضحة، اكتب الأبعاد تاني بأرقام بس زي 5 أو 2.5 وأحسب لك على طول.';
+  }
+
+  const tokenAt = (idx) => usable.find((tok) => tok.index === idx) || null;
+  // بُعد مُسمّى: «ضلعه 5» أو «نصف القطر يساوي 5 سم»
+  const labeled = (labelRe) => {
+    const re = new RegExp('(?:^|\\s)[وف]?(?:' + labelRe +
+      ')\\s*(?:يساوي|تساوي|هو|هي|=|:)?\\s*(ناقص|سالب)?\\s*(-?\\d+(?:\\.\\d+)?)');
+    const m = t.match(re);
+    if (!m) return null;
+    return tokenAt(m.index + m[0].lastIndexOf(m[2]));
+  };
+  // أرقام متتالية بعد عبارة: «قاعدتيه 6 و10»، «أضلاعه 3 و4 و5»
+  const seqAfter = (labelRe, count) => {
+    const re = new RegExp('(?:^|\\s)[وف]?(?:' + labelRe +
+      ')\\s*(?:هي|هما|طولهما|يساوي|تساوي|=|:)?\\s*' +
+      Array(count).fill('(-?\\d+(?:\\.\\d+)?)').join('\\s*(?:و|,|،)?\\s*'));
+    const m = t.match(re);
+    if (!m) return null;
+    const out = [];
+    let from = m.index;
+    for (let i = 1; i <= count; i++) {
+      const idx = t.indexOf(m[i], from);
+      const tok = tokenAt(idx);
+      if (!tok) return null;
+      out.push(tok); from = idx + m[i].length;
+    }
+    return out;
+  };
+  // أبعاد بصيغة الضرب: «5 في 3»، «2×3×4»
+  const dimsSeq = (() => {
+    const m = t.match(/-?\d+(?:\.\d+)?(?:\s*(?:في|×|x|\*)\s*-?\d+(?:\.\d+)?)+/);
+    if (!m) return null;
+    const out = [];
+    let from = m.index;
+    for (const part of m[0].match(/-?\d+(?:\.\d+)?/g)) {
+      const idx = t.indexOf(part, from);
+      const tok = tokenAt(idx);
+      if (!tok) return null;
+      out.push(tok); from = idx + part.length;
+    }
+    return out;
+  })();
+
+  const L = {
+    side: labeled('الضلع|ضلعه|ضلعها|ضلع|\\bside\\b'),
+    length: labeled('الطول|طوله|طولها|طول|\\blength\\b'),
+    width: labeled('العرض|عرضه|عرضها|عرض|\\bwidth\\b'),
+    height: labeled('الارتفاع|ارتفاعه|ارتفاعها|ارتفاع|\\bheight\\b'),
+    base: labeled('القاعده|قاعدته|قاعدتها|قاعده|\\bbase\\b'),
+    baseSmall: labeled('(?:القاعده\\s+)?الصغري'),
+    baseLarge: labeled('(?:القاعده\\s+)?الكبري'),
+    radius: labeled('نصف\\s+القطر|نصف\\s+قطرها|نصف\\s+قطره|نصف\\s+قطر|\\bradius\\b'),
+    diameter: labeled('القطر|قطرها|قطره|قطر|\\bdiameter\\b'),
+    hyp: labeled('الوتر|وتره|وتر|\\bhypotenuse\\b'),
+  };
+  if (L.diameter && L.radius && L.diameter.index === L.radius.index) L.diameter = null;
+  const basesPair = seqAfter('قاعدتين|قاعدتيه|قاعدتيها|القاعدتين|قاعدتاه', 2);
+  const sidesTriple = seqAfter('اضلاعه|اضلاعها|اضلاع|الاضلاع|ضلوعه', 3);
+  const sidesPairNamed = !sidesTriple &&
+    seqAfter('اضلاعه|اضلاعها|اضلاع|الاضلاع|ضلوعه', 2);
+  const legsPair = seqAfter('ضلعاه|ضلعاها|ضلعا\\s+القائمه|ضلعي\\s+القائمه|الضلعين', 2);
+  const ordinalSides = ['الاول|الأول', 'الثاني', 'الثالث']
+    .map((o) => labeled('الضلع\\s+(?:' + o + ')'));
+
+  if ((shape === 'square' || shape === 'rect') && /قطر/.test(t) &&
+      !wantArea && !wantPerim && !wantVolume) return null; // قطر الشكل: للموديل
+  const ASK = {
+    square: 'حاضر يا حبيبي ♥️ قولي طول ضلع المربع وأحسب لك على طول. مثال: مساحة مربع ضلعه 5 سم كام؟',
+    rect: 'حاضر يا حبيبي ♥️ قولي طول المستطيل وعرضه وأحسب لك على طول. مثال: مساحة مستطيل طوله 5 سم وعرضه 3 سم كام؟',
+    triangle: 'حاضر يا حبيبي ♥️ قولي قاعدة المثلث وارتفاعه للمساحة، أو أطوال أضلاعه التلاتة للمحيط، وأحسب لك على طول. مثال: مساحة مثلث قاعدته 6 سم وارتفاعه 4 سم كام؟',
+    circle: 'حاضر يا حبيبي ♥️ قولي نصف قطر الدائرة أو قطرها وأحسب لك على طول. مثال: مساحة دائرة نصف قطرها 5 سم كام؟',
+    parallelogram: 'حاضر يا حبيبي ♥️ قولي قاعدة متوازي الأضلاع وارتفاعه وأحسب لك على طول. مثال: مساحة متوازي أضلاع قاعدته 7 سم وارتفاعه 4 سم كام؟',
+    trapezoid: 'حاضر يا حبيبي ♥️ قولي طولي قاعدتي شبه المنحرف وارتفاعه وأحسب لك على طول. مثال: مساحة شبه منحرف قاعدتيه 6 و10 سم وارتفاعه 4 سم كام؟',
+    cube: 'حاضر يا حبيبي ♥️ قولي طول ضلع المكعب وأحسب لك على طول. مثال: حجم مكعب ضلعه 3 سم كام؟',
+    cuboid: 'حاضر يا حبيبي ♥️ قولي طول متوازي المستطيلات وعرضه وارتفاعه وأحسب لك على طول. مثال: حجم متوازي مستطيلات طوله 2 وعرضه 3 وارتفاعه 4 سم كام؟',
+    cylinder: 'حاضر يا حبيبي ♥️ قولي نصف قطر الأسطوانة وارتفاعها وأحسب لك على طول. مثال: حجم أسطوانة نصف قطرها 3 سم وارتفاعها 10 سم كام؟',
+    sphere: 'حاضر يا حبيبي ♥️ قولي نصف قطر الكرة أو قطرها وأحسب لك على طول. مثال: حجم كرة نصف قطرها 3 سم كام؟',
+    cone: 'حاضر يا حبيبي ♥️ قولي نصف قطر المخروط وارتفاعه وأحسب لك على طول. مثال: حجم مخروط نصف قطره 3 سم وارتفاعه 4 سم كام؟',
+    pyth: 'حاضر يا حبيبي ♥️ قولي طولي ضلعي القائمة لأوجد الوتر، أو الوتر وضلع لأوجد الضلع التاني، وأحسب لك على طول. مثال: مثلث قائم ضلعاه 3 و4 سم، الوتر كام؟',
+  };
+
+  // تجهيز الأبعاد: تحويل لوحدة العرض (وحدة أول بُعد مذكورة) والتحقق
+  const prepare = (dims) => { // dims: [{label, tok}]
+    const unitsPresent = dims.map((d) => d.tok.unit).filter(Boolean);
+    const displayUnit = globalUnit || (unitsPresent.length
+      ? unitsPresent.sort((a, b) => UNIT_FACTOR[b] - UNIT_FACTOR[a])[0]
+      : null);
+    const out = dims.map((d) => {
+      const from = d.tok.unit || displayUnit;
+      const value = displayUnit && from
+        ? d.tok.value * UNIT_FACTOR[from] / UNIT_FACTOR[displayUnit]
+        : d.tok.value;
+      return { label: d.label, tok: d.tok, value,
+        echo: geoFmt(d.tok.value) + (d.tok.unit ? ' ' + d.tok.unit : '') };
+    });
+    return { dims: out, displayUnit,
+      U: displayUnit || 'وحدة',
+      U2: displayUnit ? displayUnit + ' مربع' : 'وحدة مربعة',
+      U3: displayUnit ? displayUnit + ' مكعب' : 'وحدة مكعبة' };
+  };
+  const invalidDim = (prep) => prep.dims.find((d) => d.value <= 0) || null;
+  const badDimReply = (d) =>
+    `حاضر يا حبيبي ♥️ ${d.label} ${d.echo} مش طول صالح، لأن الطول لازم يكون أكبر من صفر. اكتبه برقم موجب وأحسب لك على طول.`;
+  const tooBig = (prep) => prep.dims.some((d) => d.value > 1e9);
+  const tooBigReply = 'حاضر يا حبيبي ♥️ الأبعاد دي كبيرة أوي على الحساب الفوري، جرّب أرقام أصغر وأحسب لك على طول.';
+  const extraReply = (example) =>
+    `حاضر يا حبيبي ♥️ فيه أرقام زيادة مش واضح قصدك بيها، فمش هخمّن. ابعت لي أبعاد الشكل بس وأحسب لك على طول. مثال: ${example}`;
+  // أرقام لم تُستخدم في أبعاد الشكل = التباس لا يُخمَّن
+  const hasExtra = (usedToks) => {
+    const used = new Set(usedToks.filter(Boolean).map((tok) => tok.index));
+    return usable.some((tok) => !used.has(tok.index));
+  };
+  const sqrtApprox = (v) =>
+    Math.abs(v - Math.round(v)) > 1e-9 ? 'حوالي ' : '';
+
+  // اختيار أبعاد من المسمّاة ثم صيغة الضرب ثم الأرقام العارية بالترتيب
+  const pick = (slots) => { // slots: [{label, tok|null}]
+    const used = new Set(slots.map((s) => s.tok).filter(Boolean)
+      .map((tok) => tok.index));
+    const pool = (dimsSeq && dimsSeq.length >= slots.filter((s) => !s.tok).length
+      ? dimsSeq : usable).filter((tok) => !used.has(tok.index));
+    let i = 0;
+    return slots.map((s) => ({ label: s.label, tok: s.tok || pool[i++] || null }));
+  };
+
+  if (shape === 'square' || shape === 'cube') {
+    const isSq = shape === 'square';
+    const [side] = pick([{ label: 'الضلع', tok: L.side || L.length }]);
+    if (!side.tok) return ASK[shape];
+    if (hasExtra([side.tok])) return extraReply(isSq ? 'مساحة مربع ضلعه 5 سم كام؟' : 'حجم مكعب ضلعه 3 سم كام؟');
+    const prep = prepare([side]);
+    if (invalidDim(prep)) return badDimReply(invalidDim(prep));
+    if (tooBig(prep)) return tooBigReply;
+    const s = prep.dims[0].value, echo = prep.dims[0].echo;
+    if (isSq) {
+      const area = s * s, perim = 4 * s;
+      const flat = wantVolume ? 'المربع شكل مسطح مالوش حجم، لكن ' : '';
+      if (wantArea && !wantPerim && !wantVolume) {
+        return `حاضر يا حبيبي ♥️ مربع ضلعه ${echo}: المساحة = الضلع × الضلع = ${geoFmt(s)} × ${geoFmt(s)} = ${geoFmt(area)} ${prep.U2}.`;
+      }
+      if (wantPerim && !wantArea && !wantVolume) {
+        return `حاضر يا حبيبي ♥️ مربع ضلعه ${echo}: المحيط = 4 × الضلع = 4 × ${geoFmt(s)} = ${geoFmt(perim)} ${prep.U}.`;
+      }
+      return `حاضر يا حبيبي ♥️ ${flat}مربع ضلعه ${echo}: المساحة = الضلع × الضلع = ${geoFmt(area)} ${prep.U2}، والمحيط = 4 × الضلع = ${geoFmt(perim)} ${prep.U}.`;
+    }
+    const volume = s * s * s, surface = 6 * s * s;
+    if (wantSurface || (wantArea && !wantVolume)) {
+      return `حاضر يا حبيبي ♥️ مكعب ضلعه ${echo}: مساحة السطح = 6 × الضلع × الضلع = 6 × ${geoFmt(s)} × ${geoFmt(s)} = ${geoFmt(surface)} ${prep.U2}.`;
+    }
+    if (wantPerim && !wantVolume) {
+      return `حاضر يا حبيبي ♥️ المكعب مجسّم مالوش محيط، لكن مجموع أطوال حوافه الـ12 = 12 × الضلع = 12 × ${geoFmt(s)} = ${geoFmt(12 * s)} ${prep.U}، وحجمه ${geoFmt(volume)} ${prep.U3}.`;
+    }
+    return `حاضر يا حبيبي ♥️ مكعب ضلعه ${echo}: الحجم = الضلع × الضلع × الضلع = ${geoFmt(s)} × ${geoFmt(s)} × ${geoFmt(s)} = ${geoFmt(volume)} ${prep.U3}.`;
+  }
+
+  if (shape === 'rect' || shape === 'cuboid') {
+    const isRectShape = shape === 'rect';
+    const slots = isRectShape
+      ? [{ label: 'الطول', tok: L.length }, { label: 'العرض', tok: L.width }]
+      : [{ label: 'الطول', tok: L.length }, { label: 'العرض', tok: L.width },
+         { label: 'الارتفاع', tok: L.height }];
+    const dims = pick(slots);
+    if (dims.some((d) => !d.tok)) return ASK[shape];
+    if (hasExtra(dims.map((d) => d.tok))) {
+      return extraReply(isRectShape ? 'مساحة مستطيل طوله 5 سم وعرضه 3 سم كام؟'
+        : 'حجم متوازي مستطيلات طوله 2 وعرضه 3 وارتفاعه 4 سم كام؟');
+    }
+    const prep = prepare(dims);
+    if (invalidDim(prep)) return badDimReply(invalidDim(prep));
+    if (tooBig(prep)) return tooBigReply;
+    const [a, b, c] = prep.dims.map((d) => d.value);
+    const echo = prep.dims.map((d) => `${d.label.replace(/^ال/, '')}ه ${d.echo}`).join(' و');
+    if (isRectShape) {
+      const area = a * b, perim = 2 * (a + b);
+      const flat = wantVolume ? 'المستطيل شكل مسطح مالوش حجم، لكن ' : '';
+      if (wantArea && !wantPerim && !wantVolume) {
+        return `حاضر يا حبيبي ♥️ مستطيل ${echo}: المساحة = الطول × العرض = ${geoFmt(a)} × ${geoFmt(b)} = ${geoFmt(area)} ${prep.U2}.`;
+      }
+      if (wantPerim && !wantArea && !wantVolume) {
+        return `حاضر يا حبيبي ♥️ مستطيل ${echo}: المحيط = 2 × (الطول + العرض) = 2 × (${geoFmt(a)} + ${geoFmt(b)}) = ${geoFmt(perim)} ${prep.U}.`;
+      }
+      return `حاضر يا حبيبي ♥️ ${flat}مستطيل ${echo}: المساحة = الطول × العرض = ${geoFmt(area)} ${prep.U2}، والمحيط = 2 × (الطول + العرض) = ${geoFmt(perim)} ${prep.U}.`;
+    }
+    const volume = a * b * c;
+    const surface = 2 * (a * b + a * c + b * c);
+    if (wantSurface || (wantArea && !wantVolume)) {
+      return `حاضر يا حبيبي ♥️ متوازي مستطيلات ${echo}: مساحة السطح = 2 × (الطول×العرض + الطول×الارتفاع + العرض×الارتفاع) = ${geoFmt(surface)} ${prep.U2}.`;
+    }
+    return `حاضر يا حبيبي ♥️ متوازي مستطيلات ${echo}: الحجم = الطول × العرض × الارتفاع = ${geoFmt(a)} × ${geoFmt(b)} × ${geoFmt(c)} = ${geoFmt(volume)} ${prep.U3}.`;
+  }
+
+  if (shape === 'triangle') {
+    if (sidesPairNamed && !legsPair) {
+      return 'حاضر يا حبيبي ♥️ قولي طول الضلع التالت كمان وأحسب لك على طول. مثال: محيط مثلث أضلاعه 3 و4 و5 سم كام؟';
+    }
+    let sides = null;
+    if (ordinalSides.every(Boolean)) sides = ordinalSides;
+    else if (sidesTriple && sidesTriple.length === 3) sides = sidesTriple;
+    else if (legsPair) {
+      sides = legsPair; // ضلعا قائمة: الوتر بفيثاغورس عند الحاجة للمحيط
+    }
+    const baseTok = L.base, heightTok = L.height;
+    // أرقام عارية: رقمان = قاعدة وارتفاع، وتلاتة = أضلاع
+    if (!sides && !baseTok && !heightTok && usable.length === 3 && !dimsSeq) {
+      sides = usable.slice();
+    }
+    let base = baseTok, height = heightTok;
+    if (!sides && (!base || !height)) {
+      const [b, h] = pick([{ label: 'القاعدة', tok: base },
+        { label: 'الارتفاع', tok: height }]);
+      base = b.tok; height = h.tok;
+    }
+    const usedToks = [...(sides || []), base, height].filter(Boolean);
+    if (!usedToks.length) return ASK.triangle;
+    if (hasExtra(usedToks)) {
+      return extraReply('مساحة مثلث قاعدته 6 سم وارتفاعه 4 سم كام؟');
+    }
+    const dimsIn = sides
+      ? sides.map((tok, i) => ({ label: 'الضلع ' + ['الأول', 'الثاني', 'الثالث'][i], tok }))
+      : [{ label: 'القاعدة', tok: base }, { label: 'الارتفاع', tok: height }]
+          .filter((d) => d.tok);
+    const prep = prepare(dimsIn);
+    if (invalidDim(prep)) return badDimReply(invalidDim(prep));
+    if (tooBig(prep)) return tooBigReply;
+    const vals = prep.dims.map((d) => d.value);
+    const echo = prep.dims.map((d) => d.echo).join(' و');
+    let sideVals = null, hypValue = null;
+    if (sides && sides.length === 3) {
+      sideVals = vals;
+      const [x, y, z] = [...sideVals].sort((p, q) => p - q);
+      if (x + y <= z) {
+        return `حاضر يا حبيبي ♥️ الأضلاع ${echo} ما تصنعش مثلثًا، لأن مجموع الضلعين الأصغرين لازم يكون أكبر من الضلع الأكبر. راجع الأطوال وابعتهالي تاني وأحسب لك على طول.`;
+      }
+    } else if (sides && sides.length === 2) { // ضلعا قائمة
+      const hyp = Math.hypot(vals[0], vals[1]);
+      sideVals = [vals[0], vals[1], hyp];
+      hypValue = hyp;
+    }
+    const areaFromBase = !sides && base && height
+      ? 0.5 * vals[0] * vals[1] : null;
+    const areaFromLegs = sides && sides.length === 2
+      ? 0.5 * vals[0] * vals[1] : null;
+    let areaHeron = null;
+    if (sideVals && sides.length === 3) {
+      const sp = (sideVals[0] + sideVals[1] + sideVals[2]) / 2;
+      areaHeron = Math.sqrt(sp * (sp - sideVals[0]) *
+        (sp - sideVals[1]) * (sp - sideVals[2]));
+    }
+    const perim = sideVals ? sideVals[0] + sideVals[1] + sideVals[2] : null;
+    const flat = wantVolume ? 'المثلث شكل مسطح مالوش حجم، لكن ' : '';
+    if (wantPerim && !wantArea && !wantVolume) {
+      if (perim === null) {
+        return 'حاضر يا حبيبي ♥️ محيط المثلث محتاج أطوال أضلاعه التلاتة، والقاعدة والارتفاع لوحدهم ما يكفوش. مثال: محيط مثلث أضلاعه 3 و4 و5 سم كام؟';
+      }
+      if (sides.length === 2) {
+        return `حاضر يا حبيبي ♥️ مثلث قائم ضلعاه ${echo}: الوتر بفيثاغورس ${sqrtApprox(hypValue)}${geoFmt(hypValue)} ${prep.U}، والمحيط = مجموع الأضلاع = ${sqrtApprox(perim)}${geoFmt(perim)} ${prep.U}.`;
+      }
+      return `حاضر يا حبيبي ♥️ مثلث أضلاعه ${echo}: المحيط = مجموع الأضلاع = ${geoFmt(vals[0])} + ${geoFmt(vals[1])} + ${geoFmt(vals[2])} = ${geoFmt(perim)} ${prep.U}.`;
+    }
+    if (wantArea && !wantPerim && !wantVolume) {
+      if (areaFromBase !== null) {
+        return `حاضر يا حبيبي ♥️ مثلث قاعدته ${prep.dims[0].echo} وارتفاعه ${prep.dims[1].echo}: المساحة = نص × القاعدة × الارتفاع = ${geoFmt(areaFromBase)} ${prep.U2}.`;
+      }
+      if (areaFromLegs !== null) {
+        return `حاضر يا حبيبي ♥️ مثلث قائم ضلعاه ${echo}: المساحة = نص × الضلع الأول × الضلع الثاني = ${geoFmt(areaFromLegs)} ${prep.U2}.`;
+      }
+      if (areaHeron !== null) {
+        return `حاضر يا حبيبي ♥️ مثلث أضلاعه ${echo}: المساحة بقانون هيرون ${sqrtApprox(areaHeron)}${geoFmt(areaHeron)} ${prep.U2}.`;
+      }
+      return ASK.triangle;
+    }
+    if (areaFromBase !== null) {
+      return `حاضر يا حبيبي ♥️ ${flat}مثلث قاعدته ${prep.dims[0].echo} وارتفاعه ${prep.dims[1].echo}: المساحة = نص × القاعدة × الارتفاع = ${geoFmt(areaFromBase)} ${prep.U2}. ولو عايز المحيط ابعت لي أطوال الأضلاع التلاتة.`;
+    }
+    if (areaFromLegs !== null) {
+      return `حاضر يا حبيبي ♥️ ${flat}مثلث قائم ضلعاه ${echo}: المساحة = نص × الضلع الأول × الضلع الثاني = ${geoFmt(areaFromLegs)} ${prep.U2}، والوتر بفيثاغورس ${sqrtApprox(hypValue)}${geoFmt(hypValue)} ${prep.U}، والمحيط ${sqrtApprox(perim)}${geoFmt(perim)} ${prep.U}.`;
+    }
+    if (areaHeron !== null) {
+      return `حاضر يا حبيبي ♥️ ${flat}مثلث أضلاعه ${echo}: المحيط = مجموع الأضلاع = ${geoFmt(perim)} ${prep.U}، والمساحة بقانون هيرون ${sqrtApprox(areaHeron)}${geoFmt(areaHeron)} ${prep.U2}.`;
+    }
+    return ASK.triangle;
+  }
+
+  if (shape === 'circle' || shape === 'sphere') {
+    const isCirc = shape === 'circle';
+    if (!L.radius && !L.diameter && usable.length) {
+      return isCirc
+        ? 'حاضر يا حبيبي ♥️ الرقم اللي بعته ده نصف قطر الدائرة ولا قطرها؟ قولي كده: مساحة دائرة نصف قطرها 5 سم كام؟ وأحسب لك على طول.'
+        : 'حاضر يا حبيبي ♥️ الرقم اللي بعته ده نصف قطر الكرة ولا قطرها؟ قولي كده: حجم كرة نصف قطرها 3 سم كام؟ وأحسب لك على طول.';
+    }
+    const [dim] = pick([{ label: L.radius ? 'نصف القطر' : 'القطر',
+      tok: L.radius || L.diameter }]);
+    if (!dim.tok) return ASK[shape];
+    if (hasExtra([dim.tok])) {
+      return extraReply(isCirc ? 'مساحة دائرة نصف قطرها 5 سم كام؟'
+        : 'حجم كرة نصف قطرها 3 سم كام؟');
+    }
+    const prep = prepare([dim]);
+    if (invalidDim(prep)) return badDimReply(invalidDim(prep));
+    if (tooBig(prep)) return tooBigReply;
+    const given = prep.dims[0].value, echo = prep.dims[0].echo;
+    const r = L.radius ? given : given / 2;
+    const rEcho = L.radius ? `نصف قطرها ${echo}`
+      : `قطرها ${echo}، يعني نصف قطرها ${geoFmt(r)} ${prep.U}`;
+    if (isCirc) {
+      const area = Math.PI * r * r, circ = 2 * Math.PI * r;
+      const flat = wantVolume ? 'الدائرة شكل مسطح مالوش حجم، لكن ' : '';
+      if (wantArea && !wantPerim && !wantVolume) {
+        return `حاضر يا حبيبي ♥️ دائرة ${rEcho}: المساحة = π × نصف القطر × نصف القطر = حوالي ${geoFmt(area)} ${prep.U2}.`;
+      }
+      if (wantPerim && !wantArea && !wantVolume) {
+        return `حاضر يا حبيبي ♥️ دائرة ${rEcho}: المحيط = 2 × π × نصف القطر = حوالي ${geoFmt(circ)} ${prep.U}.`;
+      }
+      return `حاضر يا حبيبي ♥️ ${flat}دائرة ${rEcho}: المساحة = π × نصف القطر × نصف القطر = حوالي ${geoFmt(area)} ${prep.U2}، والمحيط = 2 × π × نصف القطر = حوالي ${geoFmt(circ)} ${prep.U}.`;
+    }
+    const volume = 4 / 3 * Math.PI * r * r * r;
+    const surface = 4 * Math.PI * r * r;
+    if (wantSurface || (wantArea && !wantVolume)) {
+      return `حاضر يا حبيبي ♥️ كرة ${rEcho}: مساحة السطح = 4 × π × نصف القطر × نصف القطر = حوالي ${geoFmt(surface)} ${prep.U2}.`;
+    }
+    if (wantPerim && !wantVolume) {
+      return `حاضر يا حبيبي ♥️ الكرة مجسّم مالوش محيط، لكن محيط أكبر دائرة فيها = 2 × π × نصف القطر = حوالي ${geoFmt(2 * Math.PI * r)} ${prep.U}، وحجمها حوالي ${geoFmt(volume)} ${prep.U3}.`;
+    }
+    return `حاضر يا حبيبي ♥️ كرة ${rEcho}: الحجم = (4÷3) × π × نصف القطر تكعيب = حوالي ${geoFmt(volume)} ${prep.U3}.`;
+  }
+
+  if (shape === 'parallelogram') {
+    if (wantPerim && !wantArea && !wantVolume) {
+      const [baseD, sideD] = pick([{ label: 'القاعدة', tok: L.base },
+        { label: 'الضلع', tok: L.side }]);
+      if (!baseD.tok || !sideD.tok ||
+          (L.height && !L.side && sideD.tok.index === L.height.index)) {
+        return 'حاضر يا حبيبي ♥️ محيط متوازي الأضلاع محتاج طول القاعدة وطول ضلعه المائل، والارتفاع لوحده ما يكفيش. مثال: محيط متوازي أضلاع قاعدته 7 سم وضلعه 5 سم كام؟';
+      }
+      if (hasExtra([baseD.tok, sideD.tok, L.height])) {
+        return extraReply('محيط متوازي أضلاع قاعدته 7 سم وضلعه 5 سم كام؟');
+      }
+      const prepP = prepare([baseD, sideD]);
+      if (invalidDim(prepP)) return badDimReply(invalidDim(prepP));
+      if (tooBig(prepP)) return tooBigReply;
+      const [pb, ps] = prepP.dims.map((d) => d.value);
+      return `حاضر يا حبيبي ♥️ متوازي أضلاع قاعدته ${prepP.dims[0].echo} وضلعه ${prepP.dims[1].echo}: المحيط = 2 × (القاعدة + الضلع) = 2 × (${geoFmt(pb)} + ${geoFmt(ps)}) = ${geoFmt(2 * (pb + ps))} ${prepP.U}.`;
+    }
+    const dims = pick([{ label: 'القاعدة', tok: L.base },
+      { label: 'الارتفاع', tok: L.height }]);
+    if (dims.some((d) => !d.tok)) return ASK.parallelogram;
+    const sideTok = L.side && !dims.some((d) => d.tok.index === L.side.index)
+      ? L.side : null;
+    if (hasExtra([...dims.map((d) => d.tok), sideTok])) {
+      return extraReply('مساحة متوازي أضلاع قاعدته 7 سم وارتفاعه 4 سم كام؟');
+    }
+    const prep = prepare(sideTok ? [...dims, { label: 'الضلع', tok: sideTok }] : dims);
+    if (invalidDim(prep)) return badDimReply(invalidDim(prep));
+    if (tooBig(prep)) return tooBigReply;
+    const [base, height, side] = prep.dims.map((d) => d.value);
+    const area = base * height;
+    const echo = `قاعدته ${prep.dims[0].echo} وارتفاعه ${prep.dims[1].echo}`;
+    if (wantPerim && !wantArea) {
+      if (!sideTok) {
+        return 'حاضر يا حبيبي ♥️ محيط متوازي الأضلاع محتاج طول ضلعه المائل جنب القاعدة، والارتفاع لوحده ما يكفيش. مثال: محيط متوازي أضلاع قاعدته 7 سم وضلعه 5 سم كام؟';
+      }
+      return `حاضر يا حبيبي ♥️ متوازي أضلاع قاعدته ${prep.dims[0].echo} وضلعه ${prep.dims[2].echo}: المحيط = 2 × (القاعدة + الضلع) = ${geoFmt(2 * (base + side))} ${prep.U}.`;
+    }
+    const perimNote = sideTok
+      ? `، والمحيط = 2 × (القاعدة + الضلع) = ${geoFmt(2 * (base + side))} ${prep.U}`
+      : '';
+    return `حاضر يا حبيبي ♥️ متوازي أضلاع ${echo}: المساحة = القاعدة × الارتفاع = ${geoFmt(base)} × ${geoFmt(height)} = ${geoFmt(area)} ${prep.U2}${perimNote}.`;
+  }
+
+  if (shape === 'trapezoid') {
+    let b1 = basesPair ? basesPair[0] : (L.baseSmall || L.base);
+    let b2 = basesPair ? basesPair[1] : L.baseLarge;
+    let height = L.height;
+    if (!b1 || !b2 || !height) {
+      const dims = pick([{ label: 'القاعدة الأولى', tok: b1 },
+        { label: 'القاعدة الثانية', tok: b2 },
+        { label: 'الارتفاع', tok: height }]);
+      [b1, b2, height] = dims.map((d) => d.tok);
+    }
+    if (!b1 || !b2 || !height) return ASK.trapezoid;
+    if (hasExtra([b1, b2, height])) {
+      return extraReply('مساحة شبه منحرف قاعدتيه 6 و10 سم وارتفاعه 4 سم كام؟');
+    }
+    const prep = prepare([{ label: 'القاعدة الأولى', tok: b1 },
+      { label: 'القاعدة الثانية', tok: b2 },
+      { label: 'الارتفاع', tok: height }]);
+    if (invalidDim(prep)) return badDimReply(invalidDim(prep));
+    if (tooBig(prep)) return tooBigReply;
+    const [x, y, h] = prep.dims.map((d) => d.value);
+    const area = (x + y) / 2 * h;
+    const echo = `قاعدتيه ${prep.dims[0].echo} و${prep.dims[1].echo} وارتفاعه ${prep.dims[2].echo}`;
+    if (wantPerim && !wantArea) {
+      return `حاضر يا حبيبي ♥️ محيط شبه المنحرف محتاج طولي الضلعين المائلين جنب القاعدتين، لكن مساحته من أرقامك (${echo}) = ${geoFmt(area)} ${prep.U2}. ابعت لي طولي الضلعين المائلين وأحسب لك المحيط على طول.`;
+    }
+    const perimNote = wantPerim
+      ? ' ولو عايز المحيط ابعت لي طولي الضلعين المائلين كمان.' : '';
+    return `حاضر يا حبيبي ♥️ شبه منحرف ${echo}: المساحة = (القاعدة الأولى + القاعدة الثانية) ÷ 2 × الارتفاع = (${geoFmt(x)} + ${geoFmt(y)}) ÷ 2 × ${geoFmt(h)} = ${geoFmt(area)} ${prep.U2}.${perimNote}`;
+  }
+
+  if (shape === 'cylinder' || shape === 'cone') {
+    const isCyl = shape === 'cylinder';
+    const isDiameter = Boolean(L.diameter && !L.radius);
+    const dims = pick([
+      { label: isDiameter ? 'القطر' : 'نصف القطر', tok: L.radius || L.diameter },
+      { label: 'الارتفاع', tok: L.height }]);
+    if (dims.some((d) => !d.tok)) return ASK[shape];
+    if (hasExtra(dims.map((d) => d.tok))) {
+      return extraReply(isCyl ? 'حجم أسطوانة نصف قطرها 3 سم وارتفاعها 10 سم كام؟'
+        : 'حجم مخروط نصف قطره 3 سم وارتفاعه 4 سم كام؟');
+    }
+    const prep = prepare(dims);
+    if (invalidDim(prep)) return badDimReply(invalidDim(prep));
+    if (tooBig(prep)) return tooBigReply;
+    const given = prep.dims[0].value, h = prep.dims[1].value;
+    const r = isDiameter ? given / 2 : given;
+    const name = isCyl ? 'أسطوانة' : 'مخروط';
+    const rEcho = !isDiameter
+      ? `${isCyl ? 'نصف قطرها' : 'نصف قطره'} ${prep.dims[0].echo}`
+      : `${isCyl ? 'قطرها' : 'قطره'} ${prep.dims[0].echo}، يعني نصف ${isCyl ? 'قطرها' : 'قطره'} ${geoFmt(r)} ${prep.U}`;
+    const echo = `${rEcho} و${isCyl ? 'ارتفاعها' : 'ارتفاعه'} ${prep.dims[1].echo}`;
+    if (wantSurface || (wantArea && !wantVolume)) {
+      if (isCyl) {
+        if (/جانبيه/.test(t)) {
+          return `حاضر يا حبيبي ♥️ أسطوانة ${echo}: المساحة الجانبية = 2 × π × نصف القطر × الارتفاع = حوالي ${geoFmt(2 * Math.PI * r * h)} ${prep.U2}.`;
+        }
+        return `حاضر يا حبيبي ♥️ أسطوانة ${echo}: مساحة السطح الكلية = 2 × π × نصف القطر × (نصف القطر + الارتفاع) = حوالي ${geoFmt(2 * Math.PI * r * (r + h))} ${prep.U2}.`;
+      }
+      const slant = Math.hypot(r, h);
+      return `حاضر يا حبيبي ♥️ مخروط ${echo}: طول الراسم بفيثاغورس ${sqrtApprox(slant)}${geoFmt(slant)} ${prep.U}، ومساحة السطح الكلية = π × نصف القطر × (نصف القطر + الراسم) = حوالي ${geoFmt(Math.PI * r * (r + slant))} ${prep.U2}.`;
+    }
+    if (isCyl) {
+      return `حاضر يا حبيبي ♥️ أسطوانة ${echo}: الحجم = π × نصف القطر × نصف القطر × الارتفاع = حوالي ${geoFmt(Math.PI * r * r * h)} ${prep.U3}.`;
+    }
+    return `حاضر يا حبيبي ♥️ مخروط ${echo}: الحجم = (1÷3) × π × نصف القطر × نصف القطر × الارتفاع = حوالي ${geoFmt(Math.PI * r * r * h / 3)} ${prep.U3}.`;
+  }
+
+  if (shape === 'pyth') {
+    let hypTok = L.hyp;
+    if (!hypTok && /(^|\s)(?:[وف]|[وف]?ل{1,2})?(الوتر|وتر)(\s|$|[؟?.,،])/.test(t)) {
+      const knownLegs = legsPair || (L.side ? [L.side] : []);
+      const rest = usable.filter((tok) =>
+        !knownLegs.some((leg) => leg.index === tok.index));
+      if (knownLegs.length && rest.length === 1) hypTok = rest[0];
+    }
+    let legToks = legsPair || null;
+    if (!legToks && L.side && L.side !== hypTok) {
+      const other = usable.find((tok) => tok.index !== L.side.index &&
+        (!hypTok || tok.index !== hypTok.index));
+      legToks = other ? [L.side, other] : [L.side];
+    }
+    if (!legToks) {
+      const rest = usable.filter((tok) => !hypTok || tok.index !== hypTok.index);
+      if (rest.length) legToks = rest.slice(0, 2);
+    }
+    legToks = legToks || [];
+    if (hypTok && legToks.length > 1) legToks = legToks.slice(0, 1);
+    if (!hypTok && legToks.length > 2) legToks = legToks.slice(0, 2);
+    if (!hypTok && legToks.length < 2) return ASK.pyth;
+    if (hypTok && legToks.length < 1) return ASK.pyth;
+    if (hasExtra([hypTok, ...legToks])) {
+      return extraReply('مثلث قائم ضلعاه 3 و4 سم، الوتر كام؟');
+    }
+    const dimsIn = hypTok
+      ? [{ label: 'الوتر', tok: hypTok }, { label: 'الضلع المعلوم', tok: legToks[0] }]
+      : [{ label: 'الضلع الأول', tok: legToks[0] },
+         { label: 'الضلع الثاني', tok: legToks[1] }];
+    const prep = prepare(dimsIn);
+    if (invalidDim(prep)) return badDimReply(invalidDim(prep));
+    if (tooBig(prep)) return tooBigReply;
+    const [v1, v2] = prep.dims.map((d) => d.value);
+    if (hypTok) {
+      if (v1 <= v2) {
+        return `حاضر يا حبيبي ♥️ الوتر ${prep.dims[0].echo} لازم يكون أطول من الضلع ${prep.dims[1].echo}، لأنه أطول ضلع في المثلث القائم. راجع الأطوال وابعتهالي تاني وأحسب لك على طول.`;
+      }
+      const other = Math.sqrt(v1 * v1 - v2 * v2);
+      return `حاضر يا حبيبي ♥️ بفيثاغورس: الضلع التاني تربيع = الوتر تربيع − الضلع المعلوم تربيع = ${geoFmt(v1)}×${geoFmt(v1)} − ${geoFmt(v2)}×${geoFmt(v2)}، فالضلع التاني = ${sqrtApprox(other)}${geoFmt(other)} ${prep.U}.`;
+    }
+    const hyp = Math.hypot(v1, v2);
+    const areaNote = wantArea
+      ? `، ومساحة المثلث = نص × ${geoFmt(v1)} × ${geoFmt(v2)} = ${geoFmt(0.5 * v1 * v2)} ${prep.U2}`
+      : '';
+    return `حاضر يا حبيبي ♥️ بفيثاغورس: الوتر تربيع = ${geoFmt(v1)}×${geoFmt(v1)} + ${geoFmt(v2)}×${geoFmt(v2)} = ${geoFmt(v1 * v1 + v2 * v2)}، فالوتر = ${sqrtApprox(hyp)}${geoFmt(hyp)} ${prep.U}${areaNote}.`;
+  }
+
+  return null;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -4697,6 +5302,17 @@ async function handleChatRaw(cfg, request) {
   if (romanReply) {
     return json(200, {
       reply: romanReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // حاسبة الهندسة الفورية: بعد الروماني وقبل الدهان والسيراميك
+  // والحاسبة العامة والوحدات حتى لا تُخطف أسئلة الهندسة الصريحة،
+  // وبقصد صريح فقط فمسارات الدهان والسيراميك لا تُمس.
+  const geometryReply = geometryReplyText(sanitized);
+  if (geometryReply) {
+    return json(200, {
+      reply: geometryReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -6497,4 +7113,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
