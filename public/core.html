@@ -1697,7 +1697,7 @@ function noSvgStyle(prompt){const st=styleOf(prompt);return st==='photoreal'||st
 function styleOf(t){t=String(t||'');if(/ستيك ?مان|stickman/i.test(t))return 'stickman';if(/انمي|أنمي|anime/i.test(t))return 'anime';if(/واقعي|فوتوغرافي|حقيقي|realistic|photoreal/i.test(t))return 'photoreal';if(/كرتون|cartoon/i.test(t))return 'cartoon';if(/ثلاثي|3d/i.test(t))return '3d';return '';}
 async function aimioMedia(kind,prompt,bubble,fallbackSvg,signal,localVideo){
 const mediaT0=Date.now();
-const mediaProgress=(label)=>{const s=Math.round((Date.now()-mediaT0)/1000);bubble.innerHTML='<div class="circle"></div><div>'+label+' ('+s+' ثانية)</div>';};
+const mediaProgress=(label)=>{bubble.innerHTML='<div class="circle"></div><div>'+label+'</div>';};
 const mediaTimer=setInterval(()=>{if(bubble.isConnected)mediaProgress(kind==='image'?'برسم صورتك':'بصنع فيديوك بالصوت');},1000);
 let mediaChatId=null;
 const mediaFetch=async(url,opts,ms)=>{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);try{return await fetch(url,Object.assign({},opts,{signal:ctl.signal}));}finally{clearTimeout(t);}};
@@ -1728,7 +1728,7 @@ throw new Error((data&&data.error)||'تعذّر بدء الإنشاء دلوقت
 saveMediaJob({jobId:data.jobId,kind,prompt,chatId:mediaBody.chatId,created:Date.now()});
 bubble.dataset.jobId=data.jobId;
 mediaProgress(kind==='image'?'برسم صورتك في الخلفية':'بصنع فيديوك في الخلفية');
-const wantStyle=styleOf(prompt);const pollRounds=(wantStyle==='photoreal'||wantStyle==='anime'||wantStyle==='stickman'||/فتاه|فتاة|بنت|امرأه|امرأة|رجل|شخص|girl|woman|man|person/i.test(prompt))?120:20;for(let i=0;i<pollRounds;i++){
+const wantStyle=styleOf(prompt);const pollRounds=(wantStyle==='photoreal'||wantStyle==='anime'||wantStyle==='stickman'||/فتاه|فتاة|بنت|امرأه|امرأة|رجل|شخص|girl|woman|man|person/i.test(prompt))?40:20;for(let i=0;i<pollRounds;i++){
 await new Promise(r=>setTimeout(r,500));
 try{
 const sr=await mediaFetch('/api/media/status?id='+encodeURIComponent(data.jobId),{},5000);
