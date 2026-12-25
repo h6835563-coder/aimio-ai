@@ -1,6 +1,6 @@
 {
   "background_color": "#04061a",
-  "description": "AIMIO AI — مساعد ذكاء اصطناعي عربي: محادثة، ذاكرة، إنشاء صور وفيديو، وصوت.",
+  "description": "AIMO AI — مساعد ذكاء اصطناعي عربي: محادثة، ذاكرة، إنشاء صور وفيديو، وصوت.",
   "dir": "rtl",
   "display": "standalone",
   "icons": [
@@ -24,9 +24,9 @@
     }
   ],
   "lang": "ar",
-  "name": "AIMIO AI",
+  "name": "AIMO AI",
   "scope": ".",
-  "short_name": "AIMIO AI",
+  "short_name": "AIMO AI",
   "start_url": ".",
   "theme_color": "#04061a",
   "id": ".",
