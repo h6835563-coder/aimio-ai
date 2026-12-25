@@ -3864,6 +3864,226 @@ function timezoneReplyText(messages, now, timeZone) {
   return askCities;
 }
 
+/* تفقيط الأرقام بالعربي الفوري: كتابة الرقم بالحروف من صفر لحد مئات
+ * التريليونات، بكسور عشرية، وبصيغة جنيه وقرش (ودولار وسنت وريال وهللة
+ * ودرهم وفلس) عند ذكر العملة. قصد صريح فقط (بالحروف/تفقيط/فقط + رقم)
+ * حتى لا يخطف أسعارًا أو حسابًا أو قصة أو ترجمة، وصياغة واحدة معتمدة
+ * قريبة للمصري مع قواعد العدد والمعدود الأساسية. */
+const TAFQIT_ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+const TAFQIT_TEENS = ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+const TAFQIT_TENS = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+const TAFQIT_HUNDREDS = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
+// صيغ المؤنث للوحدات الفرعية المؤنثة (هللة) حتى 99 فقط
+const TAFQIT_ONES_F = ['', 'واحدة', 'اثنتان', 'ثلاث', 'أربع', 'خمس', 'ست', 'سبع', 'ثمان', 'تسع'];
+const TAFQIT_TEENS_F = ['عشر', 'إحدى عشرة', 'اثنتا عشرة', 'ثلاث عشرة', 'أربع عشرة', 'خمس عشرة', 'ست عشرة', 'سبع عشرة', 'ثماني عشرة', 'تسع عشرة'];
+// [مفرد, مثنى, مثنى مضاف, جمع, مفرد منصوب] لكل منزلة آلاف
+const TAFQIT_SCALES = [
+  null,
+  ['ألف', 'ألفان', 'ألفا', 'آلاف', 'ألفًا'],
+  ['مليون', 'مليونان', 'مليونا', 'ملايين', 'مليونًا'],
+  ['مليار', 'ملياران', 'مليارا', 'مليارات', 'مليارًا'],
+  ['تريليون', 'تريليونان', 'تريليونا', 'تريليونات', 'تريليونًا'],
+];
+const TAFQIT_DENOMS = ['', 'من عشرة', 'من مية', 'من ألف', 'من عشرة آلاف', 'من مائة ألف', 'من مليون'];
+function tafqitUnder100(n, fem) {
+  const ones = fem ? TAFQIT_ONES_F : TAFQIT_ONES;
+  if (n < 10) return ones[n];
+  if (n < 20) return (fem ? TAFQIT_TEENS_F : TAFQIT_TEENS)[n - 10];
+  const o = n % 10, t = Math.floor(n / 10);
+  return o ? ones[o] + ' و' + TAFQIT_TENS[t] : TAFQIT_TENS[t];
+}
+function tafqitGroup(n, mudaf) { // 1..999؛ mudaf: «مائتا» بدل «مائتان» عند الإضافة
+  const h = Math.floor(n / 100), r = n % 100;
+  const parts = [];
+  if (h) parts.push(h === 2 && mudaf && r === 0 ? 'مائتا' : TAFQIT_HUNDREDS[h]);
+  if (r) parts.push(tafqitUnder100(r, false));
+  return parts.join(' و');
+}
+function tafqitIntWords(n, currencyFollow) {
+  if (n === 0) return 'صفر';
+  const groups = [];
+  let rest = n;
+  while (rest > 0) { groups.push(rest % 1000); rest = Math.floor(rest / 1000); }
+  let lastIdx = 0;
+  while (!groups[lastIdx]) lastIdx++;
+  const parts = [];
+  for (let i = groups.length - 1; i >= 0; i--) {
+    const g = groups[i];
+    if (!g) continue;
+    if (i === 0) {
+      parts.push(tafqitGroup(g, currencyFollow && g === 200));
+      continue;
+    }
+    const scale = TAFQIT_SCALES[i];
+    if (g === 1) parts.push(scale[0]);
+    else if (g === 2) parts.push(i === lastIdx && currencyFollow ? scale[2] : scale[1]);
+    else {
+      const r = g % 100;
+      const form = r >= 3 && r <= 10 ? scale[3]
+        : r >= 11 && r <= 99 ? (i === lastIdx && currencyFollow ? scale[0] : scale[4])
+        : scale[0];
+      parts.push(tafqitGroup(g, true) + ' ' + form);
+    }
+  }
+  return parts.join(' و');
+}
+// صيغة المعدود: [مفرد, مثنى, جمع 3-10, مفرد منصوب 11-99, مؤنث؟]
+function tafqitCounted(n, forms) {
+  const [one, two, few, many, fem] = forms;
+  if (n === 0) return 'صفر ' + one;
+  if (n === 1) return one + (fem ? ' واحدة' : ' واحد');
+  if (n === 2) return two;
+  const r = n % 100;
+  const form = r >= 3 && r <= 10 ? few : r >= 11 && r <= 99 ? many : one;
+  return tafqitIntWords(n, true) + ' ' + form;
+}
+const TAFQIT_CURRENCIES = [
+  { re: /جنيه|جنيها|جنيهات/, main: ['جنيه', 'جنيهان', 'جنيهات', 'جنيهًا', false],
+    subRe: /قرش|قروش|قرشا/, sub: ['قرش', 'قرشان', 'قروش', 'قرشًا', false] },
+  { re: /دولار|دولارات/, main: ['دولار', 'دولاران', 'دولارات', 'دولارًا', false],
+    subRe: /سنت|سنتات/, sub: ['سنت', 'سنتان', 'سنتات', 'سنتًا', false] },
+  { re: /ريال|ريالات/, main: ['ريال', 'ريالان', 'ريالات', 'ريالًا', false],
+    subRe: /هلله|هللات/, sub: ['هللة', 'هللتان', 'هللات', 'هللةً', true] },
+  { re: /درهم|دراهم/, main: ['درهم', 'درهمان', 'دراهم', 'درهمًا', false],
+    subRe: /فلس|فلوس|افلس/, sub: ['فلس', 'فلسان', 'فلوس', 'فلسًا', false] },
+];
+function tafqitSubWords(n, forms) { // وحدة فرعية 1..99 بصيغتها ومؤنثها إن لزم
+  if (n < 3 || !forms[4]) return tafqitCounted(n, forms);
+  const r = n;
+  const form = r >= 3 && r <= 10 ? forms[2] : forms[3];
+  return tafqitUnder100(n, true) + ' ' + form;
+}
+function tafqitParseToken(tok, currencyContext) {
+  let s = tok, neg = false;
+  if (s.startsWith('-')) { neg = true; s = s.slice(1); }
+  let intPart = '', fracPart = '';
+  if (s.includes(',') && s.includes('.')) {
+    if (/^\d{1,3}(,\d{3})+\.\d+$/.test(s)) [intPart, fracPart] = s.replace(/,/g, '').split('.');
+    else if (/^\d{1,3}(\.\d{3})+,\d+$/.test(s)) [intPart, fracPart] = s.replace(/\./g, '').split(',');
+    else return null;
+  } else if (s.includes(',')) {
+    if (/^\d{1,3}(,\d{3})+$/.test(s)) intPart = s.replace(/,/g, '');
+    else if (/^\d+,\d+$/.test(s)) [intPart, fracPart] = s.split(',');
+    else return null;
+  } else if (s.includes('.')) {
+    if (/^\d{1,3}(\.\d{3}){2,}$/.test(s)) intPart = s.replace(/\./g, '');
+    // نقطة + 3 أرقام مع عملة أو مبلغ أو شيك: فاصلة آلاف (1.250 جنيه)
+    else if (currencyContext && /^[1-9]\d{0,2}\.\d{3}$/.test(s)) intPart = s.replace('.', '');
+    else if (/^\d+\.\d+$/.test(s)) [intPart, fracPart] = s.split('.');
+    else if (/^\.\d+$/.test(s)) { intPart = '0'; fracPart = s.slice(1); }
+    else return null;
+  } else if (/^\d+$/.test(s)) intPart = s;
+  else return null;
+  intPart = intPart.replace(/^0+(?=\d)/, '');
+  fracPart = fracPart.replace(/0+$/, '');
+  return { neg, intPart, fracPart };
+}
+function tafqitEcho(p) {
+  const grouped = p.intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (p.neg && (p.intPart !== '0' || p.fracPart) ? '-' : '') + grouped +
+    (p.fracPart ? '.' + p.fracPart : '');
+}
+function tafqitReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 220) return null;
+  let t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/٫/g, '.').replace(/٬/g, ',').replace(/−/g, '-')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  // لا خطف: هوية، صلاة، صور وفيديو، قصة ومقال وكود وترجمة، أسعار وشراء
+  // وحجز، زكاة، شرح معنى، تاريخ ميلاد وعمر. «اكتب الرقم بالحروف» فقط.
+  if (/(مين اللي عملك|مين عملك|مين صنعك|انشاك|صنعك|انت مين|اسمك ايه|who made|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|صمم|قصه|مقال|حكايه|روايه|كود|برنامج|سكريبت|ترجم|ترجمه|زكاه|سعر|اسعار|بكام|اشتري|شراء|خصم|توصيل|شحن|حجز|احجز|طيران|فندق|تذكره|تذاكر|يعني ايه|معني|اشرح|شرح|تاريخ ميلاد|عيد ميلاد|عمري كام|عندي كام سنه|كام سنه عندي)/.test(t)) return null;
+  if (/\d{1,4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,4}/.test(t)) return null; // تاريخ لا يُفقط
+  if (/\d\s*[+*/=×÷]\s*\d/.test(t) || /\d\s+-\s+\d/.test(t)) return null; // عملية حسابية
+
+  const hasWords = /(بالحروف|بالحرف|بالكلمات|بالكلام|حروفا)/.test(t);
+  const intent = /تفقيط/.test(t)
+    || /(^|\s)فقط\s+(الرقم|المبلغ|العدد|ده|دي|دا|-?\d|ناقص|سالب)/.test(t)
+    || /(اكتب|اكتبلي|قولي|عايز|عاوز|ممكن)\s+فقط\s+(الرقم|المبلغ|العدد|-?\d|ناقص|سالب)/.test(t)
+    || (hasWords && /(اكتب|الرقم|رقم|المبلغ|مبلغ|العدد|عدد|حول|قول|يتكتب|تكتب|\d)/.test(t))
+    || (/(اكتب|اكتبلي)\s+(لي\s+)?(الرقم|المبلغ|العدد)\s/.test(t) && /\d/.test(t))
+    || /\b(in words|spell out)\b/.test(t);
+  if (!intent) return null;
+
+  const askNumber = 'حاضر يا حبيبي ♥️ اكتب لي الرقم اللي عايز تفقيطه وأكتبه لك بالحروف على طول. مثال: اكتب الرقم 1250 بالحروف.';
+  const badNumber = 'حاضر يا حبيبي ♥️ الرقم ده مش مكتوب بصيغة واضحة، اكتبه تاني بأرقام بس زي 1250 أو 1250.75 وأفقطه لك على طول.';
+  const currency = TAFQIT_CURRENCIES.find((c) => c.re.test(t)) || null;
+  const subOnly = !currency && /قرش|قروش|قرشا/.test(t)
+    ? TAFQIT_CURRENCIES[0] : null;
+  const currencyContext = Boolean(currency || subOnly || /مبلغ|شيك/.test(t));
+
+  // فواصل آلاف بمسافات (1 250 000) أو مع عملة (1 250 جنيه)
+  if (currencyContext || /\d{1,3}( \d{3}){2,}(?!\d)/.test(t)) {
+    t = t.replace(/\d{1,3}(?: \d{3})+(?!\d)/g, (m) => m.replace(/ /g, ''));
+  }
+  const tokens = [...t.matchAll(/-?\d[\d.,]*\d|-?\d|\.\d+/g)]
+    .map((m) => ({ tok: m[0], index: m.index }));
+  if (!tokens.length) return askNumber;
+
+  // مبلغ مركب: «1250 جنيه و75 قرش» رقمين بعملة ووحدة فرعية
+  let combined = null;
+  if (tokens.length === 2 && currency) {
+    const between = t.slice(tokens[0].index + tokens[0].tok.length, tokens[1].index);
+    const after = t.slice(tokens[1].index + tokens[1].tok.length);
+    if (currency.re.test(between) && currency.subRe.test(after)) {
+      const a = tafqitParseToken(tokens[0].tok, true);
+      const b = tafqitParseToken(tokens[1].tok, true);
+      if (a && b && !a.fracPart && !b.fracPart && !b.neg &&
+          Number(b.intPart) <= 99) {
+        combined = { main: a, sub: Number(b.intPart) };
+      }
+    }
+  }
+  if (tokens.length > 1 && !combined) {
+    return 'حاضر يا حبيبي ♥️ ابعت لي رقم واحد في كل مرة وأفقطه لك بالحروف على طول. مثال: اكتب الرقم 1250 بالحروف.';
+  }
+
+  const first = tokens[0];
+  const parsed = combined ? combined.main : tafqitParseToken(first.tok, currencyContext);
+  if (!parsed) return badNumber;
+  // «ناقص/سالب» قبل الرقم
+  if (!parsed.neg && /(ناقص|سالب|minus)\s*$/.test(t.slice(0, first.index))) parsed.neg = true;
+  if (parsed.intPart.length > 15) {
+    return 'حاضر يا حبيبي ♥️ الرقم ده أكبر من اللي أقدر أفقطه دلوقتي (لحد 999 تريليون)، جرّب رقم أصغر وأفقطه لك على طول.';
+  }
+  const intVal = Number(parsed.intPart);
+  const negPrefix = parsed.neg && (intVal !== 0 || parsed.fracPart || (combined && combined.sub))
+    ? 'ناقص ' : '';
+
+  if (currency || combined) {
+    let subVal = combined ? combined.sub : 0;
+    if (!combined && parsed.fracPart) {
+      if (parsed.fracPart.length > 2) {
+        return `حاضر يا حبيبي ♥️ ${currency.sub[0]} بيبقى برقمين بس بعد العلامة، اكتب المبلغ زي 1250.75 وأفقطه لك على طول.`;
+      }
+      subVal = Number(parsed.fracPart.padEnd(2, '0'));
+    }
+    const parts = [];
+    if (intVal !== 0 || !subVal) parts.push(tafqitCounted(intVal, currency.main));
+    if (subVal) parts.push(tafqitSubWords(subVal, currency.sub));
+    const echo = combined
+      ? `${tafqitEcho(parsed)} ${currency.main[0]} و${combined.sub} ${currency.sub[0]}`
+      : `${tafqitEcho(parsed)} ${currency.main[0]}`;
+    return `حاضر يا حبيبي ♥️ المبلغ ${echo} بالحروف: ${negPrefix}${parts.join(' و')}.`;
+  }
+  if (subOnly) {
+    if (parsed.fracPart) return badNumber;
+    return `حاضر يا حبيبي ♥️ المبلغ ${tafqitEcho(parsed)} قرش بالحروف: ${negPrefix}${tafqitCounted(intVal, subOnly.sub)}.`;
+  }
+  if (parsed.fracPart) {
+    if (parsed.fracPart.length > 6) {
+      return 'حاضر يا حبيبي ♥️ الكسر ده طويل أوي على التفقيط السريع، اكتبه بست خانات عشرية بالكتير زي 12.75 وأفقطه لك على طول.';
+    }
+    const fracVal = Number(parsed.fracPart);
+    const words = `${tafqitIntWords(intVal, false)} و${tafqitIntWords(fracVal, false)} ${TAFQIT_DENOMS[parsed.fracPart.length]}`;
+    return `حاضر يا حبيبي ♥️ الرقم ${tafqitEcho(parsed)} بالحروف: ${negPrefix}${words}.`;
+  }
+  return `حاضر يا حبيبي ♥️ الرقم ${tafqitEcho(parsed)} بالحروف: ${negPrefix}${tafqitIntWords(intVal, false)}.`;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -4314,6 +4534,16 @@ async function handleChatRaw(cfg, request) {
   if (ageReply) {
     return json(200, {
       reply: ageReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // تفقيط الأرقام بالعربي الفوري: قبل الزكاة والفلوس والحاسبة العامة
+  // حتى لا يُقرأ المبلغ كعملية أو خصم، وبقصد صريح فقط.
+  const tafqitReply = tafqitReplyText(sanitized);
+  if (tafqitReply) {
+    return json(200, {
+      reply: tafqitReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -6114,4 +6344,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
