@@ -30276,6 +30276,228 @@ return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
 <script>
 (function (root, factory) {
 if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioDrinks = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function digits(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+}
+function norm(s) {
+return digits(s).replace(/(٬|,)(?=\d{3}\b)/g, '').replace(/(٫)/g, '.')
+.replace(/[ً-ٰٟـ]/g, '')
+.replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+.replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function int(x) { return Math.round(x).toLocaleString('ar-EG'); }
+function num(x) {
+var r = Math.round(x * 100) / 100;
+return r.toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+}
+function grab(t, re) { var m = t.match(re); return m ? parseFloat(m[1]) : null; }
+var KCAL = [
+['برتقال', 45], ['تفاح', 46], ['مانجو', 60], ['اناناس', 50],
+['عنب', 60], ['رمان', 54], ['ليمون', 30], ['بطيخ', 30],
+['فراوله', 35], ['جوافه', 55], ['قصب', 65], ['تمر هندي', 55]
+];
+var CONCEPTS = [
+['سموذي|سموثي', 'السموذي والعصير 🥤',
+'العصير بيتصفى من اللب والألياف غالبًا، أما السموذي فبيضرب الفاكهة كلها في الخلاط فبيحتفظ بالألياف وبيبقى أتقل وأشبع.\n' +
+'عشان كده السموذي من غير سكر مضاف اختيار أهدى على سكر الدم من عصير مصفى محلى.'],
+['الياف|لب الفاكهه', 'الألياف في العصير 🥤',
+'لما بتصفي العصير بتشيل أغلب ألياف الفاكهة، والألياف دي هي اللي بتبطأ امتصاص السكر وبتشبع.\n' +
+'لو عايز الفايدة كاملة، كل الفاكهة زي ما هي أو اعملها سموذي بلبها.'],
+['تخفيف|مركز', 'تخفيف العصير المركز 🥤',
+'المركز بيتخفف بمية بنسبة مكتوبة عليه غالبًا، زي جزء مركز لتلات أو أربع أجزاء مية، وكل ما زودت المية قل السكر والسعرات في الكوباية.\n' +
+'قولي النسبة والحجم اللي عايزه وأحسبلك المركز والمية بالمللي.'],
+['سكر مضاف|تحليه', 'السكر المضاف في العصير 🥤',
+'السكر المضاف هو اللي بتحطه انت أو المصنع فوق سكر الفاكهة الطبيعي، وهو اللي بيزود السعرات من غير فايدة غذائية.\n' +
+'معلقة صغيرة سكر حوالي ٤ جرام، وجرّب تقلل بالتدريج أو تعتمد على حلاوة فاكهة ناضجة بدل السكر.'],
+['حموضه|توازن.*حامض|حلو وحامض', 'توازن الحلو والحامض 🥤',
+'العصير المظبوط توازن بين الحلاوة والحموضة: الليمون أو البرتقال الحامض بيصحي الطعم وبيقلل إحساسك بحلاوة السكر.\n' +
+'لو العصير مسكر زيادة، عصرة ليمون صغيرة بتصلحه أسرع من تزود مية.'],
+['اكسده|يسود|يغمق|لونه بيغير', 'أكسدة العصير 🥤',
+'عصير التفاح والموز بيغمق بعد ما يتعرض للهوا بسبب الأكسدة، وعصرة ليمون بتبطأ ده لأن حموضتها بتوقف التفاعل.\n' +
+'الأحسن العصير الطازج يتشرب على طول، ولو لازم يتحفظ يبقى في التلاجة في إزازة مليانة على آخرها عشان الهوا يقل.'],
+['حفظ.*عصير|عصير.*تلاجه|يقعد قد ايه', 'حفظ العصير الطازج 🥤',
+'العصير الطازج غير المبستر يقعد في التلاجة يوم لاتنين بالكتير، وطعمه وقيمته بيقلوا مع الوقت.\n' +
+'لو ريحته اتغيرت أو عمل رغوة وفوران، ارميه على طول، ومتسيبوش بره التلاجة أكتر من ساعتين.'],
+['بستره|مبستر', 'البسترة 🥤',
+'البسترة تسخين العصير لدرجة معينة وقت قصير عشان يقتل الميكروبات ويطول عمره على الرف، مقابل فقد بسيط في بعض الفيتامينات الحساسة للحرارة.\n' +
+'عشان كده عصير العلب يقعد شهور، والعصير الطازج يقعد يومين بالكتير.'],
+['تلج|مثلج', 'الثلج في العصير 🥤',
+'الثلج بيبرد العصير بس بيسيح وبيخففه، فلو عايز الطعم ثابت جمّد مكعبات من نفس العصير أو فواكه مجمدة بدل مكعبات المية.\n' +
+'وفي السموذي، الفاكهة المجمدة بتدي قوام كريمي من غير ما تحتاج تلج أصلًا.'],
+['عصير قصب', 'عصير القصب 🥤',
+'عصير القصب حلو طبيعيًا وسكره عالي، فالكوباية الكبيرة منه سعراتها وسكرها مش قليلين رغم إنه طبيعي.\n' +
+'اشربه طازج على طول لأنه بيخمر وبيغير طعمه بسرعة، وخليه كوباية صغيرة من وقت للتاني مش عادة يومية كبيرة.'],
+['ليموناده|عصير ليمون', 'الليمونادة 🥤',
+'الليمونادة المتوازنة تقريبًا عصير ليمونة كبيرة لكل كوباية مية ٢٥٠ مل، والسكر حسب ذوقك وكل ما قل كان أحسن.\n' +
+'دوب السكر في شوية مية دافية الأول عشان ما يرقدش تحت، وبعدين كمل مية ساقعة وتلج ونعناع لو حابب.'],
+['كوكتيل|موكتيل', 'الكوكتيل من غير كحول 🥤',
+'الكوكتيل اللي بعمله هنا عصاير وفواكه بس من غير أي كحول: اخلط عصيرين أو تلاتة بألوان مختلفة وصبهم بالراحة فوق ضهر معلقة عشان الطبقات ما تختلطش.\n' +
+'مثال: مانجو تحت، وفراولة في النص، وليمون بالنعناع فوق، وكل طبقة أخف من اللي تحتها.']
+];
+var QUIZ = [
+{ q: 'معلقة صغيرة سكر حوالي كام جرام؟', a: ['٤', '4', 'اربعه'] },
+{ q: 'جرام السكر بيدي حوالي كام سعرة؟', a: ['٤', '4', 'اربعه'] },
+{ q: 'السموذي بيحتفظ بإيه أكتر من العصير المصفى؟', a: ['الالياف', 'الياف', 'اللب'] },
+{ q: 'عصرة إيه بتبطأ اسوداد عصير التفاح؟', a: ['ليمون'] },
+{ q: 'العصير الطازج يقعد في التلاجة يوم لحد كام يوم بالكتير؟', a: ['٢', '2', 'يومين', 'اتنين'] },
+{ q: 'تسخين العصير لقتل الميكروبات وتطويل عمره اسمه إيه؟', a: ['بستره', 'البستره'] },
+{ q: 'مركز بيتخفف بنسبة ١ ل٤ وعايز ٥٠٠ مل، المركز كام مل؟', a: ['١٠٠', '100'] },
+{ q: 'وصفة لشخصين كبرناها لستة أشخاص، المقادير تتضرب في كام؟', a: ['٣', '3', 'تلاته'] },
+{ q: 'إيه اللي بيسيح في العصير وبيخففه؟', a: ['التلج', 'تلج', 'الثلج'] },
+{ q: 'عصير القصب سكره عالي ولا قليل؟', a: ['عالي'] }
+];
+function menu() {
+return '🥤 أدوات المشروبات والعصائر (محلية، من أرقامك انت):\n' +
+'• تكبير وصفة: «وصفة عصير لشخصين فيها ميه 500 مل وسكر 40 جرام عايزها ل 6 أشخاص»\n' +
+'• سكر بالجرام: «عصير فيه 3 معالق صغيرة سكر كام جرام»\n' +
+'• تخفيف مركز: «تخفيف عصير مركز نسبة 1 ل 4 وعايز 1000 مل»\n' +
+'• سعرات تقريبية: «سعرات عصير برتقال 250 مل»\n' +
+'• مفاهيم: السموذي، الألياف، الأكسدة، البسترة، حفظ العصير، توازن الحلو والحامض\n' +
+'• «اختبار مشروبات» لعشر أسئلة\n' +
+'مفيش هنا وصفات كحولية، وأرقام السكر والسعرات تقديرية بمعاملات معلنة ومش نصيحة طبية.';
+}
+function detect(raw, session) {
+var t = norm(raw);
+if (!t) return null;
+if (session && session.drinksQuiz) {
+var quiz = session.drinksQuiz;
+if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+session.drinksQuiz = null;
+return '🥤 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار مشروبات» لو عايز تبدأ من جديد.';
+}
+var cur = QUIZ[quiz.index];
+var ok = cur.a.some(function (a) { return t.indexOf(norm(a)) !== -1; });
+var feedback;
+if (ok) { quiz.score++; feedback = '✅ صح!'; }
+else feedback = '❌ مش بالظبط، الإجابة: ' + cur.a[0] + '.';
+quiz.index++;
+if (quiz.index >= QUIZ.length) {
+var finalScore = quiz.score;
+session.drinksQuiz = null;
+return feedback + '\n🏁 خلص الاختبار! نتيجتك ' + int(finalScore) + ' من ' + int(QUIZ.length) + '.' +
+(finalScore >= 8 ? ' مستوى شيف عصائر 🏆' : finalScore >= 5 ? ' كويس، كمل تجارب 💪' : ' بداية حلوة، اسألني عن أي مفهوم ونشرحه سوا 🥤');
+}
+return feedback + '\nالسؤال ' + int(quiz.index + 1) + ' من ' + int(QUIZ.length) + ': ' + QUIZ[quiz.index].q;
+}
+if (/(ادوات المشروبات|مساعد المشروبات|ادوات مشروبات|ادوات العصاير|ادوات عصاير)/.test(t)) return menu();
+if (/(اختبار مشروبات|اختبار المشروبات|اختبرني في المشروبات|اختبار عصاير)/.test(t)) {
+if (session) session.drinksQuiz = { index: 0, score: 0 };
+return '🥤 يلا بينا! اختبار مشروبات وعصائر من ' + int(QUIZ.length) + ' أسئلة، جاوب برقم أو كلمة، وقول «إلغاء» لو عايز توقف.\nالسؤال ١ من ' + int(QUIZ.length) + ': ' + QUIZ[0].q;
+}
+if (/(صوره|ارسم|فيديو)/.test(t)) return null;
+if (/(سعر(?!ات)|بكام|اشتري|احجز)/.test(t) && !/سعره (?:لكل|في) \d/.test(t)) return null;
+if (/(ابعت|ارسل).*(رساله|واتساب|ايميل|رسايل)/.test(t) || /(رساله|رسايل).*(واتساب|ابعت|ارسل)/.test(t)) return null;
+if (/(^|\s)(خمر|كحول|بيره|ويسكي|فودكا|نبيذ|شمبانيا)(\s|$)/.test(t) && /(وصفه|اعمل|ازاي|طريقه|مشروب|كوكتيل)/.test(t)) {
+return '🥤 مش بقدم وصفات مشروبات كحولية.\n' +
+'لو عايز مشروب احتفالي من غير كحول، جرّب كوكتيل طبقات عصاير: مانجو وفراولة وليمون بالنعناع، واسألني «كوكتيل عصير» وأشرحهولك.';
+}
+var drinksWord = /(عصير|عصاير|مشروب|مشروبات|سموذي|سموثي|ليموناده|كوكتيل|موكتيل)/.test(t);
+if (!drinksWord) return null;
+if (/(وصفه|مقادير|حصص|اشخاص|شخصين|تكبير|ضاعف|كبر)/.test(t) && /\d/.test(t)) {
+var mentions = [];
+var servRe = /(\d+(?:\.\d+)?)\s*(?:حصص|حصه|اشخاص|شخص)/g;
+var sm2;
+while ((sm2 = servRe.exec(t)) !== null) mentions.push(parseFloat(sm2[1]));
+var from = null, to = null;
+if (/شخصين/.test(t) && mentions.length) { from = 2; to = mentions[mentions.length - 1]; }
+else if (mentions.length >= 2) { from = mentions[0]; to = mentions[mentions.length - 1]; }
+if (from && to && from > 0 && to > 0 && from !== to) {
+var factor = to / from;
+var items = [];
+var re = /([ا-ي]+)\s+(\d+(?:\.\d+)?)\s*(مل|جرام|جم|كوب|معلقه|حبه|كيلو|لتر)/g;
+var m;
+var skip = { 'ل': 1, 'من': 1, 'فيها': 1, 'فيه': 1, 'عايزها': 1, 'عايزه': 1 };
+while ((m = re.exec(t)) !== null) {
+if (skip[m[1]]) continue;
+var nm = (m[1].length > 2 && m[1][0] === 'و') ? m[1].slice(1) : m[1];
+items.push('• ' + nm + ': ' + num(parseFloat(m[2])) + ' ' + m[3] + ' تبقى ' + num(parseFloat(m[2]) * factor) + ' ' + m[3]);
+}
+if (items.length) {
+return '🥤 تكبير الوصفة من ' + num(from) + ' ل' + num(to) + ' حصة يعني نضرب كل المقادير في ' + num(factor) + ':\n' +
+items.join('\n') + '\n' +
+'دوق وعدّل السكر والحموضة في الآخر، لأن التوازن بيتحس بالذوق مش بالحساب بس.';
+}
+return '🥤 معامل التكبير من ' + num(from) + ' ل' + num(to) + ' حصة هو ' + num(factor) + '، اضرب كل مقدار عندك في ' + num(factor) + '.\n' +
+'ولو كتبتلي المقادير زي «ميه 500 مل وسكر 40 جرام» أحسبهالك واحدة واحدة.';
+}
+if (/(وصفه|مقادير)/.test(t) && /(حصص|اشخاص|شخصين|ضاعف|كبر)/.test(t)) {
+return '🥤 قولي الوصفة الأصلية لكام حصة وعايزها لكام، مع المقادير، زي:\n«وصفة عصير لشخصين فيها ميه 500 مل وسكر 40 جرام عايزها ل 6 أشخاص».';
+}
+}
+if (/(تخفيف|خفف|مركز)/.test(t) && /\d/.test(t)) {
+var ratio = t.match(/(?:نسبه\s*)?(\d+(?:\.\d+)?)\s*(?:ل|الى|:|-)\s*(\d+(?:\.\d+)?)/);
+var total = grab(t, /عايز\s*(\d+(?:\.\d+)?)\s*(?:مل|مللي)/) || grab(t, /(\d+(?:\.\d+)?)\s*(?:مل|مللي)\s*(?:اجمالي|كله|نهائي)/);
+var conc = grab(t, /مركز\s*(\d+(?:\.\d+)?)\s*(?:مل|مللي)/) || grab(t, /(\d+(?:\.\d+)?)\s*(?:مل|مللي)\s*مركز/);
+if (ratio) {
+var a = parseFloat(ratio[1]), b = parseFloat(ratio[2]);
+if (a > 0 && b >= 0 && total) {
+var concMl = total * a / (a + b);
+return '🥤 تخفيف بنسبة ' + num(a) + ' ل' + num(b) + ' (مركز لمية) لحجم نهائي ' + num(total) + ' مل:\n' +
+'المركز ' + num(concMl) + ' مل، والمية ' + num(total - concMl) + ' مل.\n' +
+'زود المية بالتدريج ودوق، لأن قوة المركز بتختلف من نوع للتاني.';
+}
+if (a > 0 && conc) {
+var water = conc * b / a;
+return '🥤 عندك ' + num(conc) + ' مل مركز ونسبة التخفيف ' + num(a) + ' ل' + num(b) + ':\n' +
+'زود مية ' + num(water) + ' مل، فيبقى الحجم النهائي ' + num(conc + water) + ' مل.';
+}
+}
+return '🥤 قولي نسبة التخفيف والحجم، زي: «تخفيف عصير مركز نسبة 1 ل 4 وعايز 1000 مل».';
+}
+if (/(سكر)/.test(t) && /(معلقه|معالق|ملعقه|ملاعق|جرام|كام)/.test(t)) {
+var tsp = grab(t, /(\d+(?:\.\d+)?)\s*(?:معالق|معلقه|ملاعق|ملعقه)\s*(?:صغيره|صغير|شاي)/);
+var tbsp = grab(t, /(\d+(?:\.\d+)?)\s*(?:معالق|معلقه|ملاعق|ملعقه)\s*(?:كبيره|كبير|اكل|طعام)/);
+var plain = null;
+if (tsp === null && tbsp === null) plain = grab(t, /(\d+(?:\.\d+)?)\s*(?:معالق|معلقه|ملاعق|ملعقه)/);
+var servings = grab(t, /(?:علي|ل)\s*(\d+(?:\.\d+)?)\s*(?:حصص|حصه|اشخاص|كوبايات|اكواب)/);
+var grams = null, desc = '';
+if (tsp !== null) { grams = tsp * 4; desc = num(tsp) + ' معلقة صغيرة'; }
+else if (tbsp !== null) { grams = tbsp * 12; desc = num(tbsp) + ' معلقة كبيرة'; }
+else if (plain !== null) { grams = plain * 4; desc = num(plain) + ' معلقة صغيرة (افترضتها صغيرة)'; }
+if (grams !== null) {
+var out = '🥤 تقدير السكر: ' + desc + ' سكر حوالي ' + num(grams) + ' جرام، بمعامل معلن المعلقة الصغيرة حوالي ٤ جرام والكبيرة حوالي ١٢ جرام.\n' +
+'سكر بالجرام ده بيدي حوالي ' + num(grams * 4) + ' سعرة من السكر المضاف بس.';
+if (servings && servings > 0) out += '\nمتقسم على ' + num(servings) + ' حصة يبقى حوالي ' + num(grams / servings) + ' جرام سكر مضاف للحصة.';
+out += '\nده تقدير عام، وقلل السكر بالتدريج على قد ما تقدر، ولو عندك سكر أو حالة صحية اسأل دكتورك عن الحد المناسب ليك.';
+return out;
+}
+return '🥤 قولي عدد المعالق، زي: «عصير فيه 3 معالق صغيرة سكر كام جرام».';
+}
+if (/(سعرات|كالوري)/.test(t)) {
+var ml = grab(t, /(\d+(?:\.\d+)?)\s*(?:مل|مللي)/);
+var cups = grab(t, /(\d+(?:\.\d+)?)\s*(?:كوب|كوبايه|اكواب|كوبايات)/);
+if (!ml && cups) ml = cups * 250;
+var found = null;
+for (var i = 0; i < KCAL.length; i++) {
+if (t.indexOf(KCAL[i][0]) !== -1) { found = KCAL[i]; break; }
+}
+var per100 = grab(t, /(\d+(?:\.\d+)?)\s*سعره?\s*(?:لكل|في)\s*100/);
+if (ml && (found || per100)) {
+var rate = per100 || found[1];
+var name = found ? 'عصير ' + found[0] : 'العصير';
+return '🥤 سعرات ' + name + ' التقريبية: ' + num(ml) + ' مل بافتراض معلن حوالي ' + num(rate) + ' سعرة لكل ١٠٠ مل = حوالي ' + int(rate * ml / 100) + ' سعرة.\n' +
+'الرقم بيختلف مع السكر المضاف وتركيز العصير، فده تقدير عام مش قيمة معملية ولا نصيحة طبية.';
+}
+return '🥤 قولي نوع العصير والحجم، زي: «سعرات عصير برتقال 250 مل»، أو اديني سعرات كل ١٠٠ مل من الملصق وأحسبهالك.';
+}
+for (var j = 0; j < CONCEPTS.length; j++) {
+if (new RegExp(CONCEPTS[j][0]).test(t)) {
+return CONCEPTS[j][1] + '\n' + CONCEPTS[j][2];
+}
+}
+return null;
+}
+return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
 else root.AimioLive = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -31041,6 +31263,7 @@ const Beekeeping = window.AimioBeekeeping;
 const Poultry = window.AimioPoultry;
 const Aquarium = window.AimioAquarium;
 const PhoneRepair = window.AimioPhoneRepair;
+const Drinks = window.AimioDrinks;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB).concat(Spell.vocabularyFromTexts((Mind.CONCEPTS||[]).flatMap(x=>[x.title].concat(x.keys||[])))).concat(Spell.vocabularyFromTexts((Understand.MEANINGS||[]).flatMap(m=>m.phrases||[])));
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -32853,6 +33076,7 @@ if (session && (session.beekeepingQuiz)) { const r = Beekeeping.detect(raw, sess
 if (session && (session.poultryQuiz)) { const r = Poultry.detect(raw, session); if (r) return { reply: r, tool: 'poultry' }; }
 if (session && (session.aquariumQuiz)) { const r = Aquarium.detect(raw, session); if (r) return { reply: r, tool: 'aquarium' }; }
 if (session && (session.phonerepairQuiz)) { const r = PhoneRepair.detect(raw, session); if (r) return { reply: r, tool: 'phonerepair' }; }
+if (session && (session.drinksQuiz)) { const r = Drinks.detect(raw, session); if (r) return { reply: r, tool: 'drinks' }; }
 const squash = Squash.detect(raw, session);
 if (squash) return { reply: squash, tool: 'squash' };
 const tableTennis = TableTennis.detect(raw, session);
@@ -32895,6 +33119,8 @@ const weather = Weather.detect(raw, session);
 if (weather) return { reply: weather, tool: 'weather' };
 const chess = Chess.detect(raw, session);
 if (chess) return { reply: chess, tool: 'chess' };
+const drinks = Drinks.detect(raw, session);
+if (drinks) return { reply: drinks, tool: 'drinks' };
 const coffee = Coffee.detect(raw, session);
 if (coffee) return { reply: coffee, tool: 'coffee' };
 const fishing = Fishing.detect(raw, session);
@@ -36153,7 +36379,7 @@ reply=reply.replace(/أحمد\s+حمو|احمد\s+حمو/g,'أحمد مصطفى'
 return reply;
 }catch(e){return null;}
 }
-async function aimioMedia(kind,prompt,bubble){
+async function aimioMedia(kind,prompt,bubble,fallbackSvg){
 try{
 const res=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
 const data=await res.json().catch(()=>null);
@@ -36185,7 +36411,7 @@ return hasAudio?'ده فيديوك بالصوت حبيبي ♥️':'ده فيد�
 if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر إنشاء الفيديو دلوقتي حبيبي ♥️ حاول تاني.');
 }
 throw new Error('الفيديو لسه بيتصنع حبيبي ♥️ جرّب تاني بعد شوية.');
-}catch(e){bubble.textContent=e.message||'تعذّر إنشاء الوسائط دلوقتي حبيبي ♥️';return bubble.textContent;}
+}catch(e){if(kind==='image'&&fallbackSvg){bubble.innerHTML='دي صورتك حبيبي ♥️ رسمتها لك على طول'+fallbackSvg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fallbackSvg)+'">تنزيل الصورة</a>';return 'دي صورتك حبيبي ♥️';}bubble.textContent=e.message||'تعذّر إنشاء الوسائط دلوقتي حبيبي ♥️';return bubble.textContent;}
 }
 document.getElementById('f').onsubmit=async e=>{
 e.preventDefault();
@@ -36197,8 +36423,8 @@ let local={}; try{local=AimioCore.reply(msg,{session,text:attachedText})||{};}ca
 let extra='';
 if(local.svg||local.video){
 const kind=local.video?'video':'image';
-const prompt=(local.video&&local.video.title)?(msg+' — '+local.video.title):msg;
-const doneText=await aimioMedia(kind,prompt,wait);
+const prompt=(local.video&&local.video.title)?(msg+' — '+local.video.title):(AimioCore.norm?AimioCore.norm(msg):msg);
+const doneText=await aimioMedia(kind,prompt,wait,local.svg||null);
 store.addMessage('ai',doneText);renderDrawer();AimioVoice.speakReply(doneText);return;
 }
 const mem=memoryCommand(msg);
