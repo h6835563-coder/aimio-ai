@@ -3246,6 +3246,349 @@ function hijriReplyText(messages, now, timeZone) {
   return null;
 }
 
+/* حاسبة تواريخ فورية: فرق بين تاريخين، فاضل/عدى كام يوم بالنسبة
+ * للنهارده، إضافة وطرح أيام وأسابيع وشهور وسنين من تاريخ، أيام عمل
+ * بعطلة افتراضية جمعة وسبت يقدر المستخدم يغيّرها، ويوم الأسبوع.
+ * الصيغ: 2026-12-25 و25/12/2026 و25 ديسمبر 2026 (ومختلطة في نفس
+ * الرسالة)، أرقام عربية مشرقية، وتاريخ بلا سنة عند قصد صريح.
+ * قصد صريح فقط، ولا تخطف هوية أو صلاة أو صورًا أو أسعارًا أو حجوزات
+ * أو عمرًا أو نومًا أو مرتبات أو تحويلًا هجريًا. «النهارده» بتوقيت
+ * المستخدم إن وصل صالحًا، وإلا UTC مع ذكر ذلك في الرد بصدق. */
+const DD_MONTHS = {
+  'يناير': 1, 'فبراير': 2, 'مارس': 3, 'ابريل': 4, 'مايو': 5, 'يونيو': 6,
+  'يونيه': 6, 'يوليو': 7, 'يوليه': 7, 'اغسطس': 8, 'سبتمبر': 9, 'اكتوبر': 10,
+  'نوفمبر': 11, 'ديسمبر': 12, 'كانون الثاني': 1, 'شباط': 2, 'اذار': 3,
+  'نيسان': 4, 'ايار': 5, 'حزيران': 6, 'تموز': 7, 'اب': 8, 'ايلول': 9,
+  'تشرين الاول': 10, 'تشرين الثاني': 11, 'كانون الاول': 12,
+  'january': 1, 'february': 2, 'march': 3, 'april': 4, 'may': 5, 'june': 6,
+  'july': 7, 'august': 8, 'september': 9, 'october': 10, 'november': 11,
+  'december': 12, 'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'jun': 6,
+  'jul': 7, 'aug': 8, 'sep': 9, 'sept': 9, 'oct': 10, 'nov': 11, 'dec': 12,
+};
+const DD_WEEKDAY_INDEX = {
+  'الاحد': 0, 'الاتنين': 1, 'الاثنين': 1, 'التلات': 2, 'الثلاثاء': 2,
+  'الاربع': 3, 'الاربعاء': 3, 'الخميس': 4, 'الجمعه': 5, 'السبت': 6,
+};
+function ddParseDates(t) {
+  const found = [];
+  const push = (y, m, d, match, yearless, ambiguous) => {
+    const v = yearless ? validYmd(2024, m, d) : validYmd(y, m, d);
+    found.push({
+      y, m, d, utc: v ? v.utc : null, invalid: !v, yearless: Boolean(yearless),
+      ambiguous: Boolean(ambiguous), start: match.index,
+      end: match.index + match[0].length, raw: match[0],
+    });
+  };
+  const names = Object.keys(DD_MONTHS).sort((a, b) => b.length - a.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  // سنة-شهر-يوم
+  for (const m of t.matchAll(/(?<!\d)(19\d{2}|20\d{2}|21\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/g)) {
+    push(Number(m[1]), Number(m[2]), Number(m[3]), m);
+  }
+  // يوم/شهر/سنة (الترتيب المصري)
+  for (const m of t.matchAll(/(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](19\d{2}|20\d{2}|21\d{2})(?!\d)/g)) {
+    const d = Number(m[1]); const mo = Number(m[2]);
+    push(Number(m[3]), mo, d, m, false, d <= 12 && mo <= 12 && d !== mo);
+  }
+  // 25 ديسمبر 2026
+  for (const m of t.matchAll(new RegExp('(?<!\\d)(\\d{1,2})\\s+(' + names + ')\\s+(19\\d{2}|20\\d{2}|21\\d{2})(?!\\d)', 'g'))) {
+    push(Number(m[3]), DD_MONTHS[m[2]], Number(m[1]), m);
+  }
+  // ديسمبر 25 2026
+  for (const m of t.matchAll(new RegExp('(?<![ء-يa-z])(' + names + ')\\s+(\\d{1,2})(?:\\s+|[-/.])(19\\d{2}|20\\d{2}|21\\d{2})(?!\\d)', 'g'))) {
+    push(Number(m[3]), DD_MONTHS[m[1]], Number(m[2]), m);
+  }
+  // بلا سنة: 25 ديسمبر / 1 يناير
+  for (const m of t.matchAll(new RegExp('(?<!\\d)(\\d{1,2})\\s+(' + names + ')(?!\\s+(?:19|20|21)\\d{2})(?![ء-يa-z])', 'g'))) {
+    push(null, DD_MONTHS[m[2]], Number(m[1]), m, true);
+  }
+  // بلا سنة بالأرقام: 1/1
+  for (const m of t.matchAll(/(?<!\d)(\d{1,2})[-/.](\d{1,2})(?![-/.]?\d)/g)) {
+    const d = Number(m[1]); const mo = Number(m[2]);
+    push(null, mo, d, m, true, d <= 12 && mo <= 12 && d !== mo);
+  }
+  // ترتيب الظهور في الرسالة وحذف المتداخل (الأطول أولًا عند نفس البداية)
+  found.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+  const out = [];
+  for (const d of found) {
+    if (out.some((x) => d.start < x.end && x.start < d.end)) continue;
+    out.push(d);
+  }
+  return out;
+}
+function ddResolveYearless(d, today, mode) {
+  if (!d.yearless) return d;
+  let y = today.y;
+  let v = validYmd(y, d.m, d.d) || validYmd(y, d.m, 28); // 29 فبراير
+  if (mode === 'next' && v.utc < today.utc) {
+    y += 1; v = validYmd(y, d.m, d.d) || validYmd(y, d.m, 28);
+  } else if (mode === 'prev' && v.utc > today.utc) {
+    y -= 1; v = validYmd(y, d.m, d.d) || validYmd(y, d.m, 28);
+  }
+  return { ...d, ...v, yearless: false };
+}
+function ddFmt(v) {
+  return `${AR_WEEKDAYS[new Date(v.utc).getUTCDay()]} ${fmtYmd(v)}`;
+}
+function ddDaysText(n) {
+  return pluralAr(n, 'يوم واحد', 'يومين', 'أيام', 'يوم');
+}
+function ddWeeksText(days) {
+  if (days < 7) return '';
+  const w = Math.floor(days / 7); const rem = days % 7;
+  return `، يعني ${pluralAr(w, 'أسبوع واحد', 'أسبوعين', 'أسابيع', 'أسبوع')}${rem ? ' و' + ddDaysText(rem) : ''}`;
+}
+function ddApproxUnit(value, one, two, many) {
+  const r = Math.round(value * 10) / 10;
+  if (r === 1) return one;
+  if (r === 2) return two;
+  return `${String(r).replace(/\.0$/, '')} ${many}`;
+}
+function ddLongText(a, b, days) {
+  // شهور وسنين تقريبية بوضوح، مع الفرق التقويمي المضبوط
+  if (days < 30) return '';
+  const cal = breakdownText(ymdBreakdown(a, b));
+  let txt = `، وبالتقويم ${cal} (حوالي ${ddApproxUnit(days / 30.44, 'شهر واحد', 'شهرين', 'شهر')} تقريبًا`;
+  if (days >= 365) txt += ` أو حوالي ${ddApproxUnit(days / 365.25, 'سنة واحدة', 'سنتين', 'سنة')} تقريبًا`;
+  return txt + ')';
+}
+function ddWeekend(t) {
+  // عطلة المستخدم إن ذكرها صراحة قرب كلمة عطلة/إجازة/من غير، وإلا جمعة وسبت
+  const names = Object.keys(DD_WEEKDAY_INDEX).sort((a, b) => b.length - a.length);
+  const picked = new Set();
+  const kw = /(عطلتي|عطلتنا|عطله|اجازتي|اجازه|الويك اند|ويك اند|weekend|من غير|استبعد|استبعاد|بدون)/g;
+  for (const m of t.matchAll(kw)) {
+    const window = t.slice(m.index, m.index + 50);
+    for (const name of names) {
+      if (new RegExp(`(^|\\s)و?${name}(\\s|$)`).test(window)) picked.add(DD_WEEKDAY_INDEX[name]);
+    }
+  }
+  if (picked.size) {
+    const list = [...picked].sort((x, y) => x - y);
+    return { set: new Set(list), label: list.map((i) => AR_WEEKDAYS[i]).join(' و'), custom: true };
+  }
+  return { set: new Set([5, 6]), label: 'الجمعة والسبت', custom: false };
+}
+function ddCountWorkdays(a, b, weekend) {
+  // شامل يوم البداية والنهاية
+  const total = Math.round((b.utc - a.utc) / 86400000) + 1;
+  const fullWeeks = Math.floor(total / 7);
+  let count = fullWeeks * (7 - weekend.size);
+  const startDay = new Date(a.utc).getUTCDay();
+  for (let i = fullWeeks * 7; i < total; i++) {
+    if (!weekend.has((startDay + i) % 7)) count++;
+  }
+  return { total, work: count };
+}
+const DD_WRITTEN_NUMBERS = {
+  'واحد': 1, 'واحده': 1, 'اتنين': 2, 'اثنين': 2, 'تلاته': 3, 'ثلاثه': 3,
+  'اربعه': 4, 'خمسه': 5, 'سته': 6, 'سبعه': 7, 'تمانيه': 8, 'ثمانيه': 8,
+  'تسعه': 9, 'عشره': 10, 'حداشر': 11, 'اتناشر': 12, 'عشرين': 20,
+  'تلاتين': 30, 'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60,
+  'سبعين': 70, 'تمانين': 80, 'تسعين': 90, 'ميه': 100, 'مائه': 100,
+};
+function ddParseShift(t) {
+  const unitOf = (u) => /يوم|ايام/.test(u) ? 'day'
+    : /اسبوع|اسابيع/.test(u) ? 'week'
+    : /شهر|شهور/.test(u) ? 'month' : 'year';
+  const dirOf = (w) => /(قبل|اطرح|نقص|شيل)/.test(w) ? -1 : 1;
+  let m = t.match(/(بعد|قبل)\s+كام\s+(يوم|ايام|اسبوع|اسابيع|شهر|شهور)/);
+  if (m) return { missingAmount: true };
+  m = t.match(/(بعد|قبل|كمان)\s+(يومين|اسبوعين|شهرين|سنتين|يوم|اسبوع|شهر|سنه)(?![ء-ي])/);
+  if (m) {
+    const dual = /ين$/.test(m[2]);
+    return { dir: dirOf(m[1]), amount: dual ? 2 : 1, unit: unitOf(m[2]) };
+  }
+  const written = Object.keys(DD_WRITTEN_NUMBERS).sort((a, b) => b.length - a.length).join('|');
+  m = t.match(new RegExp(`(بعد|قبل|كمان|زود|ضيف|اضف|اطرح|نقص|شيل)\\s+(\\d{1,5}|${written})\\s*(يوم|ايام|اسبوع|اسابيع|شهر|شهور|سنه|سنين|سنوات)`));
+  if (m) {
+    const amount = /^\d+$/.test(m[2]) ? Number(m[2]) : DD_WRITTEN_NUMBERS[m[2]];
+    return { dir: dirOf(m[1]), amount, unit: unitOf(m[3]) };
+  }
+  m = t.match(/(\d{1,5})\s*(يوم|ايام|اسبوع|اسابيع|شهر|شهور)\s+(بعد|قبل)(?![ء-ي])/);
+  if (m) return { dir: dirOf(m[3]), amount: Number(m[1]), unit: unitOf(m[2]) };
+  m = t.match(/([+-])\s*(\d{1,5})\s*(يوم|ايام|اسبوع|اسابيع)/);
+  if (m) return { dir: m[1] === '-' ? -1 : 1, amount: Number(m[2]), unit: unitOf(m[3]) };
+  return null;
+}
+function dateDiffReplyText(messages, now, timeZone) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 320) return null;
+  let src = westernDigits(raw);
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية نقطة 25.12.2026
+  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  if (!t) return null;
+  // لا خطف: هوية، صلاة، صور وفيديو، أسعار وشراء، حجوزات وسفر حي،
+  // عمر وميلاد (أداة العمر موجودة)، نوم، مرتبات، هجري ومناسباته، دوا.
+  if (/(مين اللي عملك|مين عملك|مين صنعك|انشاك|صنعك|انت مين|اسمك ايه|who made|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|صمم|سعر|اسعار|بكام|اشتري|شراء|خصم|توصيل|شحن|حجز|احجز|طيران|فندق|تذكره|تذاكر|رحله|سفر|مسافر|فيزا|تاشيره|عمري|عمره|عمرها|عندي كام سنه|كام سنه عندي|اتولدت|مولود|مواليد|تاريخ ميلاد|عيد ميلاد|انام|هنام|نوم|اصحي|قيلوله|مرتب|راتب|يوميه|اوفر تايم|قبض|معاش|هجري|رمضان|عيد الفطر|عيد الاضحي|المولد النبوي|عاشوراء|دوا|علاج)/.test(t)) return null;
+  if (/(^|\s)العيد(\s|$)/.test(t)) return null;
+
+  const tzRaw = typeof timeZone === 'string' ? timeZone.trim() : '';
+  const tzValid = tzRaw === 'UTC' || (tzRaw !== '' && validTimeZone(tzRaw, '') === tzRaw);
+  const today = todayYmd(now instanceof Date ? now : new Date(), tzValid ? tzRaw : 'UTC');
+  if (!today) return null;
+  const utcNote = tzValid ? '' : ' (حاسب النهارده بتوقيت UTC عشان توقيتك مش واصلني)';
+
+  const dates = ddParseDates(t);
+  const valid = dates.filter((d) => !d.invalid);
+  const todayWord = /(النهارده|اليوم|دلوقتي)/.test(t);
+  const workIntent = /(ايام عمل|ايام الشغل|ايام دوام|يوم عمل|كام يوم شغل|business days|working days)/.test(t);
+  const diffIntent = /(الفرق بين|فرق بين|كام يوم بين|عدد الايام بين|الايام بين|مده بين|فرق التواريخ|احسب الايام|كام يوم من .{0,50}\s(لحد|الي|حتي)(\s|$)|من .{0,50}\s(لحد|الي|حتي)\s.{0,50}كام)/.test(t)
+    || (valid.length >= 2 && /(كام يوم|الفرق|عدد الايام)/.test(t));
+  const remainingIntent = /(فاضل|باقي كام|كام يوم باقي|متبقي|لسه كام يوم|كام يوم علي|كام يوم لحد)/.test(t);
+  const passedIntent = /(عدي كام|كام يوم عدي|مر كام|فات كام|كام يوم مر|كام يوم فات|بقاله كام يوم|بقالنا كام يوم|منذ كام يوم|كام يوم من .{0,50}لحد النهارده)/.test(t);
+  const weekdayIntent = /(يوم ايه|اي يوم|يوافق يوم|هيبقي يوم|هيكون يوم|كان يوم|يوم الاسبوع|what day)/.test(t);
+  const genericCalc = /(حاسبه تواريخ|حاسبه التواريخ|احسب التواريخ|حساب التواريخ)/.test(t);
+  const shift = ddParseShift(t);
+  const genericDays = /كام يوم/.test(t) && valid.length === 1;
+  if (!workIntent && !diffIntent && !remainingIntent && !passedIntent &&
+      !weekdayIntent && !genericCalc && !shift && !genericDays) return null;
+
+  if (dates.some((d) => d.invalid)) {
+    return 'حاضر يا حبيبي ♥️ التاريخ ده مش موجود في التقويم، راجع اليوم والشهر والسنة واكتبه تاني زي 25/12/2026 أو 25 ديسمبر 2026، وأنا أحسب على طول.';
+  }
+  const ambiguousNote = valid.some((d) => d.ambiguous)
+    ? ' وخد بالك إني قريت التاريخ المكتوب بالأرقام يوم/شهر/سنة، لو قصدك شهر/يوم قولي وأعيد الحساب.' : '';
+  const resolve = (mode) => valid.map((d) => ddResolveYearless(d, today, mode));
+
+  // 1) أيام عمل بين تاريخين
+  if (workIntent) {
+    let range = resolve('current');
+    if (range.length === 1 && todayWord) range = [today, range[0]];
+    if (range.length < 2) {
+      return 'حاضر يا حبيبي ♥️ قولي تاريخ البداية وتاريخ النهاية وأحسب لك أيام العمل على طول. مثال: أيام عمل بين 25/12/2026 و1/1/2027.';
+    }
+    let [a, b] = [range[0], range[1]];
+    if (a.utc > b.utc) [a, b] = [b, a];
+    const weekend = ddWeekend(t);
+    const { total, work } = ddCountWorkdays(a, b, weekend.set);
+    const off = total - work;
+    const assumption = weekend.custom
+      ? `والعطلة زي ما قلت: ${weekend.label}`
+      : `والعطلة حاسبها ${weekend.label} افتراضيًا، لو عطلتك مختلفة قولي وأظبطها`;
+    return `حاضر يا حبيبي ♥️ من ${ddFmt(a)} لحد ${ddFmt(b)} فيه ${pluralAr(work, 'يوم عمل واحد', 'يومين عمل', 'أيام عمل', 'يوم عمل')}، من أصل ${ddDaysText(total)} إجمالًا و${ddDaysText(off)} عطلة. حاسب يوم البداية والنهاية لو هما أيام عمل، ${assumption}.${ambiguousNote}`;
+  }
+
+  // 2) الفرق بين تاريخين
+  if (diffIntent && (valid.length >= 2 || (valid.length === 1 && todayWord) ||
+      valid.length === 1 || /(يوم|ايام|تاريخ|تواريخ|مده)/.test(t))) {
+    let range = resolve('current');
+    if (range.length === 1 && todayWord) range = [today, range[0]];
+    if (range.length < 2) {
+      return 'حاضر يا حبيبي ♥️ قولي التاريخين وأحسب لك الفرق بينهم على طول. مثال: الفرق بين 25/12/2026 و1/1/2027 كام يوم.';
+    }
+    let [a, b] = [range[0], range[1]];
+    if (a.utc > b.utc) [a, b] = [b, a];
+    const days = Math.round((b.utc - a.utc) / 86400000);
+    if (days === 0) {
+      return `حاضر يا حبيبي ♥️ التاريخين نفس اليوم ${ddFmt(a)}، فالفرق صفر.${ambiguousNote}`;
+    }
+    return `حاضر يا حبيبي ♥️ الفرق بين ${ddFmt(a)} و${ddFmt(b)} هو ${ddDaysText(days)}${ddWeeksText(days)}${ddLongText(a, b, days)}.${ambiguousNote}`;
+  }
+
+  // 3) إضافة أو طرح مدة من تاريخ
+  if (shift) {
+    if (shift.missingAmount) {
+      return 'حاضر يا حبيبي ♥️ عايز بعد أو قبل كام يوم بالظبط؟ قولي العدد والتاريخ، زي: بعد 40 يوم من 1 يناير 2027 يبقى امتى.';
+    }
+    const cap = shift.unit === 'day' || shift.unit === 'week' ? 36500
+      : shift.unit === 'month' ? 1200 : 100;
+    const totalDays = shift.unit === 'week' ? shift.amount * 7 : shift.amount;
+    if (!Number.isFinite(shift.amount) || shift.amount <= 0 ||
+        (shift.unit === 'day' || shift.unit === 'week' ? totalDays : shift.amount) > cap) {
+      return 'حاضر يا حبيبي ♥️ المدة دي كبيرة أوي على الحساب، جرّب مدة أصغر وأحسبها لك على طول.';
+    }
+    let base = null;
+    let baseLabel = '';
+    if (valid.length >= 1) {
+      base = ddResolveYearless(valid[0], today, 'current');
+      baseLabel = ddFmt(base);
+    } else if (todayWord || /^كمان/.test(t) || /(يبقي امتي|هيبقي امتي|يبقي ايه)/.test(t) &&
+        !/(من|علي)\s+(?!النهارده|اليوم|دلوقتي)[ء-ي]/.test(t.slice(t.search(/(بعد|قبل|كمان)/)))) {
+      base = today;
+      baseLabel = `النهارده ${ddFmt(today)}${utcNote}`;
+    } else if (/(يبقي امتي|هيبقي امتي|يبقي ايه)/.test(t)) {
+      return 'حاضر يا حبيبي ♥️ قولي تاريخ البداية اللي أحسب منه وأقولك الناتج على طول. مثال: بعد 40 يوم من 1 يناير 2027 يبقى امتى.';
+    } else {
+      return null; // «بعد كام يوم» بلا تاريخ ولا سؤال عن الناتج: ليس قصد حساب
+    }
+    let target = null;
+    let clampNote = '';
+    if (shift.unit === 'month' || shift.unit === 'year') {
+      const months = shift.dir * shift.amount * (shift.unit === 'year' ? 12 : 1);
+      const totalMonths = base.y * 12 + (base.m - 1) + months;
+      const ty = Math.floor(totalMonths / 12);
+      const tm = totalMonths - ty * 12 + 1;
+      const lastDay = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
+      const td = Math.min(base.d, lastDay);
+      if (td !== base.d) clampNote = ` (ظبطت اليوم لآخر يوم في الشهر عشان ${base.d} مش موجود فيه)`;
+      target = validYmd(ty, tm, td);
+    } else {
+      const days = shift.dir * totalDays;
+      const dt = new Date(base.utc + days * 86400000);
+      target = validYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+    }
+    if (!target) return 'حاضر يا حبيبي ♥️ الناتج طلع بره نطاق التواريخ اللي أقدر أحسبها، جرّب تاريخ أقرب.';
+    const amountText = shift.unit === 'day' ? ddDaysText(shift.amount)
+      : shift.unit === 'week' ? pluralAr(shift.amount, 'أسبوع واحد', 'أسبوعين', 'أسابيع', 'أسبوع')
+      : shift.unit === 'month' ? pluralAr(shift.amount, 'شهر واحد', 'شهرين', 'شهور', 'شهر')
+      : pluralAr(shift.amount, 'سنة واحدة', 'سنتين', 'سنين', 'سنة');
+    const dirWord = shift.dir > 0 ? 'بعد' : 'قبل';
+    return `حاضر يا حبيبي ♥️ ${dirWord} ${amountText} من ${baseLabel} يبقى ${ddFmt(target)}${clampNote}.${ambiguousNote}`;
+  }
+
+  // 4) فاضل أو عدى كام يوم بالنسبة للنهارده
+  if (remainingIntent || passedIntent) {
+    if (!valid.length) {
+      return remainingIntent
+        ? 'حاضر يا حبيبي ♥️ قولي تاريخ المناسبة وأحسب لك فاضل عليها كام يوم على طول. مثال: فاضل كام يوم على 1/1/2027.'
+        : 'حاضر يا حبيبي ♥️ قولي التاريخ اللي عدى وأحسب لك عدّى عليه كام يوم على طول. مثال: عدّى كام يوم من 1/12/2026.';
+    }
+    const d0 = ddResolveYearless(valid[0], today, remainingIntent ? 'next' : 'prev');
+    const days = Math.round((d0.utc - today.utc) / 86400000);
+    const todayLabel = `النهارده ${ddFmt(today)}${utcNote}`;
+    if (days === 0) {
+      return `حاضر يا حبيبي ♥️ ${ddFmt(d0)} هو النهارده نفسه${utcNote}.${ambiguousNote}`;
+    }
+    if (days > 0) {
+      const [a, b] = [today, d0];
+      return `حاضر يا حبيبي ♥️ ${todayLabel}، وفاضل ${ddDaysText(days)} على ${ddFmt(d0)}${ddWeeksText(days)}${ddLongText(a, b, days)}.${ambiguousNote}`;
+    }
+    const past = -days;
+    return `حاضر يا حبيبي ♥️ ${todayLabel}، وعدّى ${ddDaysText(past)} من ${ddFmt(d0)} لحد النهارده${ddWeeksText(past)}${ddLongText(d0, today, past)}.${ambiguousNote}`;
+  }
+
+  // 5) يوم الأسبوع لتاريخ معين
+  if (weekdayIntent) {
+    if (valid.length >= 1) {
+      const d0 = ddResolveYearless(valid[0], today, 'current');
+      const same = d0.utc === today.utc ? '، وهو النهارده نفسه' : '';
+      return `حاضر يا حبيبي ♥️ ${fmtYmd(d0)} يوافق يوم ${AR_WEEKDAYS[new Date(d0.utc).getUTCDay()]}${same}.${ambiguousNote}`;
+    }
+    if (todayWord) {
+      return `حاضر يا حبيبي ♥️ النهارده يوم ${AR_WEEKDAYS[new Date(today.utc).getUTCDay()]} ${fmtYmd(today)}${utcNote}.`;
+    }
+    return null;
+  }
+
+  // 6) «كام يوم» مع تاريخ واحد: الاتجاه من التاريخ نفسه
+  if (genericDays) {
+    const d0 = ddResolveYearless(valid[0], today, 'current');
+    const days = Math.round((d0.utc - today.utc) / 86400000);
+    if (days === 0) return `حاضر يا حبيبي ♥️ ${ddFmt(d0)} هو النهارده نفسه${utcNote}.${ambiguousNote}`;
+    if (days > 0) {
+      return `حاضر يا حبيبي ♥️ فاضل ${ddDaysText(days)} على ${ddFmt(d0)}${ddWeeksText(days)}، والنهارده ${ddFmt(today)}${utcNote}.${ambiguousNote}`;
+    }
+    return `حاضر يا حبيبي ♥️ عدّى ${ddDaysText(-days)} من ${ddFmt(d0)} لحد النهارده ${ddFmt(today)}${utcNote}.${ambiguousNote}`;
+  }
+
+  // 7) قصد حساب تواريخ عام بلا بيانات: سؤال قصير واحد
+  if (genericCalc) {
+    return 'حاضر يا حبيبي ♥️ قولي عايز تحسب إيه بالظبط: الفرق بين تاريخين، ولا فاضل كام يوم على تاريخ، ولا تاريخ بعد عدد أيام، ولا أيام عمل؟ واكتب التواريخ زي 25/12/2026.';
+  }
+  return null;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -3668,6 +4011,16 @@ async function handleChatRaw(cfg, request) {
   if (hijriReply) {
     return json(200, {
       reply: hijriReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // حاسبة التواريخ الفورية: فرق وفاضل/عدى وإضافة أيام وأيام عمل ويوم
+  // الأسبوع، قبل العمر والحاسبة العامة، وبقصد صريح فقط فلا تخطف عمرًا.
+  const dateDiffReply = dateDiffReplyText(sanitized, clientNowDate(data), data && data.timezone);
+  if (dateDiffReply) {
+    return json(200, {
+      reply: dateDiffReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -5476,4 +5829,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
