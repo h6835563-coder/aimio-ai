@@ -2086,7 +2086,8 @@ function healthReplyText(messages) {
 // حي مخترع)، مدى التفويلة/التانك، وتقسيم التكلفة على الركاب.
 // قصد صريح بكلمة بنزين/سولار/استهلاك/تفويلة فقط حتى لا تخطف كلامًا عامًا.
 function fuelReplyText(messages) {
-  const raw = lastUserText(messages);
+  // الصفحة قد تضيف سياقًا موثوقًا بعد سؤال المستخدم؛ الحساب على السؤال نفسه فقط.
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw || raw.length > 300) return null;
   let src = westernDigits(raw).replace(/٪/g, '%');
   src = src.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2'); // 7,5 لتر
