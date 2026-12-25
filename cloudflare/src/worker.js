@@ -159,7 +159,7 @@ function config(env) {
     },
     style: {
       role: 'system',
-      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع تعبيرات لطيفة باعتدال مثل «حبيبي ♥️» في التحية والشكر والتشجيع والوداع فقط، لا في الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. استخدم Markdown خفيفًا عند الحاجة فقط.',
+      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع تعبيرات لطيفة باعتدال مثل «حبيبي ♥️» في التحية والشكر والتشجيع والوداع فقط، لا في الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. حقيقة ثابتة: عندك 1000 مساعد متخصص بالضبط، فإذا سُئلت عن عدد مساعديك بأي صيغة فالجواب 1000 مساعد، ولا تقل أي رقم آخر. استخدم Markdown خفيفًا عند الحاجة فقط.',
     },
     providers: buildProviders(env),
     providerTimeoutMs: Number.isFinite(timeoutRaw) && timeoutRaw >= 3000
@@ -732,12 +732,15 @@ function lastUserText(messages) {
   }
   return '';
 }
+const ASSISTANTS_TOTAL = 1000; // سجل فعلي: 101 قديم + 899 جديد في النواة؛ حدّثه مع أي إضافة
 function assistantsReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   const t = normalizeAr(raw);
   if (!t || t.length > 120) return null;
-  if (!/(كم|كام) (عدد|عد) (المساعدين|مساعدينك)( لديك| عندك)?( يا \S+)?$|(عدد|عد) (المساعدين|مساعدينك) (لديك|عندك|كام|كم)|(عندك|لديك) (كام|كم) مساعد|how many assistants/.test(t)) return null;
-  return 'عندي 1000 مساعد يا حبيبي ♥️ كل واحد متخصص في مجال، زي القطط والكاراتيه واليابان واليويو. جرّب تقول «أدوات القطط» أو «أدوات اليابان» وأفتح لك المساعد على طول.';
+  // كل الصيغ: «كام مساعد عندك» كانت بتفلت للموديل فيخترع 300 (بلاغ حي 2026-12-25)
+  if (/(في الشركه|في الفريق|في المدرسه|في المكتب|في المستشفي|في النادي)/.test(t)) return null;
+  if (!/(كم|كام) (عدد|عد) (المساعدين|مساعدينك|مساعداتك)|(عدد|عد) (المساعدين|مساعدينك) (لديك|عندك|كام|كم|ايه)|(عندك|لديك) (كام|كم) مساعد|(كم|كام) مساعد (لديك|عندك|معاك)|(كام|كم) عندك مساعد|(مساعدينك|المساعدين) (كم|كام|عددهم كام|عددهم كم)|عندك مساعدين (كام|كم)|how many assistants|assistants do you have/.test(t)) return null;
+  return 'عندي ' + ASSISTANTS_TOTAL + ' مساعد يا حبيبي ♥️ كل واحد متخصص في مجال، زي القطط والكاراتيه واليابان واليويو. جرّب تقول «أدوات القطط» أو «أدوات اليابان» وأفتح لك المساعد على طول.';
 }
 function isDateTimeQuestion(messages) {
   const t = normalizeAr(lastUserText(messages));
@@ -2078,6 +2081,93 @@ function healthReplyText(messages) {
     : '';
   return `حاضر يا حبيبي ♥️ وزنك ${fmtMoney(weight)} كيلو وطولك ${fmtMoney(Math.round(heightCm))} سم، يبقى مؤشر كتلة جسمك ${bmiTxt} وتصنيفه ${cat}. ${rangeTxt}${moveTxt}.${calTxt}${kidNote} وده تقدير عام يساعدك تتابع، مش تشخيص طبي، ولو عندك حالة صحية خاصة راجع طبيبك.`;
 }
+// حاسبة البنزين والمشاوير الفورية: استهلاك العربية (لتر لكل 100 كم
+// وكيلو لكل لتر)، لترات وتكلفة مشوار بسعر لتر يكتبه المستخدم (لا سعر
+// حي مخترع)، مدى التفويلة/التانك، وتقسيم التكلفة على الركاب.
+// قصد صريح بكلمة بنزين/سولار/استهلاك/تفويلة فقط حتى لا تخطف كلامًا عامًا.
+function fuelReplyText(messages) {
+  const raw = lastUserText(messages);
+  if (!raw || raw.length > 300) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2'); // 7,5 لتر
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
+  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  const fuelWord = /(بنزين|سولار|ديزل|تفويله|تفويلة|استهلاك العربيه|استهلاك عربيت|استهلاك السياره|استهلاك سيارت|لتر لكل|كيلو لكل لتر|كيلو في اللتر|اللتر بيمشي|بيمشيني)/.test(t);
+  if (!fuelWord) return null;
+  // سعر حي أو صورة أو شراء عربية: ليس حسابًا، يروح للموديل/الصور
+  if (/(سعر البنزين|سعر السولار).*(النهارده|اليوم|دلوقتي|الحالي|كام)/.test(t) &&
+      !/(سعر اللتر|اللتر ب|لتر البنزين ب)\s*\d/.test(t)) return null;
+  if (/(صوره|صورة|ارسم|اعمل صوره|اشتري عربيه|شراء عربيه|عربيه للبيع)/.test(t)) return null;
+
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const cur = /ريال/.test(t) ? ' ريال' : /دولار/.test(t) ? ' دولار'
+    : /درهم/.test(t) ? ' درهم' : /دينار/.test(t) ? ' دينار' : ' جنيه';
+
+  // استهلاك معلن: لتر لكل 100 كم، أو كيلو لكل لتر
+  let per100 = num(/(\d+(?:\.\d+)?)\s*لتر\s*(?:لكل|في|\/)\s*100/)
+    ?? num(/استهلاك[^0-9]{0,20}(\d+(?:\.\d+)?)/);
+  const kmPerLiter = num(/(\d+(?:\.\d+)?)\s*(?:كيلو|كم)\s*(?:في اللتر|لكل لتر|باللتر)/)
+    ?? num(/اللتر\s*(?:بيعمل|يعمل|يمشي|بيمشي)\S*\s*(\d+(?:\.\d+)?)/);
+  if (!sane(per100, 60) && sane(kmPerLiter, 60)) per100 = 100 / kmPerLiter;
+  if (!sane(per100, 60)) per100 = null;
+
+  const distance = num(/(\d+(?:\.\d+)?)\s*(?:كيلو متر|كيلومتر|كيلو|كم)(?!\s*(?:في اللتر|لكل لتر))/)
+    ?? num(/(?:مشوار|مسافه|مسافة|طريق)\s*(?:حوالي|تقريبا)?\s*(\d+(?:\.\d+)?)/);
+  const price = num(/(?:سعر اللتر|اللتر ب|لتر البنزين ب|لتر السولار ب)\s*(\d+(?:\.\d+)?)/);
+  const tank = num(/(?:تانك|خزان)[^0-9]{0,15}(\d+(?:\.\d+)?)\s*لتر/)
+    ?? num(/(\d+(?:\.\d+)?)\s*لتر\s*(?:تانك|خزان)/);
+  // لترات مستهلكة/موجودة (غير سعر اللتر وغير الاستهلاك لكل 100)
+  let liters = num(/(?:استهلكت|حرقت|خدت|اخدت|حطيت|فولت|معايا|فيها)\s*(\d+(?:\.\d+)?)\s*لتر/)
+    ?? num(/(\d+(?:\.\d+)?)\s*لتر(?!\s*(?:لكل|في)\s*100)/);
+  if (tank !== null && liters === tank && /(تانك|خزان)/.test(t) && !/(استهلكت|حرقت|حطيت|فولت)/.test(t)) liters = null;
+  const people = num(/(?:نقسم|نتقسم|تقسيم|على)\s*(?:التكلفه\s*)?(?:على\s*)?(\d+)\s*(?:افراد|أفراد|اشخاص|أشخاص|نفر|ركاب)?/)
+    ?? num(/(\d+)\s*(?:افراد|أفراد|اشخاص|أشخاص|ركاب)/);
+
+  // 1) حساب الاستهلاك من لترات ومسافة فعليين
+  if (sane(liters, 2000) && sane(distance, 100000) && per100 === null &&
+      /(استهلاك|استهلكت|حرقت|عملت كام|بيعمل كام)/.test(t)) {
+    const p100 = liters / distance * 100;
+    const kpl = distance / liters;
+    let extra = '';
+    if (sane(price, 10000)) extra = `، وتكلفة البنزين في المشوار ده حوالي ${F(liters * price)}${cur} بسعر اللتر اللي كتبته`;
+    return `حاضر يا حبيبي ♥️ عربيتك استهلكت ${F(liters)} لتر في ${F(distance)} كيلو، يبقى استهلاكها حوالي ${F(p100)} لتر لكل 100 كيلو، يعني اللتر بيمشيك حوالي ${F(kpl)} كيلو${extra}. والاستهلاك بيختلف حسب الزحمة والتكييف والسرعة والحمولة.`;
+  }
+
+  // 2) مدى التفويلة أو التانك
+  if ((sane(tank, 500) || sane(liters, 2000)) && per100 !== null &&
+      /(تمشي|يمشي|مدى|تفويله|تانك|خزان|يكف|تكف|هتكف|يوصل)/.test(t) && !sane(distance, 100000)) {
+    const have = sane(tank, 500) ? tank : liters;
+    const range = have / per100 * 100;
+    let extra = '';
+    if (sane(price, 10000)) extra = `، وتفويلتها الكاملة تكلف حوالي ${F(have * price)}${cur} بسعر اللتر اللي كتبته`;
+    return `حاضر يا حبيبي ♥️ على استهلاك ${F(per100)} لتر لكل 100 كيلو، الـ${F(have)} لتر يمشوك حوالي ${F(range)} كيلو${extra}. وده تقدير، والمدى الحقيقي بيقل مع الزحمة والتكييف.`;
+  }
+
+  // 3) تكلفة مشوار: مسافة + استهلاك (+ سعر لتر اختياري)
+  if (sane(distance, 100000) && per100 !== null) {
+    const need = distance * per100 / 100;
+    let txt = `حاضر يا حبيبي ♥️ مشوار ${F(distance)} كيلو على استهلاك ${F(per100)} لتر لكل 100 كيلو يحتاج حوالي ${F(need)} لتر بنزين`;
+    if (sane(price, 10000)) {
+      const cost = need * price;
+      txt += `، وتكلفته حوالي ${F(cost)}${cur} بسعر اللتر ${F(price)}${cur} اللي كتبته`;
+      if (people !== null && Number.isInteger(people) && people >= 2 && people <= 100) {
+        txt += `، ولو اتقسمت على ${F(people)} أفراد يبقى كل واحد حوالي ${F(cost / people)}${cur}`;
+      }
+    } else {
+      txt += '، وقولي سعر اللتر عندك كام وأحسب لك التكلفة بالفلوس على طول، لأني مش هخترع سعر بنزين من عندي';
+    }
+    return txt + '. وده تقدير، والاستهلاك الحقيقي بيختلف حسب الزحمة والتكييف والسرعة.';
+  }
+
+  // 4) قصد حساب صريح وبيانات ناقصة: يطلبها بدل ما يخترع
+  if (/(احسب|حساب|كام|تكلفه|تكلفة|استهلاك|يحتاج|محتاج)/.test(t)) {
+    return 'حاضر يا حبيبي ♥️ قولي المسافة بالكيلو واستهلاك عربيتك (كام لتر لكل 100 كيلو، أو اللتر بيمشيك كام كيلو) وسعر اللتر عندك، وأحسب لك اللترات والتكلفة على طول. مثال: مشوار 300 كيلو واستهلاك عربيتي 8 لتر لكل 100 وسعر اللتر 20 جنيه.';
+  }
+  return null;
+}
 function hijriReplyText(messages, now, timeZone) {
   const raw = lastUserText(messages);
   if (!raw || raw.length > 220) return null;
@@ -2559,6 +2649,16 @@ async function handleChat(cfg, request) {
   if (healthReply) {
     return json(200, {
       reply: healthReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // حاسبة البنزين والمشاوير الفورية: استهلاك وتكلفة ومدى تفويلة،
+  // بقصد صريح فقط وبسعر لتر من المستخدم حتى لا تُخترع أسعار حية.
+  const fuelReply = fuelReplyText(sanitized);
+  if (fuelReply) {
+    return json(200, {
+      reply: fuelReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -4129,4 +4229,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
