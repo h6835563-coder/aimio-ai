@@ -159,7 +159,7 @@ function config(env) {
     },
     style: {
       role: 'system',
-      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع تعبيرات لطيفة باعتدال مثل «حبيبي ♥️» في التحية والشكر والتشجيع والوداع فقط، لا في الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. حقيقة ثابتة: عندك 1000 مساعد متخصص بالضبط، فإذا سُئلت عن عدد مساعديك بأي صيغة فالجواب 1000 مساعد، ولا تقل أي رقم آخر. استخدم Markdown خفيفًا عند الحاجة فقط.',
+      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. حقيقة ثابتة: عندك 1000 مساعد متخصص بالضبط، فإذا سُئلت عن عدد مساعديك بأي صيغة فالجواب 1000 مساعد، ولا تقل أي رقم آخر. استخدم Markdown خفيفًا عند الحاجة فقط.',
     },
     providers: buildProviders(env),
     providerTimeoutMs: Number.isFinite(timeoutRaw) && timeoutRaw >= 3000
@@ -2571,7 +2571,69 @@ function guardReply(reply) {
   return r;
 }
 
+
+/* توازن «يا حبيبي»: مرة كحد أقصى كل خمسة ردود، في المناسبات المناسبة فقط،
+   ولا تتكرر متتالية ولا تظهر في المواضيع الجادة. الحالة تُستنتج من تاريخ
+   المحادثة المرسل (عدد ردود المساعد منذ آخر مرة ظهرت فيها). */
+function stripEndearments(text, keepFirst) {
+  let kept = false;
+  let out = String(text || '').replace(/(^|[\s،,:؛.!؟?\-–—(«])((?:يا\s+)?حبيب[يى](?:\s*♥️)?)/g,
+    (m, prefix, phrase) => {
+      if (keepFirst && !kept) { kept = true; return prefix + phrase; }
+      return /\s/.test(prefix) ? ' ' : prefix;
+    });
+  out = out.replace(/[ \t]+([،,:؛.!؟?])/g, '$1')
+           .replace(/([،,:؛])\s*([.!؟?])/g, '$2')
+           .replace(/[ \t]{2,}/g, ' ')
+           .replace(/^[ \t]+/gm, '').replace(/[ \t]+$/gm, '');
+  if (!/حبيب[يى]/.test(out)) {
+    out = out.replace(/^(تمام|حاضر|العفو|سلامتك|سلامته|أنا تمام|معلش|متقلقش) ([^،.!؟?\n]{2,})/, '$1، $2');
+  }
+  return out.trim();
+}
+function endearmentAppropriate(input) {
+  const t = String(input || '').toLowerCase()
+    .replace(/[ً-ٰٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/[^\u0600-\u06FFa-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/(مواقيت الصلاه|الصلاه|زكاه|قران|فتوي|قانون|محامي|محكمه|صحه|طبيب|دكتور|مرض|وجع|الم شديد|طفل|اطفال|ازمه|انتحار|اموت|وفاه|حادث|خطر|كلمه مرور|سرقه|نصب|حريق|اسعاف|طوارئ|حمل|سكر|ضغط الدم|سرطان|اكتئاب|قلق شديد|ديون)/.test(t)) return false;
+  return /^(اهلا|مرحبا|هلا|هاي|صباح|مساء|السلام عليكم|سلام عليكم|وعليكم السلام|ازيك|كيف حالك|كيف ما|حالك ما|عامل ايه|اخبارك|شكرا|متشكر|تسلم|مع السلامه|باي|تصبح علي خير|كل سنه|كل عام|عيد ميلاد|رمضان كريم|عيد مبارك|عيد سعيد|جمعه مباركه|مبروك|الف مبروك|بالتوفيق|ربنا يوفقك|حفزني|شجعني|قول حكمه|انا تعبان|انا زعلان|انا محبط|برافو|احسنت|انت شاطر|thank|thanks|hello|hi|hey|bye|goodbye|happy birthday)/.test(t)
+    || /(شكرا|متشكر|تسلم ايدك|ربنا يخليك|حفزني|شجعني)$/.test(t);
+}
+function balanceEndearment(reply, messages) {
+  const text = String(reply || '');
+  if (!/حبيب[يى]/.test(text)) return text;
+  const list = Array.isArray(messages) ? messages : [];
+  const lastUser = [...list].reverse().find((m) => m && m.role === 'user');
+  const input = lastUser ? (typeof lastUser.content === 'string' ? lastUser.content
+    : Array.isArray(lastUser.content) ? lastUser.content.filter((x) => x && x.type === 'text').map((x) => x.text).join(' ') : '') : '';
+  let since = 99;
+  const assistants = list.filter((m) => m && m.role === 'assistant');
+  for (let i = assistants.length - 1; i >= 0; i--) {
+    const c = typeof assistants[i].content === 'string' ? assistants[i].content : '';
+    if (/حبيب[يى]/.test(c)) { since = assistants.length - 1 - i; break; }
+  }
+  const allow = endearmentAppropriate(input) && since >= 4;
+  return stripEndearments(text, allow);
+}
 async function handleChat(cfg, request) {
+  let messages = [];
+  try {
+    const data = await request.clone().json();
+    if (data && Array.isArray(data.messages)) messages = data.messages;
+  } catch { /* الطلب غير الصالح يعالجه المسار الأصلي */ }
+  const res = await handleChatRaw(cfg, request);
+  try {
+    const data = await res.clone().json();
+    if (data && (typeof data.reply === 'string' || typeof data.error === 'string')) {
+      if (typeof data.reply === 'string') data.reply = balanceEndearment(data.reply, messages);
+      if (typeof data.error === 'string') data.error = stripEndearments(data.error, false);
+      return json(res.status, data);
+    }
+  } catch { /* رد غير JSON يمر كما هو */ }
+  return res;
+}
+
+async function handleChatRaw(cfg, request) {
   const ip = clientIp(request);
   if (await rateLimited(cfg, 'chat', ip, RATE_LIMIT)) {
     return json(429, { error: 'طلبات كتير في وقت قصير. حاول تاني.' });
@@ -3420,7 +3482,7 @@ async function handleImage(cfg, request) {
   await quota.refund();
   if (lastError && lastError.message === 'image_content_mismatch') {
     return json(502, {
-      error: 'الصورة اللي رجعت مكانتش مطابقة لوصفك حبيبي ♥️ فمرضيتش أعرضها عليك. جرّب تاني أو وضّح الوصف أكتر.',
+      error: 'الصورة اللي رجعت مكانتش مطابقة لوصفك، فمرضيتش أعرضها عليك. جرّب تاني أو وضّح الوصف أكتر.',
       usage: await usageNow(),
     });
   }
@@ -3834,7 +3896,7 @@ async function handleTts(cfg, request) {
   } catch (e) {
     const status = e && e.status === 429 ? 429 : 503;
     console.log('tts_failed', e && (e.status || e.name || 'error'));
-    return json(status, { error: 'الصوت مش متاح دلوقتي حبيبي ♥️ حاول تاني بعد شوية.' },
+    return json(status, { error: 'الصوت مش متاح دلوقتي. حاول تاني بعد شوية.' },
       { 'X-TTS-Status': String((e && e.status) || 0) });
   }
 }
@@ -3868,7 +3930,7 @@ function videoDonePayload(job, data, audio, usage) {
     audio: audio ? { dataUrl: 'data:' + audio.mimeType + ';base64,' + audio.data,
       mimeType: audio.mimeType, narration: audio.narration } : null,
     hasAudio: Boolean(audio),
-    ...(audio ? {} : { audioError: 'الفيديو جاهز، بس تعذّر توليد الصوت دلوقتي حبيبي ♥️' }),
+    ...(audio ? {} : { audioError: 'الفيديو جاهز، بس تعذّر توليد الصوت دلوقتي.' }),
     usage,
   };
 }
@@ -4230,4 +4292,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
