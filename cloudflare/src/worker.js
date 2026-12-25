@@ -2011,6 +2011,99 @@ function loanReplyText(messages) {
  * أسماء ألوان عربية أساسية، تفتيح وتغميق بنسبة، لون مكمّل، ونسبة تباين
  * ولون النص الأنسب (أسود أو أبيض) بمعيار WCAG. قصد صريح فقط: طلبات
  * الصور والفيديو والتصميم والدهان وتنسيق الملابس والشراء تمر للموديل. */
+/* محوّل أنظمة الأعداد الفوري: ثنائي/ثماني/عشري/ست عشري رايح جاي
+ * بقصد صريح فقط (اسم النظام أو بادئة 0b/0o/0x)، فلا يخطف لونًا
+ * ولا رومانيًا ولا حسابًا عامًا ولا سعرًا. أعداد صحيحة سالبة وموجبة
+ * بدقة كاملة عبر BigInt. */
+function numBaseReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 300) return null;
+  const src = westernDigits(raw).toLowerCase();
+  const t = normalizeAr(src);
+  if (/(لون|الوان|دهان|صوره|صور|فيديو|ارسم|سعر|بكام|اشتري|شراء|روماني|رومانيه|مين اللي عملك|مين عملك|انت مين|صلاه|مواقيت|اذان|كود اللون|درجه اللون)/.test(t)) return null;
+  const BASES = [
+    { base: 2, name: 'الثنائي', re: /(ثنائي|ثنائى|binary|\bbin\b|قاعده 2|اساس 2|نظام 2)/ },
+    { base: 8, name: 'الثماني', re: /(ثماني|ثمانى|octal|\boct\b|قاعده 8|اساس 8|نظام 8)/ },
+    { base: 16, name: 'الست عشري', re: /(ست عشري|ست عشريه|ستعشري|hexadecimal|\bhex\b|قاعده 16|اساس 16|نظام 16)/ },
+    { base: 10, name: 'العشري', re: /(عشري|عشريه|decimal|\bdec\b|قاعده 10|اساس 10|نظام 10)/ },
+  ];
+  const mentioned = BASES.filter((b) => b.re.test(t) || b.re.test(src));
+  const prefixM = src.match(/(?<![0-9a-z])-?0([box])[0-9a-f]+/);
+  const generic = /(انظمه الاعداد|نظام الاعداد|قاعده العدد|اساس العدد|number base|base conversion)/.test(t);
+  if (!mentioned.length && !prefixM && !generic) return null;
+  if (!/(حوّل|حول|تحويل|يعادل|يساوي|كام|ما هو|ايه هو|قيمه|قيمة|من|الي|إلى|ل|convert|to|value|what)/.test(t) && !prefixM) return null;
+
+  // استخراج القيمة: بادئة صريحة أولًا، ثم أطول رمز رقمي/هيكس صالح
+  let value = null, fromBase = null, shown = '';
+  const parseBig = (digits, base) => {
+    let v = 0n;
+    for (const ch of digits) {
+      const d = parseInt(ch, 16);
+      if (Number.isNaN(d) || d >= base) return null;
+      v = v * BigInt(base) + BigInt(d);
+    }
+    return v;
+  };
+  if (prefixM) {
+    fromBase = prefixM[1] === 'b' ? 2 : prefixM[1] === 'o' ? 8 : 16;
+    const neg = prefixM[0].startsWith('-');
+    const digits = prefixM[0].replace(/^-?0[box]/, '');
+    value = parseBig(digits, fromBase);
+    if (value === null) return 'القيمة دي مش صالحة في النظام اللي كتبته، راجع الأرقام والحروف وابعتها تاني.';
+    if (neg) value = -value;
+    shown = prefixM[0].toUpperCase().replace('0B', '0b').replace('0O', '0o').replace('0X', '0x');
+  } else {
+    // نظام المصدر: «من الثنائي» أو أول نظام مذكور قبل «إلى/لـ» الهدف
+    const fromM = t.match(/من (?:النظام )?(الثنائي|الثماني|الست عشري|العشري)/);
+    const nameToBase = { 'الثنائي': 2, 'الثماني': 8, 'الست عشري': 16, 'العشري': 10 };
+    if (fromM) fromBase = nameToBase[fromM[1]];
+    else if (mentioned.length === 1 && mentioned[0].base !== 10 &&
+      /(للثنائي|للثماني|للست عشري|الي (?:النظام )?(?:الثنائي|الثماني|الست عشري)|ل (?:النظام )?(?:الثنائي|الثماني|الست عشري))/.test(t) || /\bto (?:binary|octal|hexadecimal|hex)\b/.test(src)) fromBase = 10;
+    else if (mentioned.length) fromBase = mentioned[0].base;
+    if (!fromBase) return null;
+    const tokens = src.match(/-?[0-9a-f]+/g) || [];
+    // استبعد أرقام أسماء الأنظمة نفسها (2/8/10/16 بعد قاعدة/نظام/أساس)
+    const cleaned = tokens.filter((tok) => {
+      const at = src.indexOf(tok);
+      const before = src.slice(Math.max(0, at - 14), at);
+      return !/(قاعده|قاعدة|اساس|أساس|نظام|base)\s*$/.test(before.trimEnd() + ' ') && !/(قاعده|اساس|نظام) $/.test(before);
+    });
+    const candidates = cleaned.filter((tok) => /[0-9]/.test(tok) || fromBase === 16);
+    if (!candidates.length) return null;
+    // أطول رمز صالح في نظام المصدر؛ لو فيه رمز غير صالح صريح ننبه
+    let best = null;
+    for (const tok of candidates) {
+      const neg = tok.startsWith('-');
+      const digits = neg ? tok.slice(1) : tok;
+      if (!digits || digits.length > 128) continue;
+      const v = parseBig(digits, fromBase);
+      if (v !== null && (!best || digits.length > best.digits.length)) best = { tok, digits, neg, v };
+    }
+    if (!best) {
+      const fromName = BASES.find((b) => b.base === fromBase).name;
+      return `القيمة دي مش صالحة في النظام ${fromName}، لأن أرقامه المسموحة أقل من ${fromBase}. راجعها وابعتها تاني.`;
+    }
+    value = best.neg ? -best.v : best.v;
+    shown = best.tok.toUpperCase();
+  }
+  const fmt = (base) => {
+    const neg = value < 0n;
+    const s = (neg ? -value : value).toString(base).toUpperCase();
+    return (neg ? '-' : '') + s;
+  };
+  const fromName = BASES.find((b) => b.base === fromBase).name;
+  // الهدف إن ذُكر نظام ثانٍ مختلف
+  const target = mentioned.find((b) => b.base !== fromBase);
+  const lines = [
+    `العدد ${shown} في النظام ${fromName} يعادل:`,
+    `العشري: ${fmt(10)}`,
+    `الثنائي: ${fmt(2)}`,
+    `الثماني: ${fmt(8)}`,
+    `الست عشري: ${fmt(16)}`,
+  ];
+  if (target) lines[0] = `العدد ${shown} في النظام ${fromName} يعادل ${fmt(target.base)} في النظام ${target.name}. وكل الصيغ:`;
+  return lines.join('\n');
+}
 function colorReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw || raw.length > 300) return null;
@@ -6544,6 +6637,16 @@ async function handleChatRaw(cfg, request) {
       usage: user ? await getUsage(cfg, user.id) : null,
     });
   }
+  // محوّل أنظمة الأعداد الفوري: قبل الروماني واللون والحاسبة حتى لا
+  // تُقرأ حروف الست عشري كروماني أو لون، وبقصد صريح فقط.
+  const numBaseReply = numBaseReplyText(sanitized);
+  if (numBaseReply) {
+    return json(200, {
+      reply: numBaseReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   // محوّل الأرقام الرومانية الفوري: بعد التفقيط وقبل الحاسبة العامة
   // حتى لا تُقرأ الحروف الرومانية كمتغيرات، وبقصد صريح فقط.
   const romanReply = romanReplyText(sanitized);
@@ -8483,4 +8586,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
