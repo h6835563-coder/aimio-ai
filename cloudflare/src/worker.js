@@ -3530,7 +3530,7 @@ async function geminiTts(cfg, apiKey, text) {
               },
             },
           }),
-        }, mi === 0 ? 15000 : 12000, 16 * 1024 * 1024);
+        }, mi === 0 ? 11000 : 9000, 16 * 1024 * 1024);
       for (const cand of (res.candidates || [])) {
         for (const part of ((cand.content && cand.content.parts) || [])) {
           const inline = part.inlineData || part.inline_data;
@@ -3548,9 +3548,13 @@ async function geminiTts(cfg, apiKey, text) {
       throw Object.assign(new Error('provider_no_audio'), { status: 502 });
     } catch (e) {
       lastError = e;
-      // 429 = حصة مستنفدة: إعادة نفس النموذج فورًا تزيد الانتظار والصمت،
-      // فننتقل للنموذج/المسار التالي مباشرة. إعادة قصيرة فقط لعطل عابر.
-      if (e && e.status === 429) ttsQuotaCooldownUntil = Date.now() + 60000;
+      // 429 = حصة مستنفدة: فشل فوري بلا نموذج ثانٍ أبطأ، حتى يسقط
+      // العميل فورًا لصوت الجهاز الرجالي بدل صمت طويل، مع تبريد دقيقة.
+      if (e && e.status === 429) {
+        ttsQuotaCooldownUntil = Date.now() + 60000;
+        console.log('tts_route_failed', model, 429);
+        throw e;
+      }
       if (mi === 0 && (!e.status || e.status >= 500)) {
         await new Promise(r => setTimeout(r, 500));
         models.splice(1, 0, model);
@@ -3657,6 +3661,7 @@ function base64ToBytes(b64) {
   return bytes;
 }
 const ttsMemoryCache = new Map();
+const ttsInflight = new Map(); // طلبات متزامنة لنفس النص = توليد واحد
 // عبارات ثابتة مسجلة مسبقًا بصوت رجالي عميق في public/voice: تُخدم من
 // الأصول الثابتة قبل أي حصة توليد، فالتحية والهوية لا تسكتان أبدًا.
 const STATIC_TTS_PHRASES = {
@@ -3673,10 +3678,7 @@ function staticTtsKey(text) {
     .replace(/\s+/g, ' ').trim();
 }
 async function handleTts(cfg, request) {
-  const ip = clientIp(request);
-  if (await rateLimited(cfg, 'tts', ip, TTS_RATE_LIMIT)) {
-    return json(429, { error: 'طلبات صوت كتير في وقت قصير. حاول تاني.' });
-  }
+  // الثابت والمخزّن قبل حد المعدل: لا يستهلكان حصة ولا يُحجبان بـ429.
   const { data, error } = await readJson(request, 16 * 1024);
   if (error) return error;
   const text = cleanTtsText(data && data.text);
@@ -3700,11 +3702,20 @@ async function handleTts(cfg, request) {
     } catch { /* أكمل لمسار التوليد */ }
   }
   try {
-    let audio = text.length <= 160 ? ttsMemoryCache.get(text) : null;
+    let audio = text.length <= 260 ? ttsMemoryCache.get(text) : null;
     if (!audio) {
-      audio = await generateNarrationAudio(cfg, null, text);
-      if (text.length <= 160) {
-        if (ttsMemoryCache.size >= 40) ttsMemoryCache.delete(ttsMemoryCache.keys().next().value);
+      const ip = clientIp(request);
+      if (!ttsInflight.has(text) &&
+          await rateLimited(cfg, 'tts', ip, TTS_RATE_LIMIT)) {
+        return json(429, { error: 'طلبات صوت كتير في وقت قصير. حاول تاني.' });
+      }
+      if (!ttsInflight.has(text)) {
+        ttsInflight.set(text, generateNarrationAudio(cfg, null, text)
+          .finally(() => ttsInflight.delete(text)));
+      }
+      audio = await ttsInflight.get(text);
+      if (text.length <= 260) {
+        if (ttsMemoryCache.size >= 80) ttsMemoryCache.delete(ttsMemoryCache.keys().next().value);
         ttsMemoryCache.set(text, audio);
       }
     }
