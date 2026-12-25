@@ -1327,6 +1327,181 @@ function calcReplyText(messages) {
   }
 }
 
+/* محوّل وحدات فوري محلي: طول ووزن وحجم ومساحة وحرارة وسرعة ووقت وبيانات وقدرة.
+ * يعمل فقط بقصد تحويل صريح (حوّل/كام/يساوي/بالوحدة/فيه كام) ووحدتين معروفتين،
+ * حتى لا يخطف شراءً أو سعرًا أو كلامًا عامًا فيه أرقام ووحدات.
+ * العملات مستبعدة عمدًا: أسعارها حية ولا تُخترع هنا. */
+const UNIT_DEFS = [
+  // [الفئة, الاسم المعروض, معامل التحويل للوحدة الأساسية, أسماء مستعارة بعد التطبيع]
+  ['length', 'مليمتر', 0.001, ['مليمتر', 'ملليمتر', 'مم', 'mm']],
+  ['length', 'سنتيمتر', 0.01, ['سنتيمتر', 'سنتيمترات', 'سم', 'cm']],
+  ['length', 'متر', 1, ['متر', 'امتار', 'أمتار', 'm']],
+  ['length', 'كيلومتر', 1000, ['كيلومتر', 'كيلومترات', 'كيلو متر', 'كم', 'km']],
+  ['length', 'بوصة', 0.0254, ['بوصه', 'بوصات', 'انش', 'inch', 'inches']],
+  ['length', 'قدم', 0.3048, ['قدم', 'اقدام', 'feet', 'foot', 'ft']],
+  ['length', 'ياردة', 0.9144, ['يارده', 'ياردات', 'yard', 'yards']],
+  ['length', 'ميل', 1609.344, ['ميل', 'اميال', 'mile', 'miles']],
+  ['weight', 'جرام', 0.001, ['جرام', 'جرامات', 'غرام', 'غرامات', 'جم', 'gram', 'grams', 'g']],
+  ['weight', 'كيلوجرام', 1, ['كيلوجرام', 'كيلوجرامات', 'كيلو جرام', 'كيلو غرام', 'كجم', 'kg']],
+  ['weight', 'طن', 1000, ['طن', 'اطنان', 'ton', 'tons']],
+  ['weight', 'رطل', 0.45359237, ['رطل', 'ارطال', 'باوند', 'pound', 'pounds', 'lb', 'lbs']],
+  ['weight', 'أونصة', 0.028349523125, ['اونصه', 'اونصات', 'ounce', 'ounces', 'oz']],
+  ['volume', 'مليلتر', 0.001, ['مليلتر', 'مللي لتر', 'مل', 'ml']],
+  ['volume', 'لتر', 1, ['لتر', 'لترات', 'liter', 'liters', 'litre', 'l']],
+  ['volume', 'جالون', 3.785411784, ['جالون', 'جالونات', 'gallon', 'gallons']],
+  ['area', 'سنتيمتر مربع', 0.0001, ['سنتيمتر مربع', 'سم مربع']],
+  ['area', 'متر مربع', 1, ['متر مربع', 'امتار مربعه']],
+  ['area', 'كيلومتر مربع', 1000000, ['كيلومتر مربع', 'كم مربع']],
+  ['area', 'فدان', 4200, ['فدان', 'افدنه', 'feddan']],
+  ['area', 'قيراط', 175, ['قيراط', 'قراريط']],
+  ['area', 'هكتار', 10000, ['هكتار', 'hectare']],
+  ['area', 'إيكر', 4046.8564224, ['ايكر', 'acre', 'acres']],
+  ['time', 'ثانية', 1, ['ثانيه', 'ثواني', 'second', 'seconds']],
+  ['time', 'دقيقة', 60, ['دقيقه', 'دقايق', 'دقائق', 'minute', 'minutes']],
+  ['time', 'ساعة', 3600, ['ساعه', 'ساعات', 'hour', 'hours']],
+  ['time', 'يوم', 86400, ['يوم', 'ايام', 'day', 'days']],
+  ['time', 'أسبوع', 604800, ['اسبوع', 'اسابيع', 'week', 'weeks']],
+  ['speed', 'كيلومتر في الساعة', 1, ['كيلومتر في الساعه', 'كم في الساعه', 'كم/ساعه', 'km/h', 'kmh']],
+  ['speed', 'متر في الثانية', 3.6, ['متر في الثانيه', 'م/ثانيه', 'm/s']],
+  ['speed', 'ميل في الساعة', 1.609344, ['ميل في الساعه', 'mph']],
+  ['data', 'بايت', 1, ['بايت', 'byte', 'bytes']],
+  ['data', 'كيلوبايت', 1024, ['كيلوبايت', 'kb']],
+  ['data', 'ميجابايت', 1024 ** 2, ['ميجابايت', 'ميغابايت', 'ميجا', 'mb']],
+  ['data', 'جيجابايت', 1024 ** 3, ['جيجابايت', 'جيغابايت', 'جيجا', 'gb']],
+  ['data', 'تيرابايت', 1024 ** 4, ['تيرابايت', 'تيرا', 'tb']],
+  ['power', 'وات', 1, ['وات', 'watt', 'watts']],
+  ['power', 'كيلووات', 1000, ['كيلووات', 'كيلو وات', 'kw']],
+  ['power', 'حصان', 745.699872, ['حصان', 'احصنه', 'hp']],
+  ['temp', 'درجة مئوية', 1, ['درجه ميويه', 'ميويه', 'ميوي', 'سيليزيوس', 'سليزيوس', 'celsius']],
+  ['temp', 'درجة فهرنهايت', 1, ['درجه فهرنهايت', 'فهرنهايت', 'fahrenheit']],
+  ['temp', 'كلفن', 1, ['كلفن', 'kelvin']],
+];
+const UNIT_ALIAS_MAP = new Map();
+for (const [cat, name, factor, aliases] of UNIT_DEFS) {
+  for (const a of aliases) UNIT_ALIAS_MAP.set(a, { cat, name, factor });
+}
+// «كيلو» وحدها ملتبسة: كيلومتر أو كيلوجرام، تُحسم من فئة الوحدة الأخرى
+const UNIT_KILO = { cat: 'kilo', name: 'كيلو', factor: 1 };
+const UNIT_ALIASES_SORTED = [...UNIT_ALIAS_MAP.keys(), 'كيلو']
+  .sort((a, b) => b.length - a.length)
+  .map((a) => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const UNIT_RE = new RegExp(
+  '(?<![ء-يa-z0-9])(?:ال)?(' + UNIT_ALIASES_SORTED.join('|') + ')(?![ء-يa-z0-9])', 'g');
+const UNIT_BLOCK_WORDS = /(بكام|سعر|اشتر|للبيع|بيع|جنيه|دولار|ريال|درهم|يورو|خصم|تخفيض|متجر|منتج|صلاه|اذان|الفجر|المغرب|العشاء|مين عمل|عملك|اسمك)/;
+function unitConvertValue(value, from, to) {
+  if (from.cat === 'temp') {
+    const c = from.name === 'درجة مئوية' ? value
+      : from.name === 'درجة فهرنهايت' ? (value - 32) * 5 / 9
+      : value - 273.15;
+    return to.name === 'درجة مئوية' ? c
+      : to.name === 'درجة فهرنهايت' ? c * 9 / 5 + 32
+      : c + 273.15;
+  }
+  return value * from.factor / to.factor;
+}
+function unitReplyText(messages) {
+  const raw = lastUserText(messages);
+  if (!raw || raw.length > 200) return null;
+  let t = calcNormalize(raw).replace(/\s+/g, ' ').trim();
+  if (!t || UNIT_BLOCK_WORDS.test(t)) return null;
+  t = t.replace(/[؟?!،؛«»"']/g, ' ')
+    .replace(/م\^2/g, 'متر مربع').replace(/سم\^2/g, 'سم مربع').replace(/كم\^2/g, 'كم مربع')
+    .replace(/\s+/g, ' ').trim();
+  // قصد تحويل صريح لا بد منه
+  const hasVerb = /(?<![ء-ي])(?:حول|حوّل|تحويل|حولها|حوله)(?![ء-ي])/.test(t);
+  const hasHowMany = /(?<![ء-ي])(?:كام|كم)(?![ء-ي])/.test(t);
+  const hasEquals = /يساوي|=/.test(t);
+  const hasContains = /(?<![ء-ي])فيه|فيها/.test(t);
+  // كل الوحدات المعروفة بمواضعها (الأطول أولًا عند كل موضع)
+  const units = [];
+  UNIT_RE.lastIndex = 0;
+  let m;
+  while ((m = UNIT_RE.exec(t)) !== null) {
+    const alias = m[1];
+    // «بالكيلو/بالمتر»: الباء الملتصقة قصد تحويل، وتُحسب الوحدة رغم التصاقها
+    units.push({ alias, start: m.index, end: m.index + alias.length,
+      unit: alias === 'كيلو' ? UNIT_KILO : UNIT_ALIAS_MAP.get(alias) });
+  }
+  // صيغ ملتصقة «بالوحدة/للوحدة/لوحدة» لا يلتقطها حد الكلمة؛ تُدمج دائمًا
+  // والأطول يكسب عند التداخل (لكيلو جرام وحدة واحدة لا كيلو + جرام).
+  {
+    const balRe = new RegExp('(?<![ء-ي])(?:بال|لل|ل)(' + UNIT_ALIASES_SORTED.join('|') + ')(?![ء-يa-z0-9])', 'g');
+    let bm;
+    while ((bm = balRe.exec(t)) !== null) {
+      const alias = bm[1];
+      units.push({ alias, start: bm.index, end: bm.index + bm[0].length,
+        unit: alias === 'كيلو' ? UNIT_KILO : UNIT_ALIAS_MAP.get(alias), bal: true });
+    }
+    units.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+    const merged = [];
+    for (const u of units) {
+      if (merged.some((x) => u.start < x.end && x.start < u.end)) continue;
+      merged.push(u);
+    }
+    units.length = 0;
+    units.push(...merged);
+  }
+  if (units.length !== 2) {
+    if (hasVerb && units.length === 1 && /\d/.test(t)) {
+      return 'حاضر يا حبيبي ♥️ قولي أحولها لإيه بالظبط، زي: حوّل 5 كيلومتر لمتر، أو 100 درجة مئوية لفهرنهايت.';
+    }
+    return null;
+  }
+  const hasBal = units.some((u) => u.bal);
+  if (!hasVerb && !hasHowMany && !hasEquals && !hasContains && !hasBal) return null;
+  // الأرقام: واحد فقط، أو كسر مصري (نص/ربع/تلت) قبل الوحدة، أو واحد ضمني
+  const numbers = [...t.matchAll(/(?<!\d)-?\d+(?:\.\d+)?(?!\d)/g)]
+    .map((n) => ({ value: Number(n[0]), start: n.index, end: n.index + n[0].length }));
+  if (numbers.length > 1) return null;
+  let value = null, source = null, target = null;
+  if (numbers.length === 1) {
+    value = numbers[0].value;
+    // الوحدة المصدر هي أول وحدة بعد الرقم مباشرة
+    const after = units.filter((u) => u.start >= numbers[0].end && u.start - numbers[0].end <= 3);
+    if (!after.length) return null;
+    source = after[0];
+    target = units.find((u) => u !== source);
+  } else {
+    const frac = t.match(/(?<![ء-ي])(نص|نصف|ربع|تلت|ثلث)(?![ء-ي])/);
+    if (frac && frac.index < units[0].start && units[0].start - (frac.index + frac[0].length) <= 3) {
+      value = frac[1] === 'ربع' ? 0.25 : (frac[1] === 'تلت' || frac[1] === 'ثلث') ? 1 / 3 : 0.5;
+      source = units[0]; target = units[1];
+    } else if (hasHowMany && t.indexOf('كام') < units[0].start || hasHowMany && /كم/.test(t.slice(0, units[0].start))) {
+      // «كام سم في المتر»: الهدف أولًا والمصدر واحد ضمني
+      value = 1; target = units[0]; source = units[1];
+    } else if (hasContains) {
+      // «المتر فيه كام سم»
+      value = 1; source = units[0]; target = units[1];
+    } else {
+      return null;
+    }
+  }
+  if (!Number.isFinite(value) || Math.abs(value) > 1e12) {
+    return 'الرقم ده كبير أوي يا حبيبي، جرّب رقم أصغر وأحوله لك على طول.';
+  }
+  // حسم «كيلو» الملتبسة من فئة الطرف الآخر
+  const resolveKilo = (u, other) => {
+    if (u.unit.cat !== 'kilo') return u.unit;
+    if (other.unit.cat === 'length') return UNIT_ALIAS_MAP.get('كيلومتر');
+    if (other.unit.cat === 'weight') return UNIT_ALIAS_MAP.get('كيلوجرام');
+    return null;
+  };
+  const from = resolveKilo(source, target);
+  const to = resolveKilo(target, source);
+  if (!from || !to) return null;
+  if (from.cat !== to.cat) {
+    return `دي وحدات مختلفة يا حبيبي، ${from.name} ما تتحولش لـ${to.name} مباشرة. قولي وحدة من نفس النوع وأحولها لك.`;
+  }
+  const result = unitConvertValue(value, from, to);
+  if (!Number.isFinite(result) || Math.abs(result) > 1e15) {
+    return 'الناتج كبير أوي يا حبيبي، جرّب رقم أصغر وأحوله لك على طول.';
+  }
+  const vFmt = formatCalcNumber(value);
+  const rFmt = formatCalcNumber(result);
+  const approx = vFmt.approx || rFmt.approx ? ' تقريبًا' : '';
+  return `${vFmt.text} ${from.name} = ${rFmt.text} ${to.name}${approx} يا حبيبي ♥️`;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -1682,6 +1857,16 @@ async function handleChat(cfg, request) {
       usage: user ? await getUsage(cfg, user.id) : null,
     });
   }
+  // محوّل الوحدات الفوري: محلي قبل تسجيل الدخول والحد وأي مزود،
+  // وبعد الصلاة والتاريخ والصانع والحاسبة حتى لا يخطف أسئلتهم أبدًا.
+  const unitReply = unitReplyText(sanitized);
+  if (unitReply) {
+    return json(200, {
+      reply: unitReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   const greetReply = greetingReplyText(sanitized);
   if (greetReply) {
     return json(200, { reply: greetReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
@@ -1911,10 +2096,11 @@ async function parseMediaRequest(cfg, request, kind) {
     return { error: json(503, { error: kind === 'image' ? 'إنشاء الصور مش متاح دلوقتي.' : 'إنشاء الفيديو مش متاح دلوقتي.' }) };
   }
   const options = sanitizeImageOptions(data && data.options);
+  const videoOptions = sanitizeVideoOptions(data && data.videoOptions);
   const imageDataUrl = kind === 'image' && data && typeof data.imageDataUrl === 'string' &&
     /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/.test(data.imageDataUrl) &&
     data.imageDataUrl.length <= 8 * 1024 * 1024 ? data.imageDataUrl : null;
-  return { ip, user, prompt, byok, options, imageDataUrl };
+  return { ip, user, prompt, byok, options, videoOptions, imageDataUrl };
 }
 
 /* حجز حصة وسائط قبل نداء المزود، مع استرداد عند الفشل. */
@@ -2206,7 +2392,7 @@ async function verifyGeneratedImage(cfg, image, original, englishPrompt, apiKey)
           ] }],
           generationConfig: { temperature: 0, maxOutputTokens: 160 },
         }),
-      }, 45000, 1024 * 1024);
+      }, 20000, 1024 * 1024);
     const text = geminiReplyText(res);
     const m = text.match(/\{[\s\S]*\}/);
     if (!m) return null;
@@ -2227,7 +2413,7 @@ async function pollinationsClassicImage(cfg, prompt, seed, options) {
   const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
     `?width=${aspectDims(options, 1024)[0]}&height=${aspectDims(options, 1024)[1]}&seed=${useSeed}&safe=true&model=flux`;
   try {
-    const { buffer, mimeType } = await fetchProviderBinary(url, {}, 120000, 8 * 1024 * 1024);
+    const { buffer, mimeType } = await fetchProviderBinary(url, {}, 75000, 8 * 1024 * 1024);
     if (!mimeType.startsWith('image/')) {
       throw Object.assign(new Error('provider_no_image'), { status: 502 });
     }
@@ -2267,7 +2453,7 @@ async function geminiImage(cfg, apiKey, prompt) {
         generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
       }),
     },
-    120000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
+    45000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
   );
   const parts = (((res.candidates || [])[0] || {}).content || {}).parts || [];
   for (const part of parts) {
@@ -2298,7 +2484,7 @@ async function geminiImageEdit(cfg, apiKey, prompt, imageDataUrl) {
         generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
       }),
     },
-    120000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
+    45000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
   );
   const parts = (((res.candidates || [])[0] || {}).content || {}).parts || [];
   for (const part of parts) {
@@ -2319,7 +2505,7 @@ async function openaiImage(cfg, apiKey, prompt, options) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ model: cfg.openaiImageModel, prompt, n: 1, size: aspectDims(options, 1536).join('x') }),
     },
-    120000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
+    45000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
   );
   const b64 = res && Array.isArray(res.data) && res.data[0] ? res.data[0].b64_json : '';
   if (!validBase64(b64, MAX_IMAGE_B64_CHARS)) {
@@ -2421,7 +2607,7 @@ async function handleImage(cfg, request) {
 /* بديل فيديو مجاني مؤقتًا بمفتاح واحد شرعي: موديل Flash بسعر تجريبي
  * صفر حاليًا حسب وثائق الخدمة، 720P و4–12 ثانية ووظيفة غير متزامنة.
  * إن انتهى العرض أو غاب المفتاح ننتقل للبدائل الأخرى بلا دفع تلقائي. */
-async function agnesVideoStart(cfg, prompt) {
+async function agnesVideoStart(cfg, prompt, options) {
   const seconds = String(Math.min(12, Math.max(4, cfg.videoDurationSec || 5)));
   const res = await fetchProviderJson('https://apihub.agnes-ai.com/v1/videos', {
     method: 'POST',
@@ -2432,7 +2618,7 @@ async function agnesVideoStart(cfg, prompt) {
       mode: 'text',
       seconds,
       size: '720P',
-      aspect_ratio: '16:9',
+      aspect_ratio: videoAspectRatio(options),
       seed: Math.floor(Math.random() * 1000000000),
       n: 1,
     }),
@@ -2523,7 +2709,7 @@ async function pollinationsGenVideoStatus(cfg, providerJobId) {
 /* فيديو قصير عبر Gemini (Interactions API). متزامن: الطلب نفسه ينتظر
  * النتيجة ثم تُحفظ مقسمة في D1 ويرجع رقم وظيفة جاهزة للاستطلاع، لأن
  * Workers لا يضمن إكمال عمل طويل بعد إرسال الرد. */
-async function geminiVideo(cfg, apiKey, prompt) {
+async function geminiVideo(cfg, apiKey, prompt, options) {
   const res = await fetchProviderJson(
     'https://generativelanguage.googleapis.com/v1beta/interactions',
     {
@@ -2535,12 +2721,12 @@ async function geminiVideo(cfg, apiKey, prompt) {
         response_format: {
           type: 'video',
           duration: cfg.videoDurationSec + 's',
-          aspect_ratio: '16:9',
+          aspect_ratio: videoAspectRatio(options),
           resolution: '720p',
         },
       }),
     },
-    300000, MAX_VIDEO_B64_CHARS + 1024 * 1024,
+    120000, MAX_VIDEO_B64_CHARS + 1024 * 1024,
   );
   const candidates = [];
   if (res && res.output_video) candidates.push(res.output_video);
@@ -2793,6 +2979,96 @@ function videoErrorMessage(status) {
         : 'حصلت مشكلة أثناء إنشاء الفيديو. حاول تاني بعد شوية.';
 }
 
+
+/* استوديو الفيديو: أنواع/تنسيقات/كاميرا تثري وصف المشهد الإنجليزي. */
+const VIDEO_GENRES = {
+  'anime-film': 'Japanese anime film style, expressive characters, painted backgrounds',
+  cinematic: 'cinematic film look, anamorphic lens, dramatic color grade',
+  realistic: 'photorealistic high quality video, natural lighting',
+  action: 'dynamic action fight choreography, fast camera movement',
+  fantasy: 'epic fantasy world, magical kingdoms, heroic characters',
+  stickman: 'clean stickman animation, bold outlines, simple backgrounds',
+  '2d': '2D hand-drawn animation, flat colors, smooth motion',
+  '3d': 'polished 3D animation render, soft studio lighting',
+  horror: 'dark horror mystery atmosphere, fog, suspenseful lighting',
+  scifi: 'science fiction world, futuristic technology, neon accents',
+  educational: 'clear educational animation, simple diagrams, friendly pacing',
+  ad: 'commercial advertisement style, hero product shots, bright lighting',
+  nature: 'beautiful nature and city scenery, aerial drone shots',
+  story: 'animated story with clear beginning, middle and end',
+  kids: 'colorful kids cartoon, cheerful characters, friendly mood',
+  documentary: 'documentary style, observational camera, natural sound',
+  'music-video': 'music video rhythm, beat-synced cuts, stylish lighting',
+  sports: 'dynamic sports coverage, slow-motion highlights',
+  cooking: 'cooking show style, overhead shots, appetizing close-ups',
+  travel: 'travel film, sweeping landscapes, golden hour light',
+};
+const VIDEO_FORMAT_ASPECT = { shorts: '9:16', 'ad-format': '9:16', square: '1:1', youtube: '16:9', film: '16:9', episode: '16:9' };
+function sanitizeVideoOptions(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const out = {};
+  if (VIDEO_GENRES[raw.genre]) out.genre = raw.genre;
+  if (VIDEO_FORMAT_ASPECT[raw.format]) out.format = raw.format;
+  if (typeof raw.camera === 'string' && /^[a-z-]{2,20}$/.test(raw.camera)) out.camera = raw.camera;
+  if (Array.isArray(raw.features)) out.features = raw.features.filter(f => typeof f === 'string' && /^[a-z0-9-]{2,30}$/.test(f)).slice(0, 20);
+  if (raw.reference && typeof raw.reference === 'object') {
+    const r = raw.reference;
+    out.reference = {
+      pacing: typeof r.pacing === 'string' ? r.pacing.slice(0, 20) : null,
+      avgShotSec: Number.isFinite(r.avgShotSec) ? Math.min(60, Math.max(0.5, r.avgShotSec)) : null,
+      mood: typeof r.mood === 'string' ? r.mood.slice(0, 30) : null,
+      aspect: ['story', 'wide', 'square'].includes(r.aspect) ? r.aspect : null,
+    };
+  }
+  return out;
+}
+function videoOptionsFromPrompt(prompt, given) {
+  const out = { ...(given || {}) };
+  const t = String(prompt || '');
+  if (!out.genre) {
+    const map = [['anime-film', /انمي|أنمي|anime/i], ['stickman', /ستيك مان|stickman/i],
+      ['horror', /رعب|مخيف|غموض/], ['scifi', /خيال علمي|فضاء|روبوت/],
+      ['fantasy', /فانتازيا|مملكه|مملكة|تنين/], ['action', /اكشن|أكشن|قتال|معركه|معركة/],
+      ['cinematic', /سينمائي|سينما/], ['3d', /3d|ثلاثي/], ['2d', /2d|رسوم متحركه|رسوم متحركة/],
+      ['educational', /تعليمي|شرح|درس/], ['ad', /اعلان|إعلان|منتج/],
+      ['realistic', /واقعي|حقيقي/]];
+    for (const [id, re] of map) if (re.test(t)) { out.genre = id; break; }
+  }
+  if (!out.format) {
+    if (/شورتس|ريلز|shorts|reels|ستوري/i.test(t)) out.format = 'shorts';
+    else if (/يوتيوب|youtube/i.test(t)) out.format = 'youtube';
+    else if (/حلقه|حلقة|مسلسل/.test(t)) out.format = 'episode';
+    else if (/فيلم/.test(t)) out.format = 'film';
+  }
+  return out;
+}
+function enrichVideoPrompt(prompt, options) {
+  const o = options || {};
+  let out = String(prompt || '');
+  if (o.genre && VIDEO_GENRES[o.genre]) out += ', ' + VIDEO_GENRES[o.genre];
+  if (o.camera) out += ', camera: ' + o.camera.replace(/-/g, ' ');
+  const f = o.features || [];
+  if (f.includes('consistency')) out += ', keep the same main character design consistent in every shot';
+  if (f.includes('lipsync') || f.includes('talking') || f.includes('dialogue')) out += ', talking characters with natural lip sync and facial expressions';
+  if (f.includes('transitions')) out += ', smooth transitions between shots';
+  if (f.includes('vfx')) out += ', impressive visual effects';
+  if (f.includes('4k')) out += ', ultra detailed 4K quality';
+  if (o.reference) {
+    out += ', editing style inspired by a reference video (style only, original content): ' +
+      (o.reference.pacing ? 'pacing ' + o.reference.pacing + ', ' : '') +
+      (o.reference.avgShotSec ? 'average shot about ' + o.reference.avgShotSec + ' seconds, ' : '') +
+      (o.reference.mood ? 'color mood ' + o.reference.mood : '');
+  }
+  const aspect = VIDEO_FORMAT_ASPECT[o.format] || (o.reference && o.reference.aspect === 'story' ? '9:16' : o.reference && o.reference.aspect === 'square' ? '1:1' : null);
+  if (aspect) out += ', aspect ratio ' + aspect;
+  return out;
+}
+function videoAspectRatio(options) {
+  const o = options || {};
+  return VIDEO_FORMAT_ASPECT[o.format] ||
+    (o.reference && o.reference.aspect === 'story' ? '9:16' : o.reference && o.reference.aspect === 'square' ? '1:1' : '16:9');
+}
+
 async function handleVideo(cfg, request) {
   const ctx = await parseMediaRequest(cfg, request, 'video');
   if (ctx.error) return ctx.error;
@@ -2809,7 +3085,8 @@ async function handleVideo(cfg, request) {
   const now = Date.now();
   const narration = videoNarrationText(ctx.prompt);
   const apiKey = ctx.byok ? ctx.byok.apiKey : null;
-  const englishPrompt = await translateMediaPrompt(cfg, ctx.prompt, 'video', apiKey);
+  const vOpts = videoOptionsFromPrompt(ctx.prompt, ctx.videoOptions);
+  const englishPrompt = enrichVideoPrompt(await translateMediaPrompt(cfg, ctx.prompt, 'video', apiKey), vOpts);
   const audioPrompt = videoPromptWithAudio(englishPrompt, narration);
   await saveVideoMeta(cfg, jobId, ctx.prompt, narration);
   const insertJob = async (provider, providerJobId, status, mime) => {
@@ -2828,10 +3105,10 @@ async function handleVideo(cfg, request) {
   // المدفوع أخيرًا. تشخيص حي سابق: الأخير بلا فوترة يفشل، وبديل
   // المفتاح بلا رصيد يفشل، فلا نعتمد عليهما وحدهما ولا ندفع تلقائيًا.
   const attempts = ctx.byok
-    ? [{ id: 'gemini', run: async () => storeDone('gemini', await geminiVideo(cfg, ctx.byok.apiKey, audioPrompt)) }]
+    ? [{ id: 'gemini', run: async () => storeDone('gemini', await geminiVideo(cfg, ctx.byok.apiKey, audioPrompt, vOpts)) }]
     : [
         ...(cfg.agnesKey ? [{ id: 'agnes', run: async () => {
-          const started = await agnesVideoStart(cfg, audioPrompt);
+          const started = await agnesVideoStart(cfg, audioPrompt, vOpts);
           if (started.done) await storeDone('agnes', started.done);
           else await insertJob('agnes', started.providerJobId, 'pending', null);
         } }] : []),
@@ -2841,7 +3118,7 @@ async function handleVideo(cfg, request) {
           else await insertJob('pollinations', started.providerJobId, 'pending', null);
         } }] : []),
         ...(cfg.geminiKey && cfg.geminiVideoModel ? [{ id: 'gemini', run: async () =>
-          storeDone('gemini', await geminiVideo(cfg, cfg.geminiKey, audioPrompt)) }] : []),
+          storeDone('gemini', await geminiVideo(cfg, cfg.geminiKey, audioPrompt, vOpts)) }] : []),
       ];
   let lastError = null;
   for (const attempt of attempts) {
@@ -3049,4 +3326,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { greetingReplyText, calcReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS };
+export const __test = { greetingReplyText, calcReplyText, unitReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
