@@ -1467,7 +1467,7 @@ if(!jobId||!sd)return;
 try{
 const slim={status:'done',verified:sd.verified};
 if(sd.image)slim.image=sd.image; if(sd.video)slim.video=sd.video; if(sd.audio)slim.audio=sd.audio; if(sd.svg)slim.svg=sd.svg;
-const raw=JSON.stringify(slim); if(raw.length>2500000)return;
+const raw=JSON.stringify(slim); idbMediaPut(jobId,{kind,sd:slim,ts:Date.now()}); if(raw.length>2500000)return;
 let all={}; try{all=JSON.parse(localStorage.getItem('aimoMediaResults')||'{}');}catch(e){}
 all[jobId]={kind,sd:slim,ts:Date.now()};
 const keys=Object.keys(all).sort((a,b)=>(all[b].ts||0)-(all[a].ts||0));
@@ -1479,17 +1479,26 @@ catch(e){keys.slice(1).forEach(k=>delete all[k]);try{localStorage.setItem('aimoM
 function cachedMediaResult(jobId){
 try{const all=JSON.parse(localStorage.getItem('aimoMediaResults')||'{}');return all[jobId]||null;}catch(e){return null;}
 }
+function idbMedia(){return new Promise((res,rej)=>{try{const r=indexedDB.open('aimoMedia',1);r.onupgradeneeded=()=>r.result.createObjectStore('results');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
+async function idbMediaPut(jobId,val){try{const db=await idbMedia();await new Promise((res,rej)=>{const tx=db.transaction('results','readwrite');tx.objectStore('results').put(val,jobId);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}catch(e){}}
+async function idbMediaGet(jobId){try{const db=await idbMedia();return await new Promise((res,rej)=>{const rq=db.transaction('results').objectStore('results').get(jobId);rq.onsuccess=()=>res(rq.result||null);rq.onerror=()=>rej(rq.error);});}catch(e){return null;}}
+function mediaSrc(x){if(!x)return '';if(typeof x==='string')return x;return x.dataUrl||x.url||(x.data?'data:'+(x.mimeType||'application/octet-stream')+';base64,'+x.data:'');}
+async function localVideoFallback(bubble,prompt){
+try{if(window.AimoReady)await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,30000))]);}catch(e){}
+try{const plan=window.AimioCore&&AimioCore.planVideo?AimioCore.planVideo(prompt||'فيديو AIMO'):null;
+if(plan&&window.AimioVideoEngine){bubble.innerHTML='ده فيديوك عملته لك على الجهاز بمشاهد متحركة وتعليق صوتي';await AimioVideoEngine.makeVideo(plan,bubble);return !!bubble.querySelector('video,canvas');}}catch(e){}
+return false;}
 function renderMediaResult(bubble,kind,sd,jobId){
 if(jobId){cacheMediaResult(jobId,kind,sd);try{store.updateMediaByJob(jobId,{status:'done'});}catch(e){}}
-if(kind==='image'&&sd.svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+sd.svg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sd.svg)+'">تنزيل الصورة</a>';return;}
-if(kind==='image'&&sd.image){bubble.innerHTML=(sd.verified===false?'الصورة جاهزة شوفها وقولي لو عايز تعديل':'دي صورتك')+'<img class="media-out" alt="صورة AIMO" src="'+sd.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+sd.image.dataUrl+'">تنزيل الصورة</a>';return;}
-if(kind==='video'&&sd.video){const hasAudio=Boolean(sd.audio&&sd.audio.dataUrl);
-bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline src="'+sd.video.dataUrl+'"></video>'+(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+sd.audio.dataUrl+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div>':'')+'<a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>';
+if(kind==='image'&&sd.svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+sd.svg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sd.svg)+'">تنزيل الصورة</a>';return true;}
+if(kind==='image'&&mediaSrc(sd.image)){const src=mediaSrc(sd.image);bubble.innerHTML=(sd.verified===false?'الصورة جاهزة شوفها وقولي لو عايز تعديل':'دي صورتك')+'<img class="media-out" alt="صورة AIMO" src="'+src+'"><a class="media-dl" download="aimo-image" href="'+src+'">تنزيل الصورة</a>';return true;}
+if(kind==='video'&&mediaSrc(sd.video)){const vsrc=mediaSrc(sd.video),asrc=mediaSrc(sd.audio);const hasAudio=Boolean(asrc);
+bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline preload="metadata" src="'+vsrc+'"></video>'+(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+asrc+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div>':'')+'<a class="media-dl" download="aimo-video.mp4" href="'+vsrc+'">تنزيل الفيديو</a>';
 const vid=bubble.querySelector('.aimio-video'),aud=bubble.querySelector('.aimio-video-audio');
 if(vid&&aud){const sync=()=>{if(Math.abs(aud.currentTime-vid.currentTime)>0.35)aud.currentTime=vid.currentTime;};
 vid.addEventListener('play',()=>{sync();aud.play().catch(()=>{});});vid.addEventListener('pause',()=>aud.pause());
-vid.addEventListener('seeking',sync);vid.addEventListener('timeupdate',sync);vid.addEventListener('ended',()=>{aud.pause();aud.currentTime=0;});}}
-}
+vid.addEventListener('seeking',sync);vid.addEventListener('timeupdate',sync);vid.addEventListener('ended',()=>{aud.pause();aud.currentTime=0;});}return true;}
+return false;}
 const __aimoPollingJobs=new Set();
 async function pollMediaJob(jobId,kind,bubble,prompt,chatId){
 if(__aimoPollingJobs.has(jobId))return;
@@ -1503,14 +1512,16 @@ const sd=await sr.json().catch(()=>null);
 if(sd&&sd.status==='done'){removeMediaJob(jobId);cacheMediaResult(jobId,kind,sd);
 try{store.updateMediaByJob(jobId,{status:'done'});}catch(e){}
 const live=document.querySelector('[data-job-id="'+jobId+'"]');
-if(live&&live.isConnected)renderMediaResult(live,kind,sd,jobId);
-else if(bubble&&bubble.isConnected)renderMediaResult(bubble,kind,sd,jobId);
+const target=(live&&live.isConnected)?live:((bubble&&bubble.isConnected)?bubble:null);
+if(target){if(!renderMediaResult(target,kind,sd,jobId)&&kind==='video')await localVideoFallback(target,prompt);}
 else toast('نتيجة طلبك جاهزة في دردشتها الأصلية');
 return;}
 if(sd&&sd.status==='error'){removeMediaJob(jobId);
 try{store.updateMediaByJob(jobId,{status:'error'});}catch(e){}
 const live=document.querySelector('[data-job-id="'+jobId+'"]');
-if(live&&live.isConnected)live.textContent='تعذّر إنشاء الوسائط دي، جرّب تاني بوصف أبسط.';
+const target=(live&&live.isConnected)?live:((bubble&&bubble.isConnected)?bubble:null);
+if(target&&kind==='video'&&await localVideoFallback(target,prompt))return;
+if(target)target.textContent='تعذّر إنشاء الوسائط دي، جرّب تاني بوصف أبسط.';
 return;}
 }catch(e){ }
 }
@@ -1519,15 +1530,16 @@ return;}
 async function hydrateMediaBubble(bubble,media){
 if(!bubble||!media||!media.jobId)return;
 const kind=media.kind||'image';
-const cached=cachedMediaResult(media.jobId);
-if(cached&&cached.sd){renderMediaResult(bubble,kind,cached.sd,media.jobId);return;}
-if(media.status==='error'){bubble.textContent='تعذّر إنشاء الوسائط دي، جرّب تاني بوصف أبسط.';return;}
+const cached=cachedMediaResult(media.jobId)||await idbMediaGet(media.jobId);
+if(cached&&cached.sd&&renderMediaResult(bubble,kind,cached.sd,media.jobId))return;
+if(media.status==='error'){if(kind==='video'&&await localVideoFallback(bubble,media.prompt))return;bubble.textContent='تعذّر إنشاء الوسائط دي، جرّب تاني بوصف أبسط.';return;}
+if(String(media.jobId).startsWith('local-')&&kind==='video'){if(await localVideoFallback(bubble,media.prompt))return;}
 bubble.innerHTML='<div class="circle"></div><div>'+(media.status==='done'?'بجيب نتيجتك':'طلبك شغال في الخلفية')+'</div>';
 try{
 const sr=await fetch('/api/media/status?id='+encodeURIComponent(media.jobId));
 const sd=await sr.json().catch(()=>null);
-if(sd&&sd.status==='done'){removeMediaJob(media.jobId);renderMediaResult(bubble,kind,sd,media.jobId);return;}
-if(sd&&sd.status==='error'){removeMediaJob(media.jobId);try{store.updateMediaByJob(media.jobId,{status:'error'});}catch(e){}bubble.textContent='تعذّر إنشاء الوسائط دي، جرّب تاني بوصف أبسط.';return;}
+if(sd&&sd.status==='done'){removeMediaJob(media.jobId);if(renderMediaResult(bubble,kind,sd,media.jobId))return;if(kind==='video'&&await localVideoFallback(bubble,media.prompt||sd.prompt))return;bubble.textContent='النتيجة وصلت بس تعذّر عرضها، جرّب تاني.';return;}
+if(sd&&sd.status==='error'){removeMediaJob(media.jobId);try{store.updateMediaByJob(media.jobId,{status:'error'});}catch(e){}if(kind==='video'&&await localVideoFallback(bubble,media.prompt))return;bubble.textContent='تعذّر إنشاء الوسائط دي، جرّب تاني بوصف أبسط.';return;}
 }catch(e){ }
 pollMediaJob(media.jobId,kind,bubble,media.prompt||'',media.chatId||null);
 }
@@ -1584,7 +1596,7 @@ if(window.AimoReady){try{await Promise.race([window.AimoReady,new Promise(r=>set
 if(kind==='image'){let svg=fallbackSvg;if(!svg&&window.AimioCore&&AimioCore.svgImage){try{const g=AimioCore.svgImage(prompt);svg=g&&g.svg;}catch(err){}}
 if(svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+svg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">تنزيل الصورة</a>';if(!bgJob){const lid='local-'+Date.now();bubble.dataset.jobId=lid;cacheMediaResult(lid,'image',{svg});return {text:'دي صورتك',media:{jobId:lid,kind:'image',status:'done'}};}return {text:'دي صورتك',media:{jobId:bgJob,kind:'image',status:'pending',prompt}};}}
 if(kind==='video'){let plan=localVideo;if(!plan&&window.AimioCore&&AimioCore.planVideo){try{plan=AimioCore.planVideo(prompt);}catch(err){}}
-if(plan&&window.AimioVideoEngine){try{bubble.innerHTML='ده فيديوك عملته لك على الجهاز بمشاهد متحركة وتعليق صوتي';await AimioVideoEngine.makeVideo(plan,bubble);return {text:'ده فيديوك',media:bgJob?{jobId:bgJob,kind:'video',status:'pending',prompt}:null};}catch(err){}}}
+if(plan&&window.AimioVideoEngine){try{bubble.innerHTML='ده فيديوك عملته لك على الجهاز بمشاهد متحركة وتعليق صوتي';await AimioVideoEngine.makeVideo(plan,bubble);if(!bgJob){const lid='local-'+Date.now();bubble.dataset.jobId=lid;return {text:'ده فيديوك',media:{jobId:lid,kind:'video',status:'error',prompt,chatId:mediaChatId}};}return {text:'ده فيديوك',media:{jobId:bgJob,kind:'video',status:'pending',prompt,chatId:mediaChatId}};}catch(err){}}}
 bubble.textContent=(e&&e.name==='AbortError')?'الإنشاء خد وقت طويل أوي، جرّب تاني بوصف أبسط.':((e&&e.message)||'تعذّر إنشاء الوسائط دلوقتي');return {text:bubble.textContent,media:bgJob?{jobId:bgJob,kind,status:'pending',prompt}:null};}
 }
 document.getElementById('f').onsubmit=async e=>{
