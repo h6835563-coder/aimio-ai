@@ -23861,6 +23861,258 @@ return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
 <script>
 (function (root, factory) {
 if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioSquash = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function digits(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+}
+function norm(s) {
+return digits(s).replace(/(٬|,)(?=\d{3}\b)/g, '').replace(/(٫)/g, '.')
+.replace(/[ً-ٰٟـ]/g, '')
+.replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+.replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function int(x) { return Math.round(x).toLocaleString('ar-EG'); }
+function num(x) {
+var r = Math.round(x * 100) / 100;
+return r.toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+}
+function grab(t, re) { var m = t.match(re); return m ? parseFloat(m[1]) : null; }
+var CONCEPTS = [
+['نو ليت|no let', 'النو ليت No Let 🔴',
+'الحكم بيرفض طلب إعادة النقطة وبيعتبر إن الإعاقة ما كانتش تستاهل، فالنقطة بتتحسب على اللي طلبها.\n' +
+'بتتقال لما اللاعب كان بعيد عن الكورة أصلًا، أو ما حاولش يوصلها، أو لف حوالين خصمه من غير داعي.', true],
+['ستروك|stroke', 'الستروك Stroke 🔴',
+'الحكم بيدي النقطة مباشرة للاعب اللي اتعاق، من غير ما النقطة تتعاد.\n' +
+'بيحصل لما الخصم يقف في طريق ضربة كسبانة واضحة، أو ما يعملش مجهود كافي يفضي الطريق بعد ضربته.', true],
+['ليت.*اسكواش|اسكواش.*ليت|يعني ايه ليت', 'الليت Let 🔴',
+'النقطة بتتعاد من غير ما حد يكسبها، لما لاعب يتعاق عن الوصول للكورة أو ضربها بسبب وقفة خصمه، بس من غير ما تكون ضربة كسبانة أكيدة.\n' +
+'الفرق ببساطة: ليت = إعادة، ستروك = نقطة للمعاق، نو ليت = رفض الطلب والنقطة على الطالب.'],
+['بوست|boast', 'البوست Boast 🔴',
+'ضربة بتخبط في الجدار الجانبي الأول وبعدين الجدار الأمامي، فبتغير زاوية الكورة وبتسحب الخصم لقدام على جنب.\n' +
+'البوست الكويس بيعدي فوق التين بمسافة صغيرة وينزل قريب من الجدار الجانبي، والبوست الوحش بيفتح الملعب للخصم.'],
+['دروب.*اسكواش|اسكواش.*دروب|drop shot.*اسكواش', 'الدروب Drop 🔴',
+'ضربة ناعمة قصيرة بتنزل قريب من الجدار الأمامي وفوق التين بحاجة بسيطة، وهدفها تسحب الخصم من ورا لقدام بسرعة.\n' +
+'أخطر دروب هو اللي بيتلعب وانت ثابت والخصم وراك، وغلطته الأشهر إنه يعلى فيبقى هدية سهلة.'],
+['الكيل|كيل شوت|kill.*اسكواش', 'الكيل Kill 🔴',
+'ضربة هجومية قوية وواطية بتنزل بسرعة وتموت قريب من الأرض بعد الجدار الأمامي، وغالبًا بتخلص النقطة.\n' +
+'بتتلعب على الكور العالية أو القصيرة وانت متوازن، ولو اتلعبت من وضع صعب بتروح في التين.'],
+['لوب.*اسكواش|اسكواش.*لوب|lob.*اسكواش', 'اللوب Lob 🔴',
+'ضربة دفاعية عالية وبطيئة بتطلع لفوق وتنزل عميق في آخر الملعب، عشان تكسب وقت وترجع لمكانك على التي.\n' +
+'اللوب الناجح بيعدي فوق مضرب الخصم ويلزق في الجدار الخلفي أو الجانبي.'],
+['الديلي|ديلي.*اسكواش|delay.*اسكواش', 'الديلي Delay 🔴',
+'تأخير ضرب الكورة لحظة وهي في إيدك شكليًا، عشان الخصم يتحرك بدري في اتجاه، وبعدين تضرب في الاتجاه التاني.\n' +
+'سلاح خداع عند المحترفين، وبيعتمد على ثبات المعصم وإنك ما تبينش نيتك بدري.'],
+['منطقه التي|حرف التي|نقطه التي|السيطره علي التي|الوقوف علي التي', 'التي The T 🔴',
+'نقطة تقاطع خط النص مع الخط القصير في قلب الملعب، وهي أحسن مكان تقف فيه بعد كل ضربة لأنها أقرب نقطة لكل الأركان.\n' +
+'اللي بيسيطر على التي بيتحكم في النقطة، وخصمه بيجري حوالين الملعب كله.'],
+['فوليه.*اسكواش|اسكواش.*فوليه|volley.*اسكواش', 'الفوليه Volley 🔴',
+'ضرب الكورة في الهوا قبل ما تنزل على الأرض، وبيستخدم لقطع الكور العالية وتسريع اللعب وسرقة وقت الخصم.\n' +
+'الفوليه الكويس بيتلعب قدام جسمك وانت ثابت على التي، مش وانت بتجري لورا.'],
+['النيك|نيك.*اسكواش|nick.*اسكواش', 'النيك Nick 🔴',
+'الكورة تخبط في خط التقاء الجدار بالأرض أو جدارين ببعض، فبتموت فورًا وما بتقفزش، ودي ضربة كسبانة شبه أكيدة.\n' +
+'النيك بييجي من الدروب أو الكيل المتقن قريب من الجدار الجانبي، وبيتسمى على اسم الشق الصغير بين الجدار والأرض.'],
+['التين|tin.*اسكواش', 'التين Tin 🔴',
+'الشريط اللي تحت الجدار الأمامي وارتفاعه ٤٣ سم، ولو الكورة خبطت فيه أو تحته النقطة بتروح للخصم فورًا، وصوته المعدني بيبين الغلطة.\n' +
+'عشان كده الضربات الهجومية الواطية مخاطرة: قريبة من التين تكسب، وفي التين تخسر.'],
+['ارسال (?:ال)?اسكواش|الارسال في (?:ال)?اسكواش|ازاي ارسل.*اسكواش|قاعده ارسال الاسكواش', 'إرسال الإسكواش 🔴',
+'المرسل بيقف ورا برجل واحدة على الأقل جوه مربع الإرسال، ويرمي الكورة ويضربها بحيث تخبط في الجدار الأمامي فوق خط الإرسال (١٫٧٨ متر) وتنزل في الربع الخلفي المقابل.\n' +
+'عندك محاولة واحدة بس في كل نقطة، والهدف العملي إرسال عالي وملزوق في الجدار الجانبي يصعّب الرد.'],
+['فورهاند.*اسكواش|اسكواش.*فورهاند|forehand.*اسكواش', 'فورهاند الإسكواش 🔴',
+'الضربة الأمامية بوش المضرب، وسرها في الإسكواش المعصم الثابت والمسكة المفتوحة شوية عشان وش المضرب يفضل مفتوح ويرفع الكورة فوق التين.\n' +
+'قابل الكورة جنب جسمك مش قدامه، وكمل الحركة ناحية الجدار الأمامي مش حوالين جسمك.'],
+['باك هاند.*اسكواش|اسكواش.*باك هاند|backhand.*اسكواش', 'باك هاند الإسكواش 🔴',
+'الضربة الخلفية بضهر المضرب، وهي عند أغلب اللاعبين أضعف من الفورهاند، فالخصم الذكي بيضغط عليها في الركن الخلفي.\n' +
+'لف كتفك بدري، وخلي الكوع بعيد عن جسمك، واضرب الكورة وهي قدام رجلك الأمامية.'],
+['حركه الرجلين.*اسكواش|فوت وورك.*اسكواش|footwork.*اسكواش', 'حركة الرجلين في الإسكواش 🔴',
+'الإسكواش لعبة انطلاقات قصيرة: خطوة كبيرة أخيرة وانت بتوصل للكورة (لونج)، وبعدين رجوع سريع للتي قبل ضربة الخصم.\n' +
+'الغلطة الأشهر إنك تتفرج على ضربتك بدل ما ترجع لمكانك، فتتأخر عن الكورة اللي بعدها.'],
+['مصر.*اسكواش|اسكواش.*مصر|ابطال الاسكواش|ابطال مصر.*اسكواش', 'مصر والإسكواش 🔴',
+'مصر من أقوى دول العالم تاريخيًا في الإسكواش، رجالًا وسيدات، وأبطالها حاضرين في صدارة التصنيف العالمي من سنين طويلة.\n' +
+'من أشهر الأسماء تاريخيًا عمرو شبانة ورامي عاشور ومحمد الشوربجي ونور الشربيني ونوران جوهر.\n' +
+'دي معلومة عامة تاريخية، مش نتائج حية ولا تصنيف النهارده.'],
+['تسخين الكوره|تسخين كوره الاسكواش|الكوره بارده.*اسكواش', 'تسخين كورة الإسكواش 🔴',
+'كورة الإسكواش مطاطية وباردة بطبيعتها، فبتنط قليل وهي باردة، ولازم تتسخن بضربات متتالية قبل الماتش عشان نطتها تبقى طبيعية.\n' +
+'عشان كده اللاعبين بيضربوا الكورة على الجدار دقايق قبل اللعب، ولو الملعب بارد الكورة بتموت أسرع.']
+];
+var QUIZ = [
+{ q: 'شوط الإسكواش بيتحسم عند كام نقطة؟', a: ['١١', '11', 'حداشر'] },
+{ q: 'مباراة الإسكواش بتتكسب بكام شوط؟', a: ['٣', '3', 'تلات', 'ثلاث'] },
+{ q: 'ارتفاع التين كام سم؟', a: ['٤٣', '43'] },
+{ q: 'طول ملعب الإسكواش كام متر؟', a: ['٩٫٧٥', '9.75'] },
+{ q: 'قطر كورة الإسكواش كام ملليمتر؟', a: ['٤٠', '40'] },
+{ q: 'الكورة اللي عليها نقطتين صفرا معمولة لمين؟', a: ['محترف', 'المحترفين'] },
+{ q: 'الضربة اللي بتخبط في الجدار الجانبي قبل الأمامي اسمها إيه؟', a: ['بوست', 'boast'] },
+{ q: 'مكان الوقوف المثالي في قلب الملعب اسمه حرف إيه؟', a: ['التي', 't'] },
+{ q: 'لما الحكم يدي النقطة مباشرة للاعب اللي اتعاق اسمها إيه؟', a: ['ستروك', 'stroke'] },
+{ q: 'خط الإرسال على الجدار الأمامي ارتفاعه كام متر؟', a: ['١٫٧٨', '1.78'] }
+];
+function menu() {
+return '🔴 أدوات الإسكواش (محلية، من غير نتائج حية):\n' +
+'• نتيجة شوط: «النتيجة 11-9 في الإسكواش خلص الشوط؟»\n' +
+'• نتيجة مباراة: «المباراة 3-1 في الإسكواش خلصت؟»\n' +
+'• نسبة فوز: «كسبت 14 ماتش من 20 نسبة الفوز كام في الإسكواش»\n' +
+'• مقاسات: «مقاس ملعب الإسكواش» و«مواصفات كورة الإسكواش»\n' +
+'• مضرب: «وزن مضرب الإسكواش» و«شد أوتار مضرب الإسكواش 25 رطل بالكيلو كام»\n' +
+'• سعرات: «وزني 70 كيلو لعبت إسكواش ساعة سعرات كام»\n' +
+'• مفاهيم: الليت والستروك والنو ليت، البوست، الدروب، الكيل، التي، التين\n' +
+'• «اختبار إسكواش» لعشر أسئلة\n' +
+'مفيش هنا نتائج حية ولا أسعار، الحسابات من أرقامك انت وبقواعد اللعبة المعلنة.';
+}
+function detect(raw, session) {
+var t = norm(raw);
+if (!t) return null;
+if (session && session.squashQuiz) {
+var quiz = session.squashQuiz;
+if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+session.squashQuiz = null;
+return '🔴 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار إسكواش» لو عايز تبدأ من جديد.';
+}
+var cur = QUIZ[quiz.index];
+var ok = cur.a.some(function (a) { return t.indexOf(norm(a)) !== -1; });
+var feedback;
+if (ok) { quiz.score++; feedback = '✅ صح!'; }
+else feedback = '❌ مش بالظبط، الإجابة: ' + cur.a[0] + '.';
+quiz.index++;
+if (quiz.index >= QUIZ.length) {
+var finalScore = quiz.score;
+session.squashQuiz = null;
+return feedback + '\n🏁 خلص الاختبار! نتيجتك ' + int(finalScore) + ' من ' + int(QUIZ.length) + '.' +
+(finalScore >= 8 ? ' مستوى نجم 🏆' : finalScore >= 5 ? ' كويس، كمل تدريب 💪' : ' بداية حلوة، اسألني عن أي مفهوم ونشرحه سوا 🔴');
+}
+return feedback + '\nالسؤال ' + int(quiz.index + 1) + ' من ' + int(QUIZ.length) + ': ' + QUIZ[quiz.index].q;
+}
+var squashWord = /(اسكواش|squash)/.test(t);
+if (/(ادوات الاسكواش|مساعد الاسكواش|ادوات اسكواش)/.test(t)) return menu();
+if (/(اختبار اسكواش|اختبار الاسكواش|اختبرني في الاسكواش)/.test(t)) {
+if (session) session.squashQuiz = { index: 0, score: 0 };
+return '🔴 يلا بينا! اختبار إسكواش من ' + int(QUIZ.length) + ' أسئلة، جاوب برقم أو كلمة، وقول «إلغاء» لو عايز توقف.\nالسؤال ١ من ' + int(QUIZ.length) + ': ' + QUIZ[0].q;
+}
+if (/(صوره|ارسم|اعمل صوره|فيديو)/.test(t)) return null;
+if (/(سعر(?!ات)|بكام|اشتري|احجز|تذكره|تذاكر)/.test(t)) return null;
+if (/(نتيجه|ماتش|مباراه).*(النهارده|امبارح|بكره|مباشر|لايف|دلوقتي)/.test(t) || /(مين كسب|مين فاز النهارده)/.test(t)) return null;
+if (/(مراهن|راهن|توقع.*نتيجه|مين هيكسب)/.test(t)) return null;
+if (/(ابعت|ارسل|ارسال).*(رساله|واتساب|ايميل|رسايل)/.test(t) || /(رساله|رسايل).*(واتساب|ابعت|ارسل)/.test(t)) return null;
+if (/(طقس|الجو).*(بكره|النهارده|هيبقي)/.test(t)) return null;
+if (!squashWord && /(تنس الطاوله|تنس طاوله|بينج بونج|table tennis|ping pong|تنس)/.test(t)) return null;
+var mm0 = t.match(/(\d+)\s*[-–]\s*(\d+)/);
+if (squashWord && !/نسبه الفوز/.test(t) && /(مباراه|ماتش|اشواط)/.test(t) && (mm0 || /(خلص|انتهي|نتيجه المباراه|نتيجه الماتش)/.test(t))) {
+var mm = mm0;
+if (mm) {
+var ma = parseInt(mm[1], 10), mb = parseInt(mm[2], 10);
+var mhi = Math.max(ma, mb), mlo = Math.min(ma, mb);
+if (mhi > 3 || (mhi === 3 && mlo > 2)) {
+return '🔴 دي مش نتيجة مباراة إسكواش صحيحة: ' + int(ma) + '-' + int(mb) + '، لأن المباراة الأفضل من ٥ أشواط وبتخلص أول ما لاعب يكسب ٣ أشواط، فمفيش شوط رابع للفائز ولا تعادل ٣-٣.';
+}
+if (mhi === 3) {
+return '🔴 أيوه، المباراة خلصت: ' + int(ma) + '-' + int(mb) + ' أشواط، والفائز صاحب الـ٣ أشواط، لأن مباراة الإسكواش الأفضل من ٥ أشواط والفوز بـ٣.';
+}
+if (ma === 2 && mb === 2) {
+return '🔴 لسه ما خلصتش: ٢-٢ أشواط، والشوط الخامس هو الحاسم، اللي يكسبه يكسب المباراة ٣-٢.';
+}
+return '🔴 لسه ما خلصتش: ' + int(ma) + '-' + int(mb) + ' أشواط، والمباراة بتتحسم لما لاعب يوصل ٣ أشواط (الأفضل من ٥).';
+}
+return '🔴 قولي نتيجة الأشواط، زي: «المباراة 3-1 في الإسكواش خلصت؟».';
+}
+if (squashWord && !/نسبه الفوز/.test(t) && /(شوط|خلص|انتهي)/.test(t) && (mm0 || /(خلص الشوط|نتيجه الشوط|كسب الشوط|فاز بالشوط)/.test(t))) {
+var sm = mm0;
+if (sm) {
+var a = parseInt(sm[1], 10), b = parseInt(sm[2], 10);
+var hi = Math.max(a, b), lo = Math.min(a, b);
+if (hi > 11 && hi - lo > 2) {
+return '🔴 دي مش نتيجة شوط إسكواش صحيحة: ' + int(a) + '-' + int(b) + '، لأن الشوط بيخلص عند ١١ نقطة لو الخصم أقل من ١٠، والزيادة عن ١١ بتحصل بس لما النتيجة توصل ١٠-١٠ وساعتها لازم فرق نقطتين بالظبط.';
+}
+if (hi >= 11 && hi - lo >= 2) {
+return '🔴 أيوه، الشوط خلص: ' + int(a) + '-' + int(b) + '، والفائز صاحب الـ' + int(hi) + ' نقطة، لأن شوط الإسكواش بيتحسم عند ١١ نقطة بفارق نقطتين على الأقل.';
+}
+if (a === 10 && b === 10) {
+return '🔴 لسه ما خلصش: ١٠-١٠، ولازم حد يكسب بفارق نقطتين، فالشوط ممكن يطول لحد ١٢-١٠ أو ١٣-١١ وهكذا.';
+}
+if (hi >= 10 && lo >= 10) {
+return '🔴 لسه ما خلصش: ' + int(a) + '-' + int(b) + ' مش نتيجة نهائية، لأن عند ١٠-١٠ لازم فارق نقطتين للحسم.';
+}
+return '🔴 لسه ما خلصش: ' + int(a) + '-' + int(b) + '، والشوط بيتحسم عند ١١ نقطة بفارق نقطتين على الأقل.';
+}
+return '🔴 قولي النتيجة، زي: «النتيجة 11-9 في الإسكواش خلص الشوط؟».';
+}
+if (squashWord && /(نسبه الفوز|win rate)/.test(t)) {
+var won = grab(t, /كسبت\s*(\d+)/) || grab(t, /فزت\s*(\d+)/);
+var played = grab(t, /(?:ماتش|مباراه|شوط)\s*من\s*(\d+)/) || grab(t, /من\s*(\d+)/);
+if (won !== null && played && played > 0) {
+if (won > played) return '🔴 الأرقام مش مظبوطة: الفوز (' + int(won) + ') أكبر من الماتشات اللي لعبتها (' + int(played) + '). اتأكد من الأرقام.';
+return '🔴 نسبة الفوز = ' + int(won) + ' ÷ ' + int(played) + ' = ' + num(won / played * 100) + '٪.';
+}
+return '🔴 قولي كسبت كام من كام، زي: «كسبت 14 ماتش من 20 نسبة الفوز كام في الإسكواش».';
+}
+if (squashWord && /(مقاس|ابعاد|طول وعرض|ارتفاع).*(ملعب|جدار|تين|خط الارسال)|ملعب الاسكواش.*(مقاس|ابعاد)/.test(t)) {
+return '🔴 مقاسات ملعب الإسكواش الرسمية:\n' +
+'الطول ٩٫٧٥ متر والعرض ٦٫٤ متر.\n' +
+'الجدار الأمامي ارتفاعه لحد خط الأوت ٤٫٥٧ متر، وخط الإرسال على ارتفاع ١٫٧٨ متر، والتين اللي تحت ارتفاعه ٤٣ سم.\n' +
+'الخط القصير بيقسم الملعب ورا، وخط النص بيقسم الربعين الخلفيين، وتقاطعهم هو التي.';
+}
+if (squashWord && /(مواصفات|مقاس|حجم|وزن|قطر|نقطه صفرا|نقطتين|اختار كوره|اختيار كوره|كوره.*مبتدي|كوره.*مستو)/.test(t) && /(كوره|كره)/.test(t)) {
+return '🔴 مواصفات كورة الإسكواش الرسمية: القطر ٤٠ مم والوزن ٢٤ جرام، ومطاطية ولازم تتسخن قبل اللعب عشان تنط صح.\n' +
+'الاختيار حسب المستوى: نقطتين صفرا للمحترفين والمتقدمين (أبطأ وأقل نطًا)، نقطة صفرا للمستوى المتوسط، نقطة حمرا للمبتدئين، ونقطة زرقا للتعليم والأطفال لأنها بتنط أكتر وبتسهل اللعب.\n' +
+'لو الملعب بارد أو مستواك لسه بيبدأ، اختار كورة أنطّ من مستواك بدرجة عشان النقط تطول وتتعلم أسرع.';
+}
+if (squashWord && /(شد|توتر).*(اوتار|اوتر|وتر|مضرب)|اوتار.*(رطل|كيلو|باوند)/.test(t)) {
+var lb = grab(t, /(\d+(?:\.\d+)?)\s*(?:رطل|باوند|lb)/);
+var kg = grab(t, /(\d+(?:\.\d+)?)\s*(?:كيلو|كجم|kg)/);
+if (lb) {
+return '🔴 شد أوتار مضرب الإسكواش ' + num(lb) + ' رطل = ' + num(lb * 0.4536) + ' كيلو تقريبًا.\n' +
+'المدى الشائع في الإسكواش حوالين ٢٠-٣٠ رطل: الشد الأعلى تحكم أكتر وإحساس أنشف، والأقل قوة وراحة أكتر على الدراع. امش على المدى المكتوب على المضرب نفسه.';
+}
+if (kg) {
+return '🔴 شد أوتار مضرب الإسكواش ' + num(kg) + ' كيلو = ' + num(kg / 0.4536) + ' رطل تقريبًا.\n' +
+'امش على المدى المكتوب على المضرب، ولو دراعك بيوجعك قلل الشد شوية.';
+}
+return '🔴 قولي الشد بالرطل أو الكيلو، زي: «شد أوتار مضرب الإسكواش 25 رطل بالكيلو كام».';
+}
+if (squashWord && /(وزن|تقيل|خفيف).*(مضرب)|مضرب (?:ال)?اسكواش.*(وزن|جرام|تقيل|خفيف)/.test(t)) {
+var grams = grab(t, /(\d+(?:\.\d+)?)\s*(?:جرام|جم|غرام)/);
+if (grams) {
+var verdict = grams < 120 ? 'خفيف، سريع في المناورة عند التي بس قوة أقل في الضربات العميقة' :
+grams <= 140 ? 'في المدى المتوسط الشائع، توازن كويس بين القوة وسرعة المناورة' :
+'تقيل نسبيًا، بيدي قوة وثبات بس بيبطأ المناورة وبيتعب الدراع أسرع';
+return '🔴 مضرب إسكواش ' + num(grams) + ' جرام: ده ' + verdict + '.\n' +
+'أغلب مضارب الإسكواش الحديثة وزنها حوالين ١١٠-١٤٥ جرام من غير أوتار، والتوازن (راس تقيلة ولا خفيفة) بيفرق في الإحساس قد الوزن نفسه.';
+}
+return '🔴 وزن مضرب الإسكواش الشائع حوالين ١١٠-١٤٥ جرام من غير أوتار، وأغلب اللاعبين بيرتاحوا في ١٢٠-١٤٠ جرام.\n' +
+'المضرب الأخف أسرع عند التي، والأتقل أقوى في الضربات العميقة، وجرّب التوازن قبل ما تحكم على الوزن لوحده.';
+}
+if (squashWord && /(سعرات|كالوري|حرق)/.test(t)) {
+var weight = grab(t, /وزني\s*(\d+(?:\.\d+)?)/);
+var hours = null;
+var hm = grab(t, /(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)/);
+var dm = grab(t, /(\d+(?:\.\d+)?)\s*(?:دقيقه|دقايق)/);
+if (hm) hours = hm; else if (dm) hours = dm / 60;
+else if (/(^|\s)ساعه(\s|$)/.test(t)) hours = 1;
+if (weight && hours) {
+var met = /(تنافسي|ماتش|شديد)/.test(t) ? 12 : /(خفيف|ترفيهي|لعب خفيف)/.test(t) ? 7 : 10;
+return '🔴 سعرات الإسكواش التقريبية:\n' +
+'بافتراض معلن حوالي ' + num(met) + ' MET ' + (met === 12 ? 'للمباراة التنافسية الشديدة' : met === 7 ? 'للعب الترفيهي الخفيف' : 'للعب العام') +
+'، وزنك ' + num(weight) + ' كيلو ومدة ' + num(hours) + ' ساعة = حوالي ' + int(met * weight * hours) + ' سعرة.\n' +
+'الإسكواش من أعلى الرياضات حرقًا، وده تقدير عام بيختلف مع الشدة ووقت الوقوف، ومش خطة تغذية طبية.';
+}
+return '🔴 قولي وزنك ومدة اللعب، زي: «وزني 70 كيلو لعبت إسكواش ساعة سعرات كام».';
+}
+for (var j = 0; j < CONCEPTS.length; j++) {
+if (!squashWord && !CONCEPTS[j][3]) continue;
+if (new RegExp(CONCEPTS[j][0]).test(t)) {
+return CONCEPTS[j][1] + '\n' + CONCEPTS[j][2];
+}
+}
+return null;
+}
+return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
 else root.AimioLive = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -24593,6 +24845,7 @@ const Basketball = window.AimioBasketball;
 const Volleyball = window.AimioVolleyball;
 const Handball = window.AimioHandball;
 const TableTennis = window.AimioTableTennis;
+const Squash = window.AimioSquash;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB).concat(Spell.vocabularyFromTexts((Mind.CONCEPTS||[]).flatMap(x=>[x.title].concat(x.keys||[])))).concat(Spell.vocabularyFromTexts((Understand.MEANINGS||[]).flatMap(m=>m.phrases||[])));
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -26358,6 +26611,8 @@ const swimming = Swimming.detect(raw, session);
 if (swimming) return { reply: swimming, tool: 'swimming' };
 const cycling = Cycling.detect(raw, session);
 if (cycling) return { reply: cycling, tool: 'cycling' };
+const squash = Squash.detect(raw, session);
+if (squash) return { reply: squash, tool: 'squash' };
 const tableTennis = TableTennis.detect(raw, session);
 if (tableTennis) return { reply: tableTennis, tool: 'tabletennis' };
 const tennis = Tennis.detect(raw, session);
@@ -26726,7 +26981,7 @@ if (retry && !retry.needsLive) result = retry;
 Brain.record(opts.session, raw, result && result.reply);
 return result;
 }
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, Geography, Biology, Human3, Economy, Human5, Coding, Music, Environment, Agriculture, Travel, Cooking, Photo, HomeFix, Electronics, Sewing, Pets, Fitness, FirstAid, RealEstate, Events, Cars, Parenting, Weather, Chess, Coffee, Fishing, Camping, Swimming, Running, Cycling, Football, Tennis, Basketball, Volleyball, Handball, TableTennis, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, Geography, Biology, Human3, Economy, Human5, Coding, Music, Environment, Agriculture, Travel, Cooking, Photo, HomeFix, Electronics, Sewing, Pets, Fitness, FirstAid, RealEstate, Events, Cars, Parenting, Weather, Chess, Coffee, Fishing, Camping, Swimming, Running, Cycling, Football, Tennis, Basketball, Volleyball, Handball, TableTennis, Squash, followUpQuestions };
 </script>
 <script>
 (function () {
@@ -28493,24 +28748,120 @@ if (els.barLabel && !listening) els.barLabel.textContent = on ? 'AIMIO بيتك�
 if (on) status('AIMIO بيتكلم... اضغط إيقاف الصوت لو عايز تسكّته.');
 else if (!listening) status('');
 }
-function speak(text, opts) {
-opts = opts || {};
-if (!synth) { status('متصفحك لا يدعم الرد الصوتي. جرّب متصفحًا حديثًا.'); return false; }
-var clean = cleanForSpeech(text);
-if (!clean) return false;
-var speechId = ++speechSeq;
-activeSpeechId = speechId;
-if (opts.interrupt !== false) synth.cancel();
+ 
+var audioCtx = null, currentSource = null, currentAudioEl = null;
+var currentAudioUrl = null, ttsAbort = null;
+var speechGen = 0, pendingSpeech = 0;
+var speechChain = Promise.resolve();
+function ensureAudioCtx() {
+try {
+var AC = window.AudioContext || window.webkitAudioContext;
+if (!AC) return null;
+if (!audioCtx) audioCtx = new AC();
+if (audioCtx.state === 'suspended' && audioCtx.resume) audioCtx.resume();
+return audioCtx;
+} catch (e) { return null; }
+}
+function stopServerAudio() {
+if (ttsAbort) { try { ttsAbort.abort(); } catch (e) {} ttsAbort = null; }
+if (currentSource) {
+var src = currentSource; currentSource = null;
+try { src.onended = null; src.stop(); } catch (e) {}
+try { src.disconnect(); } catch (e) {}
+}
+if (currentAudioEl) {
+try { currentAudioEl.pause(); currentAudioEl.removeAttribute('src'); } catch (e) {}
+currentAudioEl = null;
+}
+if (currentAudioUrl) {
+try { URL.revokeObjectURL(currentAudioUrl); } catch (e) {}
+currentAudioUrl = null;
+}
+}
+function chunkForServer(clean) {
+var sentences = splitSentences(clean), chunks = [], buf = '';
+sentences.forEach(function (sen) {
+if (buf && (buf + ' ' + sen).length > 320) { chunks.push(buf); buf = sen; }
+else buf = buf ? buf + ' ' + sen : sen;
+while (buf.length > 320) { chunks.push(buf.slice(0, 320)); buf = buf.slice(320).trim(); }
+});
+if (buf) chunks.push(buf);
+return chunks;
+}
+function playAudioBuffer(buf, gen) {
+return new Promise(function (resolve, reject) {
+var ctx = ensureAudioCtx();
+if (!ctx || !ctx.decodeAudioData) { reject(new Error('no-audio-context')); return; }
+ctx.decodeAudioData(buf.slice(0), function (decoded) {
+if (gen !== speechGen) { resolve(false); return; }
+var src = ctx.createBufferSource();
+src.buffer = decoded;
+src.connect(ctx.destination);
+currentSource = src;
+src.onended = function () {
+if (currentSource === src) currentSource = null;
+resolve(true);
+};
+try { src.start(0); } catch (e) { reject(e); }
+}, function (e) { reject(e || new Error('decode-failed')); });
+});
+}
+function playAudioElement(buf, type, gen) {
+return new Promise(function (resolve, reject) {
+if (typeof Audio === 'undefined' || typeof Blob === 'undefined') {
+reject(new Error('no-audio-element')); return;
+}
+var blob = new Blob([buf], { type: type || 'audio/wav' });
+var url = URL.createObjectURL(blob);
+var el = new Audio(url);
+currentAudioEl = el; currentAudioUrl = url;
+el.onended = function () {
+if (currentAudioEl === el) { currentAudioEl = null; }
+if (currentAudioUrl === url) { try { URL.revokeObjectURL(url); } catch (e) {} currentAudioUrl = null; }
+resolve(true);
+};
+el.onerror = function () { reject(new Error('audio-element-failed')); };
+var p = el.play();
+if (p && p.catch) p.catch(function (e) { if (gen === speechGen) reject(e); else resolve(false); });
+});
+}
+function playServerChunk(text, gen) {
+if (typeof fetch === 'undefined') return Promise.reject(new Error('no-fetch'));
+var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+ttsAbort = controller;
+var timer = controller ? setTimeout(function () {
+try { controller.abort(); } catch (e) {}
+}, 30000) : null;
+return fetch('/api/tts', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ text: text }),
+signal: controller ? controller.signal : undefined
+}).then(function (res) {
+if (!res.ok) throw new Error('tts-http-' + res.status);
+var type = (res.headers && res.headers.get) ? res.headers.get('content-type') : '';
+return res.arrayBuffer().then(function (buf) { return { buf: buf, type: type }; });
+}).then(function (got) {
+if (timer) clearTimeout(timer);
+if (ttsAbort === controller) ttsAbort = null;
+if (gen !== speechGen) return false;
+if (!got.buf || got.buf.byteLength < 100) throw new Error('tts-empty');
+return playAudioBuffer(got.buf, gen).catch(function () {
+if (gen !== speechGen) return false;
+return playAudioElement(got.buf, got.type, gen);
+});
+}).catch(function (e) {
+if (timer) clearTimeout(timer);
+if (ttsAbort === controller) ttsAbort = null;
+throw e;
+});
+}
+function speakDevice(clean, gen, done) {
+if (!synth) { done(false); return; }
 var voice = bestArabicVoice();
 var profile = voiceTuning(voice, currentVoiceProfile());
 var sentences = splitSentences(clean);
-var doneCalled = false;
-function finishSpeech() {
-if (doneCalled || speechId !== activeSpeechId) return;
-doneCalled = true;
-setSpeakingUI(false);
-if (opts.onDone) opts.onDone();
-}
+if (!sentences.length) { done(false); return; }
 sentences.forEach(function (sentence, i) {
 var u = new SpeechSynthesisUtterance(sentence);
 u.lang = voice && voice.lang ? voice.lang : 'ar-EG';
@@ -28518,17 +28869,65 @@ if (voice) u.voice = voice;
 u.rate = profile.rate;
 u.pitch = profile.pitch;
 u.volume = 1;
-u.onstart = function () { if (speechId === activeSpeechId) setSpeakingUI(true); };
 u.onend = u.onerror = function () {
-if (i === sentences.length - 1) finishSpeech();
+if (i === sentences.length - 1) done(gen === speechGen);
 };
 synth.speak(u);
 });
+}
+function speak(text, opts) {
+opts = opts || {};
+var clean = cleanForSpeech(text);
+if (!clean) return false;
+if (typeof fetch === 'undefined' && !synth) {
+status('متصفحك لا يدعم الرد الصوتي. جرّب متصفحًا حديثًا.');
+return false;
+}
+ensureAudioCtx(); 
+if (opts.interrupt !== false) {
+speechGen++; 
+stopServerAudio();
+if (synth) synth.cancel();
+speechChain = Promise.resolve();
+}
+var gen = speechGen;
+pendingSpeech++;
+setSpeakingUI(true); 
+var doneCalled = false;
+function finish(ok) {
+if (doneCalled) return;
+doneCalled = true;
+pendingSpeech = Math.max(0, pendingSpeech - 1);
+if (gen === speechGen && pendingSpeech === 0) setSpeakingUI(false);
+if (gen === speechGen && opts.onDone) opts.onDone();
+}
+function run() {
+if (gen !== speechGen) { finish(false); return Promise.resolve(); }
+var chunks = chunkForServer(clean);
+var chain = Promise.resolve(true);
+chunks.forEach(function (chunk) {
+chain = chain.then(function (alive) {
+if (!alive || gen !== speechGen) return false;
+return playServerChunk(chunk, gen);
+});
+});
+return chain.then(function (alive) {
+if (alive && gen === speechGen) finish(true);
+else finish(false);
+}).catch(function () {
+if (gen !== speechGen) { finish(false); return; }
+speakDevice(clean, gen, finish);
+});
+}
+speechChain = speechChain.then(run, run);
 return true;
 }
 function stopSpeaking(opts) {
 opts = opts || {};
-activeSpeechId = ++speechSeq; 
+speechGen++; 
+pendingSpeech = 0;
+speechChain = Promise.resolve();
+stopServerAudio();
 if (synth) synth.cancel();
 setSpeakingUI(false);
 if (!opts.keepContinuous) endContinuousSession({ abortListening: true });
@@ -28691,7 +29090,7 @@ status('تعذّر تشغيل المايك. حاول تاني.');
 }
 function setMuted(on) {
 muted = !!on;
-if (muted) { clearSilenceTimer(); clearAutoListenTimer(); abortCurrentRecognition(); status('الميكروفون مكتوم.'); }
+if (muted) { clearSilenceTimer(); clearAutoListenTimer(); abortCurrentRecognition(); stopSpeaking({ keepContinuous: true }); status('الميكروفون مكتوم.'); }
 else {
 status('الميكروفون شغال، بسمعك حبيبي ♥️');
 if (continuousMode && continuousActive && !speaking) scheduleAutoListen(250);
@@ -28767,6 +29166,7 @@ bestArabicVoice: bestArabicVoice,
 cleanForSpeech: cleanForSpeech,
 chooseTranscript: chooseTranscript,
 splitSentences: splitSentences,
+chunkForServer: chunkForServer,
 classifyVoice: classifyVoice,
 pickVoice: pickVoice,
 voiceTuning: voiceTuning,
