@@ -197,9 +197,10 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 
 header{position:relative;z-index:30}
 #menuBtn{width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(56,189,248,.55);background:rgba(6,10,34,.78);color:#bae6fd;font-size:24px;line-height:1;cursor:pointer;flex:none;box-shadow:0 0 14px rgba(56,189,248,.22)}
-.top-capsule{margin-inline-start:auto;direction:ltr;display:flex;align-items:center;justify-content:space-evenly;width:132px;height:56px;padding:0 10px;border-radius:999px;border:1.5px solid rgba(56,189,248,.55);background:linear-gradient(180deg,rgba(13,20,56,.92),rgba(5,8,32,.92));box-shadow:0 0 18px rgba(56,189,248,.28),inset 0 1px 0 rgba(186,230,253,.18);flex:none}
+.top-capsule{position:absolute;left:14px;top:50%;transform:translateY(-50%);direction:ltr;display:flex;align-items:center;justify-content:space-evenly;width:132px;height:56px;padding:0 10px;border-radius:999px;border:1.5px solid rgba(56,189,248,.55);background:linear-gradient(180deg,rgba(13,20,56,.92),rgba(5,8,32,.92));box-shadow:0 0 18px rgba(56,189,248,.28),inset 0 1px 0 rgba(186,230,253,.18);flex:none}
 .top-capsule button{width:44px;height:44px;border:0;border-radius:999px;background:transparent;color:#e0f2fe;cursor:pointer;display:grid;place-items:center;padding:0}
 .top-capsule button:active{background:rgba(56,189,248,.18)}
+@media(max-width:380px){.top-capsule{left:10px;width:116px;height:52px}.top-capsule button{width:40px;height:40px}}
 #topMenu{position:fixed;top:70px;left:14px;z-index:80;width:min(310px,calc(100vw - 28px));padding:8px;border-radius:22px;border:1.5px solid rgba(56,189,248,.45);background:linear-gradient(180deg,rgba(10,16,48,.98),rgba(4,6,26,.98));box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 24px rgba(56,189,248,.20)}
 .tm-item{display:flex;align-items:center;gap:14px;width:100%;padding:13px 14px;border:0;border-radius:14px;background:transparent;color:#e0f2fe;font:inherit;font-size:17px;text-align:right;cursor:pointer}
 .tm-item:active,.tm-item:hover{background:rgba(56,189,248,.14)}
