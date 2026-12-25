@@ -159,7 +159,7 @@ function config(env) {
     },
     style: {
       role: 'system',
-      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. حقيقة ثابتة: عندك 1000 مساعد متخصص بالضبط، فإذا سُئلت عن عدد مساعديك بأي صيغة فالجواب 1000 مساعد، ولا تقل أي رقم آخر. استخدم Markdown خفيفًا عند الحاجة فقط.',
+      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. حقيقة ثابتة: عندك 50000 مساعد متخصص بالضبط، فإذا سُئلت عن عدد مساعديك بأي صيغة فالجواب 50000 مساعد، ولا تقل أي رقم آخر. استخدم Markdown خفيفًا عند الحاجة فقط.',
     },
     providers: buildProviders(env),
     providerTimeoutMs: Number.isFinite(timeoutRaw) && timeoutRaw >= 3000
@@ -187,7 +187,7 @@ function config(env) {
     pollinationsEnabled,
     pollinationsKey,
     fishKey: String(env.FISH_API_KEY || '').trim(),
-    fishVoiceId: String(env.FISH_VOICE_ID || '').trim(),
+    fishVoiceId: String(env.FISH_VOICE_ID || '6947ed73465744379c463f6dc438b949').trim(),
     pollinationsImageModel: String(env.POLLINATIONS_IMAGE_MODEL || '').trim(),
     pollinationsTextModel: String(env.POLLINATIONS_TEXT_MODEL || 'openai-fast').trim(),
     pollinationsVideoModel: String(env.POLLINATIONS_VIDEO_MODEL || '').trim(),
@@ -732,7 +732,7 @@ function lastUserText(messages) {
   }
   return '';
 }
-const ASSISTANTS_TOTAL = 1000; // سجل فعلي: 101 قديم + 899 جديد في النواة؛ حدّثه مع أي إضافة
+const ASSISTANTS_TOTAL = 50000; // سجل فعلي: 101 قديم + 899 جديد + 49000 منهجي في النواة؛ حدّثه مع أي إضافة
 function assistantsReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0]
     .replace(/\n\n\(فكّر بعمق[^)]*\)\s*$/, '');
@@ -3979,6 +3979,7 @@ function videoNarrationText(prompt) {
   return 'أهلًا بيك حبيبي، ده فيديو عن ' + cleanVideoTopic(raw) + '. استمتع بالمشهد.';
 }
 function videoPromptWithAudio(prompt, narration) {
+  narration = String(narration || '').trim() || videoNarrationText(prompt);
   return String(prompt || '').trim() +
     '\n\nIMPORTANT AUDIO REQUIREMENT: This video must NOT be silent. Include clear audible Arabic voiceover/dialogue and natural ambient sound throughout. ' +
     'The Arabic narration should say exactly: "' + narration + '" ' +
@@ -4090,14 +4091,17 @@ async function openaiTts(cfg, text) {
 async function fishTts(cfg, text) {
   const { buffer, mimeType } = await fetchProviderBinary('https://api.fish.audio/v1/tts', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.fishKey, model: 's3-pro-free' },
-    body: JSON.stringify({ text, reference_id: cfg.fishVoiceId, format: 'mp3' }),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.fishKey, model: 's3-pro' },
+    body: JSON.stringify({ text, reference_id: cfg.fishVoiceId, format: 'mp3', normalize: true, latency: 'normal' }),
   }, 15000, 12 * 1024 * 1024);
   return { mimeType: mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg', data: bytesToBase64(buffer) };
 }
 async function generateNarrationAudio(cfg, apiKey, text) {
   const attempts = [];
-  if (cfg.fishKey && cfg.fishVoiceId) attempts.push(() => fishTts(cfg, text));
+  if (cfg.fishKey && cfg.fishVoiceId) {
+    try { return await fishTts(cfg, text); }
+    catch (e) { console.log('tts_route_failed', 'cloned', e && (e.status || e.name || 'error')); }
+  }
   if (cfg.openaiKey) attempts.push(() => openaiTts(cfg, text));
   if (cfg.pollinationsKey) attempts.push(() => pollinationsTts(cfg, text));
   const geminiCooled = Date.now() < ttsQuotaCooldownUntil;
