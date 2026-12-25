@@ -2471,6 +2471,168 @@ function gradesReplyText(messages) {
   }
   return null;
 }
+// مساعد المطبخ الفوري: أكواب وملاعق ↔ جرامات ومللي لمكونات شائعة،
+// حرارة الفرن مئوية ↔ فهرنهايت ودرجة الغاز، وتكبير/تصغير مقادير وصفة
+// بعدد الأفراد. بقصد مطبخ صريح فقط حتى لا يخطف شراءً أو أسعارًا أو صورًا.
+const KITCHEN_PER_CUP = [
+  // [الاسم المعروض، جرام الكوب الواحد، أسماء بديلة بعد التطبيع]
+  ['الدقيق', 120, ['دقيق']],
+  ['السكر البودرة', 120, ['سكر بودره', 'سكر مطحون']],
+  ['السكر', 200, ['سكر']],
+  ['الزبدة', 227, ['زبده']],
+  ['الأرز', 185, ['ارز', 'رز']],
+  ['الكاكاو', 100, ['كاكاو']],
+  ['العسل', 340, ['عسل']],
+  ['الشوفان', 90, ['شوفان']],
+  ['النشا', 128, ['نشا']],
+  ['السميد', 167, ['سميد']],
+  ['جوز الهند المبشور', 93, ['جوز هند', 'جوز الهند']],
+  ['اللبن البودرة', 68, ['لبن بودره', 'حليب بودره']],
+  ['العدس', 192, ['عدس']],
+  ['الفول', 170, ['فول']],
+  ['الحمص', 164, ['حمص']],
+];
+const KITCHEN_LIQUIDS = [
+  ['الماء', ['ماء', 'ميه', 'مايه']],
+  ['اللبن', ['لبن', 'حليب']],
+  ['الزيت', ['زيت']],
+  ['العصير', ['عصير']],
+  ['الشوربة', ['شوربه', 'مرقه']],
+];
+function kitchenReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 400) return null;
+  let src = westernDigits(raw);
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
+  const t = normalizeAr(src);
+  const kitchenWord = /(كوب|اكواب|معلقه|معالق|ملعقه|ملاعق|فرن|وصفه|مقادير|مطبخ|كيكه|عجينه)/.test(t);
+  if (!kitchenWord) return null;
+  // شراء/سعر/صورة/مطعم/صلاة/صانع: ليس حساب مطبخ
+  if (/(اشتري|سعر|بكام|صوره|ارسم|مطعم|دليفري|صلاه|اذان|مين اللي عملك|زكاه|خصم)/.test(t)) return null;
+
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const note = 'وخلي بالك إن وزن الكوب بيختلف شوية حسب طريقة الملء ونوع المكون، فدي أرقام تقريبية معروفة للمطبخ';
+
+  // كمية مكتوبة بالكلمات أو الأرقام قبل كوب/معلقة: «كوب ونص»، «نص كوب»، «2 كوب»، «تلات اربع كوب»
+  const amountBefore = (unitRe) => {
+    let m = t.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(?:و\\s*)?(نص|ربع|تلت|ثلث)?\\s*' + unitRe));
+    if (m) {
+      const frac = { 'نص': 0.5, 'ربع': 0.25, 'تلت': 1 / 3, 'ثلث': 1 / 3 }[m[2]] || 0;
+      const tail = t.slice(m.index + m[0].length).match(/^\s*(?:و\s*)?(نص|ربع)(?![ء-ي])/);
+      return Number(m[1]) + frac + (tail ? (tail[1] === 'نص' ? 0.5 : 0.25) : 0);
+    }
+    m = t.match(new RegExp('(كوب|معلقه|ملعقه)\\s*(?:و\\s*)?(نص|ربع)'));
+    if (m && unitRe.includes(m[1])) return 1 + (m[2] === 'نص' ? 0.5 : 0.25);
+    m = t.match(new RegExp('(تلات اربع|ثلاثه ارباع|نص|ربع|تلت|ثلث)\\s*' + unitRe));
+    if (m) return { 'تلات اربع': 0.75, 'ثلاثه ارباع': 0.75, 'نص': 0.5, 'ربع': 0.25, 'تلت': 1 / 3, 'ثلث': 1 / 3 }[m[1]];
+    if (new RegExp('(?<![ء-ي])' + unitRe).test(t)) return 1;
+    return null;
+  };
+  const hasWord = (a) => new RegExp('(?:^|\\s)(?:ال)?' + a.replace(/ /g, '\\s+') + '(?:\\s|$)').test(t);
+  const findIngredient = () => {
+    for (const [name, grams, aliases] of KITCHEN_PER_CUP) {
+      if (aliases.some(hasWord)) return { name, grams };
+    }
+    return null;
+  };
+  const findLiquid = () => {
+    for (const [name, aliases] of KITCHEN_LIQUIDS) {
+      if (aliases.some(hasWord)) return name;
+    }
+    return null;
+  };
+
+  // 1) حرارة الفرن: مئوية ↔ فهرنهايت + درجة الغاز التقريبية
+  if (/فرن|حراره|درجه/.test(t) && /(مئويه|فهرنهايت|غاز|سليزيوس|°|c\b|f\b)/.test(t)) {
+    const gasMark = (c) => {
+      const table = [[140, 1], [150, 2], [165, 3], [180, 4], [190, 5], [200, 6], [220, 7], [230, 8], [240, 9]];
+      let best = null;
+      for (const [tc, g] of table) if (best === null || Math.abs(tc - c) < Math.abs(best[0] - c)) best = [tc, g];
+      return best && Math.abs(best[0] - c) <= 12 ? best[1] : null;
+    };
+    const cVal = num(/(\d+(?:\.\d+)?)\s*(?:درجه\s*)?(?:مئويه|سليزيوس|c\b)/);
+    const fVal = num(/(\d+(?:\.\d+)?)\s*(?:درجه\s*)?(?:فهرنهايت|f\b)/);
+    if (cVal !== null && cVal >= 50 && cVal <= 320) {
+      const f = Math.round(cVal * 9 / 5 + 32);
+      const g = gasMark(cVal);
+      return `حاضر، فرن على ${F(cVal)} درجة مئوية يعني حوالي ${F(f)} درجة فهرنهايت${g ? `، وده يقابل درجة غاز ${F(g)} تقريبًا` : ''}. ولو الفرن عندك بيوزع الحرارة بمروحة، قلل الحرارة حوالي 20 درجة عن المكتوب في الوصفة.`;
+    }
+    if (fVal !== null && fVal >= 120 && fVal <= 600) {
+      const c = Math.round((fVal - 32) * 5 / 9);
+      const g = gasMark(c);
+      return `حاضر، فرن على ${F(fVal)} درجة فهرنهايت يعني حوالي ${F(c)} درجة مئوية${g ? `، وده يقابل درجة غاز ${F(g)} تقريبًا` : ''}. ولو الفرن عندك بيوزع الحرارة بمروحة، قلل الحرارة حوالي 20 درجة عن المكتوب في الوصفة.`;
+    }
+    const gasVal = num(/(?:درجه غاز|غاز)\s*(\d+(?:\.\d+)?)/);
+    if (gasVal !== null && gasVal >= 1 && gasVal <= 9) {
+      const table = { 1: 140, 2: 150, 3: 165, 4: 180, 5: 190, 6: 200, 7: 220, 8: 230, 9: 240 };
+      const c = table[Math.round(gasVal)];
+      if (c) return `حاضر، درجة غاز ${F(Math.round(gasVal))} تقابل حوالي ${F(c)} درجة مئوية، يعني حوالي ${F(Math.round(c * 9 / 5 + 32))} درجة فهرنهايت.`;
+    }
+  }
+
+  // 2) تكبير/تصغير وصفة بعدد الأفراد، مع مقادير مكتوبة أو من غيرها
+  const scaleM = t.match(/وصفه[^0-9]*?(\d+(?:\.\d+)?)\s*(?:افراد|فرد|اشخاص|شخص)[^0-9]*?(?:عايزها|عاوزها|اخليها|تبقي|ل)\s*(\d+(?:\.\d+)?)\s*(?:افراد|فرد|اشخاص|شخص)/);
+  if (scaleM) {
+    const from = Number(scaleM[1]); const to = Number(scaleM[2]);
+    if (from > 0 && to > 0 && from <= 1000 && to <= 1000) {
+      const factor = to / from;
+      const amounts = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(جرام|غرام|مللي|مل|كوب|معلقه كبيره|معلقه صغيره)\s*([ء-ي ]{2,20}?)(?=\s*(?:و\s*\d|و$|$))/g)]
+        .map((m) => ({ v: Number(m[1]), unit: m[2], what: m[3].trim() }))
+        .filter((a) => a.what && !/افراد|فرد/.test(a.what));
+      const head = `حاضر، الوصفة من ${F(from)} أفراد لـ${F(to)} أفراد يعني تضرب كل مقدار في ${F(factor)}`;
+      if (amounts.length) {
+        const lines = amounts.map((a) => `${a.what}: من ${F(a.v)} ${a.unit} تبقى حوالي ${F(a.v * factor)} ${a.unit}`).join('، و');
+        return `${head}. ${lines}. ووقت التسوية ممكن يزيد أو يقل شوية حسب حجم الصينية، فراقبها بعينك.`;
+      }
+      return `${head}. ابعت لي المقادير زي ما هي مكتوبة وأنا أحوّلها لك كلها مرة واحدة.`;
+    }
+  }
+
+  const ing = findIngredient();
+  const liquid = findLiquid();
+
+  // 3) جرامات ↔ أكواب لمكون معروف: «240 جرام دقيق كام كوب»
+  const gramsVal = num(/(\d+(?:\.\d+)?)\s*(?:جرام|غرام|جم)(?![ء-ي])/);
+  if (ing && gramsVal !== null && gramsVal > 0 && gramsVal <= 100000 && /كوب|اكواب/.test(t)) {
+    const cups = gramsVal / ing.grams;
+    return `حاضر، ${F(gramsVal)} جرام من ${ing.name} يعني حوالي ${F(cups)} كوب، لأن كوب ${ing.name} الواحد حوالي ${F(ing.grams)} جرام، ${note}.`;
+  }
+
+  // 4) ملاعق كبيرة/صغيرة لمكون معروف أو سائل
+  const spoonBig = /(معلقه كبيره|معالق كبيره|ملعقه كبيره|ملاعق كبيره)/.test(t);
+  const spoonSmall = /(معلقه صغيره|معالق صغيره|ملعقه صغيره|ملاعق صغيره)/.test(t);
+  const cupToSpoon = /(?:كوب|اكواب)[\s\S]*كام\s*(?:معلقه|ملعقه)/.test(t);
+  if ((spoonBig || spoonSmall) && !cupToSpoon) {
+    const count = amountBefore(spoonBig ? '(?:معلقه|معالق|ملعقه|ملاعق)\\s*كبيره' : '(?:معلقه|معالق|ملعقه|ملاعق)\\s*صغيره');
+    if (count !== null && count > 0 && count <= 500) {
+      const perCupDiv = spoonBig ? 16 : 48;
+      const ml = count * (spoonBig ? 15 : 5);
+      const label = spoonBig ? 'معلقة كبيرة' : 'معلقة صغيرة';
+      if (ing) {
+        return `حاضر، ${F(count)} ${label} من ${ing.name} يعني حوالي ${F(count * ing.grams / perCupDiv)} جرام، وحوالي ${F(ml)} مللي، ${note}.`;
+      }
+      return `حاضر، ${F(count)} ${label} يعني حوالي ${F(ml)} مللي${liquid ? ` من ${liquid}` : ''}، لأن المعلقة الكبيرة 15 مللي والصغيرة 5 مللي.`;
+    }
+  }
+
+  // 5) أكواب لمكون معروف أو سائل أو عامة
+  if (/كوب|اكواب/.test(t)) {
+    const cups = amountBefore('(?:كوب|اكواب)');
+    if (cups !== null && cups > 0 && cups <= 500) {
+      if (ing) {
+        return `حاضر، ${F(cups)} كوب من ${ing.name} يعني حوالي ${F(cups * ing.grams)} جرام، لأن الكوب الواحد منه حوالي ${F(ing.grams)} جرام، ${note}.`;
+      }
+      return `حاضر، ${F(cups)} كوب${liquid ? ` من ${liquid}` : ''} يعني حوالي ${F(cups * 240)} مللي، لأن الكوب المعياري 240 مللي، و${F(cups * 16)} معلقة كبيرة. ولو قصدك مكون جاف زي الدقيق أو السكر قولي اسمه، لأن وزن الكوب بيختلف من مكون للتاني.`;
+    }
+  }
+
+  // 6) قصد مطبخ صريح وبيانات ناقصة
+  if (/(احسب|حول|كام|يعني|مقادير)/.test(t)) {
+    return 'حاضر، قولي المقدار والمكون وأحوّله لك على طول. مثال: 2 كوب دقيق كام جرام؟ أو 3 معالق كبيرة سكر كام جرام؟ أو الفرن 180 مئوية بالفهرنهايت كام؟ أو وصفة لـ4 أفراد عايزها لـ6 أفراد مع المقادير.';
+  }
+  return null;
+}
 function hijriReplyText(messages, now, timeZone) {
   const raw = lastUserText(messages);
   if (!raw || raw.length > 220) return null;
@@ -3056,6 +3218,15 @@ async function handleChatRaw(cfg, request) {
   if (gradesReply) {
     return json(200, {
       reply: gradesReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // مساعد المطبخ الفوري: أكواب وملاعق وفرن ووصفات، بقصد صريح فقط.
+  const kitchenReply = kitchenReplyText(sanitized);
+  if (kitchenReply) {
+    return json(200, {
+      reply: kitchenReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -4742,4 +4913,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, internetReplyText, gradesReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
