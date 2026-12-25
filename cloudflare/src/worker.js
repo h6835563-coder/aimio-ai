@@ -1997,6 +1997,87 @@ function hijriToGreg(hy, hm, hd) {
 function fmtHijri(h) {
   return `${h.d} ${HIJRI_MONTH_NAMES[h.m]} ${h.y} هجريًا`;
 }
+/* حاسبة الصحة الفورية: مؤشر كتلة الجسم BMI وتصنيفه، نطاق الوزن
+ * الصحي لطولك وكم كيلو تحتاج تنزل أو تزود لدخوله، والسعرات اليومية
+ * (BMR بمعادلة Mifflin-St Jeor ثم TDEE حسب النشاط) عند توفر العمر
+ * والجنس. محلية تمامًا على السيرفر بلا أي حد يومي، ولا تعمل إلا
+ * بقصد صريح (كتلة الجسم/BMI/الوزن المثالي/سعراتي/محتاج أخس كام)
+ * حتى لا تخطف كلامًا عامًا عن الوزن أو الأكل. تقدير عام للبالغين
+ * وليس تشخيصًا طبيًا. */
+function healthReplyText(messages) {
+  const raw = lastUserText(messages);
+  if (!raw || raw.length > 280) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(\d)/g, '$1.$2'); // 1,75 متر
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
+  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  const wantsBmi = /(كتله الجسم|مؤشر كتله|bmi|بي ام اي)/.test(t);
+  const wantsIdeal = /(الوزن المثالي|وزن مثالي|وزني مثالي|الوزن الصحي|وزن صحي)/.test(t);
+  const wantsCal = /(سعراتي|سعرات يوميه|احسب سعرات|محتاج كام سعر|محتاجه كام سعر|سعرات الثبات|حرق جسمي|معدل الحرق)/.test(t);
+  const wantsLose = /(محتاج اخس كام|محتاجه اخس كام|اخس كام كيلو|انزل كام كيلو|ازود كام كيلو|محتاج ازود كام)/.test(t);
+  if (!wantsBmi && !wantsIdeal && !wantsCal && !wantsLose) return null;
+  if (/(طفل|طفله|رضيع|ابني|بنتي|حامل|حمل)/.test(t)) return null; // حالات خاصة للموديل/الطبيب
+
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  // الوزن بالكيلو: «وزني 80» أو «80 كيلو/كجم»
+  let weight = num(/(?:وزني|وزن|الوزن)\s*(?:هو|يساوي)?\s*(\d+(?:\.\d+)?)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:كيلو|كجم|كيلوجرام|كيلوغرام)/);
+  // الطول: «طولي 175» أو «175 سم» أو «1.75 متر»
+  let heightCm = num(/(?:طولي|طول|الطول)\s*(?:هو|يساوي)?\s*(\d+(?:\.\d+)?)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:سم|سنتيمتر|سنتيمترا)/);
+  const heightM = num(/(\d+(?:\.\d+)?)\s*(?:متر|امتار|أمتار)/);
+  if (heightCm !== null && heightCm > 0 && heightCm < 3) heightCm = heightCm * 100; // 1.75
+  if (heightCm === null && heightM !== null && heightM > 0 && heightM < 3) heightCm = heightM * 100;
+  const age = num(/(?:عمري|العمر|سن)\s*(?:هو)?\s*(\d{1,3})/)
+    ?? num(/(?:عندي|عمرها|عمره)\s*(\d{1,3})\s*(?:سنه|سنوات|عام)/)
+    ?? num(/(\d{1,3})\s*(?:سنه|سنوات)\b/);
+  const female = /(^| )(انثي|ست|بنت|امراه|سيده)( |$)|محتاجه|عايزه/.test(t);
+  const male = (/(^| )(ذكر|رجل|ولد|شاب)( |$)|محتاج(?!ه)|عايز(?!ه)/.test(t)) && !female;
+  const saneW = weight !== null && weight >= 25 && weight <= 400;
+  const saneH = heightCm !== null && heightCm >= 100 && heightCm <= 250;
+
+  if (!saneW || !saneH) {
+    const missing = !saneW && !saneH ? 'وزنك بالكيلو وطولك بالسم'
+      : !saneW ? 'وزنك بالكيلو' : 'طولك بالسم';
+    return `حاضر يا حبيبي ♥️ قولي ${missing} وأحسب لك على طول. مثال: وزني 80 كيلو وطولي 175 سم وعمري 30 سنة.`;
+  }
+  const hM = heightCm / 100;
+  const bmi = weight / (hM * hM);
+  const bmiTxt = fmtMoney(Math.round(bmi * 10) / 10);
+  const cat = bmi < 18.5 ? 'نحافة' : bmi < 25 ? 'طبيعي وصحي' : bmi < 30 ? 'زيادة وزن'
+    : bmi < 35 ? 'سمنة درجة أولى' : bmi < 40 ? 'سمنة درجة تانية' : 'سمنة درجة تالتة';
+  const loKg = 18.5 * hM * hM;
+  const hiKg = 24.9 * hM * hM;
+  const rangeTxt = `نطاق الوزن الصحي لطولك ${fmtMoney(Math.round(heightCm))} سم هو من ${fmtMoney(Math.round(loKg * 10) / 10)} لحد ${fmtMoney(Math.round(hiKg * 10) / 10)} كيلو`;
+  let moveTxt = '';
+  if (weight > hiKg) moveTxt = `، يعني محتاج تنزل حوالي ${fmtMoney(Math.round((weight - hiKg) * 10) / 10)} كيلو عشان تدخل النطاق الصحي`;
+  else if (weight < loKg) moveTxt = `، يعني محتاج تزود حوالي ${fmtMoney(Math.round((loKg - weight) * 10) / 10)} كيلو عشان تدخل النطاق الصحي`;
+  else moveTxt = '، وانت جواه فعلًا، عاش يا بطل';
+
+  let calTxt = '';
+  if (wantsCal || (age !== null && (male || female))) {
+    if (age !== null && age >= 10 && age <= 100 && (male || female)) {
+      const bmr = 10 * weight + 6.25 * heightCm - 5 * age + (male ? 5 : -161);
+      const act = /(نشاطي قليل|قاعد|مكتبي|مش بتحرك|خامل)/.test(t) ? { f: 1.2, name: 'نشاط قليل' }
+        : /(رياضي|بتمرن كل يوم|تمرين يومي|نشاطي عالي|شغل بدني)/.test(t) ? { f: 1.725, name: 'نشاط عالي' }
+        : /(بتمرن|نشاطي متوسط|حركتي متوسطه|بمشي كتير)/.test(t) ? { f: 1.55, name: 'نشاط متوسط' }
+        : null;
+      calTxt = ` سعرات جسمك الأساسية وقت الراحة حوالي ${fmtMoney(Math.round(bmr))} سعر في اليوم`;
+      if (act) {
+        const tdee = bmr * act.f;
+        calTxt += `، ومع ${act.name} سعرات ثبات وزنك حوالي ${fmtMoney(Math.round(tdee))} سعر، ولو عايز تخس بهدوء قلّل عنها حوالي 500 سعر.`;
+      } else {
+        calTxt += `، وسعرات ثبات وزنك تقريبًا ${fmtMoney(Math.round(bmr * 1.2))} سعر لو نشاطك قليل، و${fmtMoney(Math.round(bmr * 1.55))} لو نشاطك متوسط، و${fmtMoney(Math.round(bmr * 1.725))} لو نشاطك عالي، ولو عايز تخس بهدوء قلّل حوالي 500 سعر عن سعرات الثبات.`;
+      }
+    } else if (wantsCal) {
+      calTxt = ' ولو قلت لي عمرك وانت رجل ولا ست ونشاطك اليومي قليل ولا متوسط ولا عالي، أحسب لك سعراتك اليومية بالظبط.';
+    }
+  }
+  const kidNote = age !== null && age < 18
+    ? ' وخد بالك إن تصنيف مؤشر كتلة الجسم ده للبالغين، وللأقل من 18 سنة الحساب بيختلف حسب العمر والنمو.'
+    : '';
+  return `حاضر يا حبيبي ♥️ وزنك ${fmtMoney(weight)} كيلو وطولك ${fmtMoney(Math.round(heightCm))} سم، يبقى مؤشر كتلة جسمك ${bmiTxt} وتصنيفه ${cat}. ${rangeTxt}${moveTxt}.${calTxt}${kidNote} وده تقدير عام يساعدك تتابع، مش تشخيص طبي، ولو عندك حالة صحية خاصة راجع طبيبك.`;
+}
 function hijriReplyText(messages, now, timeZone) {
   const raw = lastUserText(messages);
   if (!raw || raw.length > 220) return null;
@@ -2468,6 +2549,16 @@ async function handleChat(cfg, request) {
   if (zakatReply) {
     return json(200, {
       reply: zakatReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // حاسبة الصحة الفورية: مؤشر كتلة الجسم والوزن الصحي والسعرات،
+  // بقصد صريح فقط حتى لا تخطف كلامًا عامًا عن الوزن أو الأكل.
+  const healthReply = healthReplyText(sanitized);
+  if (healthReply) {
+    return json(200, {
+      reply: healthReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -4027,4 +4118,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
