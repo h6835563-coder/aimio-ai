@@ -203,6 +203,12 @@ header{position:relative;z-index:30}
 body.chat-locked #capsule{opacity:.55}
 #splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(700px 420px at 85% -10%,rgba(37,99,235,.35),transparent 62%),linear-gradient(180deg,#05071f,#04061a 60%,#03040f);animation:splashOut .6s ease 1.15s forwards;pointer-events:none}#splash img{width:132px;height:132px;border-radius:32px;box-shadow:0 0 44px rgba(99,102,241,.8),0 0 90px rgba(56,189,248,.35);animation:float 2.4s ease-in-out infinite}#splash b{font-size:30px;letter-spacing:.5px;background:linear-gradient(90deg,#38bdf8,#818cf8,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}#splash small{color:#93c5fd;font-size:14px}@keyframes splashOut{to{opacity:0;visibility:hidden}}
 .account-card{border:1px solid rgba(99,102,241,.45);background:rgba(8,15,40,.72);border-radius:18px;padding:12px;margin-bottom:12px;color:#e0e7ff}.account-card b{font-size:15px}.account-card p{color:#a5b4fc;font-size:13px;line-height:1.8;margin:6px 0}.account-user{display:flex;align-items:center;gap:10px}.account-user img{width:38px;height:38px;border-radius:50%}.account-btn{width:100%;border:1px solid rgba(56,189,248,.7);background:rgba(37,99,235,.2);color:#e0f2fe;border-radius:999px;padding:10px;font-family:inherit;cursor:pointer}.media-out{width:100%;border-radius:14px;margin-top:10px}.media-dl{display:inline-block;margin-top:8px;color:#7dd3fc}
+#attachPreview{display:flex;gap:8px;align-items:center;padding:8px 10px;margin-bottom:8px;background:linear-gradient(180deg,rgba(13,20,56,.94),rgba(7,11,36,.96));border:1.5px solid rgba(56,189,248,.65);border-radius:22px;box-shadow:0 0 18px rgba(56,189,248,.35)}
+#attachPreview[hidden]{display:none}
+#attachPreview .ap-thumb{position:relative;width:64px;height:64px;flex:0 0 64px;border-radius:14px;overflow:hidden;background:#0a1233}
+#attachPreview .ap-thumb img,#attachPreview .ap-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+#attachPreview .ap-x{position:absolute;top:3px;inset-inline-end:3px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(2,6,23,.82);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center}
+#attachPreview .ap-name{flex:1;min-width:0;color:#dbeafe;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -248,13 +254,14 @@ body.chat-locked #capsule{opacity:.55}
 </div>
 <div class="composer-wrap">
 <form id="f">
+<div id="attachPreview" hidden aria-live="polite"></div>
 <div id="capsule">
   <button type="button" id="voiceSend" title="محادثة صوتية" aria-label="محادثة صوتية" aria-pressed="false"><span class="vs-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="vs-arrow" aria-hidden="true">↑</span><span class="vs-stop" aria-hidden="true"></span></button>
   <button type="button" id="mic" title="اتكلم مع AIMO" aria-label="اتكلم مع AIMO" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
   <textarea id="in" rows="1" placeholder="اسأل AIMO..." autocomplete="off" aria-label="اكتب رسالتك"></textarea>
   <button type="button" id="plus" title="إرفاق وأدوات" aria-label="إرفاق وأدوات" aria-haspopup="menu" aria-expanded="false">+</button>
 </div>
-<div id="plusMenu" hidden role="menu" aria-label="إرفاق وأدوات"><button type="button" class="pm-item" data-pm="camera" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.6"/></svg></span><span class="pm-label">الكاميرا</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="images" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">الصور</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="files" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 12-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L12 4.4a3.7 3.7 0 0 1 5.2 5.2l-8.3 8.3a1.85 1.85 0 0 1-2.6-2.6L14 7.6"/></svg></span><span class="pm-label">الملفات</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="createImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg></span><span class="pm-label">إنشاء صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="createVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></span><span class="pm-label">إنشاء فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">إضافة صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/><path d="M9.5 9.5v5l4-2.5Z"/></svg></span><span class="pm-label">إضافة فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="voices" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span><span class="pm-label">الأصوات</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="imageStudio" role="menuitem"><span class="pm-ico">🎨</span><span class="pm-label">استوديو الصور</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="videoStudio" role="menuitem"><span class="pm-ico">🎬</span><span class="pm-label">استوديو الفيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="deep" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><span class="pm-label">فكّر بعمق أكبر</span><span class="pm-check">✓</span></button></div>
+<div id="plusMenu" hidden role="menu" aria-label="إرفاق وأدوات"><button type="button" class="pm-item" data-pm="camera" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.6"/></svg></span><span class="pm-label">الكاميرا</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="images" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">الصور</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="files" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 12-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L12 4.4a3.7 3.7 0 0 1 5.2 5.2l-8.3 8.3a1.85 1.85 0 0 1-2.6-2.6L14 7.6"/></svg></span><span class="pm-label">الملفات</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="createImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg></span><span class="pm-label">إنشاء صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="createVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></span><span class="pm-label">إنشاء فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">إضافة صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/><path d="M9.5 9.5v5l4-2.5Z"/></svg></span><span class="pm-label">إضافة فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="voices" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span><span class="pm-label">الأصوات</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="imageStudio" role="menuitem"><span class="pm-ico">🎨</span><span class="pm-label">استوديو الصور</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="videoStudio" role="menuitem"><span class="pm-ico">🎬</span><span class="pm-label">استوديو الفيديو</span><span class="pm-check">✓</span></button></div>
 <div id="extrasMenu" hidden></div>
 <div id="imageStudio" hidden role="dialog" aria-label="استوديو الصور"><button type="button" id="isClose" aria-label="إغلاق">✕</button><h3>🎨 استوديو الصور</h3><h4>النمط</h4><div class="is-chips" id="isStyles"></div><h4>نسبة الأبعاد</h4><div class="is-chips" id="isAspects"></div><h4>تعديل صورة مرفقة</h4><div class="is-chips" id="isEdits"></div><button type="button" id="isApply">تمام، اكتب وصف الصورة</button></div><div id="videoStudio" hidden role="dialog" aria-label="استوديو الفيديو"><button type="button" id="vsClose" aria-label="إغلاق">✕</button><h3>🎬 استوديو الفيديو</h3><h4>النوع</h4><div class="is-chips" id="vsGenres"></div><h4>التنسيق</h4><div class="is-chips" id="vsFormats"></div><h4>الكاميرا</h4><div class="is-chips" id="vsCameras"></div><h4>إمكانيات</h4><div class="is-chips" id="vsFeatures"></div><button type="button" id="vsRef">📼 حلّل فيديو مرجعي واعمل مونتاج زيه</button><button type="button" id="vsApply">تمام، اكتب وصف الفيديو</button></div>
 </form>
@@ -1110,7 +1117,7 @@ deepBtn.onclick=()=>{deepMode=!deepMode;try{localStorage.setItem('aimio-deep',de
 document.getElementById('voice').onchange=e=>{window.AIMIO_VOICE=e.target.checked;};
 const capsule=document.getElementById('capsule'),voiceSend=document.getElementById('voiceSend'),plusBtn=document.getElementById('plus'),plusMenu=document.getElementById('plusMenu'),extrasMenu=document.getElementById('extrasMenu');
 function syncComposer(){
-const hasText=input.value.trim().length>0;
+const __ap=document.getElementById('attachPreview');const hasText=input.value.trim().length>0||!!(__ap&&!__ap.hidden);
 capsule.classList.toggle('has-text',hasText);
 if(!generating){voiceSend.title=hasText?'إرسال':'محادثة صوتية';voiceSend.setAttribute('aria-label',hasText?'إرسال':'محادثة صوتية');}
 input.style.height='auto';
@@ -1120,7 +1127,7 @@ input.addEventListener('input',syncComposer);
 let generating=false,genCtl=null,genSeq=0,genWait=null;
 function setGenerating(on){generating=!!on;capsule.classList.toggle('generating',generating);voiceSend.title=generating?'إيقاف الرد':(input.value.trim()?'إرسال':'محادثة صوتية');voiceSend.setAttribute('aria-label',voiceSend.title);voiceSend.setAttribute('aria-pressed',generating?'true':'false');}
 function stopGeneration(note){genSeq++;if(genCtl){try{genCtl.abort();}catch(e){}genCtl=null;}if(genWait){genWait.remove();genWait=null;}setGenerating(false);if(note){add('ai',note);store.addMessage('ai',note);renderDrawer();}}
-function resetChatState(){stopGeneration(null);const prof=store.profile();session=AimioCore.createSession();['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(prof[k]!==undefined)session[k]=prof[k];});attachedText='';window.__aimoAttachedImageUrl=null;window.__aimoAttachedImagePending=null;window.__aimoImageOptions={};input.disabled=false;document.body.classList.remove('chat-locked');input.placeholder='اسأل AIMO...';syncComposer();}
+function resetChatState(){stopGeneration(null);const prof=store.profile();session=AimioCore.createSession();['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(prof[k]!==undefined)session[k]=prof[k];});attachedText='';window.__aimoAttachedImageUrl=null;window.__aimoAttachedImagePending=null;if(window.__aimoClearAttachPreview)window.__aimoClearAttachPreview(true);window.__aimoImageOptions={};input.disabled=false;document.body.classList.remove('chat-locked');input.placeholder='اسأل AIMO...';syncComposer();}
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('f').requestSubmit();}});
 syncComposer();
 const voiceScreen=document.getElementById('voiceScreen'),vsOrb=document.getElementById('vsOrb'),vsStatus=document.getElementById('vsStatus'),vsMute=document.getElementById('vsMute'),vsInput=document.getElementById('vsInput');
@@ -1172,12 +1179,11 @@ document.getElementById('vsPlus').onclick=()=>document.getElementById('file').cl
 vsInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&vsInput.value.trim()){input.value=vsInput.value.trim();vsInput.value='';syncComposer();document.getElementById('f').requestSubmit();}});
 voiceSend.onclick=()=>{
 if(generating){stopGeneration('تمام وقفت الرد. اكتب اللي بعده وأنا معاك.');input.focus();return;}
-if(input.value.trim()){document.getElementById('f').requestSubmit();return;}
+if(input.value.trim()||pendingAttach){document.getElementById('f').requestSubmit();return;}
 openVoiceScreen();
 };
 function closeMenus(){plusMenu.hidden=true;extrasMenu.hidden=true;plusBtn.setAttribute('aria-expanded','false');}
-function paintDeepMenu(){const d=plusMenu.querySelector('[data-pm="deep"]');if(d)d.classList.toggle('on',deepMode);}
-plusBtn.onclick=e=>{e.stopPropagation();const open=plusMenu.hidden&&extrasMenu.hidden;closeMenus();if(open){paintDeepMenu();plusMenu.hidden=false;plusBtn.setAttribute('aria-expanded','true');}};
+plusBtn.onclick=e=>{e.stopPropagation();const open=plusMenu.hidden&&extrasMenu.hidden;closeMenus();if(open){plusMenu.hidden=false;plusBtn.setAttribute('aria-expanded','true');}};
 document.addEventListener('click',e=>{if(!plusMenu.contains(e.target)&&!extrasMenu.contains(e.target)&&e.target!==plusBtn)closeMenus();});
 function menuAction(action){
 if(action==='camera'){closeMenus();document.getElementById('cameraFile').click();}
@@ -1185,8 +1191,7 @@ else if(action==='images'||action==='addImage'){closeMenus();document.getElement
 else if(action==='addVideo'){closeMenus();document.getElementById('videosFile').click();}
 else if(action==='files'){closeMenus();document.getElementById('file').click();}
 else if(action==='extras'){plusMenu.hidden=true;extrasMenu.hidden=false;}
-else if(action==='back'){extrasMenu.hidden=true;paintDeepMenu();plusMenu.hidden=false;}
-else if(action==='deep'){deepBtn.click();paintDeepMenu();}
+else if(action==='back'){extrasMenu.hidden=true;plusMenu.hidden=false;}
 else if(action==='createImage'){closeMenus();input.value='ارسم ';syncComposer();input.focus();}
 else if(action==='createVideo'){closeMenus();input.value='اعمل فيديو عن ';syncComposer();input.focus();}
 else if(action==='imageStudio'){closeMenus();openImageStudio();}
@@ -1194,6 +1199,10 @@ else if(action==='videoStudio'){closeMenus();openVideoStudio();}
 else if(action==='voices'){closeMenus();document.getElementById('voicesBtn').click();}
 }
 [plusMenu,extrasMenu].forEach(menu=>menu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(b)menuAction(b.dataset.pm);}));
+let pendingAttach=null;
+function clearAttachPreview(revoke){const box=document.getElementById('attachPreview');if(box){box.hidden=true;box.innerHTML='';}if(revoke&&pendingAttach&&pendingAttach.objectUrl){try{URL.revokeObjectURL(pendingAttach.url);}catch(err){}}pendingAttach=null;window.__aimoAttachedImagePending=null;syncComposer();}
+function showAttachPreview(kind,url,name,objectUrl){pendingAttach={kind,url,name:name||'',objectUrl:!!objectUrl};const box=document.getElementById('attachPreview');if(!box)return;box.innerHTML='';const th=document.createElement('div');th.className='ap-thumb';const media=document.createElement(kind==='video'?'video':'img');media.src=url;if(kind==='video'){media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt='معاينة الصورة المرفقة';th.appendChild(media);const x=document.createElement('button');x.type='button';x.className='ap-x';x.textContent='✕';x.title='حذف المرفق';x.setAttribute('aria-label','حذف المرفق');x.onclick=()=>{clearAttachPreview(true);window.__aimoAttachedImageUrl=null;input.focus();};th.appendChild(x);box.appendChild(th);const nm=document.createElement('div');nm.className='ap-name';nm.textContent=(kind==='video'?'فيديو: ':'صورة: ')+(name||'مرفق');box.appendChild(nm);box.hidden=false;syncComposer();input.focus();}
+window.__aimoShowAttachPreview=showAttachPreview;window.__aimoClearAttachPreview=clearAttachPreview;
 const handleFile=async e=>{
 const f=e.target.files&&e.target.files[0]; try{e.target.value='';}catch(err){} if(!f) return; try{store.addFile(f.name,f.size);}catch(err){}
 const say=note=>{add('ai',note);store.addMessage('ai',note);AimioVoice.speakReply(note);};
@@ -1202,11 +1211,9 @@ if(f.type.startsWith('image/')||/\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.te
 const url=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(URL.createObjectURL(f));r.readAsDataURL(f);});
 window.__aimoAttachedImageUrl=url;
 window.__aimoAttachedImagePending=url;
-const d=add('me','');
-d.innerHTML='<img src="'+url+'" alt="الصورة المرفقة" style="display:block;width:100%;max-height:420px;object-fit:contain;border-radius:14px"><div style="margin-top:6px;font-size:13px;opacity:.85">الصورة وصلت وظهرت، اكتب سؤالك عنها وابعت.</div>';
-try{chat.scrollTop=chat.scrollHeight;}catch(err){}
+showAttachPreview('image',url,f.name,false);
 if(window.AimoReady){try{await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,8000))]);}catch(err){}}
-if(!window.AimioAnalyze||typeof createImageBitmap!=='function'){say('وصلتني الصورة وعرضتها لك فوق. اكتب سؤالك عنها وابعت وأنا أرد عليك.');return;}
+if(!window.AimioAnalyze||typeof createImageBitmap!=='function'){return;}
 const bmp=await createImageBitmap(f);
 const scale=Math.min(1,320/Math.max(bmp.width,bmp.height));
 const cv=document.createElement('canvas');
@@ -1214,12 +1221,10 @@ cv.width=Math.max(1,Math.round(bmp.width*scale)); cv.height=Math.max(1,Math.roun
 const ctx=cv.getContext('2d'); ctx.drawImage(bmp,0,0,cv.width,cv.height);
 const px=ctx.getImageData(0,0,cv.width,cv.height);
 const an=AimioAnalyze.analyzePixels(px.data,bmp.width,bmp.height);
-let note=an?an.text:'وصلتني الصورة وعرضتها لك، بس ما قدرتش أحلل بكسلاتها على الجهاز ده.';
+if(an)attachedText=(attachedText?attachedText+'\n':'')+an.text;
 const ocr=await AimioAnalyze.ocrImage(bmp);
-if(ocr.ok){attachedText=ocr.text;note+='\n\nالنص اللي قريته من الصورة:\n'+ocr.text+'\n\nاكتب «لخص» لو عايز ملخصه.';}
-else note+='\n'+ocr.reason;
-note+='\nلو عايز تعدلها قول «افتح محرر الصور» وهتلاقي فلاتر وقص ونص.';
-say(note); return;
+if(ocr.ok)attachedText=(attachedText?attachedText+'\n':'')+ocr.text;
+return;
 }
 if(f.type.startsWith('audio/')||/\.(wav|mp3|ogg|m4a|webm)$/i.test(f.name)){
 const url=URL.createObjectURL(f);
@@ -1236,11 +1241,9 @@ if(tr.ok){attachedText=tr.text;say('النص اللي فرغته من التسج
 else say(tr.reason);
 return;
 }
-if(f.type.startsWith('video/')){
+if(f.type.startsWith('video/')||/\.(mp4|webm|mov|m4v|3gp)$/i.test(f.name)){
 const url=URL.createObjectURL(f);
-const d=add('me','');
-d.innerHTML='<video src="'+url+'" controls style="width:100%;border-radius:14px"></video>';
-say('وصلني الفيديو وعرضته لك. تحليل محتوى الفيديو نفسه لسه بيتبني، لكن أقدر أحلل صورة أو ملف نصي أو PDF دلوقتي.');
+showAttachPreview('video',url,f.name,true);
 return;
 }
 if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
@@ -1492,11 +1495,11 @@ throw new Error('الفيديو لسه بيتصنع جرّب تاني بعد ش�
 }
 document.getElementById('f').onsubmit=async e=>{
 e.preventDefault();
-const msg=input.value.trim(); if(!msg) return;
+let msg=input.value.trim(); const attachAtSend=pendingAttach; if(!msg&&!attachAtSend) return; if(!msg)msg=attachAtSend.kind==='video'?'شوف الفيديو ده':'شوف الصورة دي';
 if(generating)return;
 const mySeq=++genSeq;genCtl=new AbortController();const signal=genCtl.signal;
 const convAtSend=store.active()?store.active().id:null;
-input.value=''; syncComposer(); add('me',msg); store.addMessage('me',msg);
+input.value=''; const bubbleMe=add('me',msg); if(attachAtSend){const md=document.createElement(attachAtSend.kind==='video'?'video':'img');md.src=attachAtSend.url;md.style.cssText='display:block;width:100%;max-height:420px;object-fit:contain;border-radius:14px;margin-bottom:6px';if(attachAtSend.kind==='video')md.controls=true;else md.alt='الصورة المرفقة';bubbleMe.prepend(md);} clearAttachPreview(false); if(attachAtSend&&attachAtSend.kind==='image')window.__aimoAttachedImagePending=attachAtSend.url; syncComposer(); store.addMessage('me',msg);
 const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';genWait=wait;setGenerating(true);
 try{
 const deep=deepMode||/فكّر بعمق|فكر بعمق|تفكير عميق|حلّل بعمق|حلل بعمق/.test(msg);
