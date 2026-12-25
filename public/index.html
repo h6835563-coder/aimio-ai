@@ -274,7 +274,7 @@ body.chat-locked #capsule{opacity:.55}
 </div>
 <input type="file" id="cameraFile" accept="image/*" capture="environment" hidden><input type="file" id="imagesFile" accept="image/*" hidden><input type="file" id="videosFile" accept="video/*" hidden><input type="file" id="file" accept=".txt,.md,.pdf,.csv,.tsv,.json,.xml,.srt,.vtt,.ics,.log,image/*,video/*,audio/*" hidden>
 <script>
-window.AimoChunks=["c00-5316ae97c5.js", "c01-81ce90e0b8.js", "c02-c84ccc4098.js", "c03-5f6f2e7071.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-a769937cfc.js", "c15-6e24e19b3f.js", "c16-87f7bd783a.js", "c17-5c295cf656.js", "c18-1290d7b654.js", "c19-02b52ae9f0.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AIMO AI، أنشأني وطوّرني أحمد مصطفى.'};if(!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(t)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have/i.test(t))return{reply:'أنا مساعد واحد ذكي، مش مجموعة مساعدين. جوايا أدوات ومصادر متخصصة و1000000 مجالًا متخصصًا داخليًا بستخدمه حسب سؤالك، وأنا أختار الأداة المناسبة بنفسي.',tool:'agent'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;function start(){if(started)return;started=true;var left=window.AimoChunks.length;if(!left){window.__aimoResolve(true);return;}window.AimoChunks.forEach(function(name){var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){if(--left===0){window.__aimoResolve(true);try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=s.onload;r.onerror=function(){if(--left===0)window.__aimoResolve(false);};document.head.appendChild(r);};document.head.appendChild(s);});}['pointerdown','keydown','focusin','touchstart'].forEach(function(ev){document.addEventListener(ev,start,{once:true,capture:true,passive:true});});function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200});else setTimeout(start,60);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
+window.AimoChunks=["c00-5316ae97c5.js", "c01-81ce90e0b8.js", "c02-c84ccc4098.js", "c03-5f6f2e7071.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-cc311c8804.js", "c15-6e24e19b3f.js", "c16-87f7bd783a.js", "c17-5c295cf656.js", "c18-56d07afd22.js", "c19-02b52ae9f0.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AIMO AI، أنشأني وطوّرني أحمد مصطفى.'};if(!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(t)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|how many assistants|assistants do you have/i.test(t))return{reply:'أنا مساعد واحد ذكي، مش مجموعة مساعدين. جوايا أدوات ومصادر متخصصة و50000 مجالًا متخصصًا داخليًا بستخدمه حسب سؤالك، وأنا أختار الأداة المناسبة بنفسي.',tool:'agent'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;function start(){if(started)return;started=true;var left=window.AimoChunks.length;if(!left){window.__aimoResolve(true);return;}window.AimoChunks.forEach(function(name){var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){if(--left===0){window.__aimoResolve(true);try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=s.onload;r.onerror=function(){if(--left===0)window.__aimoResolve(false);};document.head.appendChild(r);};document.head.appendChild(s);});}['pointerdown','keydown','focusin','touchstart'].forEach(function(ev){document.addEventListener(ev,start,{once:true,capture:true,passive:true});});function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200});else setTimeout(start,60);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
 </script>
 <script>
 (function (root, factory) {
@@ -1443,10 +1443,6 @@ cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
 return cv.toDataURL('image/jpeg',0.88);}catch(e){return null;}
 }
 async function aimioMedia(kind,prompt,bubble,fallbackSvg,signal,localVideo){
-const mediaT0=Date.now();
-const mediaProgress=(label)=>{const s=Math.round((Date.now()-mediaT0)/1000);bubble.innerHTML='<div class="circle"></div><div>'+label+' ('+s+' ثانية)</div>';};
-const mediaTimer=setInterval(()=>{if(bubble.isConnected)mediaProgress(kind==='image'?'برسم صورتك':'بصنع فيديوك بالصوت');},1000);
-const mediaFetch=async(url,opts,ms)=>{const ctl=new AbortController();const onAbort=()=>ctl.abort();if(signal){if(signal.aborted)ctl.abort();else signal.addEventListener('abort',onAbort,{once:true});}const t=setTimeout(()=>ctl.abort(),ms);try{return await fetch(url,Object.assign({},opts,{signal:ctl.signal}));}finally{clearTimeout(t);if(signal)signal.removeEventListener('abort',onAbort);}};
 try{
 let imgOptions={};
 if(kind==='image'){
@@ -1463,22 +1459,22 @@ mediaBody.videoOptions=Object.assign({},parsed,window.__aimoVideoOptions||{});
 mediaBody.videoOptions.features=[...new Set([...(parsed.features||[]),...((window.__aimoVideoOptions||{}).features||[])])];}
 if(kind==='image'){mediaBody.options=imgOptions;
 if(window.__aimoAttachedImageUrl&&imgOptions.editMode)mediaBody.imageDataUrl=await attachedImageDataUrl();}
-mediaProgress(kind==='image'?'برسم صورتك':'بصنع فيديوك بالصوت');
-const res=await mediaFetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(mediaBody)},kind==='image'?150000:45000);
+bubble.innerHTML='<div class="circle"></div><div>'+(kind==='image'?'برسم صورتك':'بصنع فيديوك بالصوت')+'</div>';
+const res=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(mediaBody),signal});
 const data=await res.json().catch(()=>null);
 if(kind==='image'){
 if(!res.ok||!data||!data.image||!data.image.dataUrl)throw new Error((data&&data.error)||'تعذّر إنشاء الصورة دلوقتي حاول تاني.');
-clearInterval(mediaTimer);bubble.innerHTML=(data.verified===false?'الصورة جاهزة شوفها وقولي لو عايز تعديل':'دي صورتك')+'<img class="media-out" alt="صورة AIMO" src="'+data.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+data.image.dataUrl+'">تنزيل الصورة</a>';return 'دي صورتك';
+bubble.innerHTML=(data.verified===false?'الصورة جاهزة شوفها وقولي لو عايز تعديل':'دي صورتك')+'<img class="media-out" alt="صورة AIMO" src="'+data.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+data.image.dataUrl+'">تنزيل الصورة</a>';return 'دي صورتك';
 }
 if(!res.ok||!data||!data.jobId)throw new Error((data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي حاول تاني.');
-for(let i=0;i<120;i++){
-await new Promise(r=>setTimeout(r,i<10?1500:4000));
-mediaProgress('الفيديو بيتصنع ويجهز بالصوت');
-const sr=await mediaFetch('/api/video/status?id='+encodeURIComponent(data.jobId),{},30000);
+for(let i=0;i<90;i++){
+await new Promise(r=>setTimeout(r,4000));
+bubble.innerHTML='<div class="circle"></div><div>الفيديو بيتصنع ثواني ويجهز بالصوت</div>';
+const sr=await fetch('/api/video/status?id='+encodeURIComponent(data.jobId),{signal});
 const sd=await sr.json().catch(()=>null);
 if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){
 const hasAudio=Boolean(sd.audio&&sd.audio.dataUrl);
-clearInterval(mediaTimer);bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline src="'+sd.video.dataUrl+'"></video>'+
+bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline src="'+sd.video.dataUrl+'"></video>'+
 (hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+sd.audio.dataUrl+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div><a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a> <a class="media-dl" download="aimo-voice.wav" href="'+sd.audio.dataUrl+'">تنزيل الصوت</a>':'<div>'+(sd.audioError||'تعذّر توليد الصوت دلوقتي')+'</div><a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>');
 const vid=bubble.querySelector('.aimio-video'),aud=bubble.querySelector('.aimio-video-audio');
 if(vid&&aud){
@@ -1495,13 +1491,7 @@ return hasAudio?'ده فيديوك بالصوت':'ده فيديوك';}
 if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر إنشاء الفيديو دلوقتي حاول تاني.');
 }
 throw new Error('الفيديو لسه بيتصنع جرّب تاني بعد شوية.');
-}catch(e){clearInterval(mediaTimer);if(signal&&signal.aborted)throw e;
-if(window.AimoReady){try{await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,30000))]);}catch(err){}}
-if(kind==='image'){let svg=fallbackSvg;if(!svg&&window.AimioCore&&AimioCore.svgImage){try{const g=AimioCore.svgImage(prompt);svg=g&&g.svg;}catch(err){}}
-if(svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+svg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">تنزيل الصورة</a>';return 'دي صورتك';}}
-if(kind==='video'){let plan=localVideo;if(!plan&&window.AimioCore&&AimioCore.planVideo){try{plan=AimioCore.planVideo(prompt);}catch(err){}}
-if(plan&&window.AimioVideoEngine){try{bubble.innerHTML='ده فيديوك عملته لك على الجهاز بمشاهد متحركة وتعليق صوتي';await AimioVideoEngine.makeVideo(plan,bubble);return 'ده فيديوك';}catch(err){}}}
-bubble.textContent=(e&&e.name==='AbortError')?'الإنشاء خد وقت طويل أوي، جرّب تاني بوصف أبسط.':((e&&e.message)||'تعذّر إنشاء الوسائط دلوقتي');return bubble.textContent;}
+}catch(e){if(e&&e.name==='AbortError')throw e;if(kind==='image'&&fallbackSvg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+fallbackSvg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fallbackSvg)+'">تنزيل الصورة</a>';return 'دي صورتك';}if(kind==='video'&&localVideo&&window.AimioVideoEngine){try{bubble.innerHTML='ده فيديوك عملته لك على الجهاز بمشاهد متحركة وتعليق صوتي';await AimioVideoEngine.makeVideo(localVideo,bubble);return 'ده فيديوك';}catch(err){}}bubble.textContent=e.message||'تعذّر إنشاء الوسائط دلوقتي';return bubble.textContent;}
 }
 document.getElementById('f').onsubmit=async e=>{
 e.preventDefault();
@@ -1513,10 +1503,7 @@ input.value=''; const bubbleMe=add('me',msg); if(attachAtSend){const md=document
 const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';genWait=wait;setGenerating(true);
 try{
 const deep=deepMode||/فكّر بعمق|فكر بعمق|تفكير عميق|حلّل بعمق|حلل بعمق/.test(msg);
-const mediaIntent=/(ارسم|اعمل|اصنع|انشئ|أنشئ|ولد|عايز|عاوز).{0,24}(صوره|صورة|فيديو|مقطع|خلفيه|خلفية)|(صوره|صورة|فيديو) عن|\b(create|make|generate|draw)\b.{0,20}\b(image|picture|photo|video|clip)\b/i.test(msg)&&!/(مش عايز|مش عاوز|بلاش) (صوره|صورة|فيديو)/.test(msg);
-if(mediaIntent&&window.AimioCore&&AimioCore.__loading&&window.AimoReady){wait.innerHTML='<div class="circle"></div><div>بجهّز أدوات الصور والفيديو</div>';try{await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,60000))]);}catch(err){}if(mySeq!==genSeq)return;}
 let local={}; try{local=AimioCore.reply(msg,{session,text:attachedText})||{};}catch(err){local={};}
-if(mediaIntent&&!local.svg&&!local.video){const wantVideo=/فيديو|مقطع|\b(video|clip)\b/i.test(msg);local=wantVideo?{video:(AimioCore.planVideo?AimioCore.planVideo(msg):null)}:{svg:((AimioCore.svgImage&&AimioCore.svgImage(msg))||{}).svg};if(!local.video&&!local.svg)local={};}
 let extra='';
 if(local.svg||local.video){
 const kind=local.video?'video':'image';
