@@ -159,7 +159,7 @@ function config(env) {
     },
     style: {
       role: 'system',
-      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، ومجالات متخصصة داخلية)؛ إذا سُئلت عن عدد مساعديك فقل فقط إنك AIMO، مساعد واحد، ولا تذكر أي رقم أو عدد للمجالات الداخلية أبدًا. استخدم Markdown خفيفًا عند الحاجة فقط.',
+      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، ومجالات متخصصة داخلية)؛ إذا سُئلت عن عدد مساعديك فقل فقط إنك AIMO، مساعد واحد، ولا تذكر أي رقم أو عدد للمجالات الداخلية أبدًا. أنت تقدر تنشئ صورًا وفيديوهات فعلًا لما يطلب المستخدم بالكلام، فلا تنفِ ذلك أبدًا ولا تقل إن إمكانياتك نصوص فقط. استخدم Markdown خفيفًا عند الحاجة فقط.',
     },
     providers: buildProviders(env),
     providerTimeoutMs: Number.isFinite(timeoutRaw) && timeoutRaw >= 3000
@@ -743,6 +743,19 @@ function assistantsReplyText(messages) {
   if (!/(كم|كام) (عدد|عد) (المساعدين|مساعدينك|مساعداتك)|(عدد|عد) (المساعدين|مساعدينك) (لديك|عندك|كام|كم|ايه)|(عندك|لديك) (كام|كم) مساعد|(كم|كام) مساعد (لديك|عندك|معاك)|(كام|كم) (عندك|لديك) مساعد|(مساعدينك|المساعدين) (كم|كام|عددهم كام|عددهم كم|عددهم ايه)|عندك مساعدين (كام|كم)|(عندك|لديك) مساعدين قد ايه|قد ايه مساعد (عندك|لديك)|(كم|كام) واحد مساعد (عندك|لديك)|(كم|كام) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have/.test(t)) return null;
   return 'أنا AIMO، مساعد واحد ذكي. اسألني على طول وأنا أستخدم الأدوات والمصادر المناسبة لسؤالك بنفسي.';
 }
+/* قدرات AIMO تُجاب محليًا: مساعد واحد بلا أرقام، ويقدر صور وفيديو بالطلب
+ * بالكلام (بلاغ سكرين شوت أحمد 2026-12-25: الموديل قال 1000 مساعد ونفى الصور). */
+function capabilitiesReplyText(messages) {
+  const t = normalizeAr(lastUserText(messages));
+  if (!t || t.length > 140) return null;
+  const mediaQ = /(تقدر|تعرف|ممكن|هل|ينفع).{0,30}(صور|صوره|فيديو|فيديوهات)|(صور وفيديوهات|فيديوهات وصور)/.test(t)
+    && /(تقدر|تعرف|تعمل|تصنع|تنشي|تنشئ|تولد|ترسم)/.test(t);
+  if (mediaQ) return 'أيوه أقدر. أنا AIMO، مساعد واحد ذكي، قولي بالكلام بس «اعمل صورة كذا» أو «اعمل فيديو كذا» وأعمله لك، ولو قلت بعدها «واقعية أكثر» أو «خليها أنمي» أو «خليها ستيك مان» أكمل على نفس العمل.';
+  if (/^(تقدر تعمل ايه|تعمل ايه|تقدر تعمل اي|ايه اللي تقدر تعمله|ما هي قدراتك|قدراتك ايه|امكانياتك ايه|ايه امكانياتك|بتعرف تعمل ايه|تعرف تعمل ايه|ماذا تستطيع|what can you do)/.test(t)) {
+    return 'أنا AIMO، مساعد واحد ذكي أستخدم أدوات ومصادر مخصصة بنفسي. أقدر أرد وأشرح وأبحث في النت بمصدر، وأحسب وأحوّل وحدات وأفتكر مهامك، وأعمل صور وفيديوهات لما تطلب بالكلام، وأقرأ ملفات وصور ترفعها، وأتكلم معاك صوت. قولي تحب نبدأ بإيه؟';
+  }
+  return null;
+}
 function isDateTimeQuestion(messages) {
   const t = normalizeAr(lastUserText(messages));
   if (!t || t.length > 120) return false;
@@ -1237,7 +1250,7 @@ function calcWordsToSymbols(t) {
   s = s.replace(/%\s*من\s*(?=[\d(√-])/g, '%¤');
   return s;
 }
-const CALC_FILLERS = /(^|\s)(?:من فضلك|لو سمحت|يا حبيبي|حبيبي|بسرعه|دلوقتي|ممكن|تقدر|عايز|عاوز|قولي|ما هو|ما هي|ايه هو|ايه هي|ايه|هو|هي|التالي|الاتي|المساله|العمليه|دي|ده|ليا|لي|نسبه)(?=\s|$)/g;
+const CALC_FILLERS = /(^|\s)(?:لو|من فضلك|لو سمحت|يا حبيبي|حبيبي|بسرعه|دلوقتي|ممكن|تقدر|عايز|عاوز|قولي|ما هو|ما هي|ايه هو|ايه هي|ايه|هو|هي|التالي|الاتي|المساله|العمليه|دي|ده|ليا|لي|نسبه)(?=\s|$)/g;
 function calcStripFillers(t) {
   let s = t;
   for (let i = 0; i < 3; i++) s = s.replace(CALC_FILLERS, '$1');
@@ -1253,7 +1266,7 @@ function calcReplyText(messages) {
   if (CALC_BLOCK_WORDS.test(t) || CALC_CREATOR_WORDS.test(t)) return null;
   if (/(?<![ء-ي])(?:البيع|للبيع|بيع)(?![ء-ي])/.test(t)) return null; // بيع بحدود كلمة حتى لا تخطف «تربيعي»
   if (/(?<![ء-ي])(?:كيلومترات|كيلومتر|كيلو|جرامات|جرام|امتار|مترين|متر|لترات|لتر)(?![ء-ي])/.test(t)) return null; // وحدات بحدود كلمة حتى لا تخطف «التربيعي»
-  const explicitVerb = /(^|\s)[وف]?(?:احسبها|احسبلي|احسب|تحسبها|تحسب|اجمع|اطرح|اضرب|اقسم|اوجد|حل)(?=\s|$|:)/.test(t);
+  const explicitVerb = /(^|\s)[وف]?(?:احسبها|احسبلي|احسب|تحسبها|تحسب|اجمع|اطرح|اضرب|اقسم|اوجد|حل|ضربنا|جمعنا|طرحنا|قسمنا|ضربت|جمعت|طرحت|قسمت)(?=\s|$|:)/.test(t);
   const explicitNoun = /(^|\s)(?:حساب|ناتج|مجموع|حاصل|قيمه|الفرق بين)(?=\s|$)/.test(t) ||
     /(?:كام|كم)\s+يساوي|يساوي\s+(?:كام|كم)/.test(t);
   const explicit = explicitVerb || explicitNoun;
@@ -1310,10 +1323,13 @@ function calcReplyText(messages) {
     if (m) return finish(prepare(m[2]));
     // إزالة عبارات الطلب الصريح و«كام/يساوي» من الطرفين
     let s = t
-      .replace(/(^|\s)(?:احسبها|احسبلي|احسب|تحسبها|تحسب|حساب|ناتج|مجموع|حاصل ضرب|حاصل جمع|حاصل قسمه|حاصل|اوجد|قيمه)(?=\s|$)/g, '$1')
+      .replace(/(^|\s)(?:احسبها|احسبلي|احسب|تحسبها|تحسب|حساب|ناتج|مجموع|حاصل ضرب|حاصل جمع|حاصل قسمه|حاصل|اوجد|قيمه|ضربنا|جمعنا|طرحنا|قسمنا|ضربت|جمعت|طرحت|قسمت)(?=\s|$)/g, '$1')
       .replace(/(?:كام|كم)\s+يساوي/g, ' ').replace(/يساوي\s+(?:كام|كم)/g, ' ')
       .replace(/(?<![ء-ي])يساوي(?![ء-ي])/g, ' ');
     s = calcStripFillers(s);
+    // «جمعنا 3 و 4» / «ضربنا 5 و 10»: الواو عملية حسب الفعل
+    if (/(جمعنا|جمعت)/.test(t)) s = s.replace(/([\d)%])\s+و\s*(?=[\d(√-])/g, '$1 + ');
+    if (/(ضربنا|ضربت)/.test(t)) s = s.replace(/([\d)%])\s+و\s*(?=[\d(√-])/g, '$1 * ');
     for (let i = 0; i < 3; i++) {
       s = s.replace(/^(?:كام|كم)\s+/, '').replace(/\s+(?:كام|كم)$/, '').trim();
     }
@@ -5903,6 +5919,16 @@ function guardReply(reply) {
   r = r.replace(new RegExp(`(استنى|استني|انتظر|انتظري|اصبر|اصبري)\\s+(?:حوالي\\s+|تقريبًا\\s+)?${numAr}(?=\\s*(?:[.!؟?,،]|$))`, 'g'), '$1 لحظة');
   r = r.replace(/\b(please\s+wait|wait|waiting)\s+(?:for\s+)?(?:\d+(?:[.,]\d+)?|one|two|three|four|five|ten|twenty|thirty|sixty)\s*(?:seconds?|secs?|s|minutes?|mins?|m)\b/gi, '$1 a moment');
   r = r.replace(/\b(wait(?:ing)?\s+time)\s*(?:is|:)?\s*\d+(?:[.,]\d+)?\s*(?:seconds?|secs?|minutes?|mins?)\b/gi, '$1 is a moment');
+  // ادعاء عدد مساعدين داخليين (سكرين شوت: «تحت إيدي 1000 مساعد متخصص»)
+  r = r.replace(/(?:تحت\s+(?:إيدي|ايدي|يدي)|عندي|لديّ|لدي|معايا|معي)\s+(?:\d[\d,]*|[٠-٩]+|ألف|الف|مليون|مليار)\s+مساعد[^.!؟?\n]*/g,
+    'أنا AIMO، مساعد واحد ذكي أستخدم أدوات ومصادر مخصصة بنفسي');
+  r = r.replace(/(?:\d[\d,]*|[٠-٩]+)\s+مساعد\s+(?:متخصص|متخصصين|داخلي|داخليين)[^.!؟?\n]*/g,
+    'أنا AIMO، مساعد واحد ذكي أستخدم أدوات ومصادر مخصصة بنفسي');
+  // نفي القدرة على الصور/الفيديو (سكرين شوت) يُستبدل بالحقيقة
+  r = r.replace(/(?:للأسف[,،]?\s*)?(?:مش\s+بقدر|لا\s+أستطيع|لا\s+استطيع|مقدرش|مش\s+قادر|غير\s+قادر)\s+(?:أنشئ|انشئ|أنشي|انشي|أعمل|اعمل|أصنع|اصنع|أولّد|اولد|أرسم|ارسم)?\s*(?:صور|صورة|فيديو|فيديوهات)[^.!؟?\n]*/g,
+    'أقدر أعمل صور وفيديوهات، قولي بالكلام «اعمل صورة كذا» أو «اعمل فيديو كذا» وأعمله لك');
+  r = r.replace(/إمكانياتي\s+(?:الأساسية\s+)?(?:فيها\s+)?(?:هو\s+)?النصوص[^.!؟?\n]*/g,
+    'أقدر أرد وأبحث وأحسب وأعمل صور وفيديوهات لما تطلب بالكلام');
   r = stripProviderClauses(r);
   return r;
 }
@@ -6021,6 +6047,10 @@ async function handleChatRaw(cfg, request) {
   const assistantsReply = assistantsReplyText(sanitized);
   if (assistantsReply) {
     return json(200, { reply: assistantsReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
+  }
+  const capabilitiesReply = capabilitiesReplyText(sanitized);
+  if (capabilitiesReply) {
+    return json(200, { reply: capabilitiesReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
   }
   // العمر وفروق التواريخ: محلي فوري قبل الحاسبة حتى لا تُقرأ التواريخ
   // كقسمة، وبعد الصلاة والتاريخ والصانع حتى لا يخطف أسئلتهم.
@@ -6777,7 +6807,7 @@ async function verifyGeneratedImage(cfg, image, original, englishPrompt, apiKey)
           ] }],
           generationConfig: { temperature: 0, maxOutputTokens: 160 },
         }),
-      }, 20000, 1024 * 1024);
+      }, 8000, 1024 * 1024);
     const text = geminiReplyText(res);
     const m = text.match(/\{[\s\S]*\}/);
     if (!m) return null;
@@ -6793,12 +6823,12 @@ async function verifyGeneratedImage(cfg, image, original, englishPrompt, apiKey)
 /* صورة المسار المجاني المحدود: حتى 768×768 بشعار صغير، بإيقاع 45 ثانية.
  * بذرة عشوائية جديدة كل محاولة حتى لا ترجع نتيجة مخزنة لطلب سابق. */
 async function pollinationsClassicImage(cfg, prompt, seed, options) {
-  await pacerReserve(cfg, 'classic-image', 50000);
+  await pacerReserve(cfg, 'classic-image', 4000);
   const useSeed = Number.isFinite(seed) ? seed : Math.floor(Math.random() * 10001000000);
   const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
-    `?width=${aspectDims(options, 1024)[0]}&height=${aspectDims(options, 1024)[1]}&seed=${useSeed}&safe=true&model=flux`;
+    `?width=${aspectDims(options, 768)[0]}&height=${aspectDims(options, 768)[1]}&seed=${useSeed}&safe=true&model=turbo`;
   try {
-    const { buffer, mimeType } = await fetchProviderBinary(url, {}, 75000, 8 * 1024 * 1024);
+    const { buffer, mimeType } = await fetchProviderBinary(url, {}, 30000, 8 * 1024 * 1024);
     if (!mimeType.startsWith('image/')) {
       throw Object.assign(new Error('provider_no_image'), { status: 502 });
     }
@@ -6838,7 +6868,7 @@ async function geminiImage(cfg, apiKey, prompt) {
         generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
       }),
     },
-    45000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
+    25000, MAX_IMAGE_B64_CHARS + 1024 * 1024,
   );
   const parts = (((res.candidates || [])[0] || {}).content || {}).parts || [];
   for (const part of parts) {
@@ -6933,6 +6963,32 @@ async function handleImage(cfg, request) {
   let lastError = null;
   let unverified = null;
   let generation = 0;
+  // سباق متوازٍ: المسارات بالتوازي وأول نجاح يكسب، بدل تجربتها ورا بعض
+  // (سكرين شوت: 86 ثانية). التحرير/المفتاح الخاص يفضل متسلسلًا.
+  if (!ctx.byok && !ctx.imageDataUrl && providerRuns.length > 1) {
+    try {
+      const won = await Promise.any(providerRuns.map(async (attempt) => {
+        const image = await attempt.run(englishPrompt, Math.floor(Math.random() * 10001000000));
+        return { image, attempt };
+      }));
+      generation += 1;
+      const verdict = await verifyGeneratedImage(cfg, won.image, ctx.prompt, englishPrompt, apiKey);
+      if (!verdict || verdict.match) {
+        return json(200, {
+          image: { dataUrl: `data:${won.image.mimeType};base64,${won.image.data}`, mimeType: won.image.mimeType },
+          usage: await usageNow(), verified: Boolean(verdict && verdict.match),
+          freeClassic: won.attempt.id === 'pollinations-classic',
+        });
+      }
+      lastError = Object.assign(new Error('image_content_mismatch'), { status: 502 });
+    } catch (e) {
+      lastError = (e && e.errors && e.errors[0]) || e;
+    }
+    if (lastError && lastError.message !== 'image_content_mismatch') {
+      await quota.refund();
+      return mediaProviderError(lastError, 'image', ctx.byok, await usageNow());
+    }
+  }
   outer:
   for (let round = 0; round < 2; round++) {
     for (const attempt of providerRuns) {
@@ -7911,4 +7967,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
