@@ -162,6 +162,7 @@ function config(env) {
       content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، ومجالات متخصصة داخلية)؛ إذا سُئلت عن عدد مساعديك فقل فقط إنك AIMO، مساعد واحد، ولا تذكر أي رقم أو عدد للمجالات الداخلية أبدًا. أنت تقدر تنشئ صورًا وفيديوهات فعلًا لما يطلب المستخدم بالكلام، فلا تنفِ ذلك أبدًا ولا تقل إن إمكانياتك نصوص فقط. استخدم Markdown خفيفًا عند الحاجة فقط.',
     },
     providers: buildProviders(env),
+    pollinationsIntervalMs: (() => { const v = Number(env.POLLINATIONS_INTERVAL_MS); return Number.isFinite(v) && v >= 0 ? Math.floor(v) : POLLINATIONS_INTERVAL_MS; })(),
     providerTimeoutMs: Number.isFinite(timeoutRaw) && timeoutRaw >= 3000
       ? Math.min(Math.floor(timeoutRaw), 12000) : 12000,
     googleClientId: String(env.GOOGLE_CLIENT_ID || '').trim(),
@@ -428,7 +429,7 @@ async function handleGoogleAuth(cfg, request) {
   if (!cfg.googleClientId || !cfg.db) {
     return json(503, { error: 'تسجيل الدخول مش متاح دلوقتي. حاول تاني بعد شوية.' });
   }
-  const { data, error } = await readJson(request, kind === 'image' ? 9 * 1024 * 1024 : 64 * 1024);
+  const { data, error } = await readJson(request, 64 * 1024);
   if (error) return error;
   const credential = data && typeof data.credential === 'string' ? data.credential : '';
   if (!credential || credential.length > 8192) {
@@ -573,16 +574,24 @@ function sanitizeMessages(input) {
   return out.length ? out : null;
 }
 
-function demoReply(messages) {
-  const lastUser = [...messages].reverse().find((m) => m.role === 'user');
-  let lastText = '';
-  if (lastUser) {
-    lastText = typeof lastUser.content === 'string'
-      ? lastUser.content
-      : (lastUser.content.find((p) => p.type === 'text') || {}).text || '';
-  }
+/* رد احتياطي محلي مفيد: لو تعذّر الرد الكامل لأي سبب، AIMO لا يسكت
+ * ولا يقول «النت مش متاح» ولا يذكر مزودًا أو انتظارًا؛ يؤكد وصول
+ * الرسالة، ويقترح أقرب أداة فورية حسب كلمات السؤال، ويطلب إعادة
+ * الصياغة أو المحاولة. لا يخترع معلومة ولا يدّعي أنه أجاب. */
+function fallbackReplyText(messages) {
+  const lastText = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0].trim();
+  const t = normalizeAr(lastText);
   const preview = lastText ? `وصلتني رسالتك: «${lastText.slice(0, 120)}»` : 'وصلتني رسالتك.';
-  return [preview, '', 'أنا مش قادر أرد دلوقتي، حاول تاني بعد شوية.'].join('\n');
+  let hint = 'اكتبها تاني بصياغة أبسط أو قسّمها لسؤال واحد، وأرد عليك على طول. وأقدر فورًا أحسب وأحوّل وحدات وأقولك التاريخ ومواقيت الصلاة من غير ما تستنى.';
+  if (/(صوره|صور|فيديو|ارسم)/.test(t)) hint = 'جرّب تطلبها تاني بوصف أقصر وواضح، زي «اعمل صورة قطة» أو «اعمل فيديو بحر»، وأبدأ فيها على طول.';
+  else if (/(سعر|بكام|كام تمن|اخبار|خبر|طقس|مباراه|ماتش|نتيجه)/.test(t)) hint = 'دي معلومة بتتغير، فمش هخترعها لك. اسألني تاني بعد لحظة، أو حدّد المدينة أو المنتج بالضبط وأدور لك بمصدر.';
+  else if (/(احسب|حساب|كام يساوي|زكاه|خصم|مرتب|قرض|قسط)/.test(t)) hint = 'ابعت الأرقام بس بشكل واضح، زي «خصم 20% من 500» أو «زكاة 100000»، وأحسبها لك فورًا.';
+  else if (/(ترجم|معني|يعني ايه|اشرح|لخص)/.test(t)) hint = 'ابعت النص أو الكلمة لوحدها في رسالة، وأشرحها أو أترجمها لك على طول.';
+  else if (/(اكتب|قصه|شعر|رساله|ايميل|بوست)/.test(t)) hint = 'قولي الموضوع والنبرة اللي عايزها في سطر واحد، وأكتبه لك على طول.';
+  return [preview, '', 'حصلت لخبطة لحظية عندي ومش هسيبك من غير رد. ' + hint].join('\n');
+}
+function demoReply(messages) {
+  return fallbackReplyText(messages);
 }
 
 /* تحيات بسيطة تُجاب محليًا فورًا: لا تنتظر مزودًا ولا تسقط أبدًا برسالة نت. */
@@ -5644,8 +5653,9 @@ async function pacerReserve(cfg, name, maxWaitMs) {
   const now = Date.now();
   const row = await cfg.db.prepare(
     'SELECT last_start, blocked_until FROM pacer WHERE name = ?').bind(name).first();
+  const intervalMs = Number.isFinite(cfg.pollinationsIntervalMs) ? cfg.pollinationsIntervalMs : POLLINATIONS_INTERVAL_MS;
   const nextFree = Math.max(now,
-    (row ? row.last_start || 0 : 0) + (row ? POLLINATIONS_INTERVAL_MS : 0),
+    (row ? row.last_start || 0 : 0) + (row ? intervalMs : 0),
     row ? row.blocked_until || 0 : 0);
   if (nextFree - now > maxWaitMs) {
     throw Object.assign(new Error('queue_full'),
@@ -5654,11 +5664,11 @@ async function pacerReserve(cfg, name, maxWaitMs) {
   const reserved = await cfg.db.prepare(
     `INSERT INTO pacer (name, last_start, blocked_until) VALUES (?, ?, 0)
      ON CONFLICT(name) DO UPDATE SET
-       last_start = MAX(?, pacer.last_start + ${POLLINATIONS_INTERVAL_MS}, pacer.blocked_until)
+       last_start = MAX(?, pacer.last_start + ${intervalMs}, pacer.blocked_until)
      RETURNING last_start`)
     .bind(name, now, now).first();
   const startAt = reserved ? reserved.last_start : now;
-  if (startAt > now) await sleep(Math.min(startAt - now, maxWaitMs + POLLINATIONS_INTERVAL_MS));
+  if (startAt > now) await sleep(Math.min(startAt - now, maxWaitMs + intervalMs));
   return { startAt };
 }
 async function pacerBlock(cfg, name, sec) {
@@ -5912,6 +5922,10 @@ function guardReply(reply) {
   // رد قصير يذكر صانعًا بلا أحمد: هوية ناقصة/خاطئة، نرجع الهوية الصحيحة.
   if (r.length < 240 && new RegExp(GUARD_CREATOR_VERB_AR).test(r) &&
       !/أحمد|احمد/.test(r)) return IDENTITY_REPLY;
+  // هوية ناقصة الصياغة («أنشأني أحمد مصطفى» بلا «وطوّرني») في رد قصير
+  // عن النفس: تُستبدل بالهوية الحرفية الكاملة.
+  if (r.length < 240 && /AIMO|ايمو/.test(r) && new RegExp(GUARD_CREATOR_VERB_AR).test(r) &&
+      /أحمد مصطفى|احمد مصطفي/.test(r) && !r.includes(IDENTITY_REPLY)) return IDENTITY_REPLY;
   // أرقام الانتظار عربيًا وإنجليزيًا، بأرقام غربية أو عربية أو مكتوبة.
   const numAr = '(?:\\d+(?:[.,]\\d+)?|[٠-٩]+|[۰-۹]+|واحدة|واحد|اتنين|اثنين|ثلاثة|تلاتة|أربعة|اربعة|خمسة|خمس|ستة|سبعة|ثمانية|تمانية|تسعة|عشرة|عشر|عشرين|ثلاثين|تلاتين|أربعين|اربعين|خمسين|ستين|تسعين|مائة|مية)';
   const unitAr = '(?:ثانية|ثواني|ثوانٍ|ثوان|ثانيتين|دقيقة|دقائق|دقايق|دقيقتين)';
@@ -6461,8 +6475,11 @@ async function handleChatRaw(cfg, request) {
     }
   }
   await refund();
-  return json(502, {
-    error: 'تعذّر الرد دلوقتي. حاول تاني.',
+  // كل الطرق تعذّرت: رد احتياطي محلي مفيد بدل رسالة خطأ، والحد يُرد.
+  return json(200, {
+    reply: fallbackReplyText(sanitized),
+    demo: false,
+    fallback: true,
     busy: (lastStatus === 402 || lastStatus === 429 || soonestCooldownSec !== null),
     usage: await usageNow(),
   });
@@ -6822,8 +6839,8 @@ async function verifyGeneratedImage(cfg, image, original, englishPrompt, apiKey)
 
 /* صورة المسار المجاني المحدود: حتى 768×768 بشعار صغير، بإيقاع 45 ثانية.
  * بذرة عشوائية جديدة كل محاولة حتى لا ترجع نتيجة مخزنة لطلب سابق. */
-async function pollinationsClassicImage(cfg, prompt, seed, options) {
-  await pacerReserve(cfg, 'classic-image', 4000);
+async function pollinationsClassicImage(cfg, prompt, seed, options, maxWaitMs = 4000) {
+  await pacerReserve(cfg, 'classic-image', maxWaitMs);
   const useSeed = Number.isFinite(seed) ? seed : Math.floor(Math.random() * 10001000000);
   const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
     `?width=${aspectDims(options, 768)[0]}&height=${aspectDims(options, 768)[1]}&seed=${useSeed}&safe=true&model=turbo`;
@@ -6953,7 +6970,7 @@ async function handleImage(cfg, request) {
           ? [{ id: 'gemini', run: (prompt) => ctx.imageDataUrl ? geminiImageEdit(cfg, cfg.geminiKey, prompt, ctx.imageDataUrl) : geminiImage(cfg, cfg.geminiKey, prompt) }] : []),
         ...(genReady ? [{ id: 'pollinations-gen', run: (prompt, seed) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : pollinationsGenImage(cfg, prompt, seed, imgOptions) }] : []),
         ...(cfg.pollinationsEnabled
-          ? [{ id: 'pollinations-classic', run: (prompt, seed) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : pollinationsClassicImage(cfg, prompt, seed, imgOptions) }] : []),
+          ? [{ id: 'pollinations-classic', run: (prompt, seed, maxWaitMs) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : pollinationsClassicImage(cfg, prompt, seed, imgOptions, maxWaitMs) }] : []),
         ...(cfg.openaiKey && cfg.openaiImageModel
           ? [{ id: 'openai', run: (prompt) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : openaiImage(cfg, cfg.openaiKey, prompt, imgOptions) }] : []),
       ];
@@ -6997,7 +7014,7 @@ async function handleImage(cfg, request) {
       const prompt = round === 0 ? englishPrompt
         : englishPrompt + ' Retry: the exact requested main subject must dominate the center of the image; do not substitute any other subject.';
       try {
-        const image = await attempt.run(prompt, seed);
+        const image = await attempt.run(prompt, seed, generation > 0 ? 50000 : 4000);
         generation += 1;
         const verdict = await verifyGeneratedImage(cfg, image, ctx.prompt, englishPrompt, apiKey);
         if (verdict && !verdict.match) {
@@ -7967,4 +7984,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
