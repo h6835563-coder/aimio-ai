@@ -2401,7 +2401,7 @@ function gradesReplyText(messages) {
   const gradeWord = /(درجه|درجات|مجموعي|المجموع|نتيجتي|النتيجه|نسبتي|تقدير|امتحان|مواد|جبت|ناقصني|ناقص لي)/.test(t);
   if (!gradeWord) return null;
   // تنسيق/قبول كليات/صورة/خصم/بطارية: ليس حساب درجات
-  if (/(تنسيق|كليه|كليات|جامعه|جامعات|الحد الادني|قبول|صوره|ارسم|خصم|بطاريه|زكاه)/.test(t)) return null;
+  if (/(تنسيق|كليه|كليات|جامعه|جامعات|الحد الادني|قبول|صوره|ارسم|خصم|بطاريه|زكاه|فرن|مئويه|فهرنهايت)/.test(t)) return null;
 
   const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
   const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
@@ -3214,19 +3214,19 @@ async function handleChatRaw(cfg, request) {
     });
   }
   // حاسبة الدرجات والنسبة الفورية: نسبة وتقدير وهدف، بقصد صريح فقط.
-  const gradesReply = gradesReplyText(sanitized);
-  if (gradesReply) {
-    return json(200, {
-      reply: gradesReply,
-      demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
-    });
-  }
   // مساعد المطبخ الفوري: أكواب وملاعق وفرن ووصفات، بقصد صريح فقط.
   const kitchenReply = kitchenReplyText(sanitized);
   if (kitchenReply) {
     return json(200, {
       reply: kitchenReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  const gradesReply = gradesReplyText(sanitized);
+  if (gradesReply) {
+    return json(200, {
+      reply: gradesReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
