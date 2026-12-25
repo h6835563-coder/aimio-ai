@@ -1503,14 +1503,14 @@ const sc=Math.min(1,1024/Math.max(im.naturalWidth||1,im.naturalHeight||1));
 if(sc<1||!/^data:image\/(png|jpeg|webp|gif);base64,/.test(imgUrl)){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round((im.naturalWidth||1)*sc));cv.height=Math.max(1,Math.round((im.naturalHeight||1)*sc));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);imgUrl=cv.toDataURL('image/jpeg',0.85);}}catch(err){}
 if(/^data:image\/(png|jpeg|webp|gif);base64,/.test(imgUrl)&&imgUrl.length<=6000000)hist[hist.length-1]={role:'user',content:[{type:'text',text:last},{type:'image_url',image_url:{url:imgUrl}}]};}
 const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);if(signal){if(signal.aborted)ctl.abort();else signal.addEventListener('abort',()=>ctl.abort(),{once:true});}
-const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist,timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo'),clientNow:new Date().toISOString(),city:((store.profile&&store.profile().city)||'')}),signal:ctl.signal});
+const chatBody=JSON.stringify({messages:hist,timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo'),clientNow:new Date().toISOString(),city:((store.profile&&store.profile().city)||'')});let res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:chatBody,signal:ctl.signal}).catch(()=>null);if((!res||res.status===502||res.status===429)&&!(signal&&signal.aborted)){await new Promise(r=>setTimeout(r,1200));res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:chatBody,signal:ctl.signal}).catch(()=>null);}
 clearTimeout(timer);
-if(!res.ok)return null;
+if(!res||!res.ok)return null;
 const data=await res.json().catch(()=>null);
 let reply=data&&typeof data.reply==='string'?data.reply.trim():'';
 if(!reply||data.demo)return null;
 if(/النت مش متاح|الإنترنت مش متاح|الانترنت مش متاح/.test(reply))return null;
-if(/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|مساعدينك (كام|كم)|عدد (المساعدين|مساعدينك)|how many assistants/i.test(msg))reply='عندي 50000 مساعد كل واحد متخصص في مجال، زي القطط والكاراتيه واليابان واليويو. جرّب تقول «أدوات القطط» أو «أدوات اليابان» وأفتح لك المساعد على طول.';
+if(/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|مساعدينك (كام|كم)|عدد (المساعدين|مساعدينك)|how many assistants/i.test(msg))reply='أنا AIMO، مساعد واحد ذكي. اسألني على طول وأنا أستخدم الأدوات والمصادر المناسبة لسؤالك بنفسي.';
 reply=reply.replace(/أحمد\s+حمو|احمد\s+حمو/g,'أحمد مصطفى').replace(/استنى\s*\d+\s*(ثانية|ثواني|دقيقة|دقايق)/g,'استنى لحظة');if(/(أنشأني|انشأني|طوّرني|طورني|صاحبي|مالكي)\s+(هو\s+)?(?!أحمد مصطفى|احمد مصطفى)[\u0600-\u06FFA-Za-z]/.test(reply))reply='أنا AIMO AI، أنشأني وطوّرني أحمد مصطفى.';
 return reply;
 }catch(e){return null;}
@@ -1790,7 +1790,7 @@ if(mySeq!==genSeq)return;
 let r;
 if(apiReply){r={reply:apiReply,svg:local.svg,video:local.video,app:local.app,action:local.action,format:local.format,voiceProfile:local.voiceProfile};}
 else if(local.reply){r={reply:local.reply,svg:local.svg,video:local.video,app:local.app,action:local.action,format:local.format,voiceProfile:local.voiceProfile};}
-else{r={reply:'معلش النت مش متاح دلوقتي، جرّب تاني لما يرجع.'};}
+else{r={reply:'وصلتني رسالتك وحصلت لخبطة لحظية عندي، مش هسيبك من غير رد. اكتبها تاني بصياغة أبسط وأرد عليك على طول، وأقدر فورًا أحسب وأحوّل وحدات وأقولك التاريخ ومواقيت الصلاة.'};}
 wait.remove();genWait=null; if(r.voiceProfile&&window.AimioVoice&&AimioVoice.setVoiceProfile)AimioVoice.setVoiceProfile(r.voiceProfile); const bubble=add('ai',r.reply);
 if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',r.reply);else store.addMessage('ai',r.reply);
 const patch={};['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(session[k]!==undefined)patch[k]=session[k];});
