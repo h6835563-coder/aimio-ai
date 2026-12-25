@@ -274,7 +274,110 @@ body.chat-locked #capsule{opacity:.55}
 </div>
 <input type="file" id="cameraFile" accept="image/*" capture="environment" hidden><input type="file" id="imagesFile" accept="image/*" hidden><input type="file" id="videosFile" accept="video/*" hidden><input type="file" id="file" accept=".txt,.md,.pdf,.csv,.tsv,.json,.xml,.srt,.vtt,.ics,.log,image/*,video/*,audio/*" hidden>
 <script>
-window.AimoChunks=["c00-5316ae97c5.js", "c01-81ce90e0b8.js", "c02-c84ccc4098.js", "c03-5f6f2e7071.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-a769937cfc.js", "c15-6e24e19b3f.js", "c16-87f7bd783a.js", "c17-5c295cf656.js", "c18-965bdbed18.js", "c19-02b52ae9f0.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AIMO AI، أنشأني وطوّرني أحمد مصطفى.'};if(!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(t)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have/i.test(t))return{reply:'أنا مساعد واحد ذكي، مش مجموعة مساعدين. جوايا أدوات ومصادر متخصصة و10001000000 مجالًا متخصصًا داخليًا بستخدمه حسب سؤالك، وأنا أختار الأداة المناسبة بنفسي.',tool:'agent'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;function start(){if(started)return;started=true;var left=window.AimoChunks.length;if(!left){window.__aimoResolve(true);return;}window.AimoChunks.forEach(function(name){var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){if(--left===0){window.__aimoResolve(true);try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=s.onload;r.onerror=function(){if(--left===0)window.__aimoResolve(false);};document.head.appendChild(r);};document.head.appendChild(s);});}['pointerdown','keydown','focusin','touchstart'].forEach(function(ev){document.addEventListener(ev,start,{once:true,capture:true,passive:true});});function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200});else setTimeout(start,60);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
+window.AimoChunks=["c00-5316ae97c5.js", "c01-81ce90e0b8.js", "c02-c84ccc4098.js", "c03-5f6f2e7071.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-a769937cfc.js", "c15-6e24e19b3f.js", "c16-87f7bd783a.js", "c17-5c295cf656.js", "c18-ed78786b3b.js", "c19-02b52ae9f0.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AIMO AI، أنشأني وطوّرني أحمد مصطفى.'};if(!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(t)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have/i.test(t))return{reply:'أنا مساعد واحد ذكي، مش مجموعة مساعدين. جوايا أدوات ومصادر متخصصة و10001000000 مجالًا متخصصًا داخليًا بستخدمه حسب سؤالك، وأنا أختار الأداة المناسبة بنفسي.',tool:'agent'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;function start(){if(started)return;started=true;var left=window.AimoChunks.length;if(!left){window.__aimoResolve(true);return;}window.AimoChunks.forEach(function(name){var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){if(--left===0){window.__aimoResolve(true);try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=s.onload;r.onerror=function(){if(--left===0)window.__aimoResolve(false);};document.head.appendChild(r);};document.head.appendChild(s);});}['pointerdown','keydown','focusin','touchstart'].forEach(function(ev){document.addEventListener(ev,start,{once:true,capture:true,passive:true});});function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200});else setTimeout(start,60);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioMediaCatalog = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function norm(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+.replace(/[ً-ٰٟـ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي')
+.replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+.replace(/[؟?!.,،؛:«»"'()[\]]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+var CATEGORIES = [
+['v-realistic','video',1,50,'فيديوهات واقعية وسينمائية','فيديو واقعي|شوارع واقعيه|طبيعه واقعيه|حياه بريه|اشخاص يتحدثون|حياه يوميه','photorealistic cinematic video, natural motion, real-world lighting and texture',{genre:'realistic'},'الواقعية حسب النموذج المتصل؛ البديل المحلي رسوم متحركة إجرائية لا واقعية.'],
+['v-film','video',51,100,'صناعة أفلام ومشاهد سينمائية','فيلم قصير|فيلم طويل|افلام|مشاهد سينمائيه|مطاردات|سيناريو فيلم','cinematic film scene, storyboard-driven shots, consistent characters and locations',{genre:'cinematic',features:['multi-scene','consistency']},'الأفلام الطويلة تُبنى مشاهد متصلة وتُصدَّر أجزاء؛ لا توليد ساعة واقعية دفعة واحدة مجانًا.'],
+['v-anime','video',101,150,'أنمي ورسوم متحركة','انمي|حلقه انمي|معارك انمي|تحريك شخصيات|مزامنه شفاه انمي','Japanese anime animation, clean line art, expressive faces, painted backgrounds',{genre:'anime-film',features:['lipsync','expressions','consistency']},'ثبات الشخصية تقريبي بالوصف والمرجع؛ الحلقات الطويلة مشاهد مجمعة.'],
+['v-3d-vfx','video',151,200,'ثلاثي الأبعاد ومؤثرات','cgi|ثلاثي الابعاد فيديو|مؤثرات بصريه|محاكاه|جسيمات|انفجارات خياليه','polished 3D CGI render, volumetric effects, particles, realistic reflections and shadows',{genre:'3d',features:['vfx']},'المحاكاة الفيزيائية الدقيقة حسب النموذج؛ المحلي مؤثرات إجرائية.'],
+['v-marketing','video',201,250,'تسويق ومحتوى','اعلان فيديو|فيديو تسويقي|شورتس|ريلز|تيك توك|يوتيوب طويل|مراجعه فيديو','commercial content video, hero shots, clear pacing for social platforms',{genre:'ad'},'النشر على المنصات يدوي بتنزيل الملف؛ لا نشر تلقائي لحساباتك.'],
+['v-audio','video',251,300,'صوت وتعليق ومزامنة','تعليق صوتي|راوي|مزامنه صوت|ترجمه فيديو|موسيقى فيديو|مؤثرات صوتيه فيديو','Arabic voiceover narration synced to scenes, balanced music and sound effects, timed subtitles',{features:['voiceover','music','sfx','subtitles','lipsync']},'الصوت داخل الملف عند توفر صوت خادم/بافر؛ صوت الجهاز اللحظي للمعاينة فقط.'],
+['v-edit','video',301,350,'تحكم وتحرير فيديو','تحرير فيديو|قص فيديو|دمج فيديو|تغيير خلفيه فيديو|تمديد فيديو|تحويل فيديو|صوره مصغره فيديو','video editing operations: trim, merge, extend, replace background, transitions, export formats',{features:['transitions','animate-image','image-to-video']},'بعض التحرير (إزالة خلفية معقدة/رفع دقة حقيقي) حسب النموذج المتصل.'],
+['v-special','video',351,400,'فيديوهات متخصصة ومتقدمة','فيديو تعليمي متخصص|فيديو طبي تعليمي|خرائط متحركه|انفوجرافيك متحرك|افاتار|عوالم مفتوحه','specialized educational/scientific video, animated diagrams and maps, clear explanations',{genre:'educational'},'المحتوى العلمي تعليمي عام؛ راجع الدقة قبل النشر الرسمي.'],
+['v-pro','video',401,450,'قدرات احترافية وتوليد متقدم','4k فيديو|8k|معدل اطارات|ستوري بورد|جدول انتاج|استمراريه شخصيات|مشروع فيديو','professional generation controls: resolution, frame rate, storyboard, continuity of character, outfit, location and lighting',{features:['4k','consistency','multi-scene']},'4K/8K و60 إطارًا عند دعم النموذج فقط؛ الافتراضي أقل.'],
+['v-manage','video',451,500,'إدارة توليد الفيديو','مكتبه فيديو|تنزيل فيديو|مشاركه فيديو|استيراد فيديو|سجل تعديلات فيديو|اعاده توليد مشهد','batch generation, project library, version comparison, resume after disconnect, export management',{features:['multi-scene']},'المكتبة على الجهاز/حسابك بحدود التخزين؛ الرصيد اليومي محدود.'],
+['i-photo','image',501,550,'صور واقعية وفوتوغرافية','صوره واقعيه|بورتريه|صوره منتج واقعيه|صوره طبيعه|حياه بريه صوره','photorealistic photograph, natural light, ultra detailed texture',{style:'photoreal'},'الوجوه افتراضية؛ لا توليد أشخاص حقيقيين بعينهم.'],
+['i-cinematic','image',551,600,'صور سينمائية وفنية','بوستر فيلم|ملصق فيلم|صوره سينمائيه|خيال علمي صوره|فانتازيا صوره|تنين صوره','cinematic poster art, dramatic lighting, epic composition',{style:'cinematic'},'ملصقات أصلية؛ لا نسخ أعمال محمية.'],
+['i-anime','image',601,650,'صور أنمي ورسوم','شخصيه انمي|بوستر انمي|مانجا|خلفيه انمي|عيون انمي','anime illustration, clean line art, vibrant cel shading, character sheet friendly',{style:'anime'},'شخصيات أصلية؛ ثبات الشكل بين الصور تقريبي بالمرجع.'],
+['i-design','image',651,700,'رسوم وتصميم رقمي','شعار|ايقونه|صوره مصغره يوتيوب|خلفيه موبايل|تصميم سوشيال|ستيك مان صوره','digital design, vector-clean shapes, bold composition, platform-ready sizes',{style:'logo'},'الشعارات مقترحات أولية؛ تحقق من عدم تشابهها مع علامات مسجلة.'],
+['i-commercial','image',701,750,'صور تجارية ومنتجات','اعلان منتج صوره|صوره منتج|منتج خلفيه بيضاء|كتالوج|بانر|ديكور صوره|عقارات صوره','commercial product photography, clean background, advertising quality, multiple angles',{style:'product'},'لا اختراع سعر/خامة؛ صورة المنتج الحقيقي من صورتك المرجعية.'],
+['i-edu','image',751,800,'صور تعليمية وعلمية','صوره تعليميه|انفوجرافيك|مخطط علمي|خريطه صوره|رسوم بيانيه صوره','educational infographic, clear labeled diagram, accurate simple layout',{style:'diagram'},'النصوص داخل الصورة قد تخطئ؛ راجع الأرقام والتسميات.'],
+['i-edit','image',801,850,'صور متقدمة وتحرير','تعديل صوره|ازاله خلفيه صوره|تغيير خلفيه صوره|ترميم صوره|تلوين صوره قديمه|تحويل صوره انمي','image editing by instruction: add/remove elements, replace background, restore, colorize, restyle',{editMode:'background'},'التعديل الدلالي حسب النموذج؛ الشفافية المحلية تقريبية بمفتاح لون.'],
+['i-pro','image',851,900,'قدرات احترافية للصور','صوره 4k|نسبه ابعاد صوره|png شفاف|صور متعدده|نسخ صوره|شخصيه ثابته صور','professional image controls: resolution, aspect ratios, transparent PNG, consistent character across a set',{transparent:true},'الدقة العالية عند دعم النموذج؛ الافتراضي حتى 1024 تقريبًا.'],
+['i-creative','image',901,950,'صور إبداعية وخيالية','عالم خيالي صوره|سايبربانك|لوحه زيتيه|قصص مصوره|شخصيه خياليه صوره','original fantasy world art, imaginative creatures and places, painterly detail',{style:'scifi'},'عوالم وشخصيات أصلية؛ لا تقليد أسلوب فنان حي بعينه.'],
+['i-manage','image',951,1000,'إدارة الصور والتوليد الذكي','مكتبه صور|برومبت صوره|تحسين برومبت|تنزيل صوره|مشاركه صوره|مقارنه نماذج صور','smart generation management: prompt improvement, reference analysis, library, export PNG/JPG/WEBP',{style:'photoreal'},'المكتبة على الجهاز/حسابك؛ حدود يومية للتوليد.']
+];
+var TOTAL = 1000, VIDEO_TOTAL = 500, IMAGE_TOTAL = 500;
+function categoryByNumber(n) {
+n = parseInt(n, 10);
+if (!isFinite(n) || n < 1 || n > TOTAL) return null;
+for (var i = 0; i < CATEGORIES.length; i++)
+if (n >= CATEGORIES[i][2] && n <= CATEGORIES[i][3]) return cat(CATEGORIES[i]);
+return null;
+}
+function cat(c) {
+return { id: c[0], kind: c[1], from: c[2], to: c[3], nameAr: c[4],
+keywords: c[5], enrichEn: c[6], studio: c[7], limitAr: c[8], items: c[3] - c[2] + 1 };
+}
+function categories(kind) {
+return CATEGORIES.filter(function (c) { return !kind || c[1] === kind; }).map(cat);
+}
+function classify(raw, kindHint) {
+var t = norm(raw), best = null, bestScore = 0;
+for (var i = 0; i < CATEGORIES.length; i++) {
+var c = CATEGORIES[i];
+if (kindHint && c[1] !== kindHint) continue;
+var words = c[5].split('|'), score = 0;
+for (var j = 0; j < words.length; j++) {
+var w = norm(words[j]);
+if (w && t.indexOf(w) >= 0) score = Math.max(score, w.length);
+}
+if (score > bestScore) { bestScore = score; best = c; }
+}
+return best ? cat(best) : null;
+}
+function enrich(raw, kindHint) {
+var c = classify(raw, kindHint);
+if (!c) return null;
+return { category: c, promptSuffixEn: c.enrichEn, studio: c.studio, limitAr: c.limitAr };
+}
+function menu(kind) {
+var list = categories(kind);
+var head = kind === 'video' ? '🎬 منظومة فيديوهات AIMO (500 قدرة في 10 أقسام):'
+: kind === 'image' ? '🎨 منظومة صور AIMO (500 قدرة في 10 أقسام):'
+: '🖼️🎬 منظومة الصور والفيديوهات في AIMO: 1000 قدرة (500 فيديو + 500 صورة) في 20 قسمًا، كلها من مساعد واحد بأدواته:';
+var lines = [head];
+list.forEach(function (c) {
+lines.push('• ' + c.nameAr + ' (' + c.from + '–' + c.to + ')');
+});
+lines.push('قول طلبك على طول زي «اعمل فيديو أنمي معركة بتعليق صوتي» أو «صورة منتج عطر بخلفية بيضاء» وأنا أختار القسم والأداة.');
+lines.push('بصراحة: الجودة والدقة والمدة حسب النموذج المتصل وحدود اليوم، والبديل على الجهاز أبسط؛ الأفلام الطويلة مشاهد مجمعة وتُصدَّر أجزاء.');
+return lines.join('\n');
+}
+function detect(raw) {
+var t = norm(raw);
+if (/(كتالوج|منظومه|قدرات|امكانيات).*(صور|فيديو|وسائط)|(صور|فيديو).*(كتالوج|منظومه|قدرات|امكانيات)/.test(t) ||
+/1000 (قدره|بند|حاجه).*(صور|فيديو)/.test(t)) {
+if (/فيديو/.test(t) && !/صور/.test(t)) return menu('video');
+if (/صور/.test(t) && !/فيديو/.test(t)) return menu('image');
+return menu();
+}
+var m = t.match(/بند (?:رقم )?(\d{1,4})/);
+if (m && /(صوره|فيديو|قدره|كتالوج|منظومه)/.test(t)) {
+var c = categoryByNumber(m[1]);
+if (c) return 'البند ' + m[1] + ' ضمن قسم «' + c.nameAr + '» (' + c.from + '–' + c.to + ') في منظومة ' +
+(c.kind === 'video' ? 'الفيديوهات' : 'الصور') + '. قول طلبك وأنا أنفذه بنفس الأداة. ' + c.limitAr;
+return 'البنود من 1 لحد 1000 بس (1–500 فيديو، 501–1000 صورة).';
+}
+return null;
+}
+return { CATEGORIES: categories(), TOTAL: TOTAL, VIDEO_TOTAL: VIDEO_TOTAL, IMAGE_TOTAL: IMAGE_TOTAL,
+categories: categories, categoryByNumber: categoryByNumber, classify: classify,
+enrich: enrich, menu: menu, detect: detect, norm: norm };
+});
 </script>
 <script>
 (function (root, factory) {
@@ -374,6 +477,7 @@ return '🎨 استوديو صور AIMO:\n' +
 'نسب الأبعاد: ' + ASPECTS.map(function (a) { return a[1] + ' (' + a[3] + '×' + a[4] + ')'; }).join('، ') + '\n' +
 'تعديل صورة مرفقة: ' + EDIT_MODES.map(function (e) { return e[1]; }).join('، ') + '\n' +
 'جرّب: «اعمل صورة قطة ثلاثية الأبعاد ستوري» أو «صورة منتج عطر بخلفية شفافة» أو ارفع صورة وقول «غيّر الخلفية لشاطئ» أو «حوّلها أنمي» أو «شيل الخلفية وخليها شفافة».\n' +
+'منظومة الصور 500 قدرة في 10 أقسام — قول «قدرات الصور» لعرضها.\n' +
 'إضاءة وزوايا وألوان كمان: قول «إضاءة ذهبية» أو «زاوية قريبة» أو اسم اللون اللي عايزه.';
 }
 function detect(raw) {
@@ -530,6 +634,8 @@ if (opts.lighting && LIGHTING_EN[opts.lighting]) parts.push(LIGHTING_EN[opts.lig
 if (opts.angle && ANGLE_EN[opts.angle]) parts.push(ANGLE_EN[opts.angle]);
 if (opts.editMode && EDIT_EN[opts.editMode]) parts.push(EDIT_EN[opts.editMode]);
 if (opts.transparent) parts.push(EDIT_EN.transparent);
+var _cat = (typeof AimioMediaCatalog !== 'undefined') ? AimioMediaCatalog.enrich(raw, 'image') : null;
+if (_cat) parts.push(_cat.promptSuffixEn);
 parts.push('Aspect ratio ' + dims.width + ':' + dims.height + ', compose for ' + dims.width + 'x' + dims.height);
 if (!people) parts.push('No people, no person, no girl, no boy, no man, no woman, no human face or hands anywhere in the image');
 if (opts.style !== 'textart') parts.push('No text, no letters, no watermark, no logo unless explicitly requested');
@@ -764,6 +870,7 @@ lines.push('الأنواع: ' + GENRES.map(g => g[1]).join('، ') + '.');
 lines.push('التنسيقات: ' + FORMATS.map(f => f[1]).join('، ') + '.');
 lines.push('الكاميرا: ' + CAMERAS.map(c => c[1]).join('، ') + '.');
 lines.push('إمكانيات: ' + FEATURES.map(f => f[1]).join('، ') + '.');
+lines.push('منظومة الفيديو 500 قدرة في 10 أقسام — قول «قدرات الفيديو» لعرضها.');
 lines.push('تقدر تبعتلي فيديو مرجعي وأحلّل أسلوب مونتاجه (إيقاع القطع والألوان والانتقالات) وأطبّق أسلوب شبهه على مشاهدك — بنفس الأسلوب لا بنسخ المحتوى.');
 lines.push('مثال: «اعمل فيديو أنمي ٤٠ دقيقة عن مملكة خيالية بتعليق صوتي عربي وموسيقى» أو «اعمل شورتس واقعي ٣٠ ثانية عن قط».');
 return lines.join('\n');
@@ -792,6 +899,8 @@ if (opts.subjectEn) parts.push('Main subject: ' + opts.subjectEn +
 else if (raw && /[a-z]{3,}/i.test(raw) && !/[\u0600-\u06ff]/.test(raw)) parts.push(String(raw).trim());
 else if (raw) parts.push('Scene based on the user request, translated faithfully: ' + String(raw).trim());
 if (genre) parts.push(genre[3]);
+const _cat = (typeof AimioMediaCatalog !== 'undefined') ? AimioMediaCatalog.enrich(raw, 'video') : null;
+if (_cat) parts.push(_cat.promptSuffixEn);
 if (opts.camera && CAMERA_EN[opts.camera]) parts.push(CAMERA_EN[opts.camera]);
 if (opts.lighting) parts.push(opts.lighting + ' lighting');
 if (opts.aspect === 'story') parts.push('vertical 9:16 composition');
