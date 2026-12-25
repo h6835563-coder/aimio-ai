@@ -2104,6 +2104,94 @@ function numBaseReplyText(messages) {
   if (target) lines[0] = `العدد ${shown} في النظام ${fromName} يعادل ${fmt(target.base)} في النظام ${target.name}. وكل الصيغ:`;
   return lines.join('\n');
 }
+/* أداة النصوص الفورية: عدّ الكلمات والحروف والجمل والفقرات، تقدير
+ * وقت القراءة الصامتة والنطق والتعليق الصوتي (مفيد للسكريبتات)،
+ * وإزالة التشكيل أو التطويل. قصد صريح في أول الرسالة فقط، والنص
+ * نفسه بعد نقطتين أو بين علامتي تنصيص أو في سطر جديد، حتى لا تخطف
+ * تلخيصًا أو ترجمة أو كتابة أو سؤالًا عن كتاب أو سورة بلا نص مرفق. */
+function textReplyText(messages) {
+  const rawFull = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!rawFull || rawFull.length > 20000) return null;
+  const raw = rawFull.trim();
+  // القصد يُقرأ من أول الرسالة فقط حتى لا تخلقه كلمات داخل النص نفسه
+  const head = normalizeAr(raw.slice(0, 200));
+  if (/(لخص|تلخيص|ترجم|ترجمه|اعد صياغه|اعاده صياغه|اكتب لي|اكتبلي|صحح الاملاء|تصحيح املائي|اعمل صوره|اعمل فيديو|ارسم|مين اللي عملك|انت مين|مواقيت الصلاه)/.test(head)) return null;
+  const stripDiacritics = /(شيل|احذف|ازل|ازاله|حذف|نضف|نظف).{0,25}تشكيل|تشكيل.{0,15}(شيل|احذف|ازل)/.test(head);
+  const stripTatweel = /(شيل|احذف|ازل|ازاله|حذف|نضف|نظف).{0,25}تطويل|تطويل.{0,15}(شيل|احذف|ازل)/.test(head);
+  const statsIntent = /(عد|عدد|احسب|حساب|كام|كم).{0,30}(كلمات|كلمه|حروف|جمل|فقرات|اسطر|سطور)|(كلمات|حروف|جمل|فقرات).{0,20}(النص|السكريبت)/.test(head);
+  const timeIntent = /(وقت|مده|ياخد|هياخد|كام دقيقه).{0,30}(قراءه|قرايه|نطق|تعليق صوتي|القاء|سكريبت|النص ده|النص التالي)|(قراءه|نطق|تعليق صوتي).{0,20}(النص|السكريبت)/.test(head);
+  if (!stripDiacritics && !stripTatweel && !statsIntent && !timeIntent) return null;
+
+  // استخراج النص: بعد أول نقطتين، أو بين تنصيص، أو بعد أول سطر
+  let payload = '';
+  const colonAt = raw.search(/[:：]/);
+  if (colonAt >= 0 && colonAt < 220) payload = raw.slice(colonAt + 1).trim();
+  if (!payload) {
+    const q = raw.match(/[«“"]([\s\S]{1,})[»”"]/);
+    if (q) payload = q[1].trim();
+  }
+  if (!payload) {
+    const nl = raw.indexOf('\n');
+    if (nl >= 0 && nl < 220) payload = raw.slice(nl + 1).trim();
+  }
+  if (!payload) {
+    // سؤال عن عمل خارجي بلا نص مرفق يمر للموديل، لا نخترع عدًّا
+    if (/(قران|سوره|كتاب|روايه|قصيده|مقاله مشهوره)/.test(head)) return null;
+    return 'ابعت النص نفسه بعد نقطتين وأنا أحسبه على طول، زي: عد كلمات النص ده: وبعده النص. أو: شيل التشكيل من النص ده: وبعده النص.';
+  }
+
+  if (stripDiacritics || stripTatweel) {
+    let cleaned = payload;
+    if (stripDiacritics) cleaned = cleaned.replace(/[ً-ٰٟۖ-ۭ]/g, '');
+    if (stripTatweel) cleaned = cleaned.replace(/ـ/g, '');
+    if (cleaned === payload) return 'النص ده مفيهوش ' + (stripDiacritics ? 'تشكيل' : 'تطويل') + ' أصلًا، فسبته زي ما هو:\n' + payload;
+    return cleaned;
+  }
+
+  const tokens = payload.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+  const words = tokens.length;
+  if (!words) return 'النص اللي بعته مفيهوش كلمات أقدر أعدها، ابعته تاني بعد نقطتين.';
+  const charsWith = [...payload].length;
+  const charsNoSpace = [...payload.replace(/\s/g, '')].length;
+  const sentences = payload.split(/[.!؟?…]+/).filter((s) => /[\p{L}\p{N}]/u.test(s)).length || 1;
+  const paragraphs = payload.split(/\n\s*\n|\n/).filter((s) => s.trim()).length || 1;
+  const normWord = (w) => normalizeAr(w).replace(/[^\p{L}\p{N}]/gu, '');
+  const unique = new Set(tokens.map(normWord).filter(Boolean)).size;
+  const longest = tokens.reduce((a, w) => ([...normWord(w)].length > [...normWord(a)].length ? w : a), tokens[0])
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  const fmtDur = (sec) => {
+    const s = Math.max(1, Math.round(sec));
+    if (s < 90) return s + ' ثانية';
+    if (s < 3600) {
+      const m = Math.floor(s / 60), r = s % 60;
+      return m + ' دقيقة' + (r ? ' و' + r + ' ثانية' : '');
+    }
+    const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+    return h + ' ساعة' + (m ? ' و' + m + ' دقيقة' : '');
+  };
+  // نطاقات تقريبية معلنة: قراءة صامتة 180-220، نطق وتعليق 130-150 كلمة/دقيقة
+  const readRange = 'من ' + fmtDur(words / 220 * 60) + ' إلى ' + fmtDur(words / 180 * 60);
+  const speakRange = 'من ' + fmtDur(words / 150 * 60) + ' إلى ' + fmtDur(words / 130 * 60);
+  if (timeIntent && !statsIntent) {
+    return [
+      'النص ده ' + words + ' كلمة.',
+      'وقت القراءة الصامتة تقريبًا: ' + readRange + '.',
+      'وقت النطق والتعليق الصوتي تقريبًا: ' + speakRange + '.',
+      'دي تقديرات حسب سرعتك والوقفات، مش وقتًا ثابتًا.',
+    ].join('\n');
+  }
+  return [
+    'حسبت النص اللي بعته:',
+    'الكلمات: ' + words,
+    'الحروف من غير مسافات: ' + charsNoSpace + '، وبالمسافات: ' + charsWith,
+    'الجمل: ' + sentences + '، والفقرات أو الأسطر: ' + paragraphs,
+    'كلمات مختلفة: ' + unique + '، وأطول كلمة: ' + longest,
+    'متوسط طول الجملة: ' + Math.round(words / sentences * 10) / 10 + ' كلمة',
+    'وقت القراءة الصامتة تقريبًا: ' + readRange + '.',
+    'وقت النطق والتعليق الصوتي تقريبًا: ' + speakRange + '.',
+    'أوقات القراءة والنطق تقديرية حسب سرعتك والوقفات.',
+  ].join('\n');
+}
 function colorReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw || raw.length > 300) return null;
@@ -6597,6 +6685,12 @@ async function handleChatRaw(cfg, request) {
   if (capabilitiesReply) {
     return json(200, { reply: capabilitiesReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
   }
+  // أداة النصوص الفورية: بعد الهوية والقدرات وقبل باقي الأدوات حتى
+  // لا تخطف كلمات داخل السكريبت نفسه أداة أخرى، وبقصد صريح فقط.
+  const textReply = textReplyText(sanitized);
+  if (textReply) {
+    return json(200, { reply: textReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
+  }
   // العمر وفروق التواريخ: محلي فوري قبل الحاسبة حتى لا تُقرأ التواريخ
   // كقسمة، وبعد الصلاة والتاريخ والصانع حتى لا يخطف أسئلتهم.
   // محوّل الهجري والميلادي الفوري: قبل العمر حتى لا تُقرأ التواريخ
@@ -8586,4 +8680,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
