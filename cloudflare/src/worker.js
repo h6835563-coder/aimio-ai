@@ -581,7 +581,7 @@ function sanitizeMessages(input) {
  * الرسالة، ويقترح أقرب أداة فورية حسب كلمات السؤال، ويطلب إعادة
  * الصياغة أو المحاولة. لا يخترع معلومة ولا يدّعي أنه أجاب. */
 function fallbackReplyText(messages) {
-  const lastText = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0].trim();
+  const lastText = stripInjectedSuffix(lastUserText(messages));
   const t = normalizeAr(lastText);
   const preview = lastText ? `وصلتني رسالتك: «${lastText.slice(0, 120)}»` : 'وصلتني رسالتك.';
   let hint = 'اكتبها تاني بصياغة أبسط أو قسّمها لسؤال واحد، وأرد عليك على طول. وأقدر فورًا أحسب وأحوّل وحدات وأقولك التاريخ ومواقيت الصلاة من غير ما تستنى.';
@@ -750,6 +750,34 @@ function lastUserText(messages) {
   }
   return '';
 }
+/* فصل تعليمات المستخدم عن السياق/المرفق المحقون: الأدوات الفورية تقرأ
+ * طلب المستخدم فقط، فلا تخطف أرقام داخل مرفق أو سياق موثوق الرد، ولا
+ * يكسر ذيل «فكّر بعمق» الحاسبة أو التحية. المزود يستلم النص الكامل. */
+function stripInjectedSuffix(text) {
+  return String(text || '')
+    .split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0]
+    .replace(/\n\n\(فكّر بعمق[^)]*\)\s*$/, '')
+    .trim();
+}
+function routingMessages(messages) {
+  let lastUser = -1;
+  messages.forEach((m, i) => { if (m && m.role === 'user') lastUser = i; });
+  if (lastUser < 0) return messages;
+  return messages.map((m, i) => {
+    if (i !== lastUser) return m;
+    if (typeof m.content === 'string') return { ...m, content: stripInjectedSuffix(m.content) };
+    if (Array.isArray(m.content)) {
+      return { ...m, content: m.content.map((p) => p && p.type === 'text'
+        ? { ...p, text: stripInjectedSuffix(p.text) } : p) };
+    }
+    return m;
+  });
+}
+function attachedBlockText(messages) {
+  const full = lastUserText(messages);
+  const m = full.match(/\n\n\[نص مرفق\]\n([\s\S]*?)(?=\n\n\[سياق موثوق|\n\n\(فكّر بعمق|$)/);
+  return m ? m[1].trim() : '';
+}
 const ASSISTANTS_TOTAL_FORMULA = 'ℵ0 (لا نهائي قابل للعد)'; // countably infinite layer N (aleph-0) absorbs finite 5R+G+pre-Graham
 function assistantsReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0]
@@ -764,7 +792,7 @@ function assistantsReplyText(messages) {
 /* قدرات AMXO تُجاب محليًا: مساعد واحد بلا أرقام، ويقدر صور وفيديو بالطلب
  * بالكلام (بلاغ سكرين شوت أحمد 2026-12-25: الموديل قال 1000 مساعد ونفى الصور). */
 function capabilitiesReplyText(messages) {
-  const t = normalizeAr(lastUserText(messages));
+  const t = normalizeAr(stripInjectedSuffix(lastUserText(messages)));
   if (!t || t.length > 140) return null;
   const mediaQ = /(تقدر|تعرف|ممكن|هل|ينفع).{0,30}(صور|صوره|فيديو|فيديوهات)|(صور وفيديوهات|فيديوهات وصور)/.test(t)
     && /(تقدر|تعرف|تعمل|تصنع|تنشي|تنشئ|تولد|ترسم)/.test(t);
@@ -775,7 +803,7 @@ function capabilitiesReplyText(messages) {
   return null;
 }
 function isDateTimeQuestion(messages) {
-  const t = normalizeAr(lastUserText(messages));
+  const t = normalizeAr(stripInjectedSuffix(lastUserText(messages)));
   if (!t || t.length > 120) return false;
   return /(?:النهارده|النهاردة|اليوم|تاريخ اليوم|تاريخ النهارده).{0,20}(?:كام|ايه|إيه|كم)|(?:كام|ايه|إيه|كم).{0,20}(?:النهارده|النهاردة|تاريخ اليوم|اليوم)|تاريخ اليوم|اليوم ايه|النهارده ايه|الساعه كام|الساعة كام|الوقت دلوقتي|كام الساعه|what(?:'s| is) (?:today|the date|the time)|what day is (?:it|today)/.test(t);
 }
@@ -2143,6 +2171,7 @@ function textReplyText(messages) {
     const nl = raw.indexOf('\n');
     if (nl >= 0 && nl < 220) payload = raw.slice(nl + 1).trim();
   }
+  if (!payload) payload = attachedBlockText(messages);
   if (!payload) {
     // سؤال عن عمل خارجي بلا نص مرفق يمر للموديل، لا نخترع عدًّا
     if (/(قران|سوره|كتاب|روايه|قصيده|مقاله مشهوره)/.test(head)) return null;
@@ -6563,17 +6592,32 @@ function guardReply(reply) {
   r = r.replace(new RegExp(`(استنى|استني|انتظر|انتظري|اصبر|اصبري)\\s+(?:حوالي\\s+|تقريبًا\\s+)?${numAr}(?=\\s*(?:[.!؟?,،]|$))`, 'g'), '$1 لحظة');
   r = r.replace(/\b(please\s+wait|wait|waiting)\s+(?:for\s+)?(?:\d+(?:[.,]\d+)?|one|two|three|four|five|ten|twenty|thirty|sixty)\s*(?:seconds?|secs?|s|minutes?|mins?|m)\b/gi, '$1 a moment');
   r = r.replace(/\b(wait(?:ing)?\s+time)\s*(?:is|:)?\s*\d+(?:[.,]\d+)?\s*(?:seconds?|secs?|minutes?|mins?)\b/gi, '$1 is a moment');
-  r = r.replace(/(استنى|استني|انتظر|انتظري|اصبر|اصبري)\s+(?:دقيقتين|ثانيتين)/g, '$1 لحظة');
+  r = r.replace(/(استنى|استني|انتظر|انتظري|اصبر|اصبري)\s+(?:حوالي\s+|تقريبًا\s+|تقريبا\s+)?(?:دقيقتين|ثانيتين)/g, '$1 لحظة');
+  // انتظار بصيغ أخرى: «هرد بعد 30 ثانية» و«الرد هياخد دقيقة» بلا أرقام،
+  // من غير خطف وصفات/مدد عادية («الكيكة هتاخد 30 دقيقة» تعدي).
+  r = r.replace(new RegExp(`(هرد|هارّد|أرد|ارد|هيوصلك|يوصلك|هيوصل|يوصل|هبعته|هبعت|هجهز|هيجهز|هيخلص|يخلص)([^.!؟?\\n]{0,20}?)بعد\\s+(?:حوالي\\s+|تقريبًا\\s+)?${numAr}\\s*${unitAr}`, 'g'), '$1$2بعد لحظة');
+  r = r.replace(new RegExp(`(الرد|الصورة|الفيديو|التوليد|الإنشاء|الانشاء|المعالجة|التجهيز)\\s+(?:هياخد|هاياخد|هتاخد|ياخد|تاخد|سيستغرق|يستغرق|هيستغرق|هتستغرق|تستغرق)\\s+(?:حوالي\\s+|تقريبًا\\s+|تقريبا\\s+)?(?:(?:${numAr}\\s*)?${unitAr}|دقيقتين|ثانيتين)(?:\\s+واحدة)?`, 'g'),
+    (m, subj) => subj + (/الصورة|المعالجة/.test(subj) ? ' هتجهز في لحظة' : ' هيجهز في لحظة'));
+  r = r.replace(new RegExp(`(استنى|استني|انتظر|انتظري|اصبر|اصبري)\\s+(?:[^\\s.!؟?]+\\s+){0,3}?(?:حوالي\\s+|تقريبًا\\s+)?${numAr}\\s*${unitAr}`, 'g'), '$1 لحظة');
   r = r.replace(/\b(wait|please wait)\s+(?:for\s+)?a\s+(?:minute|second)\b/gi, '$1 a moment');
   // ادعاء عدد مساعدين داخليين (سكرين شوت: «تحت إيدي 1000 مساعد متخصص»)
-  r = r.replace(/(?:تحت\s+(?:إيدي|ايدي|يدي)|عندي|لديّ|لدي|معايا|معي|جوايا|جواي)\s+(?:\d[\d,]*|[٠-٩]+|ألف|الف|مليون|مليار)\s+(?:مساعد|أداة|اداة)\s*(?:متخصص|متخصصين|متخصصة|داخلي|داخليين)?[^.!؟?\n]*/g,
-    'أنا AMXO، مساعد واحد ذكي أستخدم أدوات ومصادر مخصصة بنفسي');
-  r = r.replace(/(?:أنا|انا)\s+(?:\d[\d,]*|[٠-٩]+|ألف|الف|مليون|مليار)\s+مساعد[^.!؟?\n]*/g,
-    'أنا AMXO، مساعد واحد ذكي أستخدم أدوات ومصادر مخصصة بنفسي');
-  r = r.replace(/(?:أنا|انا)\s+مجموعة\s+مساعدين[^.!؟?\n]*/g,
-    'أنا AMXO، مساعد واحد ذكي أستخدم أدوات ومصادر مخصصة بنفسي');
-  r = r.replace(/(?:\d[\d,]*|[٠-٩]+)\s+مساعد\s+(?:متخصص|متخصصين|داخلي|داخليين)[^.!؟?\n]*/g,
-    'أنا AMXO، مساعد واحد ذكي أستخدم أدوات ومصادر مخصصة بنفسي');
+  // الأعداد مكتوبة بالحروف أيضًا: «خمسة آلاف مساعد» و«مية مساعد».
+  const ONE = 'أنا AMXO، مساعد واحد ذكي أستخدم أدوات ومصادر مخصصة بنفسي';
+  const numWordAr = '(?:واحد|واحدة|اتنين|اثنين|اتنين|تلاتة|ثلاثة|أربعة|اربعة|خمسة|خمس|ستة|سبعة|تمانية|ثمانية|تسعة|عشرة|عشر|حداشر|اتناشر|عشرين|تلاتين|ثلاثين|أربعين|اربعين|خمسين|ستين|سبعين|تمانين|ثمانين|تسعين|مية|مائة|مئتين|ميتين|ألف|الف|ألفين|الفين|آلاف|الاف|مليون|مليار|كتير|كثير)';
+  const numPhraseAr = `(?:\\d[\\d,]*|[٠-٩]+|${numWordAr}(?:\\s+(?:و\\s*)?${numWordAr}){0,2})`;
+  const helperAr = '(?:مساعد|مساعدين|مساعدة|أداة|اداة|أدوات|ادوات)';
+  r = r.replace(new RegExp(`(?:(?:أنا|انا)\\s+(?:AMXO\\s*(?:AI)?\\s*و?\\s*)?)?(?:تحت\\s+(?:إيدي|ايدي|يدي)|عندي|لديّ|لدي|معايا|معي|جوايا|جواي|بشتغل\\s+مع|أشتغل\\s+مع|اشتغل\\s+مع|شغال\\s+مع)\\s+${numPhraseAr}\\s+${helperAr}[^.!؟?\\n]*`, 'g'), ONE);
+  r = r.replace(new RegExp(`(?:أنا|انا)\\s+${numPhraseAr}\\s+${helperAr}[^.!؟?\\n]*`, 'g'), ONE);
+  r = r.replace(new RegExp(`(?:عدد\\s+)?(?:المساعدين|المساعدات|الأدوات|الادوات)\\s+(?:اللي\\s+)?(?:عندي|معايا|جوايا|تحت\\s+(?:إيدي|ايدي))\\s+(?:هو\\s+)?${numPhraseAr}[^.!؟?\\n]*`, 'g'), ONE);
+  r = r.replace(new RegExp(`(?:أنا|انا)\\s+(?:مساعد\\s+|واحد\\s+)?(?:من\\s+ضمن|من|ضمن)\\s+${numPhraseAr}\\s+${helperAr}[^.!؟?\\n]*`, 'g'), ONE);
+  r = r.replace(/(?:أنا|انا|إحنا|احنا|نحن)\s+(?:مجموعة|فريق|جيش)\s+(?:من\s+)?(?:المساعدين|مساعدين|الأدوات|ادوات)[^.!؟?\n]*/g, ONE);
+  r = r.replace(/(?:إحنا|احنا|نحن)\s+(?:مساعدين|مساعدات)\s+(?:كتير|كثير|متخصصين)[^.!؟?\n]*/g, ONE);
+  r = r.replace(new RegExp(`${numPhraseAr}\\s+مساعد\\s+(?:متخصص|متخصصين|داخلي|داخليين)[^.!؟?\\n]*`, 'g'), ONE);
+  // English count claims: I have/work with N assistants, a team of assistants
+  const ONE_EN = 'I am AMXO, one smart assistant using specialized tools and sources myself';
+  r = r.replace(/\bI\s+(?:have|work\s+with|use|run)\s+(?:\d[\d,]*|hundreds|thousands|millions|many|a\s+team\s+of|an\s+army\s+of)\s+(?:of\s+)?(?:specialized\s+|internal\s+)?(?:assistants|tools|agents)\b[^.!?\n]*/gi, ONE_EN);
+  r = r.replace(/\bI\s+am\s+(?:a\s+team|one\s+of)\s+(?:of\s+)?(?:\d[\d,]*\s+)?(?:assistants|agents)\b[^.!?\n]*/gi, ONE_EN);
+  r = r.replace(/\bwe\s+are\s+(?:many\s+|a\s+team\s+of\s+)?(?:assistants|agents)\b[^.!?\n]*/gi, ONE_EN);
   // نفي القدرة على الصور/الفيديو (سكرين شوت) يُستبدل بالحقيقة
   r = r.replace(/(?:للأسف[,،]?\s*)?(?:مش\s+بقدر|لا\s+أستطيع|لا\s+استطيع|مقدرش|مش\s+قادر|غير\s+قادر)\s+(?:أنشئ|انشئ|أنشي|انشي|إنشاء|انشاء|أعمل|اعمل|أصنع|اصنع|أولّد|اولد|أرسم|ارسم|رسم)?\s*(?:ال)?(?:صور|صورة|فيديو|فيديوهات)[^.!؟?\n]*/g,
     'أقدر أعمل صور وفيديوهات، قولي بالكلام «اعمل صورة كذا» أو «اعمل فيديو كذا» وأعمله لك');
@@ -6628,12 +6672,11 @@ function balanceEndearment(reply, messages) {
   return stripEndearments(text, allow);
 }
 async function handleChat(cfg, request) {
+  // قراءة الجسم مرة واحدة وتمريره: أول رد لا يدفع نسخ/تحليل JSON مرتين.
+  const parsed = await readJson(request);
   let messages = [];
-  try {
-    const data = await request.clone().json();
-    if (data && Array.isArray(data.messages)) messages = data.messages;
-  } catch { /* الطلب غير الصالح يعالجه المسار الأصلي */ }
-  const res = await handleChatRaw(cfg, request);
+  if (!parsed.error && parsed.data && Array.isArray(parsed.data.messages)) messages = parsed.data.messages;
+  const res = await handleChatRaw(cfg, request, parsed);
   try {
     const data = await res.clone().json();
     if (data && (typeof data.reply === 'string' || typeof data.error === 'string')) {
@@ -6649,170 +6692,177 @@ async function handleChat(cfg, request) {
   return res;
 }
 
-async function handleChatRaw(cfg, request) {
-  const ip = clientIp(request);
-  if (await rateLimited(cfg, 'chat', ip, RATE_LIMIT)) {
-    return json(429, { error: 'طلبات كتير في وقت قصير. حاول تاني.' });
-  }
-  const user = await sessionUser(cfg, request);
-  const { data, error } = await readJson(request);
+async function handleChatRaw(cfg, request, parsed) {
+  const { data, error } = parsed || await readJson(request);
   if (error) return error;
   const sanitizedRaw = sanitizeMessages(data && data.messages);
   const sanitized = sanitizedRaw && sanitizedRaw.filter((m) => {
     if (!m || m.role !== 'assistant') return true;
     const t = typeof m.content === 'string' ? m.content
       : Array.isArray(m.content) ? m.content.filter((x) => x && x.type === 'text').map((x) => x.text).join(' ') : '';
-    return !/حصلت لخبطة لحظية|النت مش متاح|الإنترنت مش متاح|الانترنت مش متاح/.test(t);
+    return !/حصلت لخبطة لحظية|النت مش متاح|الإنترنت مش متاح|الانترنت مش متاح|أنا معاك، قولي طلبك في سطر واحد/.test(t);
   });
   if (!sanitized || !sanitized.length) {
     return json(400, { error: 'طلب غير صالح: مفيش رسائل صالحة في messages.' });
   }
+  // التوجيه للأدوات الفورية من تعليمات المستخدم فقط؛ sanitized الكاملة
+  // (بالسياق والمرفق) تروح للمزود كما هي عند الحاجة.
+  const route = routingMessages(sanitized);
   // مواقيت الصلاة: حساب فلكي ديناميكي لتاريخ اليوم، قبل أي مزود أو حد.
-  if (isPrayerQuestion(sanitized)) {
+  if (isPrayerQuestion(route)) {
     return json(200, {
-      reply: prayerReplyText(sanitized, data && data.city, clientNowDate(data)),
+      reply: prayerReplyText(route, data && data.city, clientNowDate(data)),
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // محوّل فروق التوقيت بين المدن: قبل سؤال الساعة المحلي حتى لا يبتلع
   // «الساعة كام في طوكيو»، وبقصد صريح فقط فالسؤال المحلي يمر للي بعده.
-  const timezoneReply = timezoneReplyText(sanitized, clientNowDate(data), data && data.timezone);
+  const timezoneReply = timezoneReplyText(route, clientNowDate(data), data && data.timezone);
   if (timezoneReply) {
     return json(200, {
       reply: timezoneReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // سؤال التاريخ/الساعة: إجابة محلية فورية صحيحة، قبل أي مزود أو حد.
-  if (isDateTimeQuestion(sanitized)) {
+  if (isDateTimeQuestion(route)) {
     return json(200, {
       reply: dateTimeReply(cfg, data && data.timezone, clientNowDate(data)),
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // سؤال الصانع أولًا: فوري، قبل تسجيل الدخول والحد وأي مزود.
-  if (isCreatorQuestion(sanitized)) {
+  if (isCreatorQuestion(route)) {
     return json(200, {
       reply: IDENTITY_REPLY,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
-  const assistantsReply = assistantsReplyText(sanitized);
+  const assistantsReply = assistantsReplyText(route);
   if (assistantsReply) {
-    return json(200, { reply: assistantsReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
+    return json(200, { reply: assistantsReply, demo: false, usage: null });
   }
-  const capabilitiesReply = capabilitiesReplyText(sanitized);
+  const capabilitiesReply = capabilitiesReplyText(route);
   if (capabilitiesReply) {
-    return json(200, { reply: capabilitiesReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
+    return json(200, { reply: capabilitiesReply, demo: false, usage: null });
+  }
+  // مسار سريع لأول رد: تحية مطابقة وحساب حسابي صرف قبل سلسلة الأدوات
+  // الطويلة (تجميع تعبيراتها البارد كان يبطئ أول رد)، بلا أي خطف.
+  const greetFast = greetingReplyText(route);
+  if (greetFast) return json(200, { reply: greetFast, demo: false, usage: null });
+  const routeText = stripInjectedSuffix(lastUserText(route));
+  if (/^(?:احسب|حساب|كام\s+يساوي)?\s*[0-9٠-٩][0-9٠-٩\s+\-*/×x÷().,%٪]*[+\-*/×x÷][0-9٠-٩\s+\-*/×x÷().,%٪]*[=؟?]?$/.test(routeText)) {
+    const calcFast = calcReplyText(route);
+    if (calcFast) return json(200, { reply: calcFast, demo: false, usage: null });
   }
   // أداة النصوص الفورية: بعد الهوية والقدرات وقبل باقي الأدوات حتى
   // لا تخطف كلمات داخل السكريبت نفسه أداة أخرى، وبقصد صريح فقط.
-  const textReply = textReplyText(sanitized);
+  const textReply = textReplyText(sanitized); // أداة النص تقرأ المرفق قصدًا وبقصد صريح فقط
   if (textReply) {
-    return json(200, { reply: textReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
+    return json(200, { reply: textReply, demo: false, usage: null });
   }
   // العمر وفروق التواريخ: محلي فوري قبل الحاسبة حتى لا تُقرأ التواريخ
   // كقسمة، وبعد الصلاة والتاريخ والصانع حتى لا يخطف أسئلتهم.
   // محوّل الهجري والميلادي الفوري: قبل العمر حتى لا تُقرأ التواريخ
   // الهجرية كتواريخ ميلادية، وبعد الصلاة والتاريخ والصانع.
-  const hijriReply = hijriReplyText(sanitized, clientNowDate(data), data && data.timezone);
+  const hijriReply = hijriReplyText(route, clientNowDate(data), data && data.timezone);
   if (hijriReply) {
     return json(200, {
       reply: hijriReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة التواريخ الفورية: فرق وفاضل/عدى وإضافة أيام وأيام عمل ويوم
   // الأسبوع، قبل العمر والحاسبة العامة، وبقصد صريح فقط فلا تخطف عمرًا.
-  const dateDiffReply = dateDiffReplyText(sanitized, clientNowDate(data), data && data.timezone);
+  const dateDiffReply = dateDiffReplyText(route, clientNowDate(data), data && data.timezone);
   if (dateDiffReply) {
     return json(200, {
       reply: dateDiffReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
-  const ageReply = ageReplyText(sanitized, clientNowDate(data), data && data.timezone);
+  const ageReply = ageReplyText(route, clientNowDate(data), data && data.timezone);
   if (ageReply) {
     return json(200, {
       reply: ageReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // تفقيط الأرقام بالعربي الفوري: قبل الزكاة والفلوس والحاسبة العامة
   // حتى لا يُقرأ المبلغ كعملية أو خصم، وبقصد صريح فقط.
-  const tafqitReply = tafqitReplyText(sanitized);
+  const tafqitReply = tafqitReplyText(route);
   if (tafqitReply) {
     return json(200, {
       reply: tafqitReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // محوّل أنظمة الأعداد الفوري: قبل الروماني واللون والحاسبة حتى لا
   // تُقرأ حروف الست عشري كروماني أو لون، وبقصد صريح فقط.
-  const numBaseReply = numBaseReplyText(sanitized);
+  const numBaseReply = numBaseReplyText(route);
   if (numBaseReply) {
     return json(200, {
       reply: numBaseReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // محوّل الأرقام الرومانية الفوري: بعد التفقيط وقبل الحاسبة العامة
   // حتى لا تُقرأ الحروف الرومانية كمتغيرات، وبقصد صريح فقط.
-  const romanReply = romanReplyText(sanitized);
+  const romanReply = romanReplyText(route);
   if (romanReply) {
     return json(200, {
       reply: romanReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة الاحتمالات والتباديل والتوافيق الفورية: قبل الهندسة حتى لا
   // تُقرأ «كرات ملونة» كحجم كرة، وبقصد صريح فقط فلا تخطف تنبؤًا حيًا.
-  const probabilityReply = probabilityReplyText(sanitized);
+  const probabilityReply = probabilityReplyText(route);
   if (probabilityReply) {
     return json(200, {
       reply: probabilityReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة الهندسة الفورية: بعد الروماني وقبل الدهان والسيراميك
   // والحاسبة العامة والوحدات حتى لا تُخطف أسئلة الهندسة الصريحة،
   // وبقصد صريح فقط فمسارات الدهان والسيراميك لا تُمس.
-  const geometryReply = geometryReplyText(sanitized);
+  const geometryReply = geometryReplyText(route);
   if (geometryReply) {
     return json(200, {
       reply: geometryReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة الجبر والكسور الفورية: بعد الهندسة وقبل الزكاة والحاسبة
   // العامة حتى لا تُقرأ المعادلة كحساب عام ولا الكسر كتاريخ أو قسمة
   // عادية، وبقصد صريح فقط فمسارات الفلوس والدرجات لا تُمس.
-    const statsReply = statsReplyText(sanitized);
+    const statsReply = statsReplyText(route);
   if (statsReply) {
     return json(200, {
       reply: statsReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
-  const algebraReply = algebraReplyText(sanitized);
+  const algebraReply = algebraReplyText(route);
   if (algebraReply) {
     return json(200, {
       reply: algebraReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // الحاسبة الفورية: إجابة محلية قبل تسجيل الدخول والحد وأي مزود،
@@ -6820,169 +6870,175 @@ async function handleChatRaw(cfg, request) {
   // حاسبة الفلوس الفورية: خصم/ضريبة/بقشيش/فاتورة/ربح/قسط، قبل الحاسبة
   // العامة حتى لا تُقرأ النسب والأسعار كعمليات مجردة.
   // حاسبة الزكاة الفورية: قبل حاسبة الفلوس حتى لا تُقرأ النسبة كخصم.
-  const zakatReply = zakatReplyText(sanitized);
+  const zakatReply = zakatReplyText(route);
   if (zakatReply) {
     return json(200, {
       reply: zakatReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة الصحة الفورية: مؤشر كتلة الجسم والوزن الصحي والسعرات،
   // بقصد صريح فقط حتى لا تخطف كلامًا عامًا عن الوزن أو الأكل.
-  const healthReply = healthReplyText(sanitized);
+  const healthReply = healthReplyText(route);
   if (healthReply) {
     return json(200, {
       reply: healthReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة البنزين والمشاوير الفورية: استهلاك وتكلفة ومدى تفويلة،
   // بقصد صريح فقط وبسعر لتر من المستخدم حتى لا تُخترع أسعار حية.
-  const fuelReply = fuelReplyText(sanitized);
+  const fuelReply = fuelReplyText(route);
   if (fuelReply) {
     return json(200, {
       reply: fuelReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة وقت السفر الفورية: وقت وسرعة ومسافة وبيس واستراحة ووصول،
   // بقصد صريح فقط حتى لا تخطف حجزًا أو زحمة حية أو خرائط.
-  const travelReply = travelReplyText(sanitized);
+  const travelReply = travelReplyText(route);
   if (travelReply) {
     return json(200, {
       reply: travelReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة النوم الفورية: مواعيد نوم وصحيان بدورات تقريبية وقيلولة،
   // بقصد صريح فقط حتى لا تخطف أحلامًا أو علاجًا أو صلاة.
-  const sleepReply = sleepReplyText(sanitized);
+  const sleepReply = sleepReplyText(route);
   if (sleepReply) {
     return json(200, {
       reply: sleepReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة استهلاك الكهرباء الفورية: وات وساعات وعداد،
   // بقصد صريح فقط وبسعر كيلو وات من المستخدم حتى لا تُخترع شرايح حية.
-  const electricityReply = electricityReplyText(sanitized);
+  const electricityReply = electricityReplyText(route);
   if (electricityReply) {
     return json(200, {
       reply: electricityReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة النت والتحميل والبيانات الفورية: وقت تحميل وباقة وفيديو،
   // بقصد صريح فقط وبأرقام المستخدم حتى لا تُخترع أسعار أو سرعات حية.
-  const internetReply = internetReplyText(sanitized);
+  const internetReply = internetReplyText(route);
   if (internetReply) {
     return json(200, {
       reply: internetReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة الدرجات والنسبة الفورية: نسبة وتقدير وهدف، بقصد صريح فقط.
   // مساعد المطبخ الفوري: أكواب وملاعق وفرن ووصفات، بقصد صريح فقط.
   // حاسبة تشطيب البيت الفورية: دهان وسيراميك، بقصد صريح فقط.
   // حاسبة المرتب والشغل الفورية: يوم وساعة وأوفر تايم وغياب وادخار، بقصد صريح فقط.
-  const salaryReply = salaryReplyText(sanitized);
+  const salaryReply = salaryReplyText(route);
   if (salaryReply) {
     return json(200, {
       reply: salaryReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
-  const homeReply = homeReplyText(sanitized);
+  const homeReply = homeReplyText(route);
   if (homeReply) {
     return json(200, {
       reply: homeReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
-  const kitchenReply = kitchenReplyText(sanitized);
+  const kitchenReply = kitchenReplyText(route);
   if (kitchenReply) {
     return json(200, {
       reply: kitchenReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
-  const gradesReply = gradesReplyText(sanitized);
+  const gradesReply = gradesReplyText(route);
   if (gradesReply) {
     return json(200, {
       reply: gradesReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // محوّل مقاسات الملابس والأحذية الفوري: قبل القروض والفلوس
   // والحاسبة العامة حتى لا تُقرأ المقاسات كأرقام مجردة، وبقصد صريح فقط.
   // محوّل الألوان الفوري: قبل المقاسات والفلوس والحاسبة، بقصد صريح فقط.
-  const colorReply = colorReplyText(sanitized);
+  const colorReply = colorReplyText(route);
   if (colorReply) {
     return json(200, {
       reply: colorReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
-  const sizeReply = sizeReplyText(sanitized);
+  const sizeReply = sizeReplyText(route);
   if (sizeReply) {
     return json(200, {
       reply: sizeReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // حاسبة القروض والفايدة المركبة والادخار الفورية: قبل حاسبة
   // الفلوس حتى لا يُقرأ القسط بفايدة كتقسيط عادي، وبقصد صريح فقط.
-  const loanReply = loanReplyText(sanitized);
+  const loanReply = loanReplyText(route);
   if (loanReply) {
     return json(200, {
       reply: loanReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
-  const moneyReply = moneyReplyText(sanitized);
+  const moneyReply = moneyReplyText(route);
   if (moneyReply) {
     return json(200, {
       reply: moneyReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
-  const calcReply = calcReplyText(sanitized);
+  const calcReply = calcReplyText(route);
   if (calcReply) {
     return json(200, {
       reply: calcReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
   // محوّل الوحدات الفوري: محلي قبل تسجيل الدخول والحد وأي مزود،
   // وبعد الصلاة والتاريخ والصانع والحاسبة حتى لا يخطف أسئلتهم أبدًا.
-  const unitReply = unitReplyText(sanitized);
+  const unitReply = unitReplyText(route);
   if (unitReply) {
     return json(200, {
       reply: unitReply,
       demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
+      usage: null,
     });
   }
-  const greetReply = greetingReplyText(sanitized);
+  const greetReply = greetingReplyText(route);
   if (greetReply) {
-    return json(200, { reply: greetReply, demo: false, usage: user ? await getUsage(cfg, user.id) : null });
+    return json(200, { reply: greetReply, demo: false, usage: null });
   }
+  // الأدوات الفورية ردت فوق بلا D1؛ حد المعدل والجلسة لمسار المزود فقط.
+  const ip = clientIp(request);
+  if (await rateLimited(cfg, 'chat', ip, RATE_LIMIT)) {
+    return json(429, { error: 'طلبات كتير في وقت قصير. استنى لحظة وحاول تاني.' });
+  }
+  const user = await sessionUser(cfg, request);
   if (cfg.requireLogin && !user) {
     return json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.' });
   }
@@ -7197,7 +7253,7 @@ async function handleChatRaw(cfg, request) {
   await refund();
   // كل الطرق تعذّرت: رد احتياطي محلي مفيد بدل رسالة خطأ، والحد يُرد.
   return json(200, {
-    reply: fallbackReplyText(sanitized),
+    reply: fallbackReplyText(route),
     demo: false,
     fallback: true,
     busy: (lastStatus === 402 || lastStatus === 429 || soonestCooldownSec !== null),
@@ -8704,4 +8760,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
