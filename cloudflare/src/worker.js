@@ -370,13 +370,13 @@ async function consumeUsage(cfg, userId, field, limit) {
     .bind(userId, todayKey(cfg), limit).first();
   return Boolean(row);
 }
-async function refundUsage(cfg, userId, field) {
+async function refundUsage(cfg, userId, field, date) {
   const col = { count: 'count', images: 'images', videos: 'videos' }[field];
   if (!col || !cfg.db) return;
   try {
     await cfg.db.prepare(
       `UPDATE usage SET ${col} = MAX(${col} - 1, 0) WHERE user_id = ? AND date = ?`)
-      .bind(userId, todayKey(cfg)).run();
+      .bind(userId, date || todayKey(cfg)).run();
   } catch { /* الاسترداد لا يعطل الرد */ }
 }
 /* حدود وسائط الضيف لكل IP في اليوم (الضيف بلا حفظ لدردشاته، لكن حد
@@ -392,13 +392,13 @@ async function consumeGuestMedia(cfg, ip, field, limit) {
     .bind(ip, todayKey(cfg), limit).first();
   return Boolean(row);
 }
-async function refundGuestMedia(cfg, ip, field) {
+async function refundGuestMedia(cfg, ip, field, date) {
   const col = field === 'images' ? 'images' : 'videos';
-  if (!cfg.db) return;
+  if (!cfg.db || !ip) return;
   try {
     await cfg.db.prepare(
       `UPDATE guest_usage SET ${col} = MAX(${col} - 1, 0) WHERE ip = ? AND date = ?`)
-      .bind(ip, todayKey(cfg)).run();
+      .bind(ip, date || todayKey(cfg)).run();
   } catch { /* تجاهل */ }
 }
 /* حد معدل لكل IP (نافذة دقيقة ثابتة في D1، وذاكرة isolate احتياطيًا). */
@@ -8555,11 +8555,28 @@ function videoAspectRatio(options) {
     (o.reference && o.reference.aspect === 'story' ? '9:16' : o.reference && o.reference.aspect === 'square' ? '1:1' : '16:9');
 }
 
+/* وظيفة الفيديو غير المتزامنة لازم تعرف صاحب الحصة عشان تردها لو
+ * فشلت بعدين: المسجّل بـuser_id، والضيف بعنوانه وتاريخ الخصم.
+ * المفتاح الخاص لا يُخصم أصلًا فلا يُحفظ له عنوان ولا يُرد له شيء. */
+const videoJobQuotaReady = new WeakSet();
+async function ensureVideoJobQuotaColumns(cfg) {
+  if (!cfg.db || videoJobQuotaReady.has(cfg.db)) return;
+  for (const col of ['guest_ip TEXT', 'quota_date TEXT']) {
+    try {
+      await cfg.db.prepare(`ALTER TABLE video_jobs ADD COLUMN ${col}`).run();
+    } catch { /* العمود موجود أصلًا */ }
+  }
+  videoJobQuotaReady.add(cfg.db);
+}
+
 async function handleVideo(cfg, request) {
   const ctx = await parseMediaRequest(cfg, request, 'video');
   if (ctx.error) return ctx.error;
   if (!cfg.db) return json(503, { error: 'إنشاء الفيديو مش متاح دلوقتي.' });
+  await ensureVideoJobQuotaColumns(cfg);
   const quota = await reserveMediaQuota(cfg, ctx, 'video');
+  const guestIp = !ctx.user && !ctx.byok ? ctx.ip : null;
+  const quotaDate = ctx.byok ? null : todayKey(cfg);
   const usageNow = async () => (ctx.user ? getUsage(cfg, ctx.user.id) : null);
   if (!quota.ok) {
     return json(429, {
@@ -8577,10 +8594,10 @@ async function handleVideo(cfg, request) {
   await saveVideoMeta(cfg, jobId, ctx.prompt, narration);
   const insertJob = async (provider, providerJobId, status, mime) => {
     await cfg.db.prepare(
-      `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
-       VALUES (?, ?, ?, ?, ?, NULL, ?, ?)`)
+      `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at, guest_ip, quota_date)
+       VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`)
       .bind(jobId, ctx.user ? ctx.user.id : null, provider, providerJobId || null,
-        status, mime || null, now).run();
+        status, mime || null, now, guestIp, quotaDate).run();
   };
   const storeDone = async (provider, video) => {
     await insertJob(provider, null, 'done', video.mimeType);
@@ -8622,10 +8639,10 @@ async function handleVideo(cfg, request) {
   await quota.refund();
   try {
     await cfg.db.prepare(
-      `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at)
-       VALUES (?, ?, 'none', NULL, 'error', ?, NULL, ?)`)
+      `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at, guest_ip, quota_date)
+       VALUES (?, ?, 'none', NULL, 'error', ?, NULL, ?, ?, ?)`)
       .bind(jobId, ctx.user ? ctx.user.id : null,
-        videoErrorMessage(lastError ? lastError.status || 0 : 503), now).run();
+        videoErrorMessage(lastError ? lastError.status || 0 : 503), now, guestIp, quotaDate).run();
   } catch { /* تجاهل */ }
   // فشل كل المسارات: رد فوري صادق بدل 202 وهمي يجعل العميل يستطلع
   // ثم يفشل؛ العميل عندها يصنع البديل المحلي بالصوت على طول.
@@ -8642,9 +8659,10 @@ async function handleVideoStatus(cfg, request, url) {
     return json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول.' });
   }
   if (!cfg.db) return json(404, { error: 'طلب الفيديو ده مش موجود أو انتهى. اطلب الفيديو من جديد.' });
+  await ensureVideoJobQuotaColumns(cfg);
   const id = url.searchParams.get('id') || '';
   const job = await cfg.db.prepare(
-    'SELECT id, user_id, provider, provider_job_id, status, error, result_mime, created_at FROM video_jobs WHERE id = ?')
+    'SELECT id, user_id, provider, provider_job_id, status, error, result_mime, created_at, guest_ip, quota_date FROM video_jobs WHERE id = ?')
     .bind(id).first();
   if (!job || Date.now() - job.created_at > VIDEO_JOB_TTL_MS ||
       (job.user_id && (!user || user.id !== job.user_id))) {
@@ -8671,9 +8689,16 @@ async function handleVideoStatus(cfg, request, url) {
         ? await agnesVideoStatus(cfg, job.provider_job_id)
         : await pollinationsGenVideoStatus(cfg, job.provider_job_id);
       if (result.status === 'error') {
-        await cfg.db.prepare("UPDATE video_jobs SET status = 'error', error = ? WHERE id = ?")
+        // انتقال ذرّي: أول استطلاع يحوّلها لخطأ هو وحده اللي يرد الحصة،
+        // فاستطلاعان متزامنان لا يردّان مرتين. الضيف يرجع له حده زي المسجّل.
+        const moved = await cfg.db.prepare(
+          "UPDATE video_jobs SET status = 'error', error = ? WHERE id = ? AND status NOT IN ('error', 'done')")
           .bind(videoErrorMessage(502), job.id).run();
-        if (job.user_id) await refundUsage(cfg, job.user_id, 'videos');
+        const changes = moved && moved.meta ? moved.meta.changes : null;
+        if (changes == null || changes > 0) {
+          if (job.user_id) await refundUsage(cfg, job.user_id, 'videos', job.quota_date);
+          else if (job.guest_ip) await refundGuestMedia(cfg, job.guest_ip, 'videos', job.quota_date);
+        }
         return json(200, { status: 'error', error: videoErrorMessage(502), usage });
       }
       if (result.status === 'done') {
@@ -8941,6 +8966,13 @@ export default {
             OR (owner LIKE 'vidmeta:%' AND substr(owner, 9) NOT IN (SELECT id FROM video_jobs)))
             OR (owner LIKE 'img:%' AND owner NOT IN (SELECT owner FROM image_cache))`).run();
     } catch { /* تجاهل */ }
+    // نتائج مهام الوسائط الخلفية اليتيمة بعد حذف مهامها المنتهية
+    try {
+      await cfg.db.prepare(
+        `DELETE FROM blob_chunks
+         WHERE (owner LIKE 'med:%' AND substr(owner, 5) NOT IN (SELECT id FROM media_jobs))
+            OR (owner LIKE 'medaudio:%' AND substr(owner, 10) NOT IN (SELECT id FROM media_jobs))`).run();
+    } catch { /* جدول المهام لسه ما اتعملش */ }
   },
 };
 
