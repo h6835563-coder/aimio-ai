@@ -734,12 +734,13 @@ function lastUserText(messages) {
 }
 const ASSISTANTS_TOTAL = 1000; // سجل فعلي: 101 قديم + 899 جديد في النواة؛ حدّثه مع أي إضافة
 function assistantsReplyText(messages) {
-  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0]
+    .replace(/\n\n\(فكّر بعمق[^)]*\)\s*$/, '');
   const t = normalizeAr(raw);
   if (!t || t.length > 120) return null;
   // كل الصيغ: «كام مساعد عندك» كانت بتفلت للموديل فيخترع 300 (بلاغ حي 2026-12-25)
   if (/(في الشركه|في الفريق|في المدرسه|في المكتب|في المستشفي|في النادي)/.test(t)) return null;
-  if (!/(كم|كام) (عدد|عد) (المساعدين|مساعدينك|مساعداتك)|(عدد|عد) (المساعدين|مساعدينك) (لديك|عندك|كام|كم|ايه)|(عندك|لديك) (كام|كم) مساعد|(كم|كام) مساعد (لديك|عندك|معاك)|(كام|كم) عندك مساعد|(مساعدينك|المساعدين) (كم|كام|عددهم كام|عددهم كم)|عندك مساعدين (كام|كم)|how many assistants|assistants do you have/.test(t)) return null;
+  if (!/(كم|كام) (عدد|عد) (المساعدين|مساعدينك|مساعداتك)|(عدد|عد) (المساعدين|مساعدينك) (لديك|عندك|كام|كم|ايه)|(عندك|لديك) (كام|كم) مساعد|(كم|كام) مساعد (لديك|عندك|معاك)|(كام|كم) (عندك|لديك) مساعد|(مساعدينك|المساعدين) (كم|كام|عددهم كام|عددهم كم|عددهم ايه)|عندك مساعدين (كام|كم)|(عندك|لديك) مساعدين قد ايه|قد ايه مساعد (عندك|لديك)|(كم|كام) واحد مساعد (عندك|لديك)|(كم|كام) مساعدين (عندك|لديك)|how many assistants|assistants do you have/.test(t)) return null;
   return 'عندي ' + ASSISTANTS_TOTAL + ' مساعد يا حبيبي ♥️ كل واحد متخصص في مجال، زي القطط والكاراتيه واليابان واليويو. جرّب تقول «أدوات القطط» أو «أدوات اليابان» وأفتح لك المساعد على طول.';
 }
 function isDateTimeQuestion(messages) {
@@ -2270,6 +2271,114 @@ function electricityReplyText(messages) {
   }
   return null;
 }
+// حاسبة النت والتحميل والبيانات الفورية: وقت تنزيل ملف من حجمه وسرعة
+// المستخدم، السرعة المطلوبة لوقت معين، تحويل ميجابت لميجا بايت في الثانية،
+// واستهلاك فيديو تقريبي وكم تكفي الباقة. لا أسعار باقات ولا سرعات حية مخترعة.
+function internetReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 300) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2');
+  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  const netWord = /(سرعه النت|سرعة النت|سرعه الانترنت|سرعة الانترنت|سرعتي|تحميل|يتحمل|تنزيل|ميجابت|mbps|باقه|باقة|استهلاك البيانات|بيانات الموبايل|جيجا)/.test(t);
+  if (!netWord) return null;
+  // أسعار/شراء/شكوى عطل/صورة: ليس حسابًا
+  if (/(سعر|اسعار|أسعار|عروض|اشتري|شراء|راوتر جديد)/.test(t) &&
+      !/(سرعتي|سرعه|سرعة|تحميل|تنزيل|تكفي|يكفي)/.test(t)) return null;
+  if (/(صوره|صورة|ارسم|اعمل صوره|النت قطع|النت فصل|النت بطيء|النت ضعيف|مش شغال)/.test(t)) return null;
+
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const dur = (sec) => {
+    if (sec < 90) return `${F(sec)} ثانية`;
+    if (sec < 5400) return `${F(sec / 60)} دقيقة`;
+    const h = Math.floor(sec / 3600);
+    const m = Math.round((sec - h * 3600) / 60);
+    return m > 0 ? `${F(h)} ساعة و${F(m)} دقيقة` : `${F(h)} ساعة`;
+  };
+
+  // السرعة بالميجابت في الثانية (Mbps): صريحة أو «سرعتي X ميجا»
+  let mbps = num(/(\d+(?:\.\d+)?)\s*(?:ميجابت|ميغا بت|mbps|ميجا في الثانيه|ميجا في الثانية|ميجا\/ثانيه)/)
+    ?? num(/(?:سرعتي|سرعه النت|سرعة النت|سرعه الانترنت|سرعة الانترنت|سرعه|سرعة)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)\s*(?:ميجا|ميغابايت|mb)?/);
+  const gbps = num(/(\d+(?:\.\d+)?)\s*(?:جيجابت|gbps)/);
+  if (sane(gbps, 100)) mbps = gbps * 1000;
+  if (!sane(mbps, 100000)) mbps = null;
+
+  // حجم الملف بالميجا بايت: تيرا/جيجا/ميجا (غير سرعة الميجا في الثانية)
+  let sizeMB = null;
+  const tb = num(/(\d+(?:\.\d+)?)\s*(?:تيرا|tb\b)/);
+  const gb = num(/(\d+(?:\.\d+)?)\s*(?:جيجا بايت|جيجابايت|جيجا|gb\b)/);
+  const mb = num(/(\d+(?:\.\d+)?)\s*(?:ميجا بايت|ميجابايت|mb\b)/)
+    ?? num(/(?:ملف|لعبه|لعبة|فيلم|حجمه|حجمها|حجم)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)\s*ميجا(?!\s*(?:في الثانيه|في الثانية|\/))/);
+  if (sane(tb, 1000)) sizeMB = tb * 1024 * 1024;
+  else if (sane(gb, 100000)) sizeMB = gb * 1024;
+  else if (sane(mb, 10000000)) sizeMB = mb;
+  const sizeTxt = sizeMB === null ? '' : sizeMB >= 1024 ? `${F(sizeMB / 1024)} جيجا` : `${F(sizeMB)} ميجا`;
+
+  // الباقة بالجيجا
+  const quotaGB = num(/(?:باقه|باقة|باقتي|باقتك|معايا|عندي)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)\s*(?:جيجا|gb\b)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:جيجا|gb\b)\s*(?:باقه|باقة)/);
+  const days = num(/(\d+(?:\.\d+)?)\s*(?:يوم|ايام|أيام)/);
+
+  // جودة فيديو واستهلاكها التقريبي بالجيجا في الساعة
+  const quality = /(4k|فور كي|2160)/.test(t) ? ['4K', 7]
+    : /(1080|فول اتش دي|full hd)/.test(t) ? ['1080p', 3]
+    : /(720|اتش دي|\bhd\b)/.test(t) ? ['720p', 1.5]
+    : /(480)/.test(t) ? ['480p', 0.7]
+    : /(360)/.test(t) ? ['360p', 0.4] : null;
+  let hours = num(/(\d+(?:\.\d+)?)\s*(?:ساعه|ساعة|ساعات)/);
+  if (hours === null && /(ساعتين)/.test(t)) hours = 2;
+  if (hours === null && /(في ساعه|في ساعة|ساعه واحده|ساعة واحدة)/.test(t)) hours = 1;
+  if (!sane(hours, 24 * 366)) hours = null;
+
+  // 1) وقت التحميل: حجم + سرعة
+  if (sizeMB !== null && mbps !== null && quotaGB === null) {
+    const sec = sizeMB * 8 / mbps;
+    return `حاضر، ملف حجمه ${sizeTxt} على سرعة ${F(mbps)} ميجابت في الثانية يتحمل في حوالي ${dur(sec)}، لأن السرعة دي معناها حوالي ${F(mbps / 8)} ميجا بايت في الثانية. والوقت الحقيقي بيزيد لو السرعة قلت أو فيه ناس تانية بتستخدم النت معاك.`;
+  }
+
+  // 2) السرعة المطلوبة: حجم + وقت مستهدف
+  if (sizeMB !== null && hours !== null && /(سرعه|سرعة|محتاج|لازم|في خلال|عايز احمله في|عايز أنزله في|عايز انزله في)/.test(t) && mbps === null) {
+    const need = sizeMB * 8 / (hours * 3600);
+    return `حاضر، عشان تحمل ملف ${sizeTxt} في ${F(hours)} ساعة محتاج سرعة ثابتة حوالي ${F(need)} ميجابت في الثانية على الأقل، ويفضل سرعة أعلى شوية لأن السرعة الحقيقية بتتذبذب.`;
+  }
+  const mins = num(/(\d+(?:\.\d+)?)\s*(?:دقيقه|دقيقة|دقايق|دقائق)/);
+  if (sizeMB !== null && sane(mins, 100000) && mbps === null &&
+      /(سرعه|سرعة|محتاج|لازم|في خلال|عايز احمله في|عايز أنزله في|عايز انزله في)/.test(t)) {
+    const need = sizeMB * 8 / (mins * 60);
+    return `حاضر، عشان تحمل ملف ${sizeTxt} في ${F(mins)} دقيقة محتاج سرعة ثابتة حوالي ${F(need)} ميجابت في الثانية على الأقل، ويفضل سرعة أعلى شوية لأن السرعة الحقيقية بتتذبذب.`;
+  }
+
+  // 3) الباقة تكفي قد إيه فيديو، أو نصيب اليوم
+  if (sane(quotaGB, 100000) && quality && /(تكفي|يكفي|تكفيني|ساعه|ساعة|فيديو|يوتيوب|نتفليكس|مشاهده|مشاهدة)/.test(t)) {
+    const hrs = quotaGB / quality[1];
+    let extra = '';
+    if (sane(days, 3660)) extra = `، ولو اتوزعت على ${F(days)} يوم يبقى نصيب اليوم حوالي ${F(quotaGB / days)} جيجا`;
+    return `حاضر، باقة ${F(quotaGB)} جيجا تكفي حوالي ${F(hrs)} ساعة فيديو بجودة ${quality[0]}، على أساس استهلاك تقريبي ${F(quality[1])} جيجا في الساعة${extra}. والاستهلاك الحقيقي بيختلف حسب المنصة والمحتوى، فده تقدير تقريبي.`;
+  }
+  if (sane(quotaGB, 100000) && sane(days, 3660) && /(تكفي|يكفي|في اليوم|كل يوم|تتوزع|نصيب)/.test(t)) {
+    return `حاضر، باقة ${F(quotaGB)} جيجا على ${F(days)} يوم يعني نصيبك حوالي ${F(quotaGB / days)} جيجا في اليوم لو وزعتها بالتساوي.`;
+  }
+
+  // 4) استهلاك فيديو لمدة معينة بجودة معينة
+  if (quality && hours !== null && /(يستهلك|استهلاك|ياكل|يأكل|يسحب|كام جيجا)/.test(t)) {
+    return `حاضر، فيديو بجودة ${quality[0]} لمدة ${F(hours)} ساعة يستهلك حوالي ${F(quality[1] * hours)} جيجا، على أساس تقريبي ${F(quality[1])} جيجا في الساعة، والرقم الحقيقي بيختلف حسب المنصة والمحتوى.`;
+  }
+
+  // 5) تحويل السرعة لميجا بايت في الثانية
+  if (mbps !== null && /(ميجا بايت|ميجابايت|يعني كام|كام ميجا|في الثانيه|في الثانية|تحميل)/.test(t)) {
+    return `حاضر، سرعة ${F(mbps)} ميجابت في الثانية معناها تحميل حوالي ${F(mbps / 8)} ميجا بايت في الثانية، يعني حوالي ${F(mbps / 8 * 60)} ميجا في الدقيقة لو السرعة ثابتة.`;
+  }
+
+  // 6) قصد حساب صريح وبيانات ناقصة
+  if (/(احسب|حساب|كام|ياخد وقت|هياخد|تكفي|يكفي|يستهلك|استهلاك)/.test(t)) {
+    return 'حاضر، قولي حجم الملف بالجيجا أو الميجا وسرعة النت عندك بالميجابت، وأحسب لك وقت التحميل على طول. مثال: ملف 10 جيجا وسرعتي 30 ميجابت يتحمل في قد ايه؟ أو قولي باقتك كام جيجا وجودة الفيديو وأقولك تكفي كام ساعة.';
+  }
+  return null;
+}
 function hijriReplyText(messages, now, timeZone) {
   const raw = lastUserText(messages);
   if (!raw || raw.length > 220) return null;
@@ -2726,6 +2835,9 @@ async function handleChat(cfg, request) {
   try {
     const data = await res.clone().json();
     if (data && (typeof data.reply === 'string' || typeof data.error === 'string')) {
+      // دفاع أخير: سؤال عدد المساعدين جوابه 1000 دائمًا مهما قال أي مسار قبله
+      const forcedCount = assistantsReplyText(messages);
+      if (forcedCount && typeof data.reply === 'string') data.reply = forcedCount;
       if (typeof data.reply === 'string') data.reply = balanceEndearment(data.reply, messages);
       if (typeof data.error === 'string') data.error = stripEndearments(data.error, false);
       return json(res.status, data);
@@ -2833,6 +2945,16 @@ async function handleChatRaw(cfg, request) {
   if (electricityReply) {
     return json(200, {
       reply: electricityReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // حاسبة النت والتحميل والبيانات الفورية: وقت تحميل وباقة وفيديو،
+  // بقصد صريح فقط وبأرقام المستخدم حتى لا تُخترع أسعار أو سرعات حية.
+  const internetReply = internetReplyText(sanitized);
+  if (internetReply) {
+    return json(200, {
+      reply: internetReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -4403,4 +4525,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, internetReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
