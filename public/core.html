@@ -1442,11 +1442,43 @@ const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*s
 cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
 return cv.toDataURL('image/jpeg',0.88);}catch(e){return null;}
 }
+
+function saveMediaJob(j){try{const a=JSON.parse(localStorage.getItem('aimoMediaJobs')||'[]').filter(x=>x.jobId!==j.jobId);a.push(j);localStorage.setItem('aimoMediaJobs',JSON.stringify(a.slice(-20)));}catch(e){}}
+function removeMediaJob(id){try{const a=JSON.parse(localStorage.getItem('aimoMediaJobs')||'[]').filter(x=>x.jobId!==id);localStorage.setItem('aimoMediaJobs',JSON.stringify(a));}catch(e){}}
+function renderMediaResult(bubble,kind,sd){
+  if(kind==='image'&&sd.image){bubble.innerHTML=(sd.verified===false?'الصورة جاهزة شوفها وقولي لو عايز تعديل':'دي صورتك')+'<img class="media-out" alt="صورة AIMO" src="'+sd.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+sd.image.dataUrl+'">تنزيل الصورة</a>';return;}
+  if(kind==='video'&&sd.video){const hasAudio=Boolean(sd.audio&&sd.audio.dataUrl);
+    bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline src="'+sd.video.dataUrl+'"></video>'+(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+sd.audio.dataUrl+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div>':'')+'<a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>';
+    const vid=bubble.querySelector('.aimio-video'),aud=bubble.querySelector('.aimio-video-audio');
+    if(vid&&aud){const sync=()=>{if(Math.abs(aud.currentTime-vid.currentTime)>0.35)aud.currentTime=vid.currentTime;};
+      vid.addEventListener('play',()=>{sync();aud.play().catch(()=>{});});vid.addEventListener('pause',()=>aud.pause());
+      vid.addEventListener('seeking',sync);vid.addEventListener('timeupdate',sync);vid.addEventListener('ended',()=>{aud.pause();aud.currentTime=0;});}}
+}
+async function pollMediaJob(jobId,kind,bubble,prompt,fallbackSvg,localVideo){
+  for(let i=0;i<360;i++){
+    await new Promise(r=>setTimeout(r,i<20?2000:5000));
+    if(!navigator.onLine)continue;
+    try{const sr=await fetch('/api/media/status?id='+encodeURIComponent(jobId));
+      const sd=await sr.json().catch(()=>null);
+      if(sd&&sd.status==='done'){removeMediaJob(jobId);
+        if(bubble&&bubble.isConnected)renderMediaResult(bubble,kind,sd);
+        else{const b=add('ai','');renderMediaResult(b,kind,sd);toast('نتيجة طلبك جاهزة');}
+        return;}
+      if(sd&&sd.status==='error'){removeMediaJob(jobId);return;}
+    }catch(e){/* أوفلاين: نكمل عند عودة النت */}
+  }
+}
+function resumeMediaJobs(){
+  let a=[];try{a=JSON.parse(localStorage.getItem('aimoMediaJobs')||'[]');}catch(e){}
+  a.forEach(j=>{const b=document.querySelector('[data-job-id="'+j.jobId+'"]');pollMediaJob(j.jobId,j.kind,b,j.prompt,null,null);});
+}
+window.addEventListener('online',resumeMediaJobs);
+setTimeout(resumeMediaJobs,1500);
 async function aimioMedia(kind,prompt,bubble,fallbackSvg,signal,localVideo){
 const mediaT0=Date.now();
 const mediaProgress=(label)=>{const s=Math.round((Date.now()-mediaT0)/1000);bubble.innerHTML='<div class="circle"></div><div>'+label+' ('+s+' ثانية)</div>';};
 const mediaTimer=setInterval(()=>{if(bubble.isConnected)mediaProgress(kind==='image'?'برسم صورتك':'بصنع فيديوك بالصوت');},1000);
-const mediaFetch=async(url,opts,ms)=>{const ctl=new AbortController();const onAbort=()=>ctl.abort();if(signal){if(signal.aborted)ctl.abort();else signal.addEventListener('abort',onAbort,{once:true});}const t=setTimeout(()=>ctl.abort(),ms);try{return await fetch(url,Object.assign({},opts,{signal:ctl.signal}));}finally{clearTimeout(t);if(signal)signal.removeEventListener('abort',onAbort);}};
+const mediaFetch=async(url,opts,ms)=>{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);try{return await fetch(url,Object.assign({},opts,{signal:ctl.signal}));}finally{clearTimeout(t);}};
 try{
 let imgOptions={};
 if(kind==='image'){
@@ -1457,45 +1489,37 @@ try{const localUrl=await localImageEdit(imgOptions.editMode);
 if(localUrl){bubble.innerHTML='عدّلتها لك على الجهاز<img class="media-out" alt="صورة معدلة" src="'+localUrl+'"><a class="media-dl" download="aimo-edited.png" href="'+localUrl+'">تنزيل الصورة</a>';return 'عدّلتها لك';}}catch(e){}
 }
 }
-const mediaBody={prompt};
+const mediaBody={prompt,chatId:(store.active()?store.active().id:null)};
 if(kind==='video'){const parsed=window.AimioVideoStudio?AimioVideoStudio.parseOptions(prompt):{};
 mediaBody.videoOptions=Object.assign({},parsed,window.__aimoVideoOptions||{});
 mediaBody.videoOptions.features=[...new Set([...(parsed.features||[]),...((window.__aimoVideoOptions||{}).features||[])])];}
 if(kind==='image'){mediaBody.options=imgOptions;
 if(window.__aimoAttachedImageUrl&&imgOptions.editMode)mediaBody.imageDataUrl=await attachedImageDataUrl();}
 mediaProgress(kind==='image'?'برسم صورتك':'بصنع فيديوك بالصوت');
-const res=await mediaFetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(mediaBody)},kind==='image'?150000:45000);
+const res=await mediaFetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(mediaBody)},15000);
 const data=await res.json().catch(()=>null);
-if(kind==='image'){
-if(!res.ok||!data||!data.image||!data.image.dataUrl)throw new Error((data&&data.error)||'تعذّر إنشاء الصورة دلوقتي حاول تاني.');
-clearInterval(mediaTimer);bubble.innerHTML=(data.verified===false?'الصورة جاهزة شوفها وقولي لو عايز تعديل':'دي صورتك')+'<img class="media-out" alt="صورة AIMO" src="'+data.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+data.image.dataUrl+'">تنزيل الصورة</a>';return 'دي صورتك';
+if(!res.ok||!data||!data.jobId){
+  // توافق قديم: نتيجة مباشرة
+  if(kind==='image'&&data&&data.image&&data.image.dataUrl){clearInterval(mediaTimer);bubble.innerHTML='دي صورتك<img class="media-out" alt="صورة AIMO" src="'+data.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+data.image.dataUrl+'">تنزيل الصورة</a>';return 'دي صورتك';}
+  throw new Error((data&&data.error)||'تعذّر بدء الإنشاء دلوقتي.');
 }
-if(!res.ok||!data||!data.jobId)throw new Error((data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي حاول تاني.');
-for(let i=0;i<120;i++){
-await new Promise(r=>setTimeout(r,i<10?1500:4000));
-mediaProgress('الفيديو بيتصنع ويجهز بالصوت');
-const sr=await mediaFetch('/api/video/status?id='+encodeURIComponent(data.jobId),{},30000);
-const sd=await sr.json().catch(()=>null);
-if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){
-const hasAudio=Boolean(sd.audio&&sd.audio.dataUrl);
-clearInterval(mediaTimer);bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline src="'+sd.video.dataUrl+'"></video>'+
-(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+sd.audio.dataUrl+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div><a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a> <a class="media-dl" download="aimo-voice.wav" href="'+sd.audio.dataUrl+'">تنزيل الصوت</a>':'<div>'+(sd.audioError||'تعذّر توليد الصوت دلوقتي')+'</div><a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>');
-const vid=bubble.querySelector('.aimio-video'),aud=bubble.querySelector('.aimio-video-audio');
-if(vid&&aud){
-const sync=()=>{if(Math.abs(aud.currentTime-vid.currentTime)>0.35)aud.currentTime=vid.currentTime;};
-vid.addEventListener('play',()=>{sync();aud.play().catch(()=>{});});
-vid.addEventListener('pause',()=>aud.pause());
-vid.addEventListener('seeking',sync);
-vid.addEventListener('timeupdate',sync);
-vid.addEventListener('ratechange',()=>{aud.playbackRate=vid.playbackRate;});
-vid.addEventListener('volumechange',()=>{aud.volume=vid.volume;aud.muted=vid.muted;});
-vid.addEventListener('ended',()=>{aud.pause();aud.currentTime=0;});
+saveMediaJob({jobId:data.jobId,kind,prompt,chatId:mediaBody.chatId,created:Date.now()});
+bubble.dataset.jobId=data.jobId;
+mediaProgress(kind==='image'?'برسم صورتك في الخلفية':'بصنع فيديوك في الخلفية');
+// مسار سريع: 10 ثوانٍ كحد أقصى للانتظار الظاهر، بعدها بديل محلي فوري
+// والمهمة الخلفية تكمل وتستبدل النتيجة عند وصولها حتى لو بدّل الدردشة.
+for(let i=0;i<20;i++){
+  await new Promise(r=>setTimeout(r,500));
+  try{
+    const sr=await mediaFetch('/api/media/status?id='+encodeURIComponent(data.jobId),{},5000);
+    const sd=await sr.json().catch(()=>null);
+    if(sd&&sd.status==='done'){clearInterval(mediaTimer);renderMediaResult(bubble,kind,sd);removeMediaJob(data.jobId);return kind==='image'?'دي صورتك':'ده فيديوك بالصوت';}
+    if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر الإنشاء دلوقتي.');
+  }catch(e){if(e&&e.message&&!/AbortError/.test(e.name||''))throw e;}
 }
-return hasAudio?'ده فيديوك بالصوت':'ده فيديوك';}
-if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر إنشاء الفيديو دلوقتي حاول تاني.');
-}
-throw new Error('الفيديو لسه بيتصنع جرّب تاني بعد شوية.');
-}catch(e){clearInterval(mediaTimer);if(signal&&signal.aborted)throw e;
+throw Object.assign(new Error('background'),{backgroundJob:data.jobId});
+}catch(e){clearInterval(mediaTimer);if(e&&e.backgroundJob){pollMediaJob(e.backgroundJob,kind,bubble,prompt,fallbackSvg,localVideo);bubble.innerHTML='<div>طلبك شغال في الخلفية، ودي نسخة سريعة على طول لحد ما تجهز الأصلية</div>';}
+
 if(window.AimoReady){try{await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,30000))]);}catch(err){}}
 if(kind==='image'){let svg=fallbackSvg;if(!svg&&window.AimioCore&&AimioCore.svgImage){try{const g=AimioCore.svgImage(prompt);svg=g&&g.svg;}catch(err){}}
 if(svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+svg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">تنزيل الصورة</a>';return 'دي صورتك';}}
@@ -1521,8 +1545,7 @@ let extra='';
 if(local.svg||local.video){
 const kind=local.video?'video':'image';
 const prompt=(local.video&&local.video.title)?(msg+' — '+local.video.title):(AimioCore.norm?AimioCore.norm(msg):msg);
-const doneText=await aimioMedia(kind,prompt,wait,local.svg||null,signal,local.video||null);
-if(mySeq!==genSeq)return;
+const doneText=await aimioMedia(kind,prompt,wait,local.svg||null,null,local.video||null);
 if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',doneText);else store.addMessage('ai',doneText);
 renderDrawer();AimioVoice.speakReply(doneText);return;
 }
