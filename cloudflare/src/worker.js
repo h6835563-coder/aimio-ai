@@ -5076,6 +5076,179 @@ function statsReplyText(messages) {
   return `المتوسط الحسابي للأرقام ${nums.map(fmt).join('، ')} = المجموع ${fmt(sum)} ÷ العدد ${n} = ${fmt(mean)}.`;
 }
 
+// حاسبة الاحتمالات والتباديل والتوافيق الفورية: مضروب وتباديل وتوافيق
+// واحتمال بسيط ونرد وعملة وكوتشينة وكرات ملونة ومتمم و«على الأقل مرة»،
+// بقصد صريح فقط وبحساب كسري دقيق، ومن غير أي تنبؤ حي (مطر أو مباراة).
+function probabilityReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 400) return null;
+  const t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/٫/g, '.')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  const intent = /(احتمال|تباديل|توافيق|مضروب (?:العدد|الرقم)?\s*-?\d|\d\s*!|\bnpr\b|\bncr\b|\bp\s*\(\s*\d|\bc\s*\(\s*\d|طرق اختيار|عدد طرق (?:اختيار|ترتيب)|سحب كره|رمي (?:نرد|عمله|قطعه)|كوتشينه|ورق لعب)/.test(t);
+  if (!intent) return null;
+  // لا خطف: هوية وصلاة وصور وفيديو وأسعار وتنبؤات حية وشرح نظري عام
+  if (/(مين اللي عملك|مين عملك|انت مين|صلاه|مواقيت|اذان|فيديو|ارسم|سعر|بكام|اشتري|خصم|مرتب|زكاه|مطر|طقس|جو النهارده|فوز|يكسب|مباراه|ماتش|دوري|بطوله|بورصه|سهم|عملات رقميه|بيتكوين)/.test(t)) return null;
+  if (/صوره/.test(t) && !/عمله|قطعه نقود/.test(t)) return null;
+  if (/(اشرح|شرح|يعني ايه|ما هو|ما هي|تعريف|درس|قاعده)/.test(t) && !/\d/.test(t)) return null;
+  const fmt = (v) => formatCalcNumber(v).text;
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const r = a % b; a = b; b = r; } return a || 1; };
+  const fracText = (fav, total) => {
+    const g = gcd(fav, total);
+    const p = fav / total;
+    const pct = Math.round(p * 10000) / 100;
+    return `${fmt(fav / g)}/${fmt(total / g)}، يعني ${fmt(Math.round(p * 10000) / 10000)} أو ${fmt(pct)}%`;
+  };
+  const ask = 'حاضر، قولي الأرقام وأحسب لك على طول. أمثلة: احتمال 3 من 10، أو توافيق 5 ل 2، أو تباديل 5 ل 2، أو مضروب العدد 5، أو احتمال ظهور عدد زوجي عند رمي نرد.';
+  const bigFact = (n) => { let r = 1n; for (let i = 2n; i <= BigInt(n); i++) r *= i; return r; };
+  const bigPerm = (n, r) => { let v = 1n; for (let i = 0; i < r; i++) v *= BigInt(n - i); return v; };
+  const bigComb = (n, r) => {
+    const k = Math.min(r, n - r);
+    let v = 1n;
+    for (let i = 1; i <= k; i++) { v = v * BigInt(n - k + i) / BigInt(i); }
+    return v;
+  };
+  const intPair = (re) => {
+    const m = t.match(re);
+    return m ? [Number(m[1]), Number(m[2])] : null;
+  };
+  // 1) تباديل وتوافيق صريحة
+  const permPair = intPair(/(?:تباديل|npr|p)\s*\(?\s*(\d+)\s*(?:ل|لـ|,|،|من|اختيار)?\s*(\d+)\)?/);
+  const combPair = intPair(/(?:توافيق|ncr|c)\s*\(?\s*(\d+)\s*(?:ل|لـ|,|،|من|اختيار)?\s*(\d+)\)?/);
+  const choosePair = intPair(/(?:طرق اختيار|عدد طرق اختيار|اختيار)\s+(\d+)\s+من\s+(\d+)/);
+  const arrangePair = intPair(/(?:عدد طرق ترتيب|طرق ترتيب)\s+(\d+)\s+من\s+(\d+)/);
+  const pairCheck = (n, r) => {
+    if (r > n) return `حاضر، هنا r أكبر من n (${fmt(r)} أكبر من ${fmt(n)})، فمفيش اختيار كده والناتج صفر عمليًا. راجع الأرقام وابعته تاني.`;
+    if (n > 1000) return 'حاضر، الرقم كبير قوي على الحساب الفوري الدقيق هنا (أكتر من 1000)، قلّله شوية وأحسبه على طول.';
+    return null;
+  };
+  if (/تباديل|\bnpr\b|\bp\s*\(/.test(t) || arrangePair) {
+    const pair = permPair || (arrangePair ? [arrangePair[1], arrangePair[0]] : null);
+    if (!pair) return ask;
+    const bad = pairCheck(pair[0], pair[1]);
+    if (bad) return bad;
+    return `تباديل ${fmt(pair[0])} ل ${fmt(pair[1])} (الترتيب بيفرق) = ${bigPerm(pair[0], pair[1]).toString()}.`;
+  }
+  if (/توافيق|\bncr\b|\bc\s*\(/.test(t) || choosePair) {
+    const pair = combPair || (choosePair ? [choosePair[1], choosePair[0]] : null);
+    if (!pair) return ask;
+    const bad = pairCheck(pair[0], pair[1]);
+    if (bad) return bad;
+    return `توافيق ${fmt(pair[0])} ل ${fmt(pair[1])} (الترتيب ما بيفرقش) = ${bigComb(pair[0], pair[1]).toString()}، يعني ${fmt(pair[1])} من ${fmt(pair[0])} ليهم ${bigComb(pair[0], pair[1]).toString()} طريقة اختيار.`;
+  }
+  // 2) مضروب العدد (مش «مضروب في» بتاعة الضرب العادي)
+  const factM = t.match(/مضروب\s+(?:العدد\s+|الرقم\s+)?(-?\d+(?:\.\d+)?)(?!\s*في)/) || t.match(/(-?\d+(?:\.\d+)?)\s*!/);
+  if (factM && !/احتمال/.test(t)) {
+    const n = Number(factM[1]);
+    if (!Number.isInteger(n) || n < 0) return `حاضر، المضروب بيتحسب لعدد صحيح مش سالب بس، و${fmt(n)} ما ينفعش. ابعت عدد زي 5 وأحسبه على طول.`;
+    if (n > 100) return 'حاضر، مضروب رقم أكبر من 100 ناتجه ضخم جدًا على العرض هنا، جرّب رقم أصغر وأحسبه بدقة على طول.';
+    const parts = n <= 8 && n > 1 ? ` = ${Array.from({ length: n }, (_, i) => n - i).join(' × ')}` : '';
+    return `مضروب العدد ${fmt(n)}${parts} = ${bigFact(n).toString()}.`;
+  }
+  // 3) «على الأقل مرة» والمتمم بنسب مئوية
+  const pcts = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|في المية|بالمية|بالمئه)/g)].map((m) => Number(m[1]));
+  const trialsM = t.match(/(?:في|خلال|عدد المحاولات|محاولات)\s*(\d+)\s*(?:محاوله|محاولات|مرات|مره)?/);
+  if (/على الاقل مره|علي الاقل مره/.test(t) && pcts.length >= 1 && trialsM) {
+    const p = pcts[0] / 100;
+    const k = Number(trialsM[1]);
+    if (p < 0 || p > 1 || k < 1 || k > 1000) return ask;
+    const ans = 1 - Math.pow(1 - p, k);
+    return `حاضر، احتمال الحدوث على الأقل مرة واحدة في ${fmt(k)} محاولة، واحتمال المرة الواحدة ${fmt(pcts[0])}%، = 1 − (${fmt(1 - p)})^${fmt(k)} = ${fmt(Math.round(ans * 10000) / 10000)}، يعني حوالي ${fmt(Math.round(ans * 10000) / 100)}%.`;
+  }
+  if (/(عدم حدوث|ما يحصلش|ميحصلش|المتمم|العكس)/.test(t) && pcts.length >= 1) {
+    return `حاضر، لو احتمال الحدوث ${fmt(pcts[0])}%، فاحتمال عدم الحدوث = 100% − ${fmt(pcts[0])}% = ${fmt(100 - pcts[0])}%.`;
+  }
+  if (/(معا|مع بعض|الاتنين|حدثين)/.test(t) && pcts.length >= 2) {
+    const ans = (pcts[0] / 100) * (pcts[1] / 100);
+    return `حاضر، لو الحدثين مستقلين واحتمالهم ${fmt(pcts[0])}% و${fmt(pcts[1])}%، فاحتمال حدوثهم معًا = ${fmt(pcts[0] / 100)} × ${fmt(pcts[1] / 100)} = ${fmt(Math.round(ans * 10000) / 10000)}، يعني ${fmt(Math.round(ans * 10000) / 100)}%.`;
+  }
+  // 4) كرات ملونة في كيس
+  const colors = ['حمراء', 'حمرا', 'زرقاء', 'زرقا', 'خضراء', 'خضرا', 'صفراء', 'صفرا', 'بيضاء', 'بيضا', 'سوداء', 'سودا', 'بنفسجيه', 'برتقاليه', 'ورديه'];
+  const colorCounts = [];
+  for (const c of colors) {
+    const m = t.match(new RegExp(`(\\d+)\\s*(?:كرات|كره|كور)?\\s*${c}(?![ء-ي])`)) || t.match(new RegExp(`${c}(?![ء-ي])\\s*(?:عددها)?\\s*(\\d+)`));
+    if (m) colorCounts.push([c, Number(m[1])]);
+  }
+  if (colorCounts.length >= 2 && /(كيس|صندوق|كرات|كره)/.test(t)) {
+    const total = colorCounts.reduce((s, c) => s + c[1], 0);
+    const wanted = colorCounts.find((c) => new RegExp(`(?:سحب|تطلع|تكون|كره)\\s+(?:كره\\s+)?${c[0]}`).test(t))
+      || colorCounts[colorCounts.length - 1];
+    if (total > 0) {
+      const detail = colorCounts.map((c) => `${fmt(c[1])} ${c[0]}`).join(' و');
+      return `حاضر، الكيس فيه ${detail}، يعني المجموع ${fmt(total)} كرة. احتمال سحب كرة ${wanted[0]} = ${fmt(wanted[1])}/${fmt(total)} = ${fracText(wanted[1], total)}.`;
+    }
+  }
+  // 5) نرد
+  if (/نرد|زهر/.test(t)) {
+    const sumM = t.match(/مجموع\s*(?:نردين|زهرين|النردين)?\s*(?:يساوي|=)?\s*(\d+)/);
+    if (/(نردين|زهرين|نردتين)/.test(t) && sumM) {
+      const k = Number(sumM[1]);
+      let fav = 0;
+      for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (a + b === k) fav++;
+      if (fav === 0) return `حاضر، مجموع نردين مستحيل يبقى ${fmt(k)}، لأن المجموع بيبقى من 2 ل 12 بس، فالاحتمال صفر.`;
+      return `حاضر، احتمال إن مجموع نردين يساوي ${fmt(k)} = ${fmt(fav)}/36 = ${fracText(fav, 36)}.`;
+    }
+    let fav = null;
+    let label = '';
+    if (/زوجي/.test(t)) { fav = 3; label = 'عدد زوجي (2 أو 4 أو 6)'; }
+    else if (/فردي/.test(t)) { fav = 3; label = 'عدد فردي (1 أو 3 أو 5)'; }
+    else if (/اولي/.test(t)) { fav = 3; label = 'عدد أولي (2 أو 3 أو 5)'; }
+    else {
+      const gt = t.match(/(?:اكبر من|أكبر من)\s*(\d+)/);
+      const lt = t.match(/(?:اصغر من|أصغر من|اقل من)\s*(\d+)/);
+      const eq = t.match(/(?:ظهور|يطلع|رقم|العدد)\s*(\d)/);
+      if (gt) { const k = Number(gt[1]); fav = Math.max(0, 6 - k); label = `عدد أكبر من ${fmt(k)}`; }
+      else if (lt) { const k = Number(lt[1]); fav = Math.max(0, Math.min(6, k - 1)); label = `عدد أصغر من ${fmt(k)}`; }
+      else if (eq) { const k = Number(eq[1]); fav = k >= 1 && k <= 6 ? 1 : 0; label = `الرقم ${fmt(k)}`; }
+    }
+    if (fav !== null) return `حاضر، احتمال ظهور ${label} عند رمي نرد مرة واحدة = ${fmt(fav)}/6 = ${fracText(fav, 6)}.`;
+    return 'حاضر، قولي عايز احتمال إيه في النرد وأحسبه على طول. مثال: احتمال ظهور عدد زوجي عند رمي نرد، أو احتمال مجموع نردين يساوي 7.';
+  }
+  // 6) عملة
+  if (/عمله|قطعه نقود|صوره وكتابه|وجه وظهر/.test(t)) {
+    const timesM = t.match(/(\d+)\s*(?:مرات|مره)/);
+    const k = timesM ? Number(timesM[1]) : 1;
+    if (k >= 1 && k <= 30) {
+      const total = Math.pow(2, k);
+      const side = /كتابه|ظهر/.test(t) && !/صوره|وجه/.test(t) ? 'الكتابه' : 'الصوره';
+      if (k === 1) return `حاضر، احتمال ظهور ${side} عند رمي عملة مرة واحدة = 1/2، يعني 0.5 أو 50%.`;
+      return `حاضر، احتمال ظهور ${side} كل مرة في ${fmt(k)} رميات = (1/2)^${fmt(k)} = 1/${fmt(total)}، يعني ${fmt(Math.round((1 / total) * 10000) / 10000)} أو حوالي ${fmt(Math.round((1 / total) * 10000) / 100)}%.`;
+    }
+    return ask;
+  }
+  // 7) كوتشينة
+  if (/كوتشينه|ورق لعب|كارت/.test(t)) {
+    let fav = null;
+    let label = '';
+    if (/اسود|سودا/.test(t)) { fav = 26; label = 'كارت أسود'; }
+    else if (/احمر|حمرا/.test(t)) { fav = 26; label = 'كارت أحمر'; }
+    else if (/(^|\s)اس(\s|$)|الاس|ace/.test(t)) { fav = 4; label = 'آس'; }
+    else if (/ملك|شايب/.test(t)) { fav = 4; label = 'ملك'; }
+    else if (/بنت|ملكه/.test(t)) { fav = 4; label = 'بنت'; }
+    else if (/ولد|جاك/.test(t)) { fav = 4; label = 'ولد'; }
+    else if (/قلب/.test(t)) { fav = 13; label = 'كارت قلب'; }
+    else if (/ديناري/.test(t)) { fav = 13; label = 'كارت ديناري'; }
+    else if (/سباتي/.test(t)) { fav = 13; label = 'كارت سباتي'; }
+    else if (/بستوني/.test(t)) { fav = 13; label = 'كارت بستوني'; }
+    if (fav !== null) return `حاضر، احتمال سحب ${label} من كوتشينة 52 كارت = ${fmt(fav)}/52 = ${fracText(fav, 52)}.`;
+    return 'حاضر، قولي عايز تسحب إيه من الكوتشينة وأحسبه على طول. مثال: احتمال سحب آس من كوتشينة، أو احتمال سحب كارت أحمر.';
+  }
+  // 8) احتمال بسيط: مطلوب من كلي
+  const simple = intPair(/(?:احتمال[^\d]{0,30})?(\d+)\s*(?:نواتج مطلوبه|حالات مطلوبه|من اصل|من|على)\s*(\d+)/)
+    || intPair(/المطلوبه?\s*(\d+)[^\d]{0,20}الكليه?\s*(\d+)/);
+  if (simple && /احتمال/.test(t)) {
+    const [fav, total] = simple;
+    if (total === 0) return 'حاضر، المجموع الكلي صفر، فالاحتمال غير معرّف. راجع الأرقام وابعته تاني.';
+    if (fav > total) return `حاضر، النواتج المطلوبة ${fmt(fav)} أكبر من الكلي ${fmt(total)}، وده مستحيل في الاحتمال. راجع الأرقام وابعته تاني.`;
+    return `حاضر، الاحتمال = النواتج المطلوبة ÷ الكلي = ${fmt(fav)}/${fmt(total)} = ${fracText(fav, total)}.`;
+  }
+  if (/احتمال|تباديل|توافيق/.test(t)) return ask;
+  return null;
+}
+
 function algebraReplyText(messages) {
   const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw0 || raw0.length > 260) return null;
@@ -5925,6 +6098,16 @@ async function handleChatRaw(cfg, request) {
   if (algebraReply) {
     return json(200, {
       reply: algebraReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // حاسبة الاحتمالات والتباديل والتوافيق الفورية: بعد الجبر وقبل
+  // الزكاة والفلوس والحاسبة العامة، وبقصد صريح فقط فلا تخطف تنبؤًا حيًا.
+  const probabilityReply = probabilityReplyText(sanitized);
+  if (probabilityReply) {
+    return json(200, {
+      reply: probabilityReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -7728,4 +7911,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, statsReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
