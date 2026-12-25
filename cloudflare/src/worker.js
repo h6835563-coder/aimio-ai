@@ -2347,6 +2347,140 @@ function travelReplyText(messages) {
   }
   return null;
 }
+// حاسبة النوم الفورية: مواعيد نوم من ساعة صحيان ومواعيد صحيان من
+// ساعة نوم بدورات نوم تقريبية (الدورة حوالي ساعة ونص) مع وقت غفو
+// افتراضي ربع ساعة يقدر المستخدم يغيّره، ومدة نوم بين ساعتين،
+// وقيلولة. قصد صريح بكلمات نوم/صحيان/قيلولة فقط حتى لا تخطف تفسير
+// أحلام أو علاج أرق أو صلاة أو كلامًا عامًا، ولا تشخيص طبي.
+function sleepParseClock(t, verbs) {
+  const period = '(الصبح|صباحا|الفجر|فجرا|الضهر|الظهر|ظهرا|بعد الضهر|بعد الظهر|العصر|عصرا|المغرب|مغربا|مساء|بالليل|ليلا|الليل)?';
+  const m = t.match(new RegExp(`(?:${verbs})\\s*(?:من\\s*)?(?:الساعه\\s*)?(\\d{1,2})(?!\\d)(?::(\\d{2}))?(?!\\s*(?:ساعات|ساعه|دقائق|دقايق|دقيقه))\\s*${period}`));
+  if (!m) return null;
+  let h = Number(m[1]);
+  const mm = m[2] ? Number(m[2]) : 0;
+  const per = m[3] || '';
+  if (h > 23 || mm > 59) return null;
+  if (h >= 1 && h <= 4 && /(بالليل|ليلا|الليل)/.test(per)) {
+    // 1 لحد 4 بالليل يعني بعد نص الليل، تفضل زي ما هي.
+  } else if (h <= 12 && /(الضهر|الظهر|ظهرا|بعد الضهر|بعد الظهر|العصر|عصرا|المغرب|مغربا|مساء|بالليل|ليلا|الليل)/.test(per)) {
+    h = h === 12 ? (/(بالليل|ليلا|الليل)/.test(per) ? 0 : 12) : h + 12;
+  } else if (h === 12 && /(الصبح|صباحا|الفجر|فجرا)/.test(per)) h = 0;
+  return h * 60 + mm;
+}
+function sleepReplyText(messages) {
+  // الصفحة قد تضيف سياقًا موثوقًا بعد سؤال المستخدم؛ الحساب على السؤال نفسه فقط.
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 300) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d{1,2}):(\d{2})/g, '$1\uE001$2'); // حماية الساعة 6:30
+  const t = normalizeAr(src).replace(/\uE001/g, ':');
+  const sleepWord = /(انام|هنام|نمت|النوم|نومي|نومك|اصحي|هصحي|صحيت|الصحيان|قيلوله|اغفو|غفوه|دورات نوم|دوره نوم)/.test(t);
+  if (!sleepWord) return null;
+  // لا خطف: تفسير أحلام، علاج أو دوا، صلاة ومواقيت، صور وفيديو، هوية،
+  // أطفال ورضع (حسابهم مختلف)، أو شغل ومرتبات.
+  if (/(تفسير|حلمت|احلام|دوا|دواء|منوم|علاج|ارق|صلاه|اذان|مواقيت|صوره|فيديو|ارسم|مين اللي عملك|مين عملك|مين صنعك|رضيع|بيبي|طفل|مرتب|راتب|شغل|ورديه)/.test(t)) return null;
+
+  // وقت الغفو: افتراضي ربع ساعة، والمستخدم يقدر يحدده.
+  let fallMin = 15;
+  const fallMatch = t.match(/(?:عشان انام|لحد ما انام|عشان اغفو|باخد|بياخدني النوم|بنعس في|بنام في)\s*(?:حوالي\s*)?(\d{1,3})\s*(?:دقيقه|دقائق|دقايق)/)
+    || t.match(/(\d{1,3})\s*(?:دقيقه|دقائق|دقايق)\s*(?:عشان انام|لحد ما انام|عشان اغفو)/);
+  if (fallMatch) {
+    const v = Number(fallMatch[1]);
+    if (v >= 0 && v <= 120) fallMin = v;
+  } else if (/(ربع ساعه عشان انام|باخد ربع ساعه)/.test(t)) fallMin = 15;
+  else if (/(بنعس علي طول|بنام علي طول|بغفو علي طول)/.test(t)) fallMin = 0;
+  const fallTxt = fallMin === 0 ? 'من غير وقت غفو زي ما قلت'
+    : `حاسب حوالي ${travelFmtDuration(fallMin)} لحد ما تغفو`;
+
+  let wakeMin = sleepParseClock(t, 'اصحي|هصحي|صحيت|الصحيان|صحيان|اقوم|هقوم|قمت');
+  if (wakeMin === null && /(نمت|النوم)/.test(t)) {
+    wakeMin = sleepParseClock(t, 'لحد|لـ|الي|حتي');
+  }
+  const bedMin = sleepParseClock(t, 'انام|هنام|نمت|النوم|نومي|اروح انام|ادخل انام');
+  const napWord = /(قيلوله|غفوه|اغفو|انام شويه|نام شويه)/.test(t);
+  const askBed = /(انام امتي|انام الساعه كام|مواعيد نوم|ميعاد نوم|انام بدري|احسن وقت انام|افضل وقت انام)/.test(t);
+  const askWake = /(اصحي امتي|اصحي الساعه كام|مواعيد صحيان|ميعاد صحيان|احسن وقت اصحي|افضل وقت اصحي)/.test(t);
+  const askHowLong = /(نمت كام|نمت قد ايه|مده نومي|نومي قد ايه|كام ساعه نوم|انام كام ساعه|النوم كام ساعه|محتاج انام قد ايه)/.test(t);
+
+  // 1) قيلولة: مدة مكتوبة أو ساعة بداية.
+  if (napWord) {
+    const napDur = t.match(/(\d{1,3})\s*(?:دقيقه|دقائق|دقايق)/);
+    const napStart = bedMin !== null ? bedMin : sleepParseClock(t, 'من الساعه|الساعه');
+    if (napStart !== null && napDur) {
+      const d = Number(napDur[1]);
+      if (d >= 5 && d <= 240) {
+        return `حاضر يا حبيبي ♥️ لو خدت قيلولة ${travelFmtDuration(d)} من ${travelFmtClock(napStart)} تصحى حوالي ${travelFmtClock(napStart + d)}. والقيلولة القصيرة حوالي 20 دقيقة بتفوق من غير ما تدخل نوم عميق، ولو عايز دورة كاملة خليها حوالي ساعة ونص.`;
+      }
+    }
+    if (napDur) {
+      const d = Number(napDur[1]);
+      if (d >= 5 && d <= 240) {
+        const verdict = d <= 30 ? 'دي قيلولة خفيفة حلوة تفوقك من غير خمول'
+          : d >= 80 && d <= 100 ? 'دي حوالي دورة نوم كاملة، تصحى منها فايق غالبًا'
+          : 'خد بالك إن المدة دي ممكن تصحيك من نوم عميق وتحس بخمول، والأريح غالبًا حوالي 20 دقيقة أو دورة كاملة ساعة ونص';
+        return `حاضر يا حبيبي ♥️ قيلولة ${travelFmtDuration(d)}: ${verdict}. ولو قلت لي هتبدأها الساعة كام أحسب لك تصحى امتى بالظبط.`;
+      }
+    }
+    return 'حاضر يا حبيبي ♥️ القيلولة الأريح غالبًا حوالي 20 دقيقة تفوقك من غير خمول، أو دورة كاملة حوالي ساعة ونص لو تعبان قوي، وتجنب النص ساعة لساعة عشان ممكن تصحى مخمول. قولي هتبدأها الساعة كام ومدتها قد إيه وأحسب لك تصحى امتى.';
+  }
+
+  // 2) مدة نوم بين ساعة نوم وساعة صحيان.
+  if (bedMin !== null && wakeMin !== null && (askHowLong || /(نمت|من الساعه)/.test(t))) {
+    let dur = wakeMin - bedMin;
+    if (dur <= 0) dur += 1440;
+    if (dur >= 60 && dur <= 1200) {
+      const cycles = dur / 90;
+      const cyclesTxt = fmtMoney(Math.round(cycles * 10) / 10);
+      const verdict = dur >= 420 && dur <= 540 ? 'وده في النطاق اللي بيناسب أغلب البالغين (من 7 لـ9 ساعات)'
+        : dur < 420 ? 'وده أقل من اللي بيناسب أغلب البالغين (من 7 لـ9 ساعات)، لو بتتكرر حاول تزود شوية'
+        : 'وده أكتر من اللي بيحتاجه أغلب البالغين (من 7 لـ9 ساعات)، لو صاحي تعبان على طول يستاهل تراجع طبيب';
+      return `حاضر يا حبيبي ♥️ من ${travelFmtClock(bedMin)} لحد ${travelFmtClock(wakeMin)} يبقى نمت حوالي ${travelFmtDuration(dur)}، يعني حوالي ${cyclesTxt} دورة نوم. ${verdict}. وده تقدير عام، احتياج كل واحد بيختلف.`;
+    }
+  }
+
+  // 3) ساعة صحيان معروفة: مواعيد نوم مقترحة بدورات كاملة.
+  if (wakeMin !== null && (askBed || bedMin === null)) {
+    const options = [6, 5, 4].map((c) => {
+      const bed = ((wakeMin - c * 90 - fallMin) % 1440 + 1440) % 1440;
+      return `${travelFmtClock(bed)} (${travelFmtDuration(c * 90)} نوم)`;
+    });
+    return `حاضر يا حبيبي ♥️ عشان تصحى ${travelFmtClock(wakeMin)} فايق، نام في واحدة من دول: ${options.join('، أو ')}. الحساب على دورات نوم حوالي ساعة ونص للدورة و${fallTxt}، وأغلب البالغين بيناسبهم من 7 لـ9 ساعات، فاختار اللي يناسب يومك.`;
+  }
+
+  // 4) ساعة نوم معروفة: مواعيد صحيان مقترحة.
+  if (bedMin !== null && (askWake || wakeMin === null)) {
+    const options = [6, 5, 4].map((c) => {
+      const wake = bedMin + fallMin + c * 90;
+      const nextDay = Math.floor(wake / 1440) >= 1 && bedMin < 720 ? ' تاني يوم' : '';
+      return `${travelFmtClock(wake)}${nextDay} (${travelFmtDuration(c * 90)} نوم)`;
+    });
+    return `حاضر يا حبيبي ♥️ لو نمت ${travelFmtClock(bedMin)}، أحسن تصحى في واحدة من دول: ${options.join('، أو ')}. الحساب على دورات نوم حوالي ساعة ونص للدورة و${fallTxt}، والصحيان في آخر دورة بيخليك أفوق من الصحيان في نصها.`;
+  }
+
+  // 4ب) مدة نوم مكتوبة لوحدها: كفاية ولا قليلة.
+  const sleptDur = t.match(/(?:نمت|نومي|بنام)\s*(?:حوالي\s*)?(\d{1,2}(?:\.\d)?)\s*(?:ساعات|ساعه)/);
+  if (sleptDur && /(كفايه|كافي|قليل|كتير|كويس|تمام|صحي)/.test(t)) {
+    const hours = Number(sleptDur[1]);
+    if (hours >= 1 && hours <= 16) {
+      const dur = Math.round(hours * 60);
+      const verdict = hours >= 7 && hours <= 9 ? 'ده في النطاق اللي بيناسب أغلب البالغين (من 7 لـ9 ساعات)، لو بتصحى فايق يبقى تمام'
+        : hours < 7 ? 'ده أقل من اللي بيناسب أغلب البالغين (من 7 لـ9 ساعات)، لو بيتكرر وبتحس بتعب حاول تزود ساعة بدري في النوم'
+        : 'ده أكتر من اللي بيحتاجه أغلب البالغين (من 7 لـ9 ساعات)، لو بتصحى تعبان رغم كده يستاهل تراجع طبيب';
+      return `حاضر يا حبيبي ♥️ نوم ${travelFmtDuration(dur)} يعني حوالي ${fmtMoney(Math.round(dur / 90 * 10) / 10)} دورة نوم، و${verdict}. وده تقدير عام، احتياج كل واحد بيختلف.`;
+    }
+  }
+
+  // 5) كام ساعة نوم عمومًا.
+  if (askHowLong) {
+    return 'حاضر يا حبيبي ♥️ أغلب البالغين بيناسبهم من 7 لـ9 ساعات نوم، يعني حوالي 5 أو 6 دورات نوم والدورة حوالي ساعة ونص. قولي عايز تصحى الساعة كام وأحسب لك تنام امتى بالظبط، أو قولي هتنام الساعة كام وأحسب لك تصحى امتى.';
+  }
+
+  // 6) قصد نوم صريح وبيانات ناقصة: سؤال قصير واحد.
+  if (/(احسب|حساب|مواعيد|ميعاد|امتي)/.test(t)) {
+    return 'حاضر يا حبيبي ♥️ قولي عايز تصحى الساعة كام وأحسب لك تنام امتى، أو هتنام الساعة كام وأحسب لك تصحى امتى. مثال: عايز اصحى الساعة 6 الصبح انام امتى.';
+  }
+  return null;
+}
 // حاسبة استهلاك الكهرباء الفورية: قدرة الجهاز بالوات × ساعات التشغيل
 // والأيام = كيلو وات ساعة، وتكلفة بسعر كيلو وات يكتبه المستخدم (لا سعر
 // شريحة حي مخترع)، وفرق قراءتي عداد، وقدرة من فولت × أمبير.
@@ -3585,6 +3719,16 @@ async function handleChatRaw(cfg, request) {
   if (travelReply) {
     return json(200, {
       reply: travelReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // حاسبة النوم الفورية: مواعيد نوم وصحيان بدورات تقريبية وقيلولة،
+  // بقصد صريح فقط حتى لا تخطف أحلامًا أو علاجًا أو صلاة.
+  const sleepReply = sleepReplyText(sanitized);
+  if (sleepReply) {
+    return json(200, {
+      reply: sleepReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -5332,4 +5476,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
