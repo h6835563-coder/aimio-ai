@@ -1,0 +1,27 @@
+// سكرين شوت أحمد 2026-12-25: 1000 مساعد، نفي صور/فيديو، ضربنا، 86 ثانية
+import { __test } from '../src/worker.js';
+import fs from 'node:fs';
+let pass=0; const ok=(n,c,x='')=>{if(!c)throw new Error('FAIL '+n+' '+x);pass++;console.log('✓',n);};
+const m=s=>[{role:'user',content:s}];
+let r=__test.capabilitiesReplyText(m('تقدر تعمل ايه'));
+ok('capabilities one assistant no numbers', r && /مساعد واحد/.test(r) && !/\d/.test(r) && /صور وفيديوهات/.test(r), r);
+r=__test.capabilitiesReplyText(m('تقدر تعمل صور وفيديوهات'));
+ok('media yes', r && /^أيوه أقدر/.test(r), r);
+ok('no hijack draw', __test.capabilitiesReplyText(m('اعمل صورة قطة'))===null);
+ok('no hijack general', __test.capabilitiesReplyText(m('ايه عاصمة فرنسا'))===null);
+r=__test.guardReply('أنا هنا عشان أكون مساعدك الشخصي في حاجات كتير، وتحت إيدي 1000 مساعد متخصص عشان نغطي كل احتياجاتك.');
+ok('guard 1000 assistants', !/1000/.test(r) && /مساعد واحد/.test(r), r);
+r=__test.guardReply('لا يا غالي، للأسف مش بقدر أنشئ صور أو فيديوهات؛ إمكانياتي الأساسية فيها هو النصوص، الكتابة، الرد على الأسئلة، والتحليل.');
+ok('guard media denial', !/مش بقدر/.test(r) && /أقدر أعمل صور وفيديوهات/.test(r), r);
+r=__test.calcReplyText(m('لو ضربنا 5 × 10 يساوي كام'));
+ok('math ضربنا', r && r.includes('= 50'), r);
+r=__test.calcReplyText(m('لو جمعنا 3 و 4 يساوي كام'));
+ok('math جمعنا', r && r.includes('= 7'), r);
+const page=fs.readFileSync(new URL('../../public/index.html',import.meta.url),'utf8');
+const core=fs.readFileSync(new URL('../../public/core.html',import.meta.url),'utf8');
+ok('no wait seconds in page', !page.includes('ثانية)</div>') && page.includes(')?40:20;'));
+ok('index=core', page===core);
+const worker=fs.readFileSync(new URL('../src/worker.js',import.meta.url),'utf8');
+ok('image race parallel', worker.includes('Promise.any(providerRuns'));
+ok('classic fast', worker.includes("model=turbo") && worker.includes("pacerReserve(cfg, 'classic-image', maxWaitMs)"));
+console.log(pass+'/'+pass);
