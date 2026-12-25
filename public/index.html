@@ -78,6 +78,14 @@ form{direction:ltr;display:flex;gap:10px;align-items:center;width:100%}
 .drawer-main small{color:#94a3c8;font-size:12px}
 .drawer-del{background:none;border:0;cursor:pointer;font-size:15px;flex:none;padding:6px}
 .drawer-empty,.drawer-hi{color:#a5b4fc;font-size:13.5px;line-height:1.9}
+.lib-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lib-card{border:1px solid rgba(99,102,241,.45);border-radius:16px;overflow:hidden;background:rgba(8,15,40,.72);color:#e2e8f0;text-align:right;cursor:pointer;font-family:inherit;padding:0;display:flex;flex-direction:column}
+.lib-thumb{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:34px;background:rgba(37,99,235,.14);overflow:hidden}
+.lib-thumb img,.lib-thumb video,.lib-thumb svg{width:100%;height:100%;object-fit:cover;display:block}
+.lib-meta{padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lib-meta b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-meta small{color:#94a3c8;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-theme="white"] .lib-card,html[data-theme="sky"] .lib-card{background:#fff;color:#111827;border-color:#d1d5db}
 .task-label{flex-direction:row;align-items:center;flex-wrap:wrap;cursor:pointer}
 .task-label .done{text-decoration:line-through;color:#64748b}
 .project-box{border:1px solid rgba(99,102,241,.35);border-radius:18px;padding:6px 12px;margin-bottom:14px;background:rgba(5,8,28,.55)}
@@ -276,7 +284,7 @@ document.addEventListener('DOMContentLoaded',function(){mark(document.documentEl
 <body>
 <div id="splash" aria-hidden="true"><img src="icon.png" alt=""><b>AMXO AI</b><small>مساعدك الذكي</small></div>
 <header>
-  <button type="button" id="menuBtn" title="محادثاتي ومهامي ومشاريعي" aria-label="محادثاتي ومهامي ومشاريعي">≡</button>
+  <button type="button" id="menuBtn" title="المكتبة والدردشات" aria-label="المكتبة والدردشات">≡</button>
   <div class="brand"><img src="icon.png" alt=""><div><b>AMXO AI</b><small>مساعدك الذكي</small></div></div>
   <div class="top-capsule" id="topCapsule"><button type="button" id="dotsBtn" title="خيارات الدردشة" aria-label="خيارات الدردشة" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/><circle cx="12" cy="19" r="2.1" fill="currentColor"/></svg></button><button type="button" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.5"/><path d="m17.8 3.2 2.9 2.9L13 13.8l-3.6.7.7-3.6Z"/></svg></button></div>
 </header>
@@ -305,10 +313,9 @@ document.addEventListener('DOMContentLoaded',function(){mark(document.documentEl
   </div>
 </div>
 <div id="drawer" hidden><div class="drawer-card">
-<div class="drawer-head"><b>محادثاتي ومهامي ومشاريعي</b><button type="button" id="drawerClose" aria-label="إغلاق">✕</button></div>
-<div class="account-card" id="accountCard"><b>حسابك ودردشاتك</b><p id="accountText">سجّل دخولك بجوجل عشان دردشاتك تتحفظ على حسابك وتلاقيها لما تسجل تاني.</p><div id="googleBtn"></div><div id="accountUser"></div></div><div class="drawer-tabs"><button type="button" data-tab="chats">💬 المحادثات</button><button type="button" data-tab="tasks">⏰ المهام</button><button type="button" data-tab="projects">📁 المشاريع</button></div>
+<div class="drawer-head"><b>AMXO AI</b><button type="button" id="drawerClose" aria-label="إغلاق">✕</button></div>
+<div class="drawer-tabs"><button type="button" data-tab="library">🖼 المكتبة</button><button type="button" data-tab="chats">💬 الدردشات</button></div>
 <div id="drawerBody"></div>
-<p class="drawer-empty">دردشاتك خاصة بيك: على جهازك، ولو سجلت دخول تتحفظ على حسابك وحدك.</p>
 </div></div>
 
 <div id="voiceScreen" hidden role="dialog" aria-modal="true" aria-label="محادثة صوتية مع AMXO">
@@ -1920,85 +1927,70 @@ document.getElementById('menuBtn').onclick=()=>{drawer.hidden=!drawer.hidden;ren
 document.getElementById('drawerClose').onclick=()=>{drawer.hidden=true;};
 drawer.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{drawerTab=b.dataset.tab;renderDrawer();});
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function libraryItems(){
+const items=[],seen=new Set();
+try{store.listConversations('').forEach(c=>{(c.messages||[]).forEach(m=>{
+const md=m&&m.media;if(!md||!md.jobId||seen.has(md.jobId))return;seen.add(md.jobId);
+items.push({jobId:md.jobId,kind:md.kind||'image',prompt:md.prompt||m.text||'',status:md.status||'',chatId:c.id,chatTitle:c.title||'دردشة',ts:c.updated||0});
+});});}catch(e){}
+try{const all=JSON.parse(localStorage.getItem('aimoMediaResults')||'{}');
+Object.keys(all).forEach(id=>{if(seen.has(id))return;seen.add(id);
+items.push({jobId:id,kind:(all[id]&&all[id].kind)||'image',prompt:'',status:'done',chatId:null,chatTitle:'',ts:(all[id]&&all[id].ts)||0});});}catch(e){}
+return items.sort((a,b)=>(b.ts||0)-(a.ts||0));
+}
+async function paintLibraryThumb(thumb,it){
+try{
+const cached=cachedMediaResult(it.jobId)||await idbMediaGet(it.jobId);
+const sd=cached&&cached.sd;if(!sd)return;
+if(it.kind==='image'&&sd.svg){thumb.innerHTML=sd.svg;return;}
+if(it.kind==='image'&&mediaSrc(sd.image)){const img=document.createElement('img');img.alt='صورة من مكتبتك';img.src=mediaSrc(sd.image);thumb.innerHTML='';thumb.appendChild(img);return;}
+if(it.kind==='video'&&mediaSrc(sd.video)){const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;v.src=mediaSrc(sd.video);thumb.innerHTML='';thumb.appendChild(v);return;}
+}catch(e){}
+}
 function renderDrawer(){
 drawer.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===drawerTab));
 drawerBody.innerHTML='';
-if(drawerTab==='chats'){
-const prof=store.profile();
-if(prof.name)drawerBody.appendChild(el('p','drawer-hi','أهلًا يا '+prof.name+' 👋 محادثاتك محفوظة على جهازك.'));
-const search=el('input','drawer-search');search.placeholder='ابحث في محادثاتك...';search.type='search';
+if(drawerTab==='library'){
+const items=libraryItems();
+if(!items.length){drawerBody.appendChild(el('p','drawer-empty','لسه مكتبتك فاضية. اطلب في الدردشة «اعمل صورة» أو «اعمل فيديو» وهتلاقيهم هنا.'));return;}
+const grid=el('div','lib-grid');
+items.forEach(it=>{
+const card=el('button','lib-card');card.type='button';
+const thumb=el('div','lib-thumb',it.status==='pending'?'⏳':(it.kind==='video'?'🎬':'🖼'));
+const meta=el('div','lib-meta');
+meta.appendChild(el('b','',it.prompt||(it.kind==='video'?'فيديو':'صورة')));
+meta.appendChild(el('small','',it.status==='pending'?'لسه بيجهز في الخلفية':(it.chatTitle||'من مكتبتك')));
+card.appendChild(thumb);card.appendChild(meta);
+card.onclick=()=>{
+if(it.chatId){const c=store.listConversations('').find(x=>x.id===it.chatId);
+if(c){resetChatState();store.setActive(c.id);showConversation(c);applyLock();}}
+drawer.hidden=true;};
+grid.appendChild(card);paintLibraryThumb(thumb,it);
+});
+drawerBody.appendChild(grid);
+return;
+}
+const search=el('input','drawer-search');search.placeholder='ابحث في دردشاتك...';search.type='search';
 const list=el('div');
 const paint=()=>{
 list.innerHTML='';
 const convs=store.listConversations(search.value);
-if(!convs.length)list.appendChild(el('p','drawer-empty','لا توجد محادثات محفوظة بعد.'));
+if(!convs.length)list.appendChild(el('p','drawer-empty','لا توجد دردشات محفوظة بعد.'));
 convs.forEach(c=>{
 const row=el('div','drawer-row'+(store.active()&&store.active().id===c.id?' on':''));
 const main=el('button','drawer-main');
 main.appendChild(el('b','',c.title));
 main.appendChild(el('small','',new Date(c.updated).toLocaleString('ar-EG',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})+' · '+c.messages.length+' رسالة'));
 main.onclick=()=>{resetChatState();store.setActive(c.id);showConversation(c);applyLock();drawer.hidden=true;};
-const del=el('button','drawer-del','🗑');del.title='حذف المحادثة';
-del.onclick=()=>{if(confirm('حذف المحادثة دي نهائيًا من جهازك؟')){store.deleteConversation(c.id);resetChatState();showConversation(store.active());applyLock();paint();}};
+const del=el('button','drawer-del','🗑');del.title='حذف الدردشة';
+del.onclick=()=>{if(confirm('حذف الدردشة دي نهائيًا من جهازك؟')){store.deleteConversation(c.id);resetChatState();showConversation(store.active());applyLock();paint();}};
 row.appendChild(main);row.appendChild(del);list.appendChild(row);
 });
 };
 search.oninput=paint;
-const nb=el('button','drawer-add','✎ محادثة جديدة');
+const nb=el('button','drawer-add','✎ دردشة جديدة');
 nb.onclick=()=>{resetChatState();store.newConversation();showConversation(null);applyLock();drawer.hidden=true;input.focus();};
 drawerBody.appendChild(search);drawerBody.appendChild(nb);drawerBody.appendChild(list);paint();
-}else if(drawerTab==='tasks'){
-const row=el('div','drawer-form');
-const ti=el('input','drawer-search');ti.placeholder='مهمة جديدة...';
-const di=el('input','drawer-date');di.type='datetime-local';
-const ab=el('button','drawer-add','إضافة');
-ab.onclick=()=>{if(!ti.value.trim())return;store.addTask(ti.value,di.value?new Date(di.value).getTime():null);renderDrawer();};
-row.appendChild(ti);row.appendChild(di);row.appendChild(ab);drawerBody.appendChild(row);
-drawerBody.appendChild(el('p','drawer-empty','أو اكتب في الدردشة: «فكرني أشرب مية بعد ساعة». التذكير بيوصلك وانت فاتح التطبيق.'));
-const tasks=store.listTasks();
-if(!tasks.length)drawerBody.appendChild(el('p','drawer-empty','لا توجد مهام بعد.'));
-tasks.forEach(t=>{
-const r=el('div','drawer-row');
-const lab=el('label','drawer-main task-label');
-const cb=el('input');cb.type='checkbox';cb.checked=t.done;
-cb.onchange=()=>{store.toggleTask(t.id);renderDrawer();};
-const sp=el('span',t.done?'done':'',t.text);
-const sm=el('small','',fmtDue(t.due));
-lab.appendChild(cb);lab.appendChild(sp);lab.appendChild(sm);
-const del=el('button','drawer-del','🗑');del.title='حذف المهمة';
-del.onclick=()=>{store.deleteTask(t.id);renderDrawer();};
-r.appendChild(lab);r.appendChild(del);drawerBody.appendChild(r);
-});
-}else{
-const row=el('div','drawer-form');
-const pi=el('input','drawer-search');pi.placeholder='اسم مشروع جديد...';
-const ab=el('button','drawer-add','إنشاء');
-ab.onclick=()=>{if(!pi.value.trim())return;store.addProject(pi.value);renderDrawer();};
-row.appendChild(pi);row.appendChild(ab);drawerBody.appendChild(row);
-const ps=store.listProjects();
-if(!ps.length)drawerBody.appendChild(el('p','drawer-empty','لا توجد مشاريع بعد.'));
-ps.forEach(p=>{
-const box=el('div','project-box');
-const head=el('div','drawer-row');
-head.appendChild(el('b','',p.name));
-const del=el('button','drawer-del','🗑');del.title='حذف المشروع';
-del.onclick=()=>{if(confirm('حذف مشروع «'+p.name+'» وملاحظاته؟')){store.deleteProject(p.id);renderDrawer();}};
-head.appendChild(del);box.appendChild(head);
-p.notes.forEach(n=>{
-const nr=el('div','drawer-row');
-nr.appendChild(el('span','note-text',n.text));
-const nd=el('button','drawer-del','✕');nd.title='حذف الملاحظة';
-nd.onclick=()=>{store.deleteNote(p.id,n.id);renderDrawer();};
-nr.appendChild(nd);box.appendChild(nr);
-});
-const nrow=el('div','drawer-form');
-const ni=el('input','drawer-search');ni.placeholder='ملاحظة جديدة...';
-const nb=el('button','drawer-add','حفظ');
-nb.onclick=()=>{if(!ni.value.trim())return;store.addNote(p.id,ni.value);renderDrawer();};
-nrow.appendChild(ni);nrow.appendChild(nb);box.appendChild(nrow);
-drawerBody.appendChild(box);
-});
-}
 }
 const topMenu=document.getElementById('topMenu'),dotsBtn=document.getElementById('dotsBtn'),toastEl=document.getElementById('toast');
 let toastTimer=null,deferredInstall=null;
@@ -2081,7 +2073,7 @@ if(d&&d.state&&d.state.conversations&&d.state.conversations.length){store.import
 else await syncState(true);}catch(e){}
 }
 function paintAccount(){
-const txt=document.getElementById('accountText'),box=document.getElementById('accountUser'),gb=document.getElementById('googleBtn');
+const txt=document.getElementById('accountText'),box=document.getElementById('accountUser'),gb=document.getElementById('googleBtn');if(!txt||!box||!gb)return;
 if(aimioUser){gb.innerHTML='';txt.textContent='دردشاتك بتتحفظ على حسابك، وهتلاقيها لما تسجل دخول تاني.';
 box.innerHTML='<div class="account-user">'+(aimioUser.picture?'<img alt="" src="'+aimioUser.picture+'">':'')+'<div><b></b><p></p></div></div><button class="account-btn" id="logoutBtn" type="button">تسجيل الخروج</button>';
 box.querySelector('b').textContent=aimioUser.name||'حسابي';box.querySelector('p').textContent=aimioUser.email||'';
@@ -2102,7 +2094,7 @@ const d=await r.json().catch(()=>null);
 if(r.ok&&d&&d.user){aimioUser=d.user;paintAccount();await loadAccountState();toast('أهلًا بيك دردشاتك دلوقتي على حسابك.');}
 else toast('مقدرتش أكمل تسجيل الدخول، جرّب تاني');
 }});
-google.accounts.id.renderButton(document.getElementById('googleBtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'ar'});}catch(e){}};
+const _gb=document.getElementById('googleBtn');if(_gb)google.accounts.id.renderButton(_gb,{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'ar'});}catch(e){}};
 document.head.appendChild(sc);
 }}catch(e){}
 }
