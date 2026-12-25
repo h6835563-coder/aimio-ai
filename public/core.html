@@ -953,9 +953,11 @@ state.activeId = c.id; save(); return c;
 },
 active: function () { return conv(state.activeId); },
 setActive: function (id) { if (conv(id)) { state.activeId = id; save(); } return conv(state.activeId); },
-addMessage: function (role, text) {
+addMessage: function (role, text, meta) {
 var c = conv(state.activeId) || api.newConversation();
-c.messages.push({ role: role, text: String(text || ''), ts: Date.now() });
+var msg = { role: role, text: String(text || ''), ts: Date.now() };
+if (meta && meta.media) msg.media = meta.media;
+c.messages.push(msg);
 if (c.messages.length > MAX_MSGS) c.messages.splice(0, c.messages.length - MAX_MSGS);
 if (role === 'me' && (c.title === 'محادثة جديدة' || !c.title))
 c.title = String(text).slice(0, 48) || 'محادثة جديدة';
@@ -963,12 +965,28 @@ c.updated = Date.now();
 state.conversations.sort(function (a, b) { return b.updated - a.updated; });
 save(); return c;
 },
-addMessageTo: function (id, role, text) {
+addMessageTo: function (id, role, text, meta) {
 var c = conv(id) || conv(state.activeId) || api.newConversation();
-c.messages.push({ role: role, text: String(text || ''), ts: Date.now() });
+var msg = { role: role, text: String(text || ''), ts: Date.now() };
+if (meta && meta.media) msg.media = meta.media;
+c.messages.push(msg);
 if (c.messages.length > MAX_MSGS) c.messages.splice(0, c.messages.length - MAX_MSGS);
 c.updated = Date.now();
 save(); return c;
+},
+updateMediaByJob: function (jobId, patch) {
+if (!jobId) return null;
+for (var i = 0; i < state.conversations.length; i++) {
+var c = state.conversations[i];
+for (var j = 0; j < c.messages.length; j++) {
+var m = c.messages[j];
+if (m.media && m.media.jobId === jobId) {
+m.media = Object.assign({}, m.media, patch || {});
+c.updated = Date.now(); save(); return c.id;
+}
+}
+}
+return null;
 },
 togglePin: function (id) { var c = conv(id); if (c) { c.pinned = !c.pinned; save(); } return c; },
 archiveConversation: function (id) { var c = conv(id); if (c) { c.archived = true; save(); } return c; },
@@ -1289,7 +1307,7 @@ const WELCOME='<div class="welcome"><img src="icon.png" alt=""><p class="hello">
 function showConversation(c){
 chat.innerHTML='';
 if(!c||!c.messages.length){chat.innerHTML=WELCOME;return;}
-c.messages.forEach(m=>add(m.role,m.text));
+c.messages.forEach(m=>{const b=add(m.role,m.text);if(m.media&&m.media.jobId){b.dataset.jobId=m.media.jobId;hydrateMediaBubble(b,m.media);}});
 }
 if(store.active()&&store.active().messages.length) showConversation(store.active());
 document.getElementById('newChat').onclick=()=>{resetChatState();store.newConversation();showConversation(null);applyLock();renderDrawer();input.focus();};
@@ -1442,35 +1460,80 @@ const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*s
 cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
 return cv.toDataURL('image/jpeg',0.88);}catch(e){return null;}
 }
-
 function saveMediaJob(j){try{const a=JSON.parse(localStorage.getItem('aimoMediaJobs')||'[]').filter(x=>x.jobId!==j.jobId);a.push(j);localStorage.setItem('aimoMediaJobs',JSON.stringify(a.slice(-20)));}catch(e){}}
 function removeMediaJob(id){try{const a=JSON.parse(localStorage.getItem('aimoMediaJobs')||'[]').filter(x=>x.jobId!==id);localStorage.setItem('aimoMediaJobs',JSON.stringify(a));}catch(e){}}
-function renderMediaResult(bubble,kind,sd){
-  if(kind==='image'&&sd.image){bubble.innerHTML=(sd.verified===false?'الصورة جاهزة شوفها وقولي لو عايز تعديل':'دي صورتك')+'<img class="media-out" alt="صورة AIMO" src="'+sd.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+sd.image.dataUrl+'">تنزيل الصورة</a>';return;}
-  if(kind==='video'&&sd.video){const hasAudio=Boolean(sd.audio&&sd.audio.dataUrl);
-    bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline src="'+sd.video.dataUrl+'"></video>'+(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+sd.audio.dataUrl+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div>':'')+'<a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>';
-    const vid=bubble.querySelector('.aimio-video'),aud=bubble.querySelector('.aimio-video-audio');
-    if(vid&&aud){const sync=()=>{if(Math.abs(aud.currentTime-vid.currentTime)>0.35)aud.currentTime=vid.currentTime;};
-      vid.addEventListener('play',()=>{sync();aud.play().catch(()=>{});});vid.addEventListener('pause',()=>aud.pause());
-      vid.addEventListener('seeking',sync);vid.addEventListener('timeupdate',sync);vid.addEventListener('ended',()=>{aud.pause();aud.currentTime=0;});}}
+function cacheMediaResult(jobId,kind,sd){
+if(!jobId||!sd)return;
+try{
+const slim={status:'done',verified:sd.verified};
+if(sd.image)slim.image=sd.image; if(sd.video)slim.video=sd.video; if(sd.audio)slim.audio=sd.audio; if(sd.svg)slim.svg=sd.svg;
+const raw=JSON.stringify(slim); if(raw.length>2500000)return;
+let all={}; try{all=JSON.parse(localStorage.getItem('aimoMediaResults')||'{}');}catch(e){}
+all[jobId]={kind,sd:slim,ts:Date.now()};
+const keys=Object.keys(all).sort((a,b)=>(all[b].ts||0)-(all[a].ts||0));
+keys.slice(3).forEach(k=>delete all[k]);
+try{localStorage.setItem('aimoMediaResults',JSON.stringify(all));}
+catch(e){keys.slice(1).forEach(k=>delete all[k]);try{localStorage.setItem('aimoMediaResults',JSON.stringify(all));}catch(e2){}}
+}catch(e){}
 }
-async function pollMediaJob(jobId,kind,bubble,prompt,fallbackSvg,localVideo){
-  for(let i=0;i<360;i++){
-    await new Promise(r=>setTimeout(r,i<20?2000:5000));
-    if(!navigator.onLine)continue;
-    try{const sr=await fetch('/api/media/status?id='+encodeURIComponent(jobId));
-      const sd=await sr.json().catch(()=>null);
-      if(sd&&sd.status==='done'){removeMediaJob(jobId);
-        if(bubble&&bubble.isConnected)renderMediaResult(bubble,kind,sd);
-        else{const b=add('ai','');renderMediaResult(b,kind,sd);toast('نتيجة طلبك جاهزة');}
-        return;}
-      if(sd&&sd.status==='error'){removeMediaJob(jobId);return;}
-    }catch(e){/* أوفلاين: نكمل عند عودة النت */}
-  }
+function cachedMediaResult(jobId){
+try{const all=JSON.parse(localStorage.getItem('aimoMediaResults')||'{}');return all[jobId]||null;}catch(e){return null;}
+}
+function renderMediaResult(bubble,kind,sd,jobId){
+if(jobId){cacheMediaResult(jobId,kind,sd);try{store.updateMediaByJob(jobId,{status:'done'});}catch(e){}}
+if(kind==='image'&&sd.svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+sd.svg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sd.svg)+'">تنزيل الصورة</a>';return;}
+if(kind==='image'&&sd.image){bubble.innerHTML=(sd.verified===false?'الصورة جاهزة شوفها وقولي لو عايز تعديل':'دي صورتك')+'<img class="media-out" alt="صورة AIMO" src="'+sd.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+sd.image.dataUrl+'">تنزيل الصورة</a>';return;}
+if(kind==='video'&&sd.video){const hasAudio=Boolean(sd.audio&&sd.audio.dataUrl);
+bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline src="'+sd.video.dataUrl+'"></video>'+(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+sd.audio.dataUrl+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div>':'')+'<a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>';
+const vid=bubble.querySelector('.aimio-video'),aud=bubble.querySelector('.aimio-video-audio');
+if(vid&&aud){const sync=()=>{if(Math.abs(aud.currentTime-vid.currentTime)>0.35)aud.currentTime=vid.currentTime;};
+vid.addEventListener('play',()=>{sync();aud.play().catch(()=>{});});vid.addEventListener('pause',()=>aud.pause());
+vid.addEventListener('seeking',sync);vid.addEventListener('timeupdate',sync);vid.addEventListener('ended',()=>{aud.pause();aud.currentTime=0;});}}
+}
+const __aimoPollingJobs=new Set();
+async function pollMediaJob(jobId,kind,bubble,prompt,chatId){
+if(__aimoPollingJobs.has(jobId))return;
+__aimoPollingJobs.add(jobId);
+try{
+for(let i=0;i<360;i++){
+await new Promise(r=>setTimeout(r,i<20?2000:5000));
+if(!navigator.onLine)continue;
+try{const sr=await fetch('/api/media/status?id='+encodeURIComponent(jobId));
+const sd=await sr.json().catch(()=>null);
+if(sd&&sd.status==='done'){removeMediaJob(jobId);cacheMediaResult(jobId,kind,sd);
+try{store.updateMediaByJob(jobId,{status:'done'});}catch(e){}
+const live=document.querySelector('[data-job-id="'+jobId+'"]');
+if(live&&live.isConnected)renderMediaResult(live,kind,sd,jobId);
+else if(bubble&&bubble.isConnected)renderMediaResult(bubble,kind,sd,jobId);
+else toast('نتيجة طلبك جاهزة في دردشتها الأصلية');
+return;}
+if(sd&&sd.status==='error'){removeMediaJob(jobId);
+try{store.updateMediaByJob(jobId,{status:'error'});}catch(e){}
+const live=document.querySelector('[data-job-id="'+jobId+'"]');
+if(live&&live.isConnected)live.textContent='تعذّر إنشاء الوسائط دي، جرّب تاني بوصف أبسط.';
+return;}
+}catch(e){ }
+}
+}finally{__aimoPollingJobs.delete(jobId);}
+}
+async function hydrateMediaBubble(bubble,media){
+if(!bubble||!media||!media.jobId)return;
+const kind=media.kind||'image';
+const cached=cachedMediaResult(media.jobId);
+if(cached&&cached.sd){renderMediaResult(bubble,kind,cached.sd,media.jobId);return;}
+if(media.status==='error'){bubble.textContent='تعذّر إنشاء الوسائط دي، جرّب تاني بوصف أبسط.';return;}
+bubble.innerHTML='<div class="circle"></div><div>'+(media.status==='done'?'بجيب نتيجتك':'طلبك شغال في الخلفية')+'</div>';
+try{
+const sr=await fetch('/api/media/status?id='+encodeURIComponent(media.jobId));
+const sd=await sr.json().catch(()=>null);
+if(sd&&sd.status==='done'){removeMediaJob(media.jobId);renderMediaResult(bubble,kind,sd,media.jobId);return;}
+if(sd&&sd.status==='error'){removeMediaJob(media.jobId);try{store.updateMediaByJob(media.jobId,{status:'error'});}catch(e){}bubble.textContent='تعذّر إنشاء الوسائط دي، جرّب تاني بوصف أبسط.';return;}
+}catch(e){ }
+pollMediaJob(media.jobId,kind,bubble,media.prompt||'',media.chatId||null);
 }
 function resumeMediaJobs(){
-  let a=[];try{a=JSON.parse(localStorage.getItem('aimoMediaJobs')||'[]');}catch(e){}
-  a.forEach(j=>{const b=document.querySelector('[data-job-id="'+j.jobId+'"]');pollMediaJob(j.jobId,j.kind,b,j.prompt,null,null);});
+let a=[];try{a=JSON.parse(localStorage.getItem('aimoMediaJobs')||'[]');}catch(e){}
+a.forEach(j=>{const b=document.querySelector('[data-job-id="'+j.jobId+'"]');pollMediaJob(j.jobId,j.kind,b,j.prompt,j.chatId||null);});
 }
 window.addEventListener('online',resumeMediaJobs);
 setTimeout(resumeMediaJobs,1500);
@@ -1478,6 +1541,7 @@ async function aimioMedia(kind,prompt,bubble,fallbackSvg,signal,localVideo){
 const mediaT0=Date.now();
 const mediaProgress=(label)=>{const s=Math.round((Date.now()-mediaT0)/1000);bubble.innerHTML='<div class="circle"></div><div>'+label+' ('+s+' ثانية)</div>';};
 const mediaTimer=setInterval(()=>{if(bubble.isConnected)mediaProgress(kind==='image'?'برسم صورتك':'بصنع فيديوك بالصوت');},1000);
+let mediaChatId=null;
 const mediaFetch=async(url,opts,ms)=>{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);try{return await fetch(url,Object.assign({},opts,{signal:ctl.signal}));}finally{clearTimeout(t);}};
 try{
 let imgOptions={};
@@ -1486,10 +1550,10 @@ imgOptions=Object.assign({},window.AimioImageStudio?AimioImageStudio.parseOption
 const localModes=['transparent','filter','rotate','crop'];
 if(window.__aimoAttachedImageUrl&&localModes.includes(imgOptions.editMode)){
 try{const localUrl=await localImageEdit(imgOptions.editMode);
-if(localUrl){bubble.innerHTML='عدّلتها لك على الجهاز<img class="media-out" alt="صورة معدلة" src="'+localUrl+'"><a class="media-dl" download="aimo-edited.png" href="'+localUrl+'">تنزيل الصورة</a>';return 'عدّلتها لك';}}catch(e){}
+if(localUrl){const lid='local-'+Date.now();bubble.dataset.jobId=lid;renderMediaResult(bubble,'image',{image:{dataUrl:localUrl}},lid);return {text:'عدّلتها لك',media:{jobId:lid,kind:'image',status:'done'}};}}catch(e){}
 }
 }
-const mediaBody={prompt,chatId:(store.active()?store.active().id:null)};
+const mediaBody={prompt,chatId:(store.active()?store.active().id:null)};mediaChatId=mediaBody.chatId;
 if(kind==='video'){const parsed=window.AimioVideoStudio?AimioVideoStudio.parseOptions(prompt):{};
 mediaBody.videoOptions=Object.assign({},parsed,window.__aimoVideoOptions||{});
 mediaBody.videoOptions.features=[...new Set([...(parsed.features||[]),...((window.__aimoVideoOptions||{}).features||[])])];}
@@ -1499,33 +1563,29 @@ mediaProgress(kind==='image'?'برسم صورتك':'بصنع فيديوك بال
 const res=await mediaFetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(mediaBody)},15000);
 const data=await res.json().catch(()=>null);
 if(!res.ok||!data||!data.jobId){
-  // توافق قديم: نتيجة مباشرة
-  if(kind==='image'&&data&&data.image&&data.image.dataUrl){clearInterval(mediaTimer);bubble.innerHTML='دي صورتك<img class="media-out" alt="صورة AIMO" src="'+data.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+data.image.dataUrl+'">تنزيل الصورة</a>';return 'دي صورتك';}
-  throw new Error((data&&data.error)||'تعذّر بدء الإنشاء دلوقتي.');
+if(kind==='image'&&data&&data.image&&data.image.dataUrl){clearInterval(mediaTimer);const lid='local-'+Date.now();bubble.dataset.jobId=lid;renderMediaResult(bubble,'image',data,lid);return {text:'دي صورتك',media:{jobId:lid,kind:'image',status:'done'}};}
+throw new Error((data&&data.error)||'تعذّر بدء الإنشاء دلوقتي.');
 }
 saveMediaJob({jobId:data.jobId,kind,prompt,chatId:mediaBody.chatId,created:Date.now()});
 bubble.dataset.jobId=data.jobId;
 mediaProgress(kind==='image'?'برسم صورتك في الخلفية':'بصنع فيديوك في الخلفية');
-// مسار سريع: 10 ثوانٍ كحد أقصى للانتظار الظاهر، بعدها بديل محلي فوري
-// والمهمة الخلفية تكمل وتستبدل النتيجة عند وصولها حتى لو بدّل الدردشة.
 for(let i=0;i<20;i++){
-  await new Promise(r=>setTimeout(r,500));
-  try{
-    const sr=await mediaFetch('/api/media/status?id='+encodeURIComponent(data.jobId),{},5000);
-    const sd=await sr.json().catch(()=>null);
-    if(sd&&sd.status==='done'){clearInterval(mediaTimer);renderMediaResult(bubble,kind,sd);removeMediaJob(data.jobId);return kind==='image'?'دي صورتك':'ده فيديوك بالصوت';}
-    if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر الإنشاء دلوقتي.');
-  }catch(e){if(e&&e.message&&!/AbortError/.test(e.name||''))throw e;}
+await new Promise(r=>setTimeout(r,500));
+try{
+const sr=await mediaFetch('/api/media/status?id='+encodeURIComponent(data.jobId),{},5000);
+const sd=await sr.json().catch(()=>null);
+if(sd&&sd.status==='done'){clearInterval(mediaTimer);renderMediaResult(bubble,kind,sd,data.jobId);removeMediaJob(data.jobId);return {text:kind==='image'?'دي صورتك':'ده فيديوك بالصوت',media:{jobId:data.jobId,kind,status:'done',prompt,chatId:mediaBody.chatId}};}
+if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر الإنشاء دلوقتي.');
+}catch(e){if(e&&e.message&&!/AbortError/.test(e.name||''))throw e;}
 }
 throw Object.assign(new Error('background'),{backgroundJob:data.jobId});
-}catch(e){clearInterval(mediaTimer);if(e&&e.backgroundJob){pollMediaJob(e.backgroundJob,kind,bubble,prompt,fallbackSvg,localVideo);bubble.innerHTML='<div>طلبك شغال في الخلفية، ودي نسخة سريعة على طول لحد ما تجهز الأصلية</div>';}
-
+}catch(e){clearInterval(mediaTimer);const bgJob=e&&e.backgroundJob?e.backgroundJob:null;if(bgJob){pollMediaJob(bgJob,kind,bubble,prompt,mediaChatId);bubble.innerHTML='<div>طلبك شغال في الخلفية، ودي نسخة سريعة على طول لحد ما تجهز الأصلية</div>';}
 if(window.AimoReady){try{await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,30000))]);}catch(err){}}
 if(kind==='image'){let svg=fallbackSvg;if(!svg&&window.AimioCore&&AimioCore.svgImage){try{const g=AimioCore.svgImage(prompt);svg=g&&g.svg;}catch(err){}}
-if(svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+svg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">تنزيل الصورة</a>';return 'دي صورتك';}}
+if(svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+svg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">تنزيل الصورة</a>';if(!bgJob){const lid='local-'+Date.now();bubble.dataset.jobId=lid;cacheMediaResult(lid,'image',{svg});return {text:'دي صورتك',media:{jobId:lid,kind:'image',status:'done'}};}return {text:'دي صورتك',media:{jobId:bgJob,kind:'image',status:'pending',prompt}};}}
 if(kind==='video'){let plan=localVideo;if(!plan&&window.AimioCore&&AimioCore.planVideo){try{plan=AimioCore.planVideo(prompt);}catch(err){}}
-if(plan&&window.AimioVideoEngine){try{bubble.innerHTML='ده فيديوك عملته لك على الجهاز بمشاهد متحركة وتعليق صوتي';await AimioVideoEngine.makeVideo(plan,bubble);return 'ده فيديوك';}catch(err){}}}
-bubble.textContent=(e&&e.name==='AbortError')?'الإنشاء خد وقت طويل أوي، جرّب تاني بوصف أبسط.':((e&&e.message)||'تعذّر إنشاء الوسائط دلوقتي');return bubble.textContent;}
+if(plan&&window.AimioVideoEngine){try{bubble.innerHTML='ده فيديوك عملته لك على الجهاز بمشاهد متحركة وتعليق صوتي';await AimioVideoEngine.makeVideo(plan,bubble);return {text:'ده فيديوك',media:bgJob?{jobId:bgJob,kind:'video',status:'pending',prompt}:null};}catch(err){}}}
+bubble.textContent=(e&&e.name==='AbortError')?'الإنشاء خد وقت طويل أوي، جرّب تاني بوصف أبسط.':((e&&e.message)||'تعذّر إنشاء الوسائط دلوقتي');return {text:bubble.textContent,media:bgJob?{jobId:bgJob,kind,status:'pending',prompt}:null};}
 }
 document.getElementById('f').onsubmit=async e=>{
 e.preventDefault();
@@ -1545,8 +1605,10 @@ let extra='';
 if(local.svg||local.video){
 const kind=local.video?'video':'image';
 const prompt=(local.video&&local.video.title)?(msg+' — '+local.video.title):(AimioCore.norm?AimioCore.norm(msg):msg);
-const doneText=await aimioMedia(kind,prompt,wait,local.svg||null,null,local.video||null);
-if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',doneText);else store.addMessage('ai',doneText);
+const mediaRes=await aimioMedia(kind,prompt,wait,local.svg||null,null,local.video||null);
+const doneText=(mediaRes&&mediaRes.text)||String(mediaRes||'');
+const mediaMeta=mediaRes&&mediaRes.media?{media:Object.assign({chatId:convAtSend},mediaRes.media)}:null;
+if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',doneText,mediaMeta);else store.addMessage('ai',doneText,mediaMeta);
 renderDrawer();AimioVoice.speakReply(doneText);return;
 }
 const mem=memoryCommand(msg);
