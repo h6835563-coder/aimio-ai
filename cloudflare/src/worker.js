@@ -19,6 +19,8 @@ const MAX_STATE_BYTES = 2 * 1024 * 1024;
 const MAX_STATE_STORED_BYTES = 1900000; // حد صف D1 هو 2,000,000 بايت
 const RATE_LIMIT = 30;
 const MEDIA_RATE_LIMIT = 10;
+const TTS_RATE_LIMIT = 40;
+const MAX_TTS_CHARS = 700;
 const MAX_MEDIA_PROMPT_CHARS = 2000;
 const MAX_IMAGE_B64_CHARS = 12 * 1024 * 1024;
 const MAX_VIDEO_B64_CHARS = 40 * 1024 * 1024;
@@ -1752,6 +1754,67 @@ async function generateNarrationAudio(cfg, apiKey, text) {
   }
   throw lastError || Object.assign(new Error('tts_unavailable'), { status: 503 });
 }
+
+/* صوت الردود من الخادم: صوت رجل طبيعي عميق بدل صوت الجهاز (اللي عند
+ * أحمد نسائي روبوتي). نفس مسار تعليق الفيديو، بلا أي اسم مزود للمستخدم. */
+function cleanTtsText(text) {
+  let t = String(text || '');
+  t = t.replace(/```[\s\S]*?```/g, ' ');
+  t = t.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
+  t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  t = t.replace(/https?:\/\/\S+/g, ' ');
+  t = t.replace(/<[^>]+>/g, ' ');
+  t = t.replace(/\(المصدر:[^)]*\)/g, ' ');
+  t = t.replace(/AIMIO AI/gi, 'ايميو').replace(/AIMIO/gi, 'ايميو');
+  t = t.replace(/([0-9٠-٩]+(?:[.,][0-9٠-٩]+)?)\s*%/g, '$1 في المية');
+  t = t.replace(/×/g, ' في ').replace(/÷/g, ' على ').replace(/=/g, ' يساوي ');
+  // إيموجي ورموز زخرفية لا تُنطق
+  t = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}♥❤]/gu, ' ');
+  t = t.replace(/[#*_`>|~•·]/g, ' ');
+  t = t.replace(/^\s*\d+\)\s*/gm, '');
+  t = t.replace(/\s+/g, ' ').trim();
+  if (t.length > MAX_TTS_CHARS) {
+    t = t.slice(0, MAX_TTS_CHARS);
+    const cut = Math.max(t.lastIndexOf('.'), t.lastIndexOf('؟'), t.lastIndexOf('!'), t.lastIndexOf('،'));
+    if (cut > MAX_TTS_CHARS * 0.5) t = t.slice(0, cut + 1);
+    t = t.trim();
+  }
+  return t;
+}
+function base64ToBytes(b64) {
+  const binary = atob(String(b64 || '').replace(/\s/g, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+async function handleTts(cfg, request) {
+  const ip = clientIp(request);
+  if (await rateLimited(cfg, 'tts', ip, TTS_RATE_LIMIT)) {
+    return json(429, { error: 'طلبات صوت كتير في وقت قصير. حاول تاني.' });
+  }
+  const { data, error } = await readJson(request, 16 * 1024);
+  if (error) return error;
+  const text = cleanTtsText(data && data.text);
+  if (!text) return json(400, { error: 'مفيش نص صالح للنطق.' });
+  try {
+    const audio = await generateNarrationAudio(cfg, null, text);
+    const bytes = base64ToBytes(audio.data);
+    if (!bytes.length) throw Object.assign(new Error('tts_empty'), { status: 502 });
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        'Content-Type': audio.mimeType || 'audio/wav',
+        'Content-Length': String(bytes.length),
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  } catch (e) {
+    const status = e && e.status === 429 ? 429 : 503;
+    return json(status, { error: 'الصوت مش متاح دلوقتي حبيبي ♥️ حاول تاني بعد شوية.' });
+  }
+}
+
 async function saveVideoMeta(cfg, jobId, prompt, narration) {
   try { await storeBlob(cfg, 'vidmeta:' + jobId,
     JSON.stringify({ prompt, narration })); } catch { /* اختياري */ }
@@ -1979,6 +2042,10 @@ async function handleApi(cfg, request, url) {
     if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
     return handleChat(cfg, request);
   }
+  if (path === '/api/tts') {
+    if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
+    return handleTts(cfg, request);
+  }
   if (path === '/api/image') {
     if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
     return handleImage(cfg, request);
@@ -2048,4 +2115,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt };
+export const __test = { isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt };
