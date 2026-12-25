@@ -654,6 +654,246 @@ function isCreatorQuestion(messages) {
   return patterns.some((re) => re.test(t));
 }
 
+
+/* التاريخ والوقت الحاليان: يُحقنان في سياق كل رد، وسؤال التاريخ يُجاب
+ * محليًا فورًا فلا يقول النموذج أبدًا إنه لا يعرف اليوم. المنطقة من جهاز
+ * المستخدم إن أرسلها صالحة، وإلا Africa/Cairo الافتراضية. */
+function validTimeZone(tz, fallback) {
+  const name = typeof tz === 'string' ? tz.trim() : '';
+  if (name && /^[A-Za-z_]+\/[A-Za-z_+-]+(?:\/[A-Za-z_+-]+)?$/.test(name)) {
+    try { new Intl.DateTimeFormat('en', { timeZone: name }); return name; } catch { /* غير صالحة */ }
+  }
+  return fallback || 'Africa/Cairo';
+}
+function nowParts(cfg, clientTz, now) {
+  const timeZone = validTimeZone(clientTz, cfg.timeZone);
+  const when = now instanceof Date ? now : new Date();
+  const date = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    timeZone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  }).format(when);
+  const time = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    timeZone, hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true,
+  }).format(when);
+  let hijri = '';
+  try {
+    hijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', {
+      timeZone, day: 'numeric', month: 'long', year: 'numeric',
+    }).format(when);
+  } catch { hijri = ''; }
+  return { timeZone, date, time, hijri };
+}
+function clientNowDate(data) {
+  // تاريخ/وقت جهاز المستخدم لحظة الطلب: ديناميكي كل يوم، لا تاريخ ثابت.
+  // يُقبل إن كان صالحًا وقريبًا من وقت الخادم (فرق مناطق زمنية)، وإلا وقت الخادم.
+  const raw = data && typeof data.clientNow === 'string' ? data.clientNow : '';
+  const when = raw ? new Date(raw) : null;
+  if (when && !Number.isNaN(when.getTime()) &&
+      Math.abs(when.getTime() - Date.now()) <= 48 * 3600 * 1000) return when;
+  return new Date();
+}
+function nowContextMessage(cfg, clientTz, when) {
+  const n = nowParts(cfg, clientTz, when);
+  return {
+    role: 'system',
+    content: `الوقت الحالي المؤكد عند المستخدم: اليوم ${n.date}، والساعة ${n.time} بتوقيت ${n.timeZone}` +
+      (n.hijri ? `، ويوافق هجريًا ${n.hijri} تقريبًا` : '') +
+      '. استخدم هذا في أي سؤال عن التاريخ أو اليوم أو الساعة، وممنوع أن تقول إنك لا تعرف التاريخ أو الوقت الحالي.',
+  };
+}
+function normalizeAr(text) {
+  return String(text || '').toLowerCase()
+    .replace(/[ً-ٰٟ]/g, '')
+    .replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[؟?!.،,؛:«»"'']/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function lastUserText(messages) {
+  const last = [...messages].reverse().find((m) => m.role === 'user');
+  if (!last) return '';
+  if (typeof last.content === 'string') return last.content;
+  if (Array.isArray(last.content)) {
+    return last.content.filter((x) => x && x.type === 'text').map((x) => x.text).join(' ');
+  }
+  return '';
+}
+function isDateTimeQuestion(messages) {
+  const t = normalizeAr(lastUserText(messages));
+  if (!t || t.length > 120) return false;
+  return /(?:النهارده|النهاردة|اليوم|تاريخ اليوم|تاريخ النهارده).{0,20}(?:كام|ايه|إيه|كم)|(?:كام|ايه|إيه|كم).{0,20}(?:النهارده|النهاردة|تاريخ اليوم|اليوم)|تاريخ اليوم|اليوم ايه|النهارده ايه|الساعه كام|الساعة كام|الوقت دلوقتي|كام الساعه|what(?:'s| is) (?:today|the date|the time)|what day is (?:it|today)/.test(t);
+}
+function dateTimeReply(cfg, clientTz, when) {
+  const n = nowParts(cfg, clientTz, when);
+  const tzLabel = n.timeZone === 'Africa/Cairo' ? 'بتوقيت القاهرة' : `بتوقيت ${n.timeZone}`;
+  return `النهارده ${n.date} يا حبيبي ♥️ والساعة ${n.time} ${tzLabel}.` +
+    (n.hijri ? ` ويوافق هجريًا ${n.hijri} تقريبًا.` : '');
+}
+
+
+/* مواقيت الصلاة: حساب فلكي ديناميكي لتاريخ اليوم في مدينة المستخدم
+ * (نفس خوارزمية liveinfo في النواة)، لا مواقيت ثابتة. */
+const PRAYER_CITIES = [
+    { name: 'القاهرة', aliases: ['القاهرة', 'قاهرة', 'cairo'], lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'الجيزة', aliases: ['الجيزة', 'جيزة', 'giza'], lat: 30.0131, lon: 31.2089, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'الإسكندرية', aliases: ['الإسكندرية', 'اسكندرية', 'إسكندرية', 'alexandria'], lat: 31.2001, lon: 29.9187, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'المنصورة', aliases: ['المنصورة', 'منصورة', 'mansoura'], lat: 31.0409, lon: 31.3785, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'طنطا', aliases: ['طنطا', 'tanta'], lat: 30.7865, lon: 31.0004, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'أسيوط', aliases: ['أسيوط', 'اسيوط', 'asyut'], lat: 27.1809, lon: 31.1837, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'سوهاج', aliases: ['سوهاج', 'sohag'], lat: 26.557, lon: 31.6948, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'الأقصر', aliases: ['الأقصر', 'الاقصر', 'luxor'], lat: 25.6872, lon: 32.6396, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'أسوان', aliases: ['أسوان', 'اسوان', 'aswan'], lat: 24.0889, lon: 32.8998, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'الغردقة', aliases: ['الغردقة', 'غردقة', 'hurghada'], lat: 27.2579, lon: 33.8116, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'شرم الشيخ', aliases: ['شرم الشيخ', 'شرم', 'sharm'], lat: 27.9158, lon: 34.331, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'بورسعيد', aliases: ['بورسعيد', 'port said'], lat: 31.2653, lon: 32.3019, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'الإسماعيلية', aliases: ['الإسماعيلية', 'اسماعيلية', 'ismailia'], lat: 30.5965, lon: 32.2715, tz: 'Africa/Cairo', method: 'egypt' },
+    { name: 'مكة المكرمة', aliases: ['مكة المكرمة', 'مكة', 'مكه', 'mecca', 'makkah'], lat: 21.4225, lon: 39.8262, tz: 'Asia/Riyadh', method: 'makkah' },
+    { name: 'المدينة المنورة', aliases: ['المدينة المنورة', 'المدينة', 'مدينة منورة', 'medina'], lat: 24.5247, lon: 39.5692, tz: 'Asia/Riyadh', method: 'makkah' },
+    { name: 'الرياض', aliases: ['الرياض', 'رياض', 'riyadh'], lat: 24.7136, lon: 46.6753, tz: 'Asia/Riyadh', method: 'makkah' },
+    { name: 'جدة', aliases: ['جدة', 'جده', 'jeddah'], lat: 21.4858, lon: 39.1925, tz: 'Asia/Riyadh', method: 'makkah' },
+    { name: 'الدمام', aliases: ['الدمام', 'دمام', 'dammam'], lat: 26.4207, lon: 50.0888, tz: 'Asia/Riyadh', method: 'makkah' },
+    { name: 'دبي', aliases: ['دبي', 'dubai'], lat: 25.2048, lon: 55.2708, tz: 'Asia/Dubai', method: 'mwl' },
+    { name: 'أبوظبي', aliases: ['أبوظبي', 'ابوظبي', 'أبو ظبي', 'ابو ظبي', 'abu dhabi'], lat: 24.4539, lon: 54.3773, tz: 'Asia/Dubai', method: 'mwl' },
+    { name: 'الدوحة', aliases: ['الدوحة', 'دوحة', 'doha'], lat: 25.2854, lon: 51.531, tz: 'Asia/Qatar', method: 'mwl' },
+    { name: 'الكويت', aliases: ['الكويت', 'مدينة الكويت', 'kuwait'], lat: 29.3759, lon: 47.9774, tz: 'Asia/Kuwait', method: 'mwl' },
+    { name: 'مسقط', aliases: ['مسقط', 'muscat'], lat: 23.588, lon: 58.3829, tz: 'Asia/Muscat', method: 'mwl' },
+    { name: 'بغداد', aliases: ['بغداد', 'baghdad'], lat: 33.3152, lon: 44.3661, tz: 'Asia/Baghdad', method: 'mwl' },
+    { name: 'دمشق', aliases: ['دمشق', 'damascus'], lat: 33.5138, lon: 36.2765, tz: 'Asia/Damascus', method: 'mwl' },
+    { name: 'بيروت', aliases: ['بيروت', 'beirut'], lat: 33.8938, lon: 35.5016, tz: 'Asia/Beirut', method: 'mwl' },
+    { name: 'عمّان', aliases: ['عمان', 'عمّان', 'amman'], lat: 31.9454, lon: 35.9284, tz: 'Asia/Amman', method: 'mwl' },
+    { name: 'القدس', aliases: ['القدس', 'قدس', 'jerusalem'], lat: 31.7683, lon: 35.2137, tz: 'Asia/Jerusalem', method: 'mwl' },
+    { name: 'الخرطوم', aliases: ['الخرطوم', 'خرطوم', 'khartoum'], lat: 15.5007, lon: 32.5599, tz: 'Africa/Khartoum', method: 'mwl' },
+    { name: 'طرابلس', aliases: ['طرابلس', 'tripoli'], lat: 32.8966, lon: 13.1307, tz: 'Africa/Tripoli', method: 'mwl' },
+    { name: 'تونس', aliases: ['تونس', 'tunis'], lat: 36.8065, lon: 10.1815, tz: 'Africa/Tunis', method: 'mwl' },
+    { name: 'الجزائر', aliases: ['الجزائر', 'الجزاير', 'algiers'], lat: 36.7538, lon: 3.0588, tz: 'Africa/Algiers', method: 'mwl' },
+    { name: 'الرباط', aliases: ['الرباط', 'رباط', 'rabat'], lat: 33.9716, lon: -6.8498, tz: 'Africa/Casablanca', method: 'mwl' },
+    { name: 'إسطنبول', aliases: ['إسطنبول', 'اسطنبول', 'استنبول', 'istanbul'], lat: 41.0082, lon: 28.9784, tz: 'Europe/Istanbul', method: 'mwl' },
+    { name: 'لندن', aliases: ['لندن', 'london'], lat: 51.5074, lon: -0.1278, tz: 'Europe/London', method: 'mwl' },
+    { name: 'باريس', aliases: ['باريس', 'paris'], lat: 48.8566, lon: 2.3522, tz: 'Europe/Paris', method: 'mwl' },
+    { name: 'نيويورك', aliases: ['نيويورك', 'نيو يورك', 'new york'], lat: 40.7128, lon: -74.006, tz: 'America/New_York', method: 'mwl' },
+    { name: 'طوكيو', aliases: ['طوكيو', 'tokyo'], lat: 35.6762, lon: 139.6503, tz: 'Asia/Tokyo', method: 'mwl' },
+];
+const PRAYER_METHODS = {
+  egypt: { fajr: 19.5, isha: 17.5, label: 'طريقة الهيئة المصرية العامة للمساحة' },
+  makkah: { fajr: 18.5, ishaMinutes: 90, label: 'طريقة أم القرى' },
+  mwl: { fajr: 18, isha: 17, label: 'طريقة رابطة العالم الإسلامي' },
+};
+function findPrayerCity(text, savedCity) {
+  const t = ' ' + normalizeAr(text) + ' ';
+  let best = null, bestLen = 0;
+  for (const city of PRAYER_CITIES) {
+    for (const alias of city.aliases) {
+      const a = normalizeAr(alias);
+      if (a.length > bestLen && t.includes(' ' + a + ' ')) { best = city; bestLen = a.length; }
+    }
+  }
+  if (best) return best;
+  if (savedCity) {
+    const s = normalizeAr(savedCity);
+    const hit = PRAYER_CITIES.find((c) => c.aliases.some((a) => normalizeAr(a) === s));
+    if (hit) return hit;
+  }
+  return PRAYER_CITIES[0]; // القاهرة افتراضيًا
+}
+function isPrayerQuestion(messages) {
+  const t = normalizeAr(lastUserText(messages));
+  if (!t || t.length > 140) return false;
+  const name = '(الفجر|الظهر|العصر|المغرب|العشاء|الشروق)';
+  return /مواقيت الصلاه|اوقات الصلاه|وقت الصلاه|مواقيت الاذان|اوقات الاذان|الاذان امتي|امتي الاذان/.test(t) ||
+    new RegExp(name + ' (امتي|الساعه كام)').test(t) ||
+    new RegExp('(امتي|الساعه كام) (اذان )?' + name).test(t) ||
+    new RegExp('(وقت|اذان) ' + name).test(t);
+}
+function prayerTimesFor(city, now) {
+  const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  const sinD = (x) => Math.sin(x * D2R), cosD = (x) => Math.cos(x * D2R), tanD = (x) => Math.tan(x * D2R);
+  const fixAngle = (a) => { a %= 360; return a < 0 ? a + 360 : a; };
+  const fixHour = (h) => { h %= 24; return h < 0 ? h + 24 : h; };
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: city.tz, year: 'numeric', month: 'numeric', day: 'numeric',
+    hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23',
+  }).formatToParts(now);
+  const o = {}; parts.forEach((x) => { o[x.type] = parseInt(x.value, 10); });
+  const tzOffset = (Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second) -
+    Math.floor(now.getTime() / 1000) * 1000) / 3600000;
+  let y = o.year, mo = o.month;
+  if (mo <= 2) { y -= 1; mo += 12; }
+  const A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+  const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (mo + 1)) + o.day + B - 1524.5 - city.lon / (15 * 24);
+  const sun = (j) => {
+    const D = j - 2451545.0;
+    const g = fixAngle(357.529 + 0.98560028 * D);
+    const q = fixAngle(280.459 + 0.98564736 * D);
+    const L = fixAngle(q + 1.915 * sinD(g) + 0.020 * sinD(2 * g));
+    const e = 23.439 - 0.00000036 * D;
+    let RA = fixHour(Math.atan2(cosD(e) * sinD(L), cosD(L)) * R2D / 15);
+    const decl = Math.asin(sinD(e) * sinD(L)) * R2D;
+    let eqt = q / 15 - RA;
+    if (eqt > 12) eqt -= 24; if (eqt < -12) eqt += 24;
+    return { decl, eqt };
+  };
+  const method = PRAYER_METHODS[city.method] || PRAYER_METHODS.mwl;
+  const midDay = (t) => fixHour(12 - sun(jd + t).eqt);
+  const angleTime = (angle, t, dir) => {
+    const decl = sun(jd + t).decl;
+    const cosH = (-sinD(angle) - sinD(decl) * sinD(city.lat)) / (cosD(decl) * cosD(city.lat));
+    if (cosH < -1 || cosH > 1) return NaN;
+    return midDay(t) + dir * (Math.acos(cosH) * R2D / 15);
+  };
+  const asrTime = (t) => {
+    const decl = sun(jd + t).decl;
+    return angleTime(-Math.atan(1 / (1 + tanD(Math.abs(city.lat - decl)))) * R2D, t, 1);
+  };
+  let times = { fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, maghrib: 18, isha: 18 };
+  for (let pass = 0; pass < 2; pass++) {
+    times = {
+      fajr: angleTime(method.fajr, times.fajr / 24, -1),
+      sunrise: angleTime(0.833, times.sunrise / 24, -1),
+      dhuhr: midDay(times.dhuhr / 24),
+      asr: asrTime(times.asr / 24),
+      maghrib: angleTime(0.833, times.maghrib / 24, 1),
+      isha: method.ishaMinutes ? NaN : angleTime(method.isha, times.isha / 24, 1),
+    };
+  }
+  const night = 24 - fixHour(times.maghrib - times.sunrise);
+  if (!Number.isFinite(times.fajr)) times.fajr = times.sunrise - (method.fajr / 60) * night;
+  if (!method.ishaMinutes && !Number.isFinite(times.isha)) times.isha = times.maghrib + (method.isha / 60) * night;
+  const adjust = tzOffset - city.lon / 15;
+  for (const k of Object.keys(times)) times[k] = fixHour(times[k] + adjust);
+  if (method.ishaMinutes) times.isha = fixHour(times.maghrib + method.ishaMinutes / 60);
+  return { times, localHour: o.hour + o.minute / 60 + o.second / 3600, method };
+}
+function fmtPrayerClock(hours) {
+  const totalMin = Math.round(hours * 60) % (24 * 60);
+  const h24 = Math.floor(totalMin / 60), m = totalMin % 60;
+  const suffix = h24 < 12 ? 'صباحًا' : 'مساءً';
+  let h12 = h24 % 12; if (h12 === 0) h12 = 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+function prayerReplyText(messages, savedCity, now) {
+  const city = findPrayerCity(lastUserText(messages), savedCity);
+  const { times, localHour, method } = prayerTimesFor(city, now);
+  const date = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    timeZone: city.tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  }).format(now);
+  const list = [
+    ['الفجر', times.fajr], ['الشروق', times.sunrise], ['الظهر', times.dhuhr],
+    ['العصر', times.asr], ['المغرب', times.maghrib], ['العشاء', times.isha],
+  ];
+  const prayersOnly = list.filter(([n]) => n !== 'الشروق');
+  let next = prayersOnly.find(([, h]) => h > localHour);
+  let nextLine;
+  if (next) {
+    const diffMin = Math.round((next[1] - localHour) * 60);
+    const dh = Math.floor(diffMin / 60), dm = diffMin % 60;
+    nextLine = `الصلاة الجاية ${next[0]} الساعة ${fmtPrayerClock(next[1])}، فاضل عليها ${dh ? dh + ' ساعة و' : ''}${dm} دقيقة.`;
+  } else {
+    const tomorrow = prayerTimesFor(city, new Date(now.getTime() + 24 * 3600 * 1000));
+    const diffMin = Math.round((24 - localHour + tomorrow.times.fajr) * 60);
+    nextLine = `الصلاة الجاية الفجر بكرة الساعة ${fmtPrayerClock(tomorrow.times.fajr)}، فاضل عليها ${Math.floor(diffMin / 60)} ساعة و${diffMin % 60} دقيقة.`;
+  }
+  return `مواقيت الصلاة في ${city.name} النهارده (${date}) يا حبيبي ♥️\n` +
+    list.map(([n, h]) => `${n} ${fmtPrayerClock(h)}`).join('\n') + '\n' + nextLine + '\n' +
+    `ده حساب فلكي بـ${method.label} لتاريخ النهارده، وممكن يختلف دقائق عن الجهة الرسمية، فاعتمد على أذان المسجد. ولو مدينتك غير ${city.name} قولي اسمها.`;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -904,6 +1144,22 @@ async function handleChat(cfg, request) {
   if (!sanitized) {
     return json(400, { error: 'طلب غير صالح: مفيش رسائل صالحة في messages.' });
   }
+  // مواقيت الصلاة: حساب فلكي ديناميكي لتاريخ اليوم، قبل أي مزود أو حد.
+  if (isPrayerQuestion(sanitized)) {
+    return json(200, {
+      reply: prayerReplyText(sanitized, data && data.city, clientNowDate(data)),
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // سؤال التاريخ/الساعة: إجابة محلية فورية صحيحة، قبل أي مزود أو حد.
+  if (isDateTimeQuestion(sanitized)) {
+    return json(200, {
+      reply: dateTimeReply(cfg, data && data.timezone, clientNowDate(data)),
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   // سؤال الصانع أولًا: فوري، قبل تسجيل الدخول والحد وأي مزود.
   if (isCreatorQuestion(sanitized)) {
     return json(200, {
@@ -916,7 +1172,7 @@ async function handleChat(cfg, request) {
     return json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.' });
   }
   // تعليمات الهوية في بداية سياق النظام ونهايته معًا.
-  const messages = [cfg.identity, cfg.style, ...sanitized, cfg.identityReminder];
+  const messages = [cfg.identity, cfg.style, nowContextMessage(cfg, data && data.timezone, clientNowDate(data)), ...sanitized, cfg.identityReminder];
   const byok = sanitizeByok(cfg, data && data.byok);
   if (byok && byok.invalid) {
     return json(400, { error: 'مفتاحك الخاص غير صالح. راجع المفتاح في الإعدادات.' });
