@@ -1853,6 +1853,151 @@ function moneyReplyText(messages) {
   return null;
 }
 
+/* محوّل الهجري والميلادي الفوري: تحويل التاريخ في الاتجاهين ومواعيد
+ * رمضان والعيدين والمولد وعاشوراء ورأس السنة الهجرية، محلي تمامًا على
+ * السيرفر بتقويم أم القرى، بلا أي حد يومي. لا يعمل إلا بقصد صريح
+ * (هجري/ميلادي/رمضان/عيد...) مع تاريخ أو سنة، حتى لا يخطف كلامًا عامًا
+ * ولا مواقيت الصلاة ولا سؤال الصانع. ملحوظة صادقة في الرد: بداية الشهر
+ * قد تختلف يومًا حسب رؤية الهلال في بلد المستخدم. */
+const HIJRI_MONTHS = {
+  'محرم': 1, 'صفر': 2, 'ربيع الاول': 3, 'ربيع اول': 3, 'ربيع الثاني': 4,
+  'ربيع الاخر': 4, 'جمادي الاولي': 5, 'جمادي اول': 5, 'جمادي الثانيه': 6,
+  'جمادي الاخره': 6, 'رجب': 7, 'شعبان': 8, 'رمضان': 9, 'شوال': 10,
+  'ذو القعده': 11, 'ذو الحجه': 12,
+};
+const HIJRI_MONTH_NAMES = ['', 'محرم', 'صفر', 'ربيع الأول', 'ربيع الثاني',
+  'جمادى الأولى', 'جمادى الثانية', 'رجب', 'شعبان', 'رمضان', 'شوال',
+  'ذو القعدة', 'ذو الحجة'];
+let hijriFmt = null;
+function gregToHijri(y, m, d) {
+  try {
+    if (!hijriFmt) {
+      hijriFmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+        timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric',
+      });
+    }
+    const parts = hijriFmt.formatToParts(new Date(Date.UTC(y, m - 1, d, 12)));
+    const o = {};
+    parts.forEach((x) => { o[x.type] = parseInt(x.value, 10); });
+    if (!(o.year > 0 && o.month >= 1 && o.month <= 12 && o.day >= 1)) return null;
+    return { y: o.year, m: o.month, d: o.day };
+  } catch { return null; }
+}
+function hijriToGreg(hy, hm, hd) {
+  if (!(hy >= 1300 && hy <= 1600 && hm >= 1 && hm <= 12 && hd >= 1 && hd <= 30)) return null;
+  // بحث ثنائي على أيام الميلادي بمقارنة التاريخ الهجري المقابل
+  let lo = Math.floor(Date.UTC(1880, 0, 1) / 86400000);
+  let hi = Math.floor(Date.UTC(2200, 0, 1) / 86400000);
+  const target = hy * 372 + hm * 31 + hd;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const dt = new Date(mid * 86400000);
+    const h = gregToHijri(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+    if (!h) return null;
+    const cur = h.y * 372 + h.m * 31 + h.d;
+    if (cur === target) {
+      return validYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+    }
+    if (cur < target) lo = mid + 1; else hi = mid - 1;
+  }
+  return null; // يوم غير موجود في هذا الشهر الهجري
+}
+function fmtHijri(h) {
+  return `${h.d} ${HIJRI_MONTH_NAMES[h.m]} ${h.y} هجريًا`;
+}
+function hijriReplyText(messages, now, timeZone) {
+  const raw = lastUserText(messages);
+  if (!raw || raw.length > 220) return null;
+  const t = normalizeAr(westernDigits(raw));
+  const wantsHijri = /(هجري|بالهجري|للهجري)/.test(t);
+  const wantsGreg = /(ميلادي|بالميلادي|للميلادي)/.test(t);
+  const convertIntent = /(حول|حوّل|يوافق|يقابل|كام|امتي|امتى|متي|متى)/.test(t);
+  const note = ' (بتقويم أم القرى، وبداية الشهر ممكن تختلف يوم حسب رؤية الهلال عندك)';
+
+  // مناسبة هجرية بسنة: رمضان/عيد الفطر/عيد الأضحى/المولد/عاشوراء/رأس السنة
+  const events = [
+    { re: /(عيد الفطر)/, name: 'عيد الفطر', hm: 10, hd: 1 },
+    { re: /(عيد الاضحي|عيد الاضحى|العيد الكبير)/, name: 'عيد الأضحى', hm: 12, hd: 10 },
+    { re: /(المولد النبوي|مولد النبي)/, name: 'المولد النبوي', hm: 3, hd: 12 },
+    { re: /(عاشوراء)/, name: 'عاشوراء', hm: 1, hd: 10 },
+    { re: /(راس السنه الهجريه|اول محرم)/, name: 'رأس السنة الهجرية', hm: 1, hd: 1 },
+    { re: /(رمضان)/, name: 'أول رمضان', hm: 9, hd: 1 },
+  ];
+  const ev = events.find((e) => e.re.test(t));
+  if (ev && convertIntent && !new RegExp('(?<!\\d)\\d{1,2}\\s+(' + Object.keys(HIJRI_MONTHS).sort((a,b)=>b.length-a.length).map((n)=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|') + ')\\s+1[3-6]\\d{2}').test(t) && !/(مواقيت|صلاه|اذان|أذان|فطار|سحور|امساكيه|امساكية)/.test(t)) {
+    const yearMatch = t.match(/(?<!\d)(1[3-6]\d{2}|19\d{2}|20\d{2}|21\d{2})(?!\d)/);
+    // بلا سنة: المناسبة الجاية من النهارده
+    const today = todayYmd(now instanceof Date ? now : new Date(), timeZone);
+    if (!today) return null;
+    const candidates = [];
+    if (yearMatch) {
+      const yr = Number(yearMatch[1]);
+      if (yr >= 1900) {
+        // سنة ميلادية: المناسبة اللي تقع جواها
+        const hStart = gregToHijri(yr, 1, 1);
+        const hEnd = gregToHijri(yr, 12, 31);
+        if (!hStart || !hEnd) return null;
+        for (let hy = hStart.y; hy <= hEnd.y; hy++) candidates.push(hy);
+      } else candidates.push(yr);
+    } else {
+      const hToday = gregToHijri(today.y, today.m, today.d);
+      if (!hToday) return null;
+      candidates.push(hToday.y, hToday.y + 1);
+    }
+    for (const hy of candidates) {
+      const g = hijriToGreg(hy, ev.hm, ev.hd);
+      if (!g) continue;
+      if (yearMatch && Number(yearMatch[1]) >= 1900 && g.y !== Number(yearMatch[1])) continue;
+      if (!yearMatch && g.utc < today.utc) continue;
+      const wd = AR_WEEKDAYS[new Date(g.utc).getUTCDay()];
+      return `${ev.name} ${hy} هجريًا يوافق ${wd} ${fmtYmd(g)} ميلاديًا يا حبيبي ♥️${note}`;
+    }
+    return null;
+  }
+
+  // تاريخ هجري مكتوب باسم الشهر: 1 رمضان 1447
+  const monthNames = Object.keys(HIJRI_MONTHS).sort((a, b) => b.length - a.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const hNamed = t.match(new RegExp('(?<!\\d)(\\d{1,2})\\s+(' + monthNames + ')\\s+(1[3-6]\\d{2})(?!\\d)'));
+  if (hNamed && (wantsGreg || convertIntent)) {
+    const hy = Number(hNamed[3]); const hm = HIJRI_MONTHS[hNamed[2]]; const hd = Number(hNamed[1]);
+    const g = hijriToGreg(hy, hm, hd);
+    if (!g) return `اليوم ده مش موجود في ${HIJRI_MONTH_NAMES[hm]} ${hy} هجريًا يا حبيبي، راجع اليوم والشهر والسنة.`;
+    const wd = AR_WEEKDAYS[new Date(g.utc).getUTCDay()];
+    return `${fmtHijri({ y: hy, m: hm, d: hd })} يوافق ${wd} ${fmtYmd(g)} ميلاديًا يا حبيبي ♥️${note}`;
+  }
+  // تاريخ هجري بالأرقام مع كلمة هجري: 1/9/1447 هجري
+  const hNum = t.match(/(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](1[3-6]\d{2})(?!\d)/);
+  if (hNum && wantsHijri && (wantsGreg || convertIntent)) {
+    const hd = Number(hNum[1]); const hm = Number(hNum[2]); const hy = Number(hNum[3]);
+    if (hm < 1 || hm > 12) return null;
+    const g = hijriToGreg(hy, hm, hd);
+    if (!g) return `التاريخ الهجري ده مش موجود يا حبيبي، راجع اليوم والشهر والسنة واكتبه تاني زي 1/9/1447 هجري.`;
+    const wd = AR_WEEKDAYS[new Date(g.utc).getUTCDay()];
+    return `${fmtHijri({ y: hy, m: hm, d: hd })} يوافق ${wd} ${fmtYmd(g)} ميلاديًا يا حبيبي ♥️${note}`;
+  }
+  // تاريخ ميلادي مطلوب بالهجري: حوّل 25/12/2026 لهجري
+  if (wantsHijri && convertIntent) {
+    const dates = parseDatesIn(raw).filter((d) => !d.invalid);
+    if (dates.length === 1) {
+      const g = dates[0];
+      const h = gregToHijri(g.y, g.m, g.d);
+      if (!h) return null;
+      const wd = AR_WEEKDAYS[new Date(g.utc).getUTCDay()];
+      return `${wd} ${fmtYmd(g)} ميلاديًا يوافق ${fmtHijri(h)} يا حبيبي ♥️${note}`;
+    }
+    // النهارده كام هجري
+    if (/(النهارده|اليوم|دلوقتي)/.test(t) && !dates.length) {
+      const today = todayYmd(now instanceof Date ? now : new Date(), timeZone);
+      if (!today) return null;
+      const h = gregToHijri(today.y, today.m, today.d);
+      if (!h) return null;
+      return `النهارده ${fmtYmd(today)} ميلاديًا، ويوافق ${fmtHijri(h)} يا حبيبي ♥️${note}`;
+    }
+  }
+  return null;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -2200,6 +2345,16 @@ async function handleChat(cfg, request) {
   }
   // العمر وفروق التواريخ: محلي فوري قبل الحاسبة حتى لا تُقرأ التواريخ
   // كقسمة، وبعد الصلاة والتاريخ والصانع حتى لا يخطف أسئلتهم.
+  // محوّل الهجري والميلادي الفوري: قبل العمر حتى لا تُقرأ التواريخ
+  // الهجرية كتواريخ ميلادية، وبعد الصلاة والتاريخ والصانع.
+  const hijriReply = hijriReplyText(sanitized, clientNowDate(data), data && data.timezone);
+  if (hijriReply) {
+    return json(200, {
+      reply: hijriReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   const ageReply = ageReplyText(sanitized, clientNowDate(data), data && data.timezone);
   if (ageReply) {
     return json(200, {
@@ -3767,4 +3922,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
