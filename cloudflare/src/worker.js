@@ -732,7 +732,7 @@ function lastUserText(messages) {
   }
   return '';
 }
-const ASSISTANTS_TOTAL_FORMULA = '5R + G + 99999900000000000000000000000000000000000000000000000000000000000000000000000000001000000000001000000'; // G = Graham's number g64 by formula (cannot be a BigInt literal); pre-Graham total ~9.99999 googol // ~9.99999 googol exact BigInt // سجل فعلي: 101 + 899 + 49000 + 950000 + 10000000000 + 90000000000 توليدي في النواة؛ حدّثه مع أي إضافة
+const ASSISTANTS_TOTAL_FORMULA = 'ℵ0 (لا نهائي قابل للعد)'; // countably infinite layer N (aleph-0) absorbs finite 5R+G+pre-Graham
 function assistantsReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0]
     .replace(/\n\n\(فكّر بعمق[^)]*\)\s*$/, '');
@@ -4832,6 +4832,524 @@ function geometryReplyText(messages) {
   return null;
 }
 
+/* حاسبة الجبر والكسور الفورية: حل معادلة خطية وتربيعية في مجهول
+ * واحد (x أو س) بخطوات مختصرة وتحقق بالتعويض، وتبسيط الكسور
+ * وجمعها وطرحها وضربها وقسمتها، وتحويل كسر لعشري أو نسبة مئوية
+ * وعشري لكسر عند طلب صريح فقط. قصد صريح فقط: شرح نظري بلا أرقام،
+ * وحاسبة عامة بلا مجهول وبلا كسرين، وأسعار وخصم ومرتب وزكاة،
+ * وتواريخ وهندسة ودهان ودرجات لا تُخطف أبدًا. أرقام مشرقية مدعومة،
+ * والمستحيل (مقام صفر، لا حل، مميز سالب) تنبيه صريح بلا تخمين،
+ * وما خرج عن النطاق (مجهولان، درجة ثالثة، مجهول في المقام، تناسب
+ * بأسعار) يمر للموديل بـ null. */
+function algGcd(a, b) {
+  a = Math.abs(a); b = Math.abs(b);
+  while (b) { const r = a % b; a = b; b = r; }
+  return a || 1;
+}
+function algRat(n, d = 1) {
+  if (d === 0) throw { code: 'DIVZERO' };
+  if (d < 0) { n = -n; d = -d; }
+  const g = algGcd(n, d);
+  return { n: n / g, d: d / g };
+}
+function algRatDecimal(s) { // "12.340" أو "-0.5" -> كسر دقيق
+  const neg = s.startsWith('-');
+  const [i, f = ''] = (neg ? s.slice(1) : s).split('.');
+  const scale = 10 ** f.length;
+  const n = Number(i || 0) * scale + Number(f || 0);
+  return algRat(neg ? -n : n, scale);
+}
+const algAdd = (a, b) => algRat(a.n * b.d + b.n * a.d, a.d * b.d);
+const algSub = (a, b) => algRat(a.n * b.d - b.n * a.d, a.d * b.d);
+const algMul = (a, b) => algRat(a.n * b.n, a.d * b.d);
+const algDiv = (a, b) => algRat(a.n * b.d, a.d * b.n);
+const algNeg = (a) => ({ n: -a.n, d: a.d });
+const algZero = (a) => a.n === 0;
+function algFmtRat(r) { return r.d === 1 ? String(r.n) : `${r.n}/${r.d}`; }
+function algFmtDec(v, places) {
+  const r = Math.round(v * 10 ** places) / 10 ** places;
+  const sign = r < 0 ? '-' : '';
+  const [i, f = ''] = Math.abs(r).toFixed(places).split('.');
+  const frac = f.replace(/0+$/, '');
+  return sign + calcGroupInt(i) + (frac ? '.' + frac : '');
+}
+function algTerminating(r) { // مقام عوامله 2 و5 فقط: عشري منتهٍ دقيق
+  let d = r.d;
+  while (d % 2 === 0) d /= 2;
+  while (d % 5 === 0) d /= 5;
+  return d === 1;
+}
+// قيمة كسر مع عدد كسري أو عشري: "7/3، يعني 2 و1/3، وحوالي 2.33"
+function algValueText(r) {
+  if (r.d === 1) return String(r.n);
+  const base = algFmtRat(r);
+  const dec = r.n / r.d;
+  const decText = algTerminating(r)
+    ? algFmtDec(dec, 6) : 'حوالي ' + geoFmt(dec);
+  if (r.n > r.d) {
+    const whole = Math.floor(r.n / r.d);
+    const rem = r.n - whole * r.d;
+    return `${base}، يعني ${whole} و${rem}/${r.d}` +
+      (algTerminating(r) ? '' : `، و${decText}`);
+  }
+  return `${base}، يعني ${decText}`;
+}
+// كثير حدود درجة <= 2: [ثابت، معامل المجهول، معامل التربيع] كسور دقيقة
+const algPolyConst = (r) => [r, algRat(0), algRat(0)];
+const algPolyAdd = (p, q) => p.map((c, i) => algAdd(c, q[i]));
+const algPolySub = (p, q) => p.map((c, i) => algSub(c, q[i]));
+const algPolyNeg = (p) => p.map(algNeg);
+function algPolyMul(p, q) {
+  const out = [algRat(0), algRat(0), algRat(0)];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    if (algZero(p[i]) || algZero(q[j])) continue;
+    if (i + j > 2) throw { code: 'DEG' };
+    out[i + j] = algAdd(out[i + j], algMul(p[i], q[j]));
+  }
+  return out;
+}
+function algParsePoly(s) {
+  const toks = [];
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === ' ') { i++; continue; }
+    if (/[0-9]/.test(ch)) {
+      const m = s.slice(i).match(/^\d+(?:\.\d+)?/);
+      if (m[0].replace('.', '').length > 7) throw { code: 'BIG' };
+      toks.push({ t: 'num', v: algRatDecimal(m[0]) });
+      i += m[0].length; continue;
+    }
+    if (ch === 'x') { toks.push({ t: 'x' }); i++; continue; }
+    if ('+-*/^()'.includes(ch)) { toks.push({ t: ch }); i++; continue; }
+    throw { code: 'UNSUPPORTED' };
+  }
+  let pos = 0;
+  const peek = () => toks[pos];
+  function parseExpr() {
+    let p = parseTerm();
+    while (peek() && (peek().t === '+' || peek().t === '-')) {
+      const op = toks[pos++].t;
+      const q = parseTerm();
+      p = op === '+' ? algPolyAdd(p, q) : algPolySub(p, q);
+    }
+    return p;
+  }
+  function parseTerm() {
+    let p = parseFactor();
+    for (;;) {
+      const tk = peek();
+      if (tk && (tk.t === '*' || tk.t === '/')) {
+        pos++;
+        const q = parseFactor();
+        if (tk.t === '*') p = algPolyMul(p, q);
+        else {
+          if (!algZero(q[1]) || !algZero(q[2])) throw { code: 'UNSUPPORTED' };
+          if (algZero(q[0])) throw { code: 'DIVZERO' };
+          p = p.map((c) => algDiv(c, q[0]));
+        }
+      } else if (tk && (tk.t === 'num' || tk.t === 'x' || tk.t === '(')) {
+        p = algPolyMul(p, parseFactor()); // ضرب ضمني: 2x و2(x+1)
+      } else return p;
+    }
+  }
+  function parseFactor() {
+    const tk = peek();
+    if (tk && tk.t === '-') { pos++; return algPolyNeg(parseFactor()); }
+    if (tk && tk.t === '+') { pos++; return parseFactor(); }
+    let p = parsePrimary();
+    if (peek() && peek().t === '^') {
+      pos++;
+      const e = peek();
+      if (!e || e.t !== 'num' || e.v.d !== 1) throw { code: 'UNSUPPORTED' };
+      pos++;
+      if (e.v.n === 0) p = algPolyConst(algRat(1));
+      else if (e.v.n === 1) { /* كما هو */ }
+      else if (e.v.n === 2) p = algPolyMul(p, p);
+      else throw { code: 'DEG' };
+    }
+    return p;
+  }
+  function parsePrimary() {
+    const tk = peek();
+    if (!tk) throw { code: 'INCOMPLETE' };
+    if (tk.t === 'num') { pos++; return algPolyConst(tk.v); }
+    if (tk.t === 'x') { pos++; return [algRat(0), algRat(1), algRat(0)]; }
+    if (tk.t === '(') {
+      pos++;
+      const p = parseExpr();
+      if (!peek() || peek().t !== ')') throw { code: 'INCOMPLETE' };
+      pos++;
+      return p;
+    }
+    throw { code: 'INCOMPLETE' };
+  }
+  const p = parseExpr();
+  if (pos !== toks.length) throw { code: 'UNSUPPORTED' };
+  return p;
+}
+function algCoeffText(r, varPart) { // معامل قبل مجهول: x أو 2x أو (1/2)x
+  if (r.n === 1 && r.d === 1) return varPart;
+  if (r.n === -1 && r.d === 1) return '-' + varPart;
+  return (r.d === 1 ? String(r.n) : `(${algFmtRat(r)})`) + varPart;
+}
+function algPolyText(p, v) { // صورة قياسية: x² - 5x + 6
+  const parts = [];
+  if (!algZero(p[2])) parts.push(algCoeffText(p[2], v + '²'));
+  if (!algZero(p[1])) parts.push(algCoeffText(p[1], v));
+  if (!algZero(p[0]) || !parts.length) parts.push(algFmtRat(p[0]));
+  let out = parts[0];
+  for (const part of parts.slice(1)) {
+    out += part.startsWith('-') ? ' - ' + part.slice(1) : ' + ' + part;
+  }
+  return out;
+}
+const algParen = (r) => (r.n < 0 ? `(${algFmtRat(r)})` : algFmtRat(r));
+function algEvalPoly(p, x) { // تعويض دقيق بقيمة كسرية
+  return algAdd(algAdd(p[0], algMul(p[1], x)), algMul(p[2], algMul(x, x)));
+}
+function algebraReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 260) return null;
+  let t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/٫/g, '.').replace(/٬/g, ',').replace(/−/g, '-')
+    .replace(/²/g, '^2').replace(/³/g, '^3').replace(/٪/g, '%')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  // «اكس تربيع/مربع/اس 2» و«س تربيع» و«x مربع» تصبح ^2 قبل منع خطف الهندسة
+  t = t.replace(/(^|[^ء-يa-z])(اكس|x|س)\s*(?:تربيع|مربع|اس\s*2)(?![0-9ء-ي])/g, '$1$2^2');
+  t = t.replace(/(^|[^ء-يa-z])(?:ال)?اكس(?![ء-ي])/g, '$1x');
+  // لا خطف: هوية، صلاة، صور وفيديو ورسم، أسعار وشراء وخصم وضريبة
+  // وقسط ومرتب وزكاة، تواريخ وعمر وتوقيت، هندسة ودهان وسيراميك،
+  // وحدات ودرجات امتحان، كرة ورياضة، قصة وكود وترجمة، مطبخ وصحة
+  // وبنزين وكهرباء ونت ونوم، روماني وتفقيط، كيمياء وفيزياء، تحليل
+  // عوامل، متباينات وأنظمة، تناسب بأسعار (يبقى للموديل).
+  if (/(مين اللي عملك|مين عملك|مين صنعك|انشاك|صنعك|انت مين|اسمك ايه|who made|من صنع|من انشا|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|رسومات|صمم|تصميم|image|video|draw|سعر|اسعار|بكام|اشتري|شراء|خصم|ضريبه|قسط|اقساط|مرتب|راتب|زكاه|جنيه|دولار|فلوس|فاتوره|ربح|خساره|بقشيش|توصيل|شحن|حجز|احجز|تذكره|تذاكر|طيران|فندق|عمله|price|buy|قرض|بنك|تاريخ|عيد ميلاد|عمري|كام سنه|الساعه|شهر|مساحه|محيط|حجم|مثلث|مستطيل|دايره|مكعب|اسطوانه|مخروط|فيثاغورس|متوازي|شبه منحرف|مربع|دهان|بويه|طلاء|نقاشه|سيراميك|بلاط|بورسلين|زاويه|زوايا|متر|سنتيمتر|كيلومتر|كيلو|جرام|لتر|ميل|بوصه|قدم|يارد|فهرنهايت|درجات|امتحان|مجموع الدرجات|شهاده|نتيجه|كره|ماتش|مباراه|دوري|بطوله|لاعب|قصه|حكايه|روايه|مقال|كود|برنامج|سكريبت|ترجم|ترجمه|translate|شعر|اغنيه|فيلم|مطبخ|وصفه|وصفات|كوب|ملعقه|فرن|سعرات|وزني|طولي|بنزين|كهربا|تحميل|باقه|نوم|سرعه|مسافه|عربيه|سياره|روماني|بالحروف|تفقيط|كيمياء|كيميائي|فيزياء|ذره|جزيء|حلل|تحليل|عامل مشترك|مفكوك|متباينه|معادلتين|مجهولين|تناسب|النسبه بين|معدل الوحده|√|جذر تربيعي|لوغاريتم|جا |جتا|ظا)/.test(t)) return null;
+  if (/(^|\s)(سم|مم)(\s|$|[؟?.,،])/.test(t)) return null; // وحدة طول
+  if (/[<>|]/.test(t)) return null; // متباينة أو قيمة مطلقة: للموديل
+  if (/\d{1,4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,4}/.test(t)) return null; // تاريخ
+  if (/\d\s*\/\s*\d\s*\/\s*\d/.test(t)) return null; // كسر على كسر ملتبس أو تاريخ
+  if (/\d\s*:\s*\d/.test(t)) return null; // وقت أو نسبة بصيغة نقطتين
+  if (t.includes('%') && !/(لكسر|ككسر|صوره كسر)/.test(t) &&
+      !/\d\s*\/\s*\d/.test(t)) return null; // نسبة عامة: درجات أو فلوس
+  // مجهول تانٍ أو حروف لاتينية غريبة: للموديل بلا تخمين
+  const tLatin = t.replace(/\b(solve|find|equation|quadratic|linear|fraction|fractions|simplify|decimal|percent|percentage|value|what|is|the|for|please|calculate|compute|root|roots|of|to|a|an|and|plus|minus|times|divided|by|in|lowest|terms)\b/g, ' ');
+  if (/[a-wyz]/.test(tLatin)) return null;
+  if (/(^|[\s\d+\-*/^()=×÷])(ص|ع)(?=$|[\s\d+\-*/^()=×÷؟?.,،])/.test(t)) return null;
+
+  const askEquation = 'حاضر يا حبيبي ♥️ اكتب لي المعادلة كاملة وأحلها لك على طول. مثال: حل المعادلة 2x + 3 = 7.';
+  const askQuadratic = 'حاضر يا حبيبي ♥️ اكتب لي المعادلة التربيعية كاملة وأحلها لك على طول. مثال: حل المعادلة x² - 5x + 6 = 0.';
+  const askSimplify = 'حاضر يا حبيبي ♥️ اكتب لي الكسر اللي عايز تبسّطه وأبسّطه لك على طول. مثال: بسّط الكسر 6/8.';
+  const askFracOp = 'حاضر يا حبيبي ♥️ اكتب لي الكسرين والعملية بينهما وأحسبها لك على طول. مثال: 1/2 + 1/3.';
+  const tooBig = 'حاضر يا حبيبي ♥️ الأرقام دي كبيرة قوي على الحساب الفوري هنا، اكتبها بأرقام أصغر وأحسبها لك على طول.';
+  const divZeroFrac = (echo) => `حاضر يا حبيبي ♥️ الكسر ${echo} مقامه صفر، والقسمة على صفر غير معرّفة فالكسر ده مالوش قيمة. راجع المقام وابعته تاني وأحسب لك على طول.`;
+
+  const fracTokens = [...t.matchAll(/(-?\d+)\s*\/\s*(-?\d+)/g)]
+    .map((m) => ({ n: Number(m[1]), d: Number(m[2]), raw: `${m[1]}/${m[2]}`,
+      index: m.index, end: m.index + m[0].length }));
+  const solveWord = /(حل|احسب|اوجد|قيمه|جذور|جذر|solve|find)/.test(t);
+  const equationWord = /(معادله|معادلات|equation|تربيعيه|تربيعي|خطيه|quadratic)/.test(t);
+  const theoryWord = /(اشرح|شرح|يعني ايه|تعريف|قانون|ازاي|كيف|طريقه|خطوات|انواع|ما هو|ما هي|ايه هو|ايه هي|من اخترع)/.test(t);
+
+  /* ---------- المعادلات ---------- */
+  const eqCount = (t.match(/=/g) || []).length;
+  if (eqCount > 1) return null; // سلسلة أو نظام: للموديل
+  if (eqCount === 1) {
+    const eq = t.indexOf('=');
+    const allowed = /[0-9.xس+\-*/^()×÷ ]/;
+    let a = eq, b = eq;
+    while (a > 0 && allowed.test(t[a - 1])) a--;
+    while (b < t.length - 1 && allowed.test(t[b + 1])) b++;
+    const cand = t.slice(a, b + 1).trim();
+    const hasX = cand.includes('x');
+    const hasSeen = cand.includes('س');
+    if (hasX && hasSeen) return null; // مجهولان مختلفان في الظاهر
+    if (hasX || hasSeen) {
+      const v = hasSeen ? 'س' : 'x';
+      const echo = cand.replace(/\s+/g, ' ')
+        .replace(/\s*=\s*/g, ' = ').replace(/\^2/g, '²');
+      const sides = cand.replace(/س/g, 'x').replace(/×/g, '*').replace(/÷/g, '/')
+        .split('=');
+      let L, R;
+      try {
+        L = algParsePoly(sides[0]);
+        R = algParsePoly(sides[1]);
+      } catch (e) {
+        if (e && e.code === 'DIVZERO') {
+          return `حاضر يا حبيبي ♥️ في المعادلة ${echo} فيه قسمة على صفر، ودي غير معرّفة فالمعادلة كده مالهاش معنى. راجعها وابعتهالي تاني وأحلها لك على طول.`;
+        }
+        if (e && e.code === 'BIG') return tooBig;
+        if (e && e.code === 'INCOMPLETE' && (solveWord || equationWord)) return askEquation;
+        return null; // درجة أعلى أو مجهول في المقام: للموديل بلا تخمين
+      }
+      const P = algPolySub(L, R);
+      const [c, bb, aa] = P;
+      if (algZero(aa) && algZero(bb)) {
+        if (algZero(c)) {
+          return `حاضر يا حبيبي ♥️ المعادلة ${echo}: بعد نقل الحدود وتجميعها الطرفين بيبقوا متطابقين تمامًا، فأي قيمة لـ${v} تحقق المعادلة، يعني حلول لا نهائية.`;
+        }
+        const contra = algFmtRat(algNeg(c));
+        return `حاضر يا حبيبي ♥️ المعادلة ${echo}: بعد نقل الحدود وتجميعها بيختفي المجهول وبنوصل لعبارة غلط: 0 = ${contra}، فالمعادلة مالهاش حل.`;
+      }
+      if (algZero(aa)) { // خطية
+        let bCoef = bb, rhs = algNeg(c);
+        if (bCoef.n < 0) { bCoef = algNeg(bCoef); rhs = algNeg(rhs); }
+        const sol = algDiv(rhs, bCoef);
+        const stepEq = `${algCoeffText(bCoef, v)} = ${algFmtRat(rhs)}`;
+        const divide = (bCoef.n === 1 && bCoef.d === 1)
+          ? '' : `، وبقسمة الطرفين على ${algFmtRat(bCoef)}`;
+        const lv = algFmtRat(algEvalPoly(L, sol));
+        const rv = algFmtRat(algEvalPoly(R, sol));
+        return `حاضر يا حبيبي ♥️ نحل المعادلة ${echo}: بعد نقل الحدود وتجميعها بنوصل إلى ${stepEq}${divide} يبقى ${v} = ${algValueText(sol)}. التحقق بالتعويض في الأصلية: الطرف الشمال = ${lv} والطرف اليمين = ${rv}، فالحل صح.`;
+      }
+      // تربيعية
+      const disc = algSub(algMul(bb, bb), algMul(algRat(4), algMul(aa, c)));
+      const std = algPolyText(P, v);
+      const discText = `المميز = ${algParen(bb)}² - 4×${algParen(aa)}×${algParen(c)} = ${algFmtRat(disc)}`;
+      const head = `حاضر يا حبيبي ♥️ نحل المعادلة ${echo}` +
+        (std + ' = 0' === echo ? '' : `، وبصورتها القياسية ${std} = 0`) + ': ';
+      if (disc.n < 0) {
+        return `${head}${discText}، وهو سالب، فالمعادلة مالهاش جذور حقيقية.`;
+      }
+      const twoA = algMul(algRat(2), aa);
+      if (algZero(disc)) {
+        const root = algDiv(algNeg(bb), twoA);
+        return `${head}${discText}، ففيه جذر حقيقي مكرر واحد: ${v} = ${algValueText(root)}. التحقق بالتعويض بيخلي الطرف الشمال صفر، فالحل صح.`;
+      }
+      // جذر المميز دقيق لو البسط والمقام مربعين كاملين
+      const sqN = Math.round(Math.sqrt(disc.n));
+      const sqD = Math.round(Math.sqrt(disc.d));
+      const exact = sqN * sqN === disc.n && sqD * sqD === disc.d;
+      if (exact) {
+        const sd = algRat(sqN, sqD);
+        const r1 = algDiv(algAdd(algNeg(bb), sd), twoA);
+        const r2 = algDiv(algSub(algNeg(bb), sd), twoA);
+        const sum = algFmtRat(algAdd(r1, r2));
+        const prod = algFmtRat(algMul(r1, r2));
+        return `${head}${discText}، وهو موجب ففيه جذرين حقيقيين. بالقانون العام: ${v} = (${algFmtRat(algNeg(bb))} ± ${algFmtRat(sd)}) ÷ ${algFmtRat(twoA)}، فالحلين ${v} = ${algValueText(r1)} أو ${v} = ${algValueText(r2)}. تحقق سريع: مجموع الجذرين ${sum} وحاصل ضربهما ${prod}.`;
+      }
+      const sdNum = Math.sqrt(disc.n / disc.d);
+      const bNum = bb.n / bb.d, a2Num = twoA.n / twoA.d;
+      const r1 = (-bNum + sdNum) / a2Num;
+      const r2 = (-bNum - sdNum) / a2Num;
+      return `${head}${discText}، وهو موجب ففيه جذرين حقيقيين. بالقانون العام: ${v} = (${algFmtRat(algNeg(bb))} ± √${algFmtRat(disc)}) ÷ ${algFmtRat(twoA)}، فالحلين ${v} = حوالي ${geoFmt(r1)} أو ${v} = حوالي ${geoFmt(r2)}.`;
+    }
+    if (equationWord && !fracTokens.length) {
+      return theoryWord ? null : askEquation;
+    }
+    // بلا مجهول: قد تكون عملية كسور قبل علامة يساوي، أكمل للكسور
+  } else if (solveWord || equationWord) {
+    // تربيعية بلا «= 0» مع قصد حل صريح: تُقرأ مساوية للصفر
+    const m = t.match(/[0-9.xس+\-*/^()×÷ ]*(?:x|س)\^2[0-9.xس+\-*/^()×÷ ]*/);
+    if (m && m[0].trim() && !theoryWord) {
+      const cand = m[0].trim().replace(/^(حل|اوجد|احسب)\s+/, '');
+      if (!(cand.includes('x') && cand.includes('س'))) {
+        const v = cand.includes('س') ? 'س' : 'x';
+        try {
+          const P = algParsePoly(cand.replace(/س/g, 'x')
+            .replace(/×/g, '*').replace(/÷/g, '/'));
+          if (!algZero(P[2])) {
+            return algebraReplyText([{ role: 'user',
+              content: `حل المعادلة ${cand} = 0` }]);
+          }
+        } catch (e) { /* أكمل: سؤال توضيح أو null */ }
+      }
+    }
+    if (!theoryWord && !fracTokens.length) {
+      return /(تربيعي|quadratic)/.test(t) ? askQuadratic : askEquation;
+    }
+    if (theoryWord && !fracTokens.length) return null; // شرح نظري
+  }
+
+  /* ---------- الكسور ---------- */
+  const bigFrac = fracTokens.some((f) =>
+    Math.abs(f.n) > 999999 || Math.abs(f.d) > 999999);
+  const simplifyText = (f) => {
+    if (f.d === 0) return divZeroFrac(f.raw);
+    const r = algRat(f.n, f.d);
+    const g = algGcd(f.n, f.d);
+    if (g === 1 && f.d > 0) {
+      return `حاضر يا حبيبي ♥️ الكسر ${f.raw} أصلًا في أبسط صورة: ${algValueText(r)}.`;
+    }
+    return `حاضر يا حبيبي ♥️ الكسر ${f.raw}: نقسم البسط والمقام على ${g}، فيبقى في أبسط صورة ${algValueText(r)}.`;
+  };
+  // تحويل عشري أو نسبة مئوية لكسر عند طلب صريح
+  const toFracWord = /(لكسر|ككسر|صوره كسر|كسر اعتيادي|fraction)/.test(t);
+  if (toFracWord) {
+    const pct = t.match(/(-?\d+(?:\.\d+)?)\s*%/);
+    const dec = t.match(/-?\d+\.\d+/);
+    if (pct) {
+      const base = algRatDecimal(pct[1]);
+      const raw = algDiv(base, algRat(100));
+      const rawText = base.d === 1 ? `${base.n}/100` : algFmtRat(raw);
+      return `حاضر يا حبيبي ♥️ ${pct[1]}٪ ككسر = ${rawText}` +
+        (rawText === algFmtRat(raw) ? '' : `، وبعد التبسيط ${algValueText(raw)}`) + '.';
+    }
+    if (dec) {
+      if (dec[0].replace(/[-.]/g, '').length > 9) return tooBig;
+      const r = algRatDecimal(dec[0]);
+      const places = dec[0].split('.')[1].length;
+      const rawText = `${Math.round(Math.abs(Number(dec[0])) * 10 ** places)}/${10 ** places}`;
+      const signedRaw = (dec[0].startsWith('-') ? '-' : '') + rawText;
+      return `حاضر يا حبيبي ♥️ العدد ${dec[0]} ككسر = ${signedRaw}` +
+        (signedRaw === algFmtRat(r) ? '' : `، وبعد التبسيط ${algValueText(r)}`) + '.';
+    }
+    if (!fracTokens.length && /(حول|اكتب|convert)/.test(t)) {
+      return 'حاضر يا حبيبي ♥️ اكتب لي العدد العشري اللي عايز تحوله لكسر وأحوله لك على طول. مثال: حوّل 0.75 لكسر.';
+    }
+  }
+  // تحويل كسر لعشري أو نسبة مئوية عند طلب صريح فقط
+  const wantDecimal = /(كعشري|لعشري|عدد عشري|صوره عشريه|decimal)/.test(t);
+  const wantPercent = /(كنسبه|نسبه مئويه|في الميه|بالمايه|percent)/.test(t) ||
+    (t.includes('%') && fracTokens.length === 1);
+  if ((wantDecimal || wantPercent) && fracTokens.length === 1) {
+    const f = fracTokens[0];
+    if (bigFrac) return tooBig;
+    if (f.d === 0) return divZeroFrac(f.raw);
+    const r = algRat(f.n, f.d);
+    const val = r.n / r.d;
+    const parts = [];
+    if (wantDecimal) {
+      parts.push(algTerminating(r)
+        ? `كعدد عشري = ${algFmtDec(val, 6)}`
+        : `كعدد عشري = حوالي ${algFmtDec(val, 4)}`);
+    }
+    if (wantPercent) {
+      const pctVal = val * 100;
+      parts.push(algTerminating(r)
+        ? `كنسبة مئوية = ${algFmtDec(pctVal, 4)}٪`
+        : `كنسبة مئوية = حوالي ${geoFmt(pctVal)}٪`);
+    }
+    return `حاضر يا حبيبي ♥️ الكسر ${f.raw} ${parts.join('، و')}.`;
+  }
+  if ((wantDecimal || wantPercent) && !fracTokens.length &&
+      /(كسر|كسور)/.test(t)) {
+    return 'حاضر يا حبيبي ♥️ اكتب لي الكسر اللي عايز تحوله وأحوله لك على طول. مثال: حوّل الكسر 3/4 لعشري.';
+  }
+  // عمليات كسرين: صيغة رمزية أو كلامية، وعدد صحيح مع كسر
+  const operand = String.raw`(?:-?\d+\s+\d+\/\d+|-?\d+\/-?\d+|-?\d+)`;
+  const opMatch = t.match(new RegExp(
+    `(${operand})\\s*([+\\-×*÷])\\s*(${operand})`));
+  const wordOp = /(اجمع|حاصل جمع|مجموع الكسرين|اطرح|الفرق بين|اضرب|حاصل ضرب|اقسم|خارج قسمه|قسمه الكسرين)/.test(t);
+  const parseOperand = (s) => {
+    const mixed = s.match(/^(-?\d+)\s+(\d+)\/(\d+)$/);
+    if (mixed) {
+      const whole = Number(mixed[1]);
+      const sign = whole < 0 ? -1 : 1;
+      return { r: algRat(sign * (Math.abs(whole) * Number(mixed[3]) +
+        Number(mixed[2])), Number(mixed[3])),
+        isFrac: true, echo: s, den: Number(mixed[3]) };
+    }
+    const fr = s.match(/^(-?\d+)\/(-?\d+)$/);
+    if (fr) return { r: null, n: Number(fr[1]), d: Number(fr[2]),
+      isFrac: true, echo: s };
+    return { r: algRat(Number(s)), isFrac: false, echo: s };
+  };
+  const finishOp = (A, B, op) => {
+    for (const o of [A, B]) {
+      if (o.isFrac && o.r === null) {
+        if (o.d === 0) return divZeroFrac(o.echo);
+        if (Math.abs(o.n) > 999999 || Math.abs(o.d) > 999999) return tooBig;
+        o.r = algRat(o.n, o.d);
+      }
+      if (o.den === 0) return divZeroFrac(o.echo);
+    }
+    const opSym = { '+': '+', '-': '-', '×': '×', '*': '×', '÷': '÷' }[op];
+    const echo = `${A.echo} ${opSym} ${B.echo}`;
+    if (op === '+' || op === '-') {
+      const lcm = (A.r.d * B.r.d) / algGcd(A.r.d, B.r.d);
+      const a2 = A.r.n * (lcm / A.r.d);
+      const b2 = B.r.n * (lcm / B.r.d);
+      const res = algRat(op === '+' ? a2 + b2 : a2 - b2, lcm);
+      const rawText = `${op === '+' ? a2 + b2 : a2 - b2}/${lcm}`;
+      const step = A.r.d === B.r.d
+        ? `${a2}/${lcm} ${opSym} ${b2}/${lcm} = ${rawText}`
+        : `نوحّد المقامات على ${lcm} فتبقى ${a2}/${lcm} ${opSym} ${b2}/${lcm} = ${rawText}`;
+      const simp = rawText === algFmtRat(res) ? '' : '، وبعد التبسيط';
+      return `حاضر يا حبيبي ♥️ ${echo}: ${step}${simp} ${algValueText(res)}.`;
+    }
+    if (op === '×' || op === '*') {
+      const rawN = A.r.n * B.r.n, rawD = A.r.d * B.r.d;
+      const res = algRat(rawN, rawD);
+      const rawText = `${rawN}/${rawD}`;
+      const step = (A.isFrac && B.isFrac)
+        ? `نضرب البسط في البسط والمقام في المقام: ${rawText}` +
+          (rawText === algFmtRat(res) ? '' : '، وبعد التبسيط')
+        : '=';
+      return `حاضر يا حبيبي ♥️ ${echo}: ${step} ${algValueText(res)}.`;
+    }
+    // قسمة
+    if (algZero(B.r)) {
+      return `حاضر يا حبيبي ♥️ ${echo}: القسمة على صفر غير معرّفة، فالعملية دي مالهاش قيمة. راجع الرقم التاني وابعته تاني وأحسب لك على طول.`;
+    }
+    const flipped = algRat(B.r.d * (B.r.n < 0 ? -1 : 1), Math.abs(B.r.n));
+    const rawN = A.r.n * flipped.n, rawD = A.r.d * flipped.d;
+    const res = algRat(rawN, rawD);
+    const rawText = `${rawN}/${rawD}`;
+    const step = B.isFrac
+      ? `نقلب الكسر التاني ونضرب: ${algFmtRat(A.r)} × ${algFmtRat(flipped)} = ${rawText}` +
+        (rawText === algFmtRat(res) ? '' : '، وبعد التبسيط')
+      : '=';
+    return `حاضر يا حبيبي ♥️ ${echo}: ${step} ${algValueText(res)}.`;
+  };
+  if (opMatch) {
+    const A = parseOperand(opMatch[1].trim());
+    const B = parseOperand(opMatch[3].trim());
+    const before = t.slice(0, opMatch.index);
+    const after = t.slice(opMatch.index + opMatch[0].length);
+    const chained = /[+\-×*÷]\s*$/.test(before) ||
+      /^\s*[+\-×*÷]\s*-?\d/.test(after);
+    if ((A.isFrac || B.isFrac) && !chained) {
+      // عملية كسرين صريحة؛ عددان صحيحان بلا كسر للحاسبة العامة
+      return finishOp(A, B, opMatch[2]);
+    }
+    if (chained && fracTokens.length) return null; // سلسلة أطول: للموديل
+  }
+  // صيغ كلامية بين كسرين: «1/2 زائد 1/3» و«اجمع الكسرين 1/2 و1/3»
+  const wordBetween = t.match(new RegExp(
+    `(${operand})\\s+(زائد|ناقص|ضرب|قسمه|علي|في)\\s+(${operand})`));
+  if (wordBetween && /(زائد|ناقص|ضرب|قسمه)/.test(wordBetween[2])) {
+    const A = parseOperand(wordBetween[1].trim());
+    const B = parseOperand(wordBetween[3].trim());
+    if (A.isFrac && B.isFrac) {
+      const op = { 'زائد': '+', 'ناقص': '-', 'ضرب': '×', 'قسمه': '÷' }[wordBetween[2]];
+      return finishOp(A, B, op);
+    }
+  }
+  if (wordOp && fracTokens.length >= 2) {
+    if (fracTokens.length > 2) return null;
+    let A = parseOperand(fracTokens[0].raw);
+    let B = parseOperand(fracTokens[1].raw);
+    if (/اطرح/.test(t) && /من/.test(t)) [A, B] = [B, A]; // اطرح الأول من التاني
+    let op = '+';
+    if (/(اطرح|الفرق بين)/.test(t)) op = '-';
+    else if (/(اضرب|حاصل ضرب)/.test(t)) op = '×';
+    else if (/(اقسم|خارج قسمه|قسمه الكسرين)/.test(t)) op = '÷';
+    if (op === '-' && /الفرق بين/.test(t) &&
+        A.d !== 0 && B.d !== 0 &&
+        algSub(algRat(A.n, A.d), algRat(B.n, B.d)).n < 0) [A, B] = [B, A];
+    return finishOp(A, B, op);
+  }
+  if (wordOp && /(كسر|كسرين)/.test(t) && fracTokens.length < 2) {
+    return askFracOp;
+  }
+  // تبسيط كسر واحد بقصد صريح، أو ذكر «كسر» معه
+  const simplifyWord = /(بسط|تبسيط|اختصر|ابسط صوره|simplify)/.test(t);
+  if (fracTokens.length === 1 &&
+      (simplifyWord || /(^|\s)(الكسر|كسر)(\s|$|[؟?.,،])/.test(t))) {
+    if (bigFrac) return tooBig;
+    return simplifyText(fracTokens[0]);
+  }
+  if (simplifyWord && !fracTokens.length && !theoryWord) return askSimplify;
+  if (fracTokens.length > 1 && simplifyWord) {
+    return 'حاضر يا حبيبي ♥️ ابعت لي كسر واحد في كل مرة وأبسّطه لك على طول. مثال: بسّط الكسر 6/8.';
+  }
+  return null;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -5313,6 +5831,17 @@ async function handleChatRaw(cfg, request) {
   if (geometryReply) {
     return json(200, {
       reply: geometryReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // حاسبة الجبر والكسور الفورية: بعد الهندسة وقبل الزكاة والحاسبة
+  // العامة حتى لا تُقرأ المعادلة كحساب عام ولا الكسر كتاريخ أو قسمة
+  // عادية، وبقصد صريح فقط فمسارات الفلوس والدرجات لا تُمس.
+  const algebraReply = algebraReplyText(sanitized);
+  if (algebraReply) {
+    return json(200, {
+      reply: algebraReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -7113,4 +7642,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
