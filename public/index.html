@@ -23201,6 +23201,239 @@ return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
 <script>
 (function (root, factory) {
 if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioVolleyball = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function digits(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+}
+function norm(s) {
+return digits(s).replace(/(٬|,)(?=\d{3}\b)/g, '').replace(/(٫)/g, '.')
+.replace(/[ً-ٰٟـ]/g, '')
+.replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+.replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function int(x) { return Math.round(x).toLocaleString('ar-EG'); }
+function num(x) {
+var r = Math.round(x * 100) / 100;
+return r.toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+}
+function grab(t, re) { var m = t.match(re); return m ? parseFloat(m[1]) : null; }
+var CONCEPTS = [
+['ليبرو|libero', 'الليبرو 🏐',
+'لاعب دفاعي متخصص لابس لون مختلف عن فريقه، شغلته الاستقبال والدفاع الأرضي وإنقاذ الكور الصعبة.\n' +
+'ما يقدرش يضرب هجوم من فوق الشبكة ولا يعمل بلوك ولا يرسل (في القواعد الدولية)، ودخوله وخروجه ما بيتحسبش من التبديلات.'],
+['المعد|سيتر|setter|صانع العاب الطايره', 'المعدّ Setter 🏐',
+'عقل الفريق الهجومي: غالبًا اللمسة التانية، بيوزع الكورة على الضاربين حسب مكان البلوك.\n' +
+'المعدّ الشاطر بيخفي اتجاه التمريرة لآخر لحظة وبيشغل الضارب الأوسط بسرعة عشان يشتت البلوك.'],
+['الضارب الخارجي|اوت سايد|outside hitter', 'الضارب الخارجي 🏐',
+'الضارب الأساسي من مركز ٤ على الشمال، وبيستقبل الإرسال كمان، فهو أكثر لاعب شامل في الفريق.\n' +
+'أغلب الكور الصعبة في آخر النقطة بتروح له، عشان كده لازم يكون ثابت تحت الضغط.'],
+['الضارب الاوسط|ميدل بلوكر|middle blocker', 'الضارب الأوسط 🏐',
+'أطول لاعب غالبًا، بيضرب كور سريعة قصيرة قدام المعدّ وبيقود البلوك في النص وبيتحرك يمين وشمال يقفل مع الأطراف.\n' +
+'سرعة رجليه الجانبية أهم من طوله لوحده.'],
+['الضارب المعاكس|اوبوزيت|opposite', 'الضارب المعاكس Opposite 🏐',
+'بيضرب من مركز ٢ على اليمين، عكس المعدّ في الدوران، وغالبًا أقوى مسجل في الفريق لأنه مش بيستقبل إرسال.\n' +
+'في الكور الحرجة المعدّ بيدور عليه، وبيهاجم من الخط الخلفي كمان.'],
+['الارسال الساحق|جامب سيرف|jump serve', 'الإرسال الساحق 🏐',
+'اللاعب بيرمي الكورة وينط ويضربها بقوة من أعلى نقطة، زي الضربة الهجومية بالظبط.\n' +
+'خطير وسريع لكن نسبة خطئه عالية، ففرق كتير بتخلط بينه وبين الإرسال العائم حسب الموقف.'],
+['الارسال العائم|فلوتر|float serve', 'الإرسال العائم 🏐',
+'إرسال من غير دوران للكورة، فبتتحرك في الهوا يمين وشمال فجأة وتصعب على المستقبل.\n' +
+'سره ضربة نضيفة بصوابع مقفولة ومتابعة قصيرة، ونسبة خطئه أقل من الساحق.'],
+['الاستقبال في الطايره|استقبال الارسال|reception', 'استقبال الإرسال 🏐',
+'أول لمسة بعد إرسال الخصم، وهدفها توصل الكورة للمعدّ عند الشبكة بهدوء عشان يقدر يوزع.\n' +
+'الوضعية: رجلين ثابتة، دراعين مفرودين ومضمومين كمنصة، والحركة من الرجلين مش من الدراع.'],
+['الدفاع الارضي|ديج|dig', 'الدفاع الأرضي Dig 🏐',
+'إنقاذ ضربة هجومية قوية من الخصم قبل ما تلمس الأرض، غالبًا بالمنصة أو بيد واحدة في الكور البعيدة.\n' +
+'قراءة كتف الضارب ووقفة منخفضة جاهزة أهم من القفزة نفسها.'],
+['البلوك في الطايره|حائط الصد|block', 'حائط الصد Block 🏐',
+'اللاعبين اللي على الشبكة بينطوا ويمدوا إيديهم فوق الشبكة لصد ضربة الخصم أو تقليل زواياها.\n' +
+'لمسة البلوك ما بتتحسبش من اللمسات الثلاثة، فالفريق لسه عنده ٣ لمسات بعدها.'],
+['الضربه الساحقه|سبايك|spike|هجوم الطايره', 'الضربة الساحقة 🏐',
+'الضارب بيقرب بخطوات محسوبة (آخر خطوتين أسرع)، ينط ويضرب الكورة من أعلى نقطة فوق الشبكة لتحت.\n' +
+'التوقيت مع تمريرة المعدّ هو كل حاجة: توصل للكورة وهي في أعلى نقطة، لا قبلها ولا بعدها.'],
+['الايس في الطايره|ace.*volley|ارسال مباشر', 'الآيس 🏐',
+'إرسال يلمس أرض الخصم أو يطلع من المستقبل بره من غير ما الفريق يقدر يرجعه، وبيتحسب نقطة مباشرة للمرسل.\n' +
+'الآيسات الكتير علامة إرسال قوي، بس مطاردتها بس بتزود أخطاء الإرسال.'],
+['الدوران في الطايره|روتيشن|rotation', 'الدوران Rotation 🏐',
+'كل ما فريق يكسب نقطة وهو بيستقبل الإرسال، لاعبينه بيلفوا مركز واحد باتجاه عقارب الساعة قبل ما يرسلوا.\n' +
+'الهدف إن كل لاعب يعدي على المراكز الستة، والغلط في الترتيب قبل الإرسال بيخسر نقطة.'],
+['ثلاث لمسات|اللمسات الثلاث|three touches', 'اللمسات الثلاث 🏐',
+'كل فريق عنده ٣ لمسات بس عشان يعدي الكورة الشبكة: غالبًا استقبال، إعداد، هجوم.\n' +
+'لمسة البلوك ما بتتحسبش، واللاعب ما يقدرش يلمس الكورة مرتين ورا بعض إلا بعد بلوك.'],
+['خطا الشبكه|لمس الشبكه|net fault', 'خطأ لمس الشبكة 🏐',
+'لمس الشريط العلوي للشبكة أو الهوائيات أثناء اللعب خطأ وبيخسر نقطة.\n' +
+'الضارب لازم يهبط في مكانه، وعبور خط النص تحت الشبكة لو عطّل الخصم أو داس على رجله خطأ كمان.'],
+['الحمل|لمسه مزدوجه|دبل تاتش|double contact|lift', 'الحمل واللمسة المزدوجة 🏐',
+'الحمل: الكورة تتسند أو تترمي بدل ما ترتد من الإيد. اللمسة المزدوجة: لاعب يلمسها مرتين ورا بعض.\n' +
+'الاتنين خطأ، إلا اللمسة الأولى بعد إرسال أو ضربة قوية الحكم بيتساهل فيها شوية.'],
+['خط الهجوم|خط الثلاثه متر|attack line', 'خط الهجوم ٣ متر 🏐',
+'خط على بعد ٣ متر من الشبكة بيقسم الملعب لمنطقة أمامية وخلفية.\n' +
+'لاعب الخط الخلفي يقدر يهاجم من فوق الشبكة بس لو نط من ورا الخط ده وهبط قدامه عادي.'],
+['الوقت المستقطع.*طايره|تايم اوت.*طايره', 'الأوقات المستقطعة 🏐',
+'كل فريق عنده وقتين مستقطعين في الشوط، كل واحد ٣٠ ثانية، و٦ تبديلات في الشوط.\n' +
+'المدرب بيستخدم الوقت المستقطع لقطع سلسلة نقاط الخصم أو ترتيب استقبال إرسال صعب.'],
+['الشوط الحاسم|الشوط الخامس|tie break.*طايره', 'الشوط الخامس الحاسم 🏐',
+'لو اتعادل الفريقين ٢-٢ في الأشواط، الشوط الخامس بيتلعب لحد ١٥ نقطة بفرق نقطتين على الأقل.\n' +
+'وبيتبدل الملعبين لما فريق يوصل ٨ نقاط، عشان عدالة الإضاءة والهوا.'],
+['نقطه الرالي|رالي بوينت|rally scoring', 'نظام نقطة الرالي 🏐',
+'كل رالي بنقطة للي يكسبه، سواء كان مرسل أو مستقبل، مش زي النظام القديم اللي كان لازم تكسب إرسالك عشان تسجل.\n' +
+'الشوط لحد ٢٥ بفرق نقطتين، والماتش بيكسبه اللي ياخد ٣ أشواط من ٥.'],
+['مراكز كره الطايره|مراكز الطايره|المراكز السته.*طايره', 'مراكز كرة الطائرة الستة 🏐',
+'قدام على الشبكة: ٤ ضارب خارجي، ٣ أوسط، ٢ معاكس.\n' +
+'ورا: ٥ خارجي/استقبال، ٦ دفاع وليبرو، ١ إرسال ومعدّ أو معاكس حسب الدوران.\n' +
+'الأرقام دي أماكن بداية قبل الإرسال، وبعدها اللاعبين بيتحركوا لمراكزهم التخصصية.'],
+['الكوره الطايره الشاطئيه|طايره شاطئيه|beach volley', 'الكرة الطائرة الشاطئية 🏐',
+'فريقين من لاعبين اتنين على رمل، ملعب ١٦×٨ متر، والماتش ٣ أشواط: شوطين لحد ٢١ وشوط حاسم لحد ١٥.\n' +
+'مفيش ليبرو ولا تبديلات، وكل لاعب لازم يعمل كل حاجة: إرسال واستقبال وإعداد وهجوم وبلوك.']
+];
+var QUIZ = [
+{ q: 'الشوط العادي في كرة الطائرة بيخلص عند كام نقطة بفرق نقطتين؟', a: ['٢٥', '25'] },
+{ q: 'الشوط الخامس الحاسم بيتلعب لحد كام نقطة؟', a: ['١٥', '15'] },
+{ q: 'الفريق بيكسب الماتش لما ياخد كام شوط؟', a: ['٣', '3', 'ثلاث'] },
+{ q: 'كل فريق عنده كام لمسة عشان يعدي الكورة الشبكة؟', a: ['٣', '3', 'ثلاث'] },
+{ q: 'ارتفاع شبكة الرجال كام متر؟', a: ['٢٫٤٣', '2.43'] },
+{ q: 'اللاعب الدفاعي اللي لابس لون مختلف اسمه إيه؟', a: ['ليبرو'] },
+{ q: 'اللمسة التانية غالبًا شغل مين؟', a: ['المعد', 'معد', 'سيتر'] },
+{ q: 'ملعب كرة الطائرة طوله وعرضه كام؟', a: ['١٨ في ٩', '18 في 9', '١٨×٩', '18x9'] },
+{ q: 'إرسال يجيب نقطة مباشرة اسمه إيه؟', a: ['ايس', 'آيس'] },
+{ q: 'خط الهجوم على بعد كام متر من الشبكة؟', a: ['٣', '3', 'ثلاث'] }
+];
+function menu() {
+return '🏐 أدوات كرة الطائرة (محلية، من غير نتائج حية):\n' +
+'• نتيجة شوط: «الشوط 25-23 خلص؟» أو «الشوط الخامس 15-13»\n' +
+'• نتيجة مباراة: «الأشواط 3-1 مين كسب»\n' +
+'• كفاءة هجوم: «ضرب 20 جاب 9 وغلط 3 كفاءة الهجوم كام»\n' +
+'• وصول الضربة: «وصولي واقف 230 وقفزتي 60»\n' +
+'• مقاسات: «مقاس ملعب كرة الطائرة» و«ارتفاع الشبكة» و«مقاس كورة الطائرة»\n' +
+'• سعرات: «وزني 80 كيلو لعبت كرة طائرة ساعة سعرات كام»\n' +
+'• مفاهيم: ليبرو، المعد، الدوران، الإرسال الساحق، مراكز كرة الطائرة\n' +
+'• «اختبار كرة طائرة» لعشر أسئلة\n' +
+'مفيش هنا نتائج حية ولا أسعار، الحسابات من أرقامك انت وبقواعد FIVB المعلنة.';
+}
+function setVerdict(a, b, target) {
+var hi = Math.max(a, b), lo = Math.min(a, b);
+if (hi < target) return 'لسه ما خلصش: الشوط بيخلص عند ' + int(target) + ' بفرق نقطتين على الأقل، والنتيجة دلوقتي ' + int(a) + '-' + int(b) + '.';
+if (hi - lo < 2) return 'لسه ما خلصش: عند ' + int(a) + '-' + int(b) + ' لازم فرق نقطتين، فاللعب بيكمل لحد ما حد يفرق بنقطتين.';
+if (hi > target && lo < hi - 2) return 'النتيجة دي مش ممكنة: الشوط كان هيخلص قبل كده عند ' + int(lo + 2 > target ? lo + 2 : target) + '-' + int(lo) + '، فما يوصلش ' + int(a) + '-' + int(b) + '.';
+return 'خلص: صاحب الـ' + int(hi) + ' كسب الشوط ' + int(a) + '-' + int(b) + ' لأنه وصل ' + int(target) + ' أو أكتر وبفرق نقطتين.';
+}
+function detect(raw, session) {
+var t = norm(raw);
+if (!t) return null;
+if (session && session.volleyballQuiz) {
+var quiz = session.volleyballQuiz;
+if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+session.volleyballQuiz = null;
+return '🏐 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار كرة طائرة» لو عايز تبدأ من جديد.';
+}
+var cur = QUIZ[quiz.index];
+var ok = cur.a.some(function (a) { return t.indexOf(norm(a)) !== -1; });
+var feedback;
+if (ok) { quiz.score++; feedback = '✅ صح!'; }
+else feedback = '❌ مش بالظبط، الإجابة: ' + cur.a[0] + '.';
+quiz.index++;
+if (quiz.index >= QUIZ.length) {
+var finalScore = quiz.score;
+session.volleyballQuiz = null;
+return feedback + '\n🏁 خلص الاختبار! نتيجتك ' + int(finalScore) + ' من ' + int(QUIZ.length) + '.' +
+(finalScore >= 8 ? ' مستوى نجم 🏆' : finalScore >= 5 ? ' كويس، كمل تدريب 💪' : ' بداية حلوة، اسألني عن أي مفهوم ونشرحه سوا 🏐');
+}
+return feedback + '\nالسؤال ' + int(quiz.index + 1) + ' من ' + int(QUIZ.length) + ': ' + QUIZ[quiz.index].q;
+}
+if (/(ادوات كره الطايره|ادوات كره طايره|مساعد كره الطايره|مساعد كره طايره|ادوات الطايره|ادوات كرة الطائرة)/.test(t)) return menu();
+if (/(اختبار كره الطايره|اختبار كره طايره|اختبرني في كره الطايره|اختبرني في كره طايره|اختبار طايره|اختبار كرة الطائرة)/.test(t)) {
+if (session) session.volleyballQuiz = { index: 0, score: 0 };
+return '🏐 يلا بينا! اختبار كرة طائرة من ' + int(QUIZ.length) + ' أسئلة، جاوب برقم أو كلمة، وقول «إلغاء» لو عايز توقف.\nالسؤال ١ من ' + int(QUIZ.length) + ': ' + QUIZ[0].q;
+}
+if (/(صوره|ارسم|اعمل صوره|فيديو)/.test(t)) return null;
+if (/(سعر(?!ات)|بكام|اشتري|احجز|تذكره|تذاكر)/.test(t)) return null;
+if (/(نتيجه|ماتش|مباراه).*(النهارده|امبارح|بكره|مباشر|لايف|دلوقتي)/.test(t) || (/(مين كسب|مين فاز النهارده)/.test(t) && !/اشواط|الشوط/.test(t))) return null;
+if (/(مراهن|راهن|توقع.*نتيجه|مين هيكسب)/.test(t)) return null;
+if (/(طقس|الجو).*(بكره|النهارده|هيبقي)/.test(t)) return null;
+var vbWord = /(كره الطايره|كره طايره|طايره|volleyball|ليبرو|ارسال ساحق|ضربه ساحقه)/.test(t);
+var setM = t.match(/الشوط\s*(الخامس|الحاسم)?\s*(\d+)\s*[-–]\s*(\d+)/) || t.match(/شوط\s*(\d+)\s*[-–]\s*(\d+)\s*(?:خلص|انتهي|كسب)/);
+if (setM) {
+var fifth = /خامس|حاسم/.test(t);
+var a = parseInt(setM[setM.length - 2], 10), b = parseInt(setM[setM.length - 1], 10);
+return '🏐 نتيجة الشوط' + (fifth ? ' الخامس الحاسم (لحد ١٥)' : ' (لحد ٢٥)') + ':\n' + setVerdict(a, b, fifth ? 15 : 25);
+}
+var matchM = t.match(/الاشواط\s*(\d)\s*[-–]\s*(\d)/) || t.match(/اشواط\s*(\d)\s*[-–]\s*(\d)/);
+if (matchM && vbWord !== false) {
+var sa = parseInt(matchM[1], 10), sb = parseInt(matchM[2], 10);
+if (sa > 3 || sb > 3 || sa + sb > 5) return '🏐 الأرقام مش مظبوطة: الماتش أقصاه ٥ أشواط واللي يكسب ٣ أشواط بيكسب الماتش، فالنتيجة ما تعديش ٣-٢.';
+if (sa === 3 || sb === 3) return '🏐 خلص الماتش: صاحب الـ٣ أشواط كسب ' + int(sa) + '-' + int(sb) + '، لأن الفوز بيحتاج ٣ أشواط من ٥.';
+return '🏐 لسه الماتش شغال: الأشواط ' + int(sa) + '-' + int(sb) + '، واللي يوصل ٣ أشواط الأول يكسب الماتش' + (sa === 2 && sb === 2 ? '، والشوط الخامس الحاسم لحد ١٥ نقطة.' : '.');
+}
+if (/(كفاءه الهجوم|كفاءة الهجوم|نسبه الهجوم|attack efficiency)/.test(t) || (vbWord && /ضرب.*جاب/.test(t))) {
+var att = grab(t, /ضرب\s*(\d+)/) || grab(t, /(\d+)\s*(?:محاوله|ضربه)/);
+var kills = grab(t, /جاب\s*(\d+)/) || grab(t, /سجل\s*(\d+)/);
+var errs = grab(t, /غلط\s*(\d+)/) || grab(t, /اخطاء\s*(\d+)/) || 0;
+if (att && kills !== null && att > 0) {
+if (kills + errs > att) return '🏐 الأرقام مش مظبوطة: النقاط والأخطاء (' + int(kills + errs) + ') أكبر من المحاولات (' + int(att) + '). اتأكد من الأرقام.';
+var eff = (kills - errs) / att * 100;
+var pct = kills / att * 100;
+return '🏐 كفاءة الهجوم:\n' +
+'نسبة التسجيل = ' + int(kills) + ' ÷ ' + int(att) + ' = ' + num(pct) + '٪.\n' +
+'الكفاءة بمعادلتها المعلنة (نقاط − أخطاء) ÷ محاولات = (' + int(kills) + ' − ' + int(errs) + ') ÷ ' + int(att) + ' = ' + num(eff) + '٪.\n' +
+'إرشاد عام: كفاءة فوق ٣٠٪ ممتازة للضارب الخارجي، وفوق ٤٥٪ للأوسط.';
+}
+return '🏐 قولي المحاولات والنقاط والأخطاء، زي: «ضرب 20 جاب 9 وغلط 3 كفاءة الهجوم كام».';
+}
+var reach = grab(t, /وصولي واقف\s*(\d+(?:\.\d+)?)/) || grab(t, /الوصول واقف\s*(\d+(?:\.\d+)?)/);
+var jump = grab(t, /قفزتي\s*(\d+(?:\.\d+)?)/) || grab(t, /قفزه\s*(\d+(?:\.\d+)?)/);
+if (reach && jump) {
+var spike = reach + jump;
+return '🏐 وصول الضربة = وصولك واقف ' + num(reach) + ' سم + قفزتك ' + num(jump) + ' سم = ' + num(spike) + ' سم.\n' +
+'شبكة الرجال ٢٤٣ سم والسيدات ٢٢٤ سم، فانت فوق شبكة الرجال بـ' + num(spike - 243) + ' سم' +
+(spike > 243 ? '، تقدر تضرب لتحت بزاوية كويسة.' : '، ركز على توقيت الاقتراب وقوة الرجلين عشان تزود القفزة.');
+}
+if (/(مقاس|ابعاد|طول وعرض).*(ملعب كره الطايره|ملعب كره طايره|ملعب الطايره)|ملعب كره (?:الطايره|طايره).*(مقاس|ابعاد)/.test(t)) {
+return '🏐 مقاسات ملعب كرة الطائرة:\n' +
+'الطول ١٨ متر والعرض ٩ متر، وكل نص ٩×٩ متر.\n' +
+'خط الهجوم على بعد ٣ متر من الشبكة، ومنطقة الإرسال ورا خط النهاية.';
+}
+if (/(ارتفاع|طول).*شبكه|شبكه.*ارتفاع/.test(t) && vbWord) {
+return '🏐 ارتفاع الشبكة: ٢٫٤٣ متر للرجال و٢٫٢٤ متر للسيدات، مقاس من نص الشبكة.\n' +
+'الهوائيات على الطرفين بتحدد مساحة عبور الكورة، ولمس الشريط العلوي أثناء اللعب خطأ.';
+}
+if (/(مقاس|حجم|وزن الكوره|وزن كوره).*(كوره الطايره|كوره طايره|كره الطايره|كره طايره)|كوره الطايره.*وزنها/.test(t)) {
+return '🏐 مواصفات كورة الطائرة الرسمية:\n' +
+'المحيط ٦٥-٦٧ سم والوزن ٢٦٠-٢٨٠ جرام، وضغطها أقل من كورة القدم عشان ما توجعش الدراع في الاستقبال.\n' +
+'الكور الأخف والأكبر شوية مناسبة لتعليم الصغيرين.';
+}
+if (vbWord && /(سعرات|كالوري|حرق)/.test(t)) {
+var weight = grab(t, /وزني\s*(\d+(?:\.\d+)?)/);
+var hours = null;
+var hm = grab(t, /(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)/);
+var mm = grab(t, /(\d+(?:\.\d+)?)\s*(?:دقيقه|دقايق)/);
+if (hm) hours = hm; else if (mm) hours = mm / 60;
+else if (/(^|\s)ساعه(\s|$)/.test(t)) hours = 1;
+if (weight && hours) {
+var met = /(شاطئي|تنافسي|ماتش|شديد)/.test(t) ? 8 : /(خفيف|ترفيهي|لعب خفيف)/.test(t) ? 3 : 6;
+return '🏐 سعرات كرة الطائرة التقريبية:\n' +
+'بافتراض معلن حوالي ' + num(met) + ' MET ' + (met === 8 ? 'للمباراة التنافسية/الشاطئية' : met === 3 ? 'للعب الترفيهي الخفيف' : 'للعب العام') +
+'، وزنك ' + num(weight) + ' كيلو ومدة ' + num(hours) + ' ساعة = حوالي ' + int(met * weight * hours) + ' سعرة.\n' +
+'ده تقدير عام بيختلف مع الشدة ووقت الوقوف، ومش خطة تغذية طبية.';
+}
+return '🏐 قولي وزنك ومدة اللعب، زي: «وزني 80 كيلو لعبت كرة طائرة ساعة سعرات كام».';
+}
+for (var j = 0; j < CONCEPTS.length; j++) {
+if (new RegExp(CONCEPTS[j][0]).test(t)) {
+return CONCEPTS[j][1] + '\n' + CONCEPTS[j][2];
+}
+}
+return null;
+}
+return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
 else root.AimioLive = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -23930,6 +24163,7 @@ const Cycling = window.AimioCycling;
 const Football = window.AimioFootball;
 const Tennis = window.AimioTennis;
 const Basketball = window.AimioBasketball;
+const Volleyball = window.AimioVolleyball;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB).concat(Spell.vocabularyFromTexts((Mind.CONCEPTS||[]).flatMap(x=>[x.title].concat(x.keys||[])))).concat(Spell.vocabularyFromTexts((Understand.MEANINGS||[]).flatMap(m=>m.phrases||[])));
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -25699,6 +25933,8 @@ const tennis = Tennis.detect(raw, session);
 if (tennis) return { reply: tennis, tool: 'tennis' };
 const basketball = Basketball.detect(raw, session);
 if (basketball) return { reply: basketball, tool: 'basketball' };
+const volleyball = Volleyball.detect(raw, session);
+if (volleyball) return { reply: volleyball, tool: 'volleyball' };
 const football = Football.detect(raw, session);
 if (football) return { reply: football, tool: 'football' };
 const running = Running.detect(raw, session);
@@ -26057,7 +26293,7 @@ if (retry && !retry.needsLive) result = retry;
 Brain.record(opts.session, raw, result && result.reply);
 return result;
 }
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, Geography, Biology, Human3, Economy, Human5, Coding, Music, Environment, Agriculture, Travel, Cooking, Photo, HomeFix, Electronics, Sewing, Pets, Fitness, FirstAid, RealEstate, Events, Cars, Parenting, Weather, Chess, Coffee, Fishing, Camping, Swimming, Running, Cycling, Football, Tennis, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, Geography, Biology, Human3, Economy, Human5, Coding, Music, Environment, Agriculture, Travel, Cooking, Photo, HomeFix, Electronics, Sewing, Pets, Fitness, FirstAid, RealEstate, Events, Cars, Parenting, Weather, Chess, Coffee, Fishing, Camping, Swimming, Running, Cycling, Football, Tennis, Basketball, Volleyball, followUpQuestions };
 </script>
 <script>
 (function () {
