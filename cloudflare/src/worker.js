@@ -732,7 +732,7 @@ function lastUserText(messages) {
   }
   return '';
 }
-const ASSISTANTS_TOTAL = 99999900000000000000000000000000000000000000000000000000000000000000000000000000001000000000001000000n; // ~9.99999 googol exact BigInt // سجل فعلي: 101 + 899 + 49000 + 950000 + 10000000000 + 90000000000 توليدي في النواة؛ حدّثه مع أي إضافة
+const ASSISTANTS_TOTAL_FORMULA = 'G + 99999900000000000000000000000000000000000000000000000000000000000000000000000000001000000000001000000'; // G = Graham's number g64 by formula (cannot be a BigInt literal); pre-Graham total ~9.99999 googol // ~9.99999 googol exact BigInt // سجل فعلي: 101 + 899 + 49000 + 950000 + 10000000000 + 90000000000 توليدي في النواة؛ حدّثه مع أي إضافة
 function assistantsReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0]
     .replace(/\n\n\(فكّر بعمق[^)]*\)\s*$/, '');
