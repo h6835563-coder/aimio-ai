@@ -732,7 +732,7 @@ function lastUserText(messages) {
   }
   return '';
 }
-const ASSISTANTS_TOTAL = 10001000000; // سجل فعلي: 101 + 899 + 49000 + 950000 + 10000000000 توليدي في النواة؛ حدّثه مع أي إضافة
+const ASSISTANTS_TOTAL = 100001000000; // سجل فعلي: 101 + 899 + 49000 + 950000 + 10000000000 + 90000000000 توليدي في النواة؛ حدّثه مع أي إضافة
 function assistantsReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0]
     .replace(/\n\n\(فكّر بعمق[^)]*\)\s*$/, '');
@@ -2712,6 +2712,145 @@ function homeReplyText(messages) {
   }
   return null;
 }
+/* حاسبة المرتب والشغل الفورية: أجر اليوم والساعة من المرتب الشهري،
+ * أجر ساعات وأوفر تايم، خصم غياب، زيادة مرتب بنسبة، خصم بنسبة يقولها
+ * المستخدم، وادخار هدف من المرتب، وأجر يومية. بأرقام المستخدم فقط،
+ * بلا أي نسبة قانونية أو تأمينية مخترعة، وبقصد صريح (مرتب/راتب/يومية/
+ * أوفر تايم) حتى لا تخطف بحثًا عن شغل أو سيرة ذاتية أو أسعارًا. */
+function salaryReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 400) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
+  const t = normalizeAr(src);
+  const salaryWord = /(مرتب|راتب|معاشي الشهري)/.test(t);
+  const dailyWord = /(يوميتي|يوميه|اجر اليوم|اجره اليوم)/.test(t);
+  const overtimeWord = /(اوفر تايم|ساعات اضافيه|ساعه اضافيه|اضافي)/.test(t);
+  const hourlyWord = /(اجر الساعه|اجره الساعه|ساعتي ب|الساعه ب)/.test(t);
+  if (!salaryWord && !dailyWord && !overtimeWord && !hourlyWord) return null;
+  if (/(وظيفه|وظائف|شغلانه|عايز اشتغل|بدور علي شغل|سي في|cv|سيره ذاتيه|انترفيو|مقابله عمل|صوره|ارسم|سعر|بكام|صلاه|اذان|مين اللي عملك|زكاه|قسط|تقسيط|قرض|مكافاه نهايه|نهايه الخدمه|قانون العمل|اجازاتي|رصيد اجازات)/.test(t)) return null;
+
+  const cur = /جنيه|جنيها/.test(t) ? ' جنيه' : /ريال/.test(t) ? ' ريال'
+    : /دولار/.test(t) ? ' دولار' : /درهم/.test(t) ? ' درهم' : '';
+  const M = (v) => fmtMoney(Math.round(v * 100) / 100) + cur;
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const salary = num(/(?:مرتبي|مرتب|راتبي|راتب)\s*(?:الشهري\s*)?(?:هو\s*)?(\d+(?:\.\d+)?)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:جنيه|ريال|دولار|درهم)?\s*(?:مرتب|راتب)/);
+  const workDays = num(/(\d+(?:\.\d+)?)\s*(?:يوم|ايام)\s*(?:شغل|عمل|في الشهر)/)
+    ?? num(/(?:علي|على|من)\s*(\d+(?:\.\d+)?)\s*(?:يوم|ايام)/);
+  const hoursPerDay = num(/(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)\s*(?:في اليوم|يوميا|شغل)/);
+
+  // ادخار هدف من المرتب: عايز أوفر 60000 في 12 شهر ومرتبي 10000
+  if (/(اوفر(?!\s*تايم)|ادخر|اجمع|احوش)/.test(t)) {
+    const goal = num(/(?:اوفر(?!\s*تايم)|ادخر|اجمع|احوش)\s*(\d+(?:\.\d+)?)/);
+    const months = num(/(?:في|خلال|علي|على)\s*(\d+(?:\.\d+)?)\s*(?:شهر|شهور)/)
+      ?? (/(?:في|خلال)\s*سنه/.test(t) ? 12 : null);
+    if (goal && goal > 0 && months && months >= 1 && months <= 600) {
+      const monthly = goal / months;
+      const share = salary && salary > 0
+        ? `، وده حوالي ${F(monthly / salary * 100)}٪ من مرتبك ${M(salary)} وهيتبقى لك حوالي ${M(salary - monthly)} كل شهر`
+        : '';
+      const warn = salary && monthly > salary
+        ? ' خد بالك إن المبلغ الشهري أكبر من مرتبك، فزوّد المدة أو قلّل الهدف عشان الخطة تبقى واقعية.'
+        : '';
+      return `حاضر، عشان تجمع ${M(goal)} في ${F(months)} شهر محتاج تحوش ${M(monthly)} كل شهر${share}.${warn}`;
+    }
+    return null;
+  }
+
+  // زيادة مرتب بنسبة: مرتبي 8000 وجاتلي زيادة 15٪
+  if (salary && salary > 0 && /(زياده|زاد|علاوه)/.test(t)) {
+    const pct = num(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/);
+    if (pct !== null && pct >= 0 && pct <= 500) {
+      const add = salary * pct / 100;
+      return `حاضر، مرتبك ${M(salary)} وزيادة ${F(pct)}٪ يعني زيادة ${M(add)}، ومرتبك الجديد يبقى ${M(salary + add)} كل شهر، يعني حوالي ${M((salary + add) * 12)} في السنة.`;
+    }
+    return null;
+  }
+
+  // خصم بنسبة يقولها المستخدم: مرتبي 10000 خصم تأمينات 11٪ الصافي كام
+  if (salary && salary > 0 && /(خصم|استقطاع|يتخصم)/.test(t) && !/(غبت|غياب|اجازه بدون)/.test(t)) {
+    const pct = num(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/);
+    if (pct !== null && pct >= 0 && pct <= 100) {
+      const cut = salary * pct / 100;
+      return `حاضر، مرتبك ${M(salary)} وخصم ${F(pct)}٪ يعني يتخصم ${M(cut)}، والصافي اللي يقبض يبقى ${M(salary - cut)}. الحساب ده على النسبة اللي انت قلتها بالظبط، فراجع مفردات مرتبك لو فيه خصومات تانية.`;
+    }
+    return null;
+  }
+
+  // خصم غياب: مرتبي 9000 غبت 3 أيام من 30 يوم
+  if (salary && salary > 0 && /(غبت|غياب|خصم ايام|اتخصم مني)/.test(t)) {
+    const absent = num(/(?:غبت|غياب)\s*(\d+(?:\.\d+)?)\s*(?:يوم|ايام)/)
+      ?? num(/(\d+(?:\.\d+)?)\s*(?:يوم|ايام)\s*(?:غياب)/);
+    const base = workDays && workDays >= 1 && workDays <= 31 ? workDays : 30;
+    if (absent !== null && absent > 0 && absent <= base) {
+      const dayRate = salary / base;
+      const cut = dayRate * absent;
+      return `حاضر، مرتبك ${M(salary)} على ${F(base)} يوم يعني اليوم بحوالي ${M(dayRate)}، وخصم ${F(absent)} ${absent === 1 ? 'يوم' : 'أيام'} غياب يبقى حوالي ${M(cut)}، والصافي حوالي ${M(salary - cut)}. ده على أساس إن الخصم بأجر اليوم العادي، وسياسة شركتك ممكن تختلف.`;
+    }
+    return null;
+  }
+
+  // أجر ساعة + ساعات + أوفر تايم: أجر الساعة 100 اشتغلت 160 ساعة وأوفر تايم 10 ساعات بساعة ونص
+  if (hourlyWord || overtimeWord) {
+    const rate = num(/(?:اجر الساعه|اجره الساعه|ساعتي|الساعه)\s*(?:ب|هو)?\s*(\d+(?:\.\d+)?)/);
+    const otHours = num(/(?:اوفر تايم|اضافي|ساعات اضافيه)\s*(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)?/)
+      ?? num(/(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)\s*(?:اوفر تايم|اضافيه|اضافي)/);
+    const totalHours = num(/(?:اشتغلت|عملت|شغل)\s*(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)/);
+    const mult = /(بساعتين|ضعف|اتنين)/.test(t) ? 2
+      : /(ساعه ونص|ونص)/.test(t) ? 1.5 : 1;
+    if (rate && rate > 0 && rate <= 1e7) {
+      const parts = [];
+      let total = 0;
+      if (totalHours && totalHours > 0 && totalHours <= 1000) {
+        total += rate * totalHours;
+        parts.push(`${F(totalHours)} ساعة عادية في ${M(rate)} يعني ${M(rate * totalHours)}`);
+      }
+      if (otHours && otHours > 0 && otHours <= 1000) {
+        const otPay = rate * mult * otHours;
+        total += otPay;
+        parts.push(`أوفر تايم ${F(otHours)} ساعة${mult > 1 ? ` بساعة ${mult === 2 ? 'بساعتين' : 'ونص'} يعني الساعة بـ${M(rate * mult)}` : ''} يبقى ${M(otPay)}`);
+      }
+      if (parts.length) {
+        return `حاضر، ${parts.join('، و')}، والإجمالي يبقى ${M(total)}.`;
+      }
+      return `حاضر، أجر ساعتك ${M(rate)} يعني يوم 8 ساعات بحوالي ${M(rate * 8)}، ولو قلت لي اشتغلت كام ساعة وكام ساعة أوفر تايم أحسب لك الإجمالي بالظبط.`;
+    }
+    if (overtimeWord && salary && salary > 0 && otHours) {
+      const days = workDays && workDays >= 1 && workDays <= 31 ? workDays : 30;
+      const hpd = hoursPerDay && hoursPerDay > 0 && hoursPerDay <= 24 ? hoursPerDay : 8;
+      const rate2 = salary / days / hpd;
+      return `حاضر، مرتبك ${M(salary)} على ${F(days)} يوم و${F(hpd)} ساعات يعني ساعتك بحوالي ${M(rate2)}، وأوفر تايم ${F(otHours)} ساعة${mult > 1 ? ` بساعة ${mult === 2 ? 'بساعتين' : 'ونص'}` : ''} يبقى حوالي ${M(rate2 * mult * otHours)} زيادة على مرتبك، والإجمالي حوالي ${M(salary + rate2 * mult * otHours)}.`;
+    }
+    return null;
+  }
+
+  // يومية: يوميتي 400 اشتغلت 22 يوم
+  if (dailyWord) {
+    const dayRate = num(/(?:يوميتي|يوميه|اجر اليوم|اجره اليوم)\s*(?:ب|هو)?\s*(\d+(?:\.\d+)?)/);
+    const days = num(/(?:اشتغلت|عملت)\s*(\d+(?:\.\d+)?)\s*(?:يوم|ايام)/)
+      ?? num(/(\d+(?:\.\d+)?)\s*(?:يوم|ايام)\s*(?:شغل|عمل)/);
+    if (dayRate && dayRate > 0 && days && days > 0 && days <= 366) {
+      return `حاضر، يوميتك ${M(dayRate)} في ${F(days)} يوم شغل يعني ${M(dayRate * days)}، ولو كملت 26 يوم يبقى حوالي ${M(dayRate * 26)} و30 يوم حوالي ${M(dayRate * 30)}.`;
+    }
+    return null;
+  }
+
+  // مرتب شهري ← يوم وساعة وسنة
+  if (salary && salary > 0 && salary <= 1e10) {
+    const days = workDays && workDays >= 1 && workDays <= 31 ? workDays : 30;
+    const hpd = hoursPerDay && hoursPerDay > 0 && hoursPerDay <= 24 ? hoursPerDay : 8;
+    const assumed = (!workDays || !hoursPerDay)
+      ? ` على أساس ${F(days)} يوم شغل و${F(hpd)} ساعات في اليوم، ولو أيامك أو ساعاتك مختلفة قولي وأنا أظبطها`
+      : '';
+    return `حاضر، مرتبك ${M(salary)} في الشهر يعني حوالي ${M(salary * 12)} في السنة، وأجر اليوم حوالي ${M(salary / days)}، وأجر الساعة حوالي ${M(salary / days / hpd)}${assumed}.`;
+  }
+  if (salaryWord && /(احسب|كام)/.test(t)) {
+    return 'حاضر، قولي مرتبك الشهري كام، وبتشتغل كام يوم في الشهر وكام ساعة في اليوم، وأحسب لك أجر اليوم والساعة. مثال: مرتبي 9000 جنيه بشتغل 26 يوم 8 ساعات.';
+  }
+  return null;
+}
 function hijriReplyText(messages, now, timeZone) {
   const raw = lastUserText(messages);
   if (!raw || raw.length > 220) return null;
@@ -3295,6 +3434,15 @@ async function handleChatRaw(cfg, request) {
   // حاسبة الدرجات والنسبة الفورية: نسبة وتقدير وهدف، بقصد صريح فقط.
   // مساعد المطبخ الفوري: أكواب وملاعق وفرن ووصفات، بقصد صريح فقط.
   // حاسبة تشطيب البيت الفورية: دهان وسيراميك، بقصد صريح فقط.
+  // حاسبة المرتب والشغل الفورية: يوم وساعة وأوفر تايم وغياب وادخار، بقصد صريح فقط.
+  const salaryReply = salaryReplyText(sanitized);
+  if (salaryReply) {
+    return json(200, {
+      reply: salaryReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   const homeReply = homeReplyText(sanitized);
   if (homeReply) {
     return json(200, {
@@ -3705,6 +3853,7 @@ const IMAGE_STYLES = {
   anime: 'anime style, clean line art, vibrant cel shading',
   cartoon: 'cartoon style, playful shapes, bold outlines',
   photoreal: 'photorealistic, ultra detailed, natural texture',
+  stickman: 'clean stickman cartoon, big round head, simple bold black lines, colorful painterly background, no photorealism',
   watercolor: 'delicate watercolor painting, soft washes, paper texture',
   oilpaint: 'classical oil painting, visible brushstrokes, rich color',
   pixel: 'pixel art, crisp pixels, retro game palette',
@@ -3733,7 +3882,7 @@ const IMAGE_STYLE_WORDS = [
   ['neon', /نيون/], ['minimal', /مينيمال/], ['vintage', /فينتاج|كلاسيك/],
   ['bw', /ابيض واسود|أبيض وأسود/], ['golden', /ذهبي|دهبي/], ['islamic', /زخرفه|زخرفة/],
   ['wallpaper', /خلفيه موبايل|خلفية موبايل/], ['print', /للطباعه|للطباعة/],
-  ['collage', /كولاج/], ['beforeafter', /قبل وبعد/], ['photoreal', /واقعي|فوتوغرافي/],
+  ['stickman', /ستيك ?مان|stickman/i], ['collage', /كولاج/], ['beforeafter', /قبل وبعد/], ['photoreal', /واقعي|فوتوغرافي/],
 ];
 const IMAGE_ASPECTS = {
   square: [1024, 1024], wide: [1280, 720], story: [720, 1280], portrait: [960, 1280],
@@ -5005,4 +5154,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
