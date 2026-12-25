@@ -6072,6 +6072,16 @@ async function handleChatRaw(cfg, request) {
       usage: user ? await getUsage(cfg, user.id) : null,
     });
   }
+  // حاسبة الاحتمالات والتباديل والتوافيق الفورية: قبل الهندسة حتى لا
+  // تُقرأ «كرات ملونة» كحجم كرة، وبقصد صريح فقط فلا تخطف تنبؤًا حيًا.
+  const probabilityReply = probabilityReplyText(sanitized);
+  if (probabilityReply) {
+    return json(200, {
+      reply: probabilityReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   // حاسبة الهندسة الفورية: بعد الروماني وقبل الدهان والسيراميك
   // والحاسبة العامة والوحدات حتى لا تُخطف أسئلة الهندسة الصريحة،
   // وبقصد صريح فقط فمسارات الدهان والسيراميك لا تُمس.
@@ -6098,16 +6108,6 @@ async function handleChatRaw(cfg, request) {
   if (algebraReply) {
     return json(200, {
       reply: algebraReply,
-      demo: false,
-      usage: user ? await getUsage(cfg, user.id) : null,
-    });
-  }
-  // حاسبة الاحتمالات والتباديل والتوافيق الفورية: بعد الجبر وقبل
-  // الزكاة والفلوس والحاسبة العامة، وبقصد صريح فقط فلا تخطف تنبؤًا حيًا.
-  const probabilityReply = probabilityReplyText(sanitized);
-  if (probabilityReply) {
-    return json(200, {
-      reply: probabilityReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
