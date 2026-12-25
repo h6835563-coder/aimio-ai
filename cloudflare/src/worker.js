@@ -3589,6 +3589,281 @@ function dateDiffReplyText(messages, now, timeZone) {
   return null;
 }
 
+/* محوّل فروق التوقيت الفوري بين المدن: تحويل ساعة معطاة من مدينة لمدينة
+ * وفرق التوقيت والساعة دلوقتي في مدينة، بمناطق IANA وحساب التوقيت الصيفي
+ * تلقائيًا عبر Intl لتاريخ اليوم أو تاريخ مذكور. قصد صريح فقط حتى لا
+ * يخطف سؤال الساعة المحلي ولا صلاة ولا سفرًا فعليًا ولا أسعارًا. */
+const TZ_CITIES = [
+  ['القاهرة', 'Africa/Cairo', 'القاهرة|قاهرة|cairo|مصر|egypt'],
+  ['الإسكندرية', 'Africa/Cairo', 'الإسكندرية|اسكندرية|alexandria'],
+  ['الرياض', 'Asia/Riyadh', 'الرياض|رياض|riyadh|السعودية|saudi'],
+  ['مكة المكرمة', 'Asia/Riyadh', 'مكة المكرمة|مكة|مكه|mecca|makkah'],
+  ['جدة', 'Asia/Riyadh', 'جدة|جده|jeddah'],
+  ['دبي', 'Asia/Dubai', 'دبي|dubai|الإمارات|الامارات|emirates'],
+  ['أبوظبي', 'Asia/Dubai', 'أبوظبي|ابوظبي|أبو ظبي|ابو ظبي|abu dhabi'],
+  ['الكويت', 'Asia/Kuwait', 'الكويت|مدينة الكويت|kuwait'],
+  ['الدوحة', 'Asia/Qatar', 'الدوحة|دوحة|doha|qatar'],
+  ['بغداد', 'Asia/Baghdad', 'بغداد|baghdad|العراق|iraq'],
+  ['عمّان', 'Asia/Amman', 'عمّان|عمان|amman|الأردن|الاردن|jordan'],
+  ['بيروت', 'Asia/Beirut', 'بيروت|beirut|لبنان|lebanon'],
+  ['دمشق', 'Asia/Damascus', 'دمشق|damascus|سوريا|syria'],
+  ['القدس', 'Asia/Jerusalem', 'القدس|قدس|jerusalem'],
+  ['الخرطوم', 'Africa/Khartoum', 'الخرطوم|خرطوم|khartoum|السودان|sudan'],
+  ['طرابلس', 'Africa/Tripoli', 'طرابلس|tripoli|ليبيا|libya'],
+  ['تونس', 'Africa/Tunis', 'تونس|tunis|tunisia'],
+  ['الجزائر', 'Africa/Algiers', 'الجزائر|الجزاير|algiers|algeria'],
+  ['الرباط', 'Africa/Casablanca', 'الرباط|رباط|rabat|morocco'],
+  ['مسقط', 'Asia/Muscat', 'مسقط|muscat'],
+  ['لندن', 'Europe/London', 'لندن|london|بريطانيا|انجلترا|إنجلترا|britain|england'],
+  ['باريس', 'Europe/Paris', 'باريس|paris|فرنسا|france'],
+  ['برلين', 'Europe/Berlin', 'برلين|berlin|ألمانيا|المانيا|germany'],
+  ['مدريد', 'Europe/Madrid', 'مدريد|madrid|إسبانيا|اسبانيا|spain'],
+  ['روما', 'Europe/Rome', 'روما|rome|إيطاليا|ايطاليا|italy'],
+  ['إسطنبول', 'Europe/Istanbul', 'إسطنبول|اسطنبول|استنبول|istanbul|تركيا|turkey'],
+  ['موسكو', 'Europe/Moscow', 'موسكو|moscow|روسيا|russia'],
+  ['نيويورك', 'America/New_York', 'نيويورك|نيو يورك|new york'],
+  ['لوس أنجلوس', 'America/Los_Angeles', 'لوس أنجلوس|لوس انجلوس|los angeles'],
+  ['شيكاغو', 'America/Chicago', 'شيكاغو|chicago'],
+  ['تورونتو', 'America/Toronto', 'تورونتو|toronto|كندا|canada'],
+  ['ساو باولو', 'America/Sao_Paulo', 'ساو باولو|sao paulo|البرازيل|brazil'],
+  ['طوكيو', 'Asia/Tokyo', 'طوكيو|tokyo|اليابان|japan'],
+  ['بكين', 'Asia/Shanghai', 'بكين|beijing|الصين|china'],
+  ['شنغهاي', 'Asia/Shanghai', 'شنغهاي|shanghai'],
+  ['سيدني', 'Australia/Sydney', 'سيدني|sydney|أستراليا|استراليا|australia'],
+  ['مومباي', 'Asia/Kolkata', 'مومباي|mumbai|الهند|india'],
+  ['دلهي', 'Asia/Kolkata', 'دلهي|delhi|نيودلهي|new delhi'],
+  ['كراتشي', 'Asia/Karachi', 'كراتشي|karachi|باكستان|pakistan'],
+  ['جاكرتا', 'Asia/Jakarta', 'جاكرتا|jakarta|إندونيسيا|اندونيسيا|indonesia'],
+  ['سيول', 'Asia/Seoul', 'سيول|seoul|كوريا|korea'],
+  ['سنغافورة', 'Asia/Singapore', 'سنغافورة|سنغافوره|singapore'],
+  ['بانكوك', 'Asia/Bangkok', 'بانكوك|bangkok|تايلاند|thailand'],
+  ['كوالالمبور', 'Asia/Kuala_Lumpur', 'كوالالمبور|كوالا لمبور|kuala lumpur|ماليزيا|malaysia'],
+  ['جوهانسبرغ', 'Africa/Johannesburg', 'جوهانسبرغ|جوهانسبرج|johannesburg'],
+  ['لاغوس', 'Africa/Lagos', 'لاغوس|lagos|نيجيريا|nigeria'],
+  ['نيروبي', 'Africa/Nairobi', 'نيروبي|nairobi|كينيا|kenya'],
+].map(([name, tz, aliases]) => ({ name, tz, aliases: aliases.split('|') }));
+function tzFindCities(t) {
+  const found = [];
+  for (const city of TZ_CITIES) {
+    for (const alias of city.aliases) {
+      const a = normalizeAr(alias);
+      const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp('(?<![\\u0600-\\u06FFa-z0-9])(?:و|ب|ل)?' + esc + '(?![\\u0600-\\u06FFa-z0-9])', 'g');
+      for (const m of t.matchAll(re)) {
+        found.push({ name: city.name, tz: city.tz, pos: m.index, len: m[0].length });
+      }
+    }
+  }
+  // الأطول أولًا عند نفس الموضع، ثم ترتيب الظهور، بلا تداخل ولا تكرار مدينة
+  found.sort((x, y) => x.pos - y.pos || y.len - x.len);
+  const out = [];
+  for (const f of found) {
+    if (out.some((o) => f.pos < o.pos + o.len && o.pos < f.pos + f.len)) continue;
+    if (out.some((o) => o.name === f.name)) continue;
+    out.push(f);
+  }
+  return out;
+}
+function tzParts(tz, date) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric',
+    hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+  }).formatToParts(date);
+  const o = {};
+  parts.forEach((x) => { o[x.type] = parseInt(x.value, 10); });
+  o.hour %= 24;
+  return o;
+}
+function tzOffsetMin(tz, date) {
+  const o = tzParts(tz, date);
+  return Math.round((Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute) -
+    Math.floor(date.getTime() / 60000) * 60000) / 60000);
+}
+function tzWallInstant(tz, ymd, minutes) {
+  const wallUtc = Date.UTC(ymd.y, ymd.m - 1, ymd.d, 0, minutes);
+  let instant = wallUtc;
+  for (let i = 0; i < 3; i++) instant = wallUtc - tzOffsetMin(tz, new Date(instant)) * 60000;
+  return new Date(instant);
+}
+function tzDiffText(absMin) {
+  const h = Math.floor(absMin / 60), m = absMin % 60;
+  if (!h) return pluralAr(m, 'دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة');
+  const hTxt = h === 1 ? 'ساعة واحدة' : h === 2 ? 'ساعتين'
+    : pluralAr(h, 'ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة');
+  if (!m) return hTxt;
+  if (m === 30) return (h === 1 ? 'ساعة' : hTxt) + ' ونص';
+  return hTxt + ' و' + pluralAr(m, 'دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة');
+}
+function tzDateLabel(ymd) {
+  return AR_WEEKDAYS[new Date(Date.UTC(ymd.y, ymd.m - 1, ymd.d)).getUTCDay()] + ' ' + fmtYmd(ymd);
+}
+function timezoneReplyText(messages, now, timeZone) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 320) return null;
+  let src = westernDigits(raw);
+  src = src.replace(/(\d):(\d)/g, '$1\uE001$2').replace(/(\d)\.(\d)/g, '$1\uE002$2');
+  const t = normalizeAr(src).replace(/\uE001/g, ':').replace(/\uE002/g, '.');
+  if (!t) return null;
+  // لا خطف: صلاة وأذان، هوية، سفر وحجز فعلي، أسعار، صور وفيديو، نوم،
+  // حاسبة تواريخ، طقس، أو سؤال عن مكان مش مدينة (شغل/بيت/مدرسة).
+  if (/(صلاه|اذان|مواقيت|اوقات الصلاه|مين اللي عملك|مين عملك|مين صنعك|انت مين|اسمك ايه|who made|طيران|حجز|احجز|تذكره|تذاكر|رحله|مسافر|هسافر|اسافر|فندق|فيزا|تاشيره|مطار|اقلاع|سعر|اسعار|تكلفه|اشتري|شراء|صوره|صور|فيديو|ارسم|انام|هنام|نوم|اصحي|قيلوله|فاضل كام يوم|كام يوم بين|ايام عمل|الفرق بين \d|تاريخ ميلاد|طقس|درجه الحراره|الجو في|الجو عامل|هتمطر|مطر في)/.test(t)) return null;
+  if (/(الفجر|الظهر|العصر|المغرب|العشاء|الشروق)\s+(امتي|الساعه كام)/.test(t) &&
+      !/الساعه\s*\d/.test(t)) return null;
+  if (/الساعه كام[^.]{0,30}(الشغل|البيت|المدرسه|الجامعه|المكتب|الامتحان|الاجتماع|الماتش|المباراه|الفيلم|الدرس|المحاضره)/.test(t)) return null;
+
+  const when = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const tzRaw = typeof timeZone === 'string' ? timeZone.trim() : '';
+  const userTz = (tzRaw === 'UTC' || (tzRaw !== '' && validTimeZone(tzRaw, '') === tzRaw)) ? tzRaw : '';
+  const cities = tzFindCities(t);
+  const mineWord = /(عندي|بتوقيتي|توقيتي|عندنا)/.test(t);
+
+  const period = '(بعد الضهر|بعد الظهر|صباحا|الصبح|فجرا|الفجر|ظهرا|الضهر|الظهر|عصرا|العصر|مغربا|المغرب|مساء|المسا|بالليل|ليلا|الليل|am|pm)';
+  const clockRe = new RegExp(
+    '(?:الساعه\\s*(\\d{1,2})(?::(\\d{2}))?(?!\\d)\\s*(ونص|وربع|الا ربع)?\\s*' + period + '?' +
+    '|(\\d{1,2}):(\\d{2})(?!\\d)\\s*' + period + '?' +
+    '|(?<!\\d)(\\d{1,2})(?!\\d)\\s*(ونص|وربع)?\\s*' + period + ')');
+  const cm = t.match(clockRe);
+  let clockMin = null, clockPos = -1, clockAssumed = false;
+  if (cm) {
+    const hRaw = Number(cm[1] || cm[5] || cm[8]);
+    const mRaw = Number(cm[2] || cm[6] || 0);
+    const frac = cm[3] || cm[9] || '';
+    const per = cm[4] || cm[7] || cm[10] || '';
+    if (hRaw > 23 || mRaw > 59 || (per && hRaw > 12)) {
+      if (/(بتوقيت|تبقي|فرق التوقيت|حول)/.test(t)) {
+        return 'حاضر يا حبيبي ♥️ الساعة اللي كتبتها مش مظبوطة، اكتبها زي 3 العصر أو 15:00 وقولي من مدينة إيه لمدينة إيه وأحولها على طول.';
+      }
+      return null;
+    }
+    let h = hRaw, mins = mRaw;
+    if (frac === 'ونص') mins = 30;
+    else if (frac === 'وربع') mins = 15;
+    else if (frac === 'الا ربع') mins = -15;
+    if (/(صباحا|الصبح|فجرا|الفجر|am)/.test(per)) { if (h === 12) h = 0; }
+    else if (/(بالليل|ليلا|الليل)/.test(per)) { if (h === 12) h = 0; else if (h >= 5) h += 12; }
+    else if (per) { if (h !== 12) h += 12; }
+    else if (h >= 1 && h <= 12) clockAssumed = true;
+    clockMin = ((h * 60 + mins) % 1440 + 1440) % 1440;
+    clockPos = cm.index;
+  }
+
+  const diffIntent = /(فرق التوقيت|فارق التوقيت|فرق الساعات|فرق الوقت|الفرق في التوقيت|متقدمه? عن|متاخره? عن|مين متقدم|مين متاخر|time difference|time zone difference)/.test(t) ||
+    (cities.length >= 2 && /(الفرق بين|فرق بين)/.test(t) && /(كام ساعه|ساعات|توقيت)/.test(t));
+  const nowIntent = (/(الساعه كام|كام الساعه|الوقت كام|الساعه دلوقتي|الوقت دلوقتي|what time is it|current time)/.test(t) ||
+    /(?:الوقت|الساعه|توقيت) .{0,25}(?:كام|ايه)(?:\s|$)/.test(t)) &&
+    (cities.length >= 1 || /(?:في|at|in)\s+\S+/.test(t));
+  const convertWord = /(تبقي|يعني كام|الساعه كام|كام الساعه|حول|حوّل|بتوقيت|convert)/.test(t) ||
+    (cities.length >= 2 && /\btime\b/.test(t));
+  const convertIntent = clockMin !== null && convertWord &&
+    (cities.length >= 2 || (cities.length === 1 && (mineWord || convertWord)));
+  const genericIntent = /(فروق التوقيت|منطقه زمنيه|مناطق زمنيه|timezone|time zone)/.test(t);
+  if (!diffIntent && !nowIntent && !convertIntent && !genericIntent) return null;
+  // سؤال الساعة المحلي الصريح من غير مدينة يفضل لرد التاريخ والساعة.
+  if (nowIntent && !cities.length && !diffIntent && !convertIntent &&
+      /(عندي|هنا|دلوقتي بس|النهارده)/.test(t) && !/(?:في|at|in)\s+(?!عندي|هنا)\S+/.test(t)) return null;
+
+  const askCities = 'حاضر يا حبيبي ♥️ قولي المدينة أو المدينتين باسم واضح وأحسب على طول. مثال: الساعة 3 العصر بتوقيت القاهرة تبقى كام في لندن، أو فرق التوقيت بين القاهرة ودبي كام ساعة.';
+  const dstNote = 'الحساب على تاريخ اليوم ده، والتوقيت الصيفي ممكن يغيّر الفرق في تواريخ تانية.';
+
+  // 1) تحويل ساعة معطاة من مدينة لمدينة
+  if (convertIntent) {
+    let source = null, target = null;
+    const mine = userTz ? { name: 'عندك', tz: userTz, pos: t.search(/(عندي|بتوقيتي|توقيتي|عندنا)/) } : null;
+    if (cities.length >= 2) {
+      [source, target] = [cities[0], cities[1]];
+      // «في لندن الساعة كام لما تكون 3 في القاهرة»: الهدف قبل الساعة والمصدر بعدها
+      if (cities[0].pos < clockPos && cities[1].pos > clockPos &&
+          /(كام|تبقي)/.test(t.slice(0, clockPos)) && !/بتوقيت/.test(t)) {
+        [source, target] = [cities[1], cities[0]];
+      }
+    } else if (cities.length === 1 && mineWord) {
+      if (!mine) {
+        return 'حاضر يا حبيبي ♥️ توقيتك مش واصلني، قولي اسم مدينتك وأحول منها على طول. مثال: الساعة 3 العصر بتوقيت القاهرة تبقى كام في لندن.';
+      }
+      // «الساعة كام عندي لما تكون 3 في لندن» عكس «3 عندي تبقى كام في لندن»
+      if (mine.pos < clockPos && cities[0].pos > clockPos && /(كام|تبقي)/.test(t.slice(0, clockPos))) {
+        source = cities[0]; target = mine;
+      } else { source = mine; target = cities[0]; }
+    } else {
+      return askCities;
+    }
+    // تاريخ مذكور إن وجد، وإلا النهارده في مدينة المصدر
+    const dates = parseDatesIn(t).filter((d) => !d.invalid);
+    let ymd = dates.length ? dates[0] : null;
+    if (!ymd) {
+      const names = Object.keys(AR_MONTHS).sort((a, b) => b.length - a.length)
+        .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+      const ym = t.match(new RegExp('(?<!\\d)(\\d{1,2})\\s+(' + names + ')(?!\\s+\\d{4})'));
+      if (ym) {
+        const cur = tzParts(source.tz, when);
+        ymd = validYmd(cur.year, AR_MONTHS[ym[2]], Number(ym[1]));
+      }
+    }
+    if (!ymd) {
+      const p = tzParts(source.tz, when);
+      ymd = validYmd(p.year, p.month, p.day);
+    }
+    const instant = tzWallInstant(source.tz, ymd, clockMin);
+    const tp = tzParts(target.tz, instant);
+    const targetYmd = validYmd(tp.year, tp.month, tp.day);
+    const dayDiff = Math.round((Date.UTC(targetYmd.y, targetYmd.m - 1, targetYmd.d) -
+      Date.UTC(ymd.y, ymd.m - 1, ymd.d)) / 86400000);
+    const dayTxt = dayDiff === 1 ? ' تاني يوم' : dayDiff === -1 ? ' اليوم اللي قبله'
+      : dayDiff > 1 ? ` بعد ${dayDiff} أيام` : dayDiff < -1 ? ` قبلها بـ${-dayDiff} أيام` : '';
+    const diffMin = tzOffsetMin(target.tz, instant) - tzOffsetMin(source.tz, instant);
+    const nm = (n) => (n === 'عندك' ? 'توقيتك' : n);
+    const subj = (n, fem, masc) => (n === 'عندك' ? 'توقيتك ' + masc : n + ' ' + fem);
+    const diffTxt = diffMin === 0 ? 'والمدينتين على نفس التوقيت في التاريخ ده'
+      : diffMin > 0 ? `${subj(target.name, 'متقدمة', 'متقدم')} عن ${nm(source.name)} بـ${tzDiffText(diffMin)}`
+      : `${subj(target.name, 'متأخرة', 'متأخر')} عن ${nm(source.name)} بـ${tzDiffText(-diffMin)}`;
+    const srcTxt = source.name === 'عندك' ? 'عندك' : 'بتوقيت ' + source.name;
+    const tgtTxt = target.name === 'عندك' ? 'عندك' : 'في ' + target.name;
+    const assumed = clockAssumed
+      ? ' وخد بالك إني حاسب الساعة زي ما كتبتها من غير صباحًا أو مساءً، لو قصدك العصر أو بالليل قولي وأظبطها.' : '';
+    return `حاضر يا حبيبي ♥️ الساعة ${travelFmtClock(clockMin)} ${srcTxt} يوم ${tzDateLabel(ymd)} تبقى ${travelFmtClock(tp.hour * 60 + tp.minute)}${dayTxt} ${tgtTxt}، و${diffTxt}. ${dstNote}${assumed}`;
+  }
+
+  // 2) فرق التوقيت بين مدينتين (أو بين مدينة وتوقيت المستخدم)
+  if (diffIntent) {
+    let a = cities[0] || null, b = cities[1] || null;
+    if (a && !b && mineWord) {
+      if (!userTz) {
+        return 'حاضر يا حبيبي ♥️ توقيتك مش واصلني، قولي اسم مدينتك وأحسب الفرق على طول. مثال: فرق التوقيت بين القاهرة ودبي كام ساعة.';
+      }
+      b = { name: 'عندك', tz: userTz };
+    }
+    if (!a || !b) return askCities;
+    const diffMin = tzOffsetMin(b.tz, when) - tzOffsetMin(a.tz, when);
+    const pa = tzParts(a.tz, when), pb = tzParts(b.tz, when);
+    const clocks = `دلوقتي الساعة ${travelFmtClock(pa.hour * 60 + pa.minute)} في ${a.name} و${travelFmtClock(pb.hour * 60 + pb.minute)} ${b.name === 'عندك' ? 'عندك' : 'في ' + b.name}`;
+    if (diffMin === 0) {
+      return `حاضر يا حبيبي ♥️ ${a.name} و${b.name} على نفس التوقيت بالظبط النهارده، الفرق صفر، و${clocks}. ${dstNote}`;
+    }
+    const ahead = diffMin > 0 ? b : a, behind = diffMin > 0 ? a : b;
+    const behindName = behind.name === 'عندك' ? 'توقيتك' : behind.name;
+    return `حاضر يا حبيبي ♥️ فرق التوقيت بين ${a.name} و${b.name} هو ${tzDiffText(Math.abs(diffMin))}، و${ahead.name} متقدمة عن ${behindName}، و${clocks}. ${dstNote}`;
+  }
+
+  // 3) الساعة دلوقتي في مدينة
+  if (nowIntent) {
+    if (!cities.length) return askCities;
+    const city = cities[0];
+    const p = tzParts(city.tz, when);
+    const ymd = validYmd(p.year, p.month, p.day);
+    let extra = '';
+    if (userTz && userTz !== city.tz) {
+      const diffMin = tzOffsetMin(city.tz, when) - tzOffsetMin(userTz, when);
+      extra = diffMin === 0 ? '، وهي على نفس توقيتك بالظبط'
+        : diffMin > 0 ? `، و${city.name} متقدمة عن توقيتك بـ${tzDiffText(diffMin)}`
+        : `، و${city.name} متأخرة عن توقيتك بـ${tzDiffText(-diffMin)}`;
+    }
+    return `حاضر يا حبيبي ♥️ الساعة دلوقتي ${travelFmtClock(p.hour * 60 + p.minute)} في ${city.name}، والنهارده هناك ${tzDateLabel(ymd)}${extra}.`;
+  }
+
+  // 4) قصد توقيت عام ببيانات ناقصة: سؤال قصير واحد بمثال
+  return askCities;
+}
+
 /* قاطع دائرة لكل isolate: المزود المستنفد يُتخطى مؤقتًا حتى لا يبطئ كل رد. */
 const providerCooldownUntil = new Map();
 function providerCoolingDown(id) {
@@ -3979,6 +4254,16 @@ async function handleChatRaw(cfg, request) {
   if (isPrayerQuestion(sanitized)) {
     return json(200, {
       reply: prayerReplyText(sanitized, data && data.city, clientNowDate(data)),
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // محوّل فروق التوقيت بين المدن: قبل سؤال الساعة المحلي حتى لا يبتلع
+  // «الساعة كام في طوكيو»، وبقصد صريح فقط فالسؤال المحلي يمر للي بعده.
+  const timezoneReply = timezoneReplyText(sanitized, clientNowDate(data), data && data.timezone);
+  if (timezoneReply) {
+    return json(200, {
+      reply: timezoneReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -5829,4 +6114,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
