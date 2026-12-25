@@ -1999,6 +1999,215 @@ function loanReplyText(messages) {
   return `حاضر يا حبيبي ♥️ مبلغ ${M(amount)} بعائد مركب ${P(perRate)} ${monthlyRate ? 'شهريًا' : 'سنويًا'} لمدة ${durTxt}: هيبقى حوالي ${M(fv)}، يعني عائد حوالي ${M(fv - amount)}، بشرط العائد يفضل ثابت ويتراكم على المبلغ.`;
 }
 
+/* محوّل مقاسات الملابس والأحذية الفوري: حذاء رجالي/نسائي/أطفال
+ * EU وUS وUK وطول القدم بالسم، وملابس S إلى 3XL بأرقام EU/US/UK،
+ * ومن طول القدم أو محيط الصدر/الوسط لمقاس تقريبي. جداول قياسية
+ * تقريبية محلية على السيرفر فقط، والمقاس يختلف بين الماركات فكل رد
+ * ينبّه أن قياس القدم أو الجسم أدق. قصد صريح فقط (مقاس/حذاء/ملابس/
+ * طول قدم/محيط) حتى لا يخطف سعرًا أو شراءً أو طلب منتج أو صورة أو
+ * هوية أو صلاة أو وزنًا وطولًا عامًا أو نصيحة موضة، ولا أسعار ولا
+ * منتجات مخترعة هنا أبدًا. */
+function sizeReplyText(messages) {
+  const raw = lastUserText(messages);
+  if (!raw || raw.length > 280) return null;
+  let src = westernDigits(raw).replace(/٫/g, '.');
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
+  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  // لا خطف: سعر/شراء/طلب/صورة/هوية/صلاة/موضة/مقاسات غير ملابس وأحذية
+  if (/(بكام|سعر|اسعار|اشتري|شراء|اطلب|اوردر|طلب منتج|عايز اطلب|صوره|صور|ارسم|فيديو|مين اللي عملك|مين عملك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|البس ايه|البس اي|يليق عليا|يليق على|موضه|شيك|ستايل|تنسيق الوان|خصم|تخفيض|عرض خاص|لينك|رابط الشراء|متوفر عندك|عندك مقاس|فيه مقاس|شاشه|موبايل|تلفزيون|خاتم|مقاس الورق|ورق a4|مقاس السرير|مقاس المرتبه)/.test(t)) return null;
+  const shoeWord = /(حذاء|جزمه|كوتشي|شوز|صندل|شبشب|سنيكر|بوت)/.test(t);
+  const clothesWord = /(ملابس|هدوم|تيشرت|تي شيرت|قميص|بنطلون|فستان|بلوزه|جاكيت|هودي|سويت شيرت|عبايه|جيبه|شورت|بدله|بلوفر|ترنج)/.test(t);
+  const sizeWord = /(مقاس|مقاسات|سايز|size)/.test(t);
+  const footWord = /(طول القدم|طول قدمي|قدمي طولها|رجلي طولها|طول رجلي|طول الرجل)/.test(t);
+  const chestWord = /(محيط الصدر|محيط صدري|صدري محيطه|مقاس الصدر)/.test(t);
+  const waistWord = /(محيط الوسط|محيط الخصر|محيط وسطي|محيط خصري|وسطي محيطه|خصري محيطه|مقاس الوسط|مقاس الخصر)/.test(t);
+  if (!shoeWord && !clothesWord && !sizeWord && !footWord && !chestWord && !waistWord) return null;
+  const kids = /(اطفال|طفل|طفله|ابني|بنتي|للصغير|صغيرين)/.test(t);
+  const female = /(نسائي|نسايي|حريمي|ستاتي|بناتي|للبنات|للسيدات|امراه|ستات|بنات)/.test(t);
+  const male = /(رجالي|للرجال|رجال|شبابي|للشباب|ولادي)/.test(t);
+  const gender = kids ? 'kids' : female ? 'women' : male ? 'men' : null;
+  const genderAr = { men: 'الرجالي', women: 'النسائي', kids: 'الأطفال' };
+  const F = (v) => {
+    const r = Math.round(Number(v) * 10) / 10;
+    return Number.isInteger(r) ? String(r) : String(r);
+  };
+  const shoeNote = 'تنبيه: دي مقاسات تقريبية والمقاس بيختلف بين الماركات، وقياس طول القدم بالسم أدق قبل ما تطلب.';
+  const clothesNote = 'تنبيه: دي مقاسات تقريبية والمقاس بيختلف بين الماركات وقصّة اللبس، وقياس محيط الجسم بالسم أدق قبل ما تطلب.';
+  // جداول أحذية قياسية تقريبية: [EU, US, UK, طول القدم سم]
+  const SHOE = {
+    men: [[38.5, 6, 5.5, 24.1], [39, 6.5, 6, 24.5], [40, 7, 6.5, 25], [40.5, 7.5, 7, 25.4], [41, 8, 7.5, 25.7], [42, 8.5, 8, 26.2], [42.5, 9, 8.5, 26.7], [43, 9.5, 9, 27.1], [44, 10, 9.5, 27.5], [44.5, 10.5, 10, 27.9], [45, 11, 10.5, 28.3], [45.5, 11.5, 11, 28.8], [46, 12, 11.5, 29.2], [47, 12.5, 12, 29.6], [47.5, 13, 12.5, 30], [48.5, 14, 13.5, 30.9], [49.5, 15, 14.5, 31.8]],
+    women: [[35, 4.5, 2, 22], [35.5, 5, 2.5, 22.4], [36, 5.5, 3, 22.9], [36.5, 6, 3.5, 23.3], [37.5, 6.5, 4, 23.7], [38, 7, 4.5, 24.1], [38.5, 7.5, 5, 24.5], [39, 8, 5.5, 24.9], [40, 8.5, 6, 25.4], [40.5, 9, 6.5, 25.7], [41, 9.5, 7, 26.2], [42, 10, 7.5, 26.7], [43, 11, 8.5, 27.5], [44, 12, 9.5, 28.3]],
+    kids: [[25, '8C', 7.5, 15.2], [26, '9C', 8.5, 15.8], [27, '10C', 9.5, 16.5], [28, '11C', 10.5, 17.2], [29, '12C', 11.5, 17.8], [30, '12.5C', 12, 18.5], [31, '13C', 12.5, 19.1], [32, '1Y', 13.5, 19.8], [33, '1.5Y', 1, 20.4], [34, '2.5Y', 2, 21.1], [35, '3.5Y', 3, 21.7]],
+  };
+  // جداول ملابس تقريبية: حرف، EU، US، UK، محيط صدر سم، محيط وسط سم
+  const CLOTHES = {
+    men: [
+      { l: 'XS', eu: '44', us: '34', uk: '34', chest: [82, 87], waist: [66, 73] },
+      { l: 'S', eu: '46', us: '36', uk: '36', chest: [88, 93], waist: [74, 79] },
+      { l: 'M', eu: '48-50', us: '38-40', uk: '38-40', chest: [94, 101], waist: [80, 86] },
+      { l: 'L', eu: '52', us: '42-44', uk: '42-44', chest: [102, 109], waist: [87, 94] },
+      { l: 'XL', eu: '54', us: '46-48', uk: '46-48', chest: [110, 117], waist: [95, 104] },
+      { l: '2XL', eu: '56', us: '50-52', uk: '50-52', chest: [118, 127], waist: [105, 114] },
+      { l: '3XL', eu: '58', us: '54-56', uk: '54-56', chest: [128, 137], waist: [115, 124] },
+    ],
+    women: [
+      { l: 'XS', eu: '34', us: '2', uk: '6', chest: [76, 81], waist: [58, 62] },
+      { l: 'S', eu: '36', us: '4-6', uk: '8-10', chest: [82, 87], waist: [63, 67] },
+      { l: 'M', eu: '38', us: '8-10', uk: '12', chest: [88, 93], waist: [68, 72] },
+      { l: 'L', eu: '40-42', us: '12-14', uk: '14-16', chest: [94, 101], waist: [73, 79] },
+      { l: 'XL', eu: '44', us: '16-18', uk: '18-20', chest: [102, 109], waist: [80, 87] },
+      { l: '2XL', eu: '46-48', us: '20-22', uk: '22-24', chest: [110, 119], waist: [88, 96] },
+      { l: '3XL', eu: '50', us: '24-26', uk: '26-28', chest: [120, 129], waist: [97, 106] },
+    ],
+  };
+  const numNear = (re) => {
+    const m = t.match(re);
+    if (!m) return null;
+    let v = Number(m[1]);
+    if (Number.isInteger(v) && /(ونص|ونصف)/.test(t.slice(m.index, m.index + m[0].length + 8))) v += 0.5;
+    return Number.isFinite(v) ? v : null;
+  };
+  const shoeLine = (g, row) =>
+    `الحذاء ${genderAr[g]} EU ${F(row[0])} يعادل تقريبًا US ${row[1]} وUK ${F(row[2])}، وطول القدم المناسب حوالي ${F(row[3])} سم`;
+  const nearestShoe = (g, idx, v, tol) => {
+    let best = null;
+    for (const row of SHOE[g]) {
+      const rv = Number(String(row[idx]).replace(/[CY]/g, ''));
+      if (!Number.isFinite(rv)) continue;
+      const d = Math.abs(rv - v);
+      if (!best || d < best.d) best = { row, d };
+    }
+    return best && best.d <= tol ? best.row : null;
+  };
+
+  // طول القدم بالسم أو البوصة لمقاس حذاء
+  if (footWord) {
+    let v = numNear(/(?:طول القدم|طول قدمي|قدمي طولها|رجلي طولها|طول رجلي|طول الرجل)\s*(?:هو|هي|يساوي)?\s*(\d+(?:\.\d+)?)/)
+      ?? numNear(/(\d+(?:\.\d+)?)\s*(?:سم|سنتيمتر|بوصه|انش|inch|cm)/);
+    if (v === null) return null;
+    const inch = /(بوصه|انش|inch)/.test(t) || (v <= 13 && !/(سم|سنتيمتر|cm)/.test(t));
+    const cm = inch ? v * 2.54 : v;
+    if (!(cm >= 12 && cm <= 33)) return null;
+    const gs = gender ? [gender] : cm < 22.5 ? ['kids', 'women'] : ['men', 'women'];
+    const lines = gs.map((g) => {
+      const row = nearestShoe(g, 3, cm, 1.2);
+      return row ? shoeLine(g, row) : null;
+    }).filter(Boolean);
+    if (!lines.length) return null;
+    return `طول قدم ${F(cm)} سم${inch ? ` (${F(v)} بوصة)` : ''} أقرب مقاس له: ${lines.join('؛ و')}. ${shoeNote}`;
+  }
+
+  // محيط الصدر و/أو الوسط بالسم أو البوصة لمقاس ملابس تقريبي
+  if (chestWord || waistWord) {
+    const grab = (words) => numNear(new RegExp(`(?:${words})\\s*(?:هو|هي|يساوي)?\\s*(\\d+(?:\\.\\d+)?)`))
+      ?? numNear(/(\d+(?:\.\d+)?)\s*(?:سم|سنتيمتر|بوصه|انش|inch|cm)/);
+    let chest = chestWord ? grab('محيط الصدر|محيط صدري|صدري محيطه|مقاس الصدر') : null;
+    let waist = waistWord ? grab('محيط الوسط|محيط الخصر|محيط وسطي|محيط خصري|وسطي محيطه|خصري محيطه|مقاس الوسط|مقاس الخصر') : null;
+    const inch = /(بوصه|انش|inch)/.test(t);
+    if (inch) { if (chest) chest *= 2.54; if (waist) waist *= 2.54; }
+    const sane = (v) => v !== null && v >= 45 && v <= 170;
+    if (!sane(chest) && !sane(waist)) return null;
+    if (!sane(chest)) chest = null;
+    if (!sane(waist)) waist = null;
+    const pick = (g) => {
+      let idx = -1;
+      const find = (key, v) => CLOTHES[g].findIndex((r) => v <= r[key][1] + 1);
+      if (chest !== null) idx = Math.max(idx, find('chest', chest));
+      if (waist !== null) idx = Math.max(idx, find('waist', waist));
+      if (idx < 0) idx = CLOTHES[g].length - 1;
+      const r = CLOTHES[g][idx];
+      return `الملابس ${genderAr[g]} مقاس ${r.l} تقريبًا، ويعادل EU ${r.eu} وUS ${r.us} وUK ${r.uk}`;
+    };
+    const meas = [chest !== null ? `محيط صدر ${F(chest)} سم` : null,
+      waist !== null ? `محيط وسط ${F(waist)} سم` : null].filter(Boolean).join(' و');
+    const gs = gender && gender !== 'kids' ? [gender] : ['men', 'women'];
+    return `${meas} يناسبه: ${gs.map(pick).join('؛ و')}. ولو المقاس بين مقاسين خد الأكبر لو بتحب اللبس واسع. ${clothesNote}`;
+  }
+
+  // مقاس ملابس بالحرف: S/M/L/XL/2XL/3XL أو بالعربي سمول/ميديم/لارج
+  const letterAr = [['3XL', /(تريبل اكس|تلاته اكس|ثلاثه اكس)/], ['2XL', /(دبل اكس|اكسين لارج|اتنين اكس)/],
+    ['XL', /(اكس لارج|اكس لارچ)/], ['XS', /(اكس سمول)/], ['S', /(سمول)/],
+    ['M', /(ميديم|ميديام)/], ['L', /(لارج|لارچ)/]];
+  let letter = null;
+  for (const [l, re] of letterAr) if (re.test(t)) { letter = l; break; }
+  if (!letter && (sizeWord || clothesWord)) {
+    const m = t.match(/\b(3xl|2xl|xxxl|xxl|xl|xs|s|m|l)\b/);
+    if (m) letter = { xxxl: '3XL', xxl: '2XL' }[m[1]] || m[1].toUpperCase();
+  }
+  if (letter && (sizeWord || clothesWord || /(يعادل|تحويل|حوّل|حول)/.test(t))) {
+    const line = (g) => {
+      const r = CLOTHES[g].find((x) => x.l === letter);
+      return `مقاس ${letter} ${genderAr[g]} يعادل تقريبًا EU ${r.eu} وUS ${r.us} وUK ${r.uk}، ويناسب محيط صدر حوالي ${r.chest[0]} إلى ${r.chest[1]} سم ومحيط وسط حوالي ${r.waist[0]} إلى ${r.waist[1]} سم`;
+    };
+    const gs = gender && gender !== 'kids' ? [gender] : ['men', 'women'];
+    return `${gs.map(line).join('؛ و')}. ${clothesNote}`;
+  }
+
+  // النظام المذكور صراحة: EU/US/UK أو أوروبي/أمريكي/بريطاني
+  const sysWord = { eu: '(?:eu|اوروبي)', us: '(?:us|امريكي)', uk: '(?:uk|بريطاني|انجليزي)' };
+  // النظام هو الملاصق للرقم فعلًا، لا مجرد ذكر نظام آخر في السؤال
+  // مثل «US 10 يعادل أوروبي كام» فالنظام هنا أمريكي.
+  let system = null;
+  let systemAt = Infinity;
+  for (const sys of ['eu', 'us', 'uk']) {
+    const m = t.match(new RegExp(`${sysWord[sys]}\\s*\\d|\\d\\s*${sysWord[sys]}`));
+    if (m && m.index < systemAt) { system = sys; systemAt = m.index; }
+  }
+  if (!system) {
+    if (/\beu\b|اوروبي/.test(t)) system = 'eu';
+    else if (/\bus\b|امريكي/.test(t)) system = 'us';
+    else if (/\buk\b|بريطاني|انجليزي/.test(t)) system = 'uk';
+  }
+  const valueFor = (sys) => numNear(new RegExp(`${sysWord[sys]}\\s*(\\d+(?:\\.\\d+)?)`))
+    ?? numNear(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${sysWord[sys]}`))
+    ?? numNear(/(?:مقاس|سايز)\s*(?:حذاء|جزمه|كوتشي|ملابس|رجالي|نسائي|حريمي|اطفال)?\s*(\d+(?:\.\d+)?)/)
+    ?? numNear(/(?:حذاء|جزمه|كوتشي|ملابس|تيشرت|قميص|بنطلون|فستان|بلوزه)\s*(?:رجالي|نسائي|حريمي|اطفال)?\s*(?:مقاس)?\s*(\d+(?:\.\d+)?)/);
+
+  // مقاس ملابس رقمي بنظام صريح وسياق ملابس واضح: فستان نسائي US 8
+  if (clothesWord && !shoeWord && system) {
+    const v = valueFor(system);
+    if (v !== null) {
+      const gs = gender && gender !== 'kids' ? [gender] : ['men', 'women'];
+      const lines = [];
+      for (const g of gs) {
+        const r = CLOTHES[g].find((x) => {
+          const parts = String(x[system]).split('-').map(Number);
+          return v >= parts[0] && v <= (parts[1] ?? parts[0]);
+        });
+        if (r) lines.push(`الملابس ${genderAr[g]} ${system.toUpperCase()} ${F(v)} تعادل تقريبًا مقاس ${r.l}، وEU ${r.eu} وUS ${r.us} وUK ${r.uk}`);
+      }
+      if (lines.length) return `${lines.join('؛ و')}. ${clothesNote}`;
+      return null;
+    }
+  }
+
+  // مقاس حذاء رقمي: بنظام صريح، أو رقم أوروبي واضح مع مقاس/حذاء
+  let shoeSystem = system;
+  let shoeValue = system ? valueFor(system) : null;
+  if (shoeValue === null && (shoeWord || sizeWord)) {
+    const v = numNear(/(?:مقاس|سايز)\s*(?:حذاء|جزمه|كوتشي)?\s*(?:رجالي|نسائي|حريمي|اطفال)?\s*(\d+(?:\.\d+)?)/)
+      ?? numNear(/(?:حذاء|جزمه|كوتشي|شوز)\s*(?:رجالي|نسائي|حريمي|اطفال)?\s*(?:مقاس)?\s*(\d+(?:\.\d+)?)/);
+    if (v !== null && v >= 24 && v <= 50) { shoeSystem = 'eu'; shoeValue = v; }
+  }
+  if (shoeValue !== null && shoeSystem && (shoeWord || sizeWord || system)) {
+    const idx = { eu: 0, us: 1, uk: 2 }[shoeSystem];
+    const tol = shoeSystem === 'eu' ? 0.6 : 0.26;
+    let gs;
+    if (gender) gs = [gender];
+    else if (shoeSystem === 'eu' && shoeValue >= 44.5) gs = ['men'];
+    else if (shoeSystem === 'eu' && shoeValue <= 35.5) gs = ['women', 'kids'];
+    else gs = ['men', 'women'];
+    const lines = gs.map((g) => {
+      const row = nearestShoe(g, idx, shoeValue, tol);
+      return row ? shoeLine(g, row) : null;
+    }).filter(Boolean);
+    if (!lines.length) return null;
+    const assumed = !system ? 'افترضت إنه مقاس حذاء أوروبي EU، ولو قصدك ملابس أو نظام تاني قولي. ' : '';
+    return `${assumed}${lines.join('؛ و')}. ${shoeNote}`;
+  }
+  return null;
+}
+
 /* حاسبة الزكاة الفورية: زكاة المال (ربع العشر 2.5٪) مع النصاب بسعر
  * جرام الذهب الذي يكتبه المستخدم (لا سعر ذهب حي مخترع هنا)، وزكاة
  * الذهب بالجرام، وخصم الدين من الصافي، وزكاة الفطر بقيمة الفرد التي
@@ -6366,6 +6575,16 @@ async function handleChatRaw(cfg, request) {
       usage: user ? await getUsage(cfg, user.id) : null,
     });
   }
+  // محوّل مقاسات الملابس والأحذية الفوري: قبل القروض والفلوس
+  // والحاسبة العامة حتى لا تُقرأ المقاسات كأرقام مجردة، وبقصد صريح فقط.
+  const sizeReply = sizeReplyText(sanitized);
+  if (sizeReply) {
+    return json(200, {
+      reply: sizeReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
   // حاسبة القروض والفايدة المركبة والادخار الفورية: قبل حاسبة
   // الفلوس حتى لا يُقرأ القسط بفايدة كتقسيط عادي، وبقصد صريح فقط.
   const loanReply = loanReplyText(sanitized);
@@ -8095,4 +8314,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
