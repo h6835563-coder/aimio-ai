@@ -7343,9 +7343,9 @@ async function handleChatRaw(cfg, request, parsed) {
 /* ---------------- إنشاء الصور والفيديو ----------------
  * المستخدم يختار نوع الوسائط فقط؛ المزود والنموذج تلقائيان خلف
  * الكواليس. لا وسائط وهمية، والحصة لا تُخصم عند فشل المزود. */
-async function parseMediaRequest(cfg, request, kind) {
+async function parseMediaRequest(cfg, request, kind, opts) {
   const ip = clientIp(request);
-  if (await rateLimited(cfg, 'media', ip, MEDIA_RATE_LIMIT)) {
+  if (!(opts && opts.skipRateLimit) && await rateLimited(cfg, 'media', ip, MEDIA_RATE_LIMIT)) {
     return { error: json(429, { error: 'طلبات وسائط كتير في وقت قصير. حاول تاني.' }) };
   }
   const user = await sessionUser(cfg, request);
@@ -7414,6 +7414,25 @@ async function reserveMediaQuota(cfg, ctx, kind) {
       await refundGuestMedia(cfg, ctx.ip, field);
     },
   };
+}
+
+/* فحص حد الوسائط اليومي بلا خصم: يُستخدم قبل قبول مهمة خلفية حتى لا
+ * يبان طلب فوق الحد مقبولًا ثم يفشل بصمت في الخلفية. الخصم الفعلي
+ * الذرّي يفضل في reserveMediaQuota وقت التنفيذ. */
+async function mediaQuotaExhausted(cfg, ctx, kind) {
+  if (ctx.byok || !cfg.db) return false;
+  const field = kind === 'image' ? 'images' : 'videos';
+  const limit = kind === 'image' ? cfg.imageDailyLimit : cfg.videoDailyLimit;
+  try {
+    if (ctx.user) {
+      const usage = await getUsage(cfg, ctx.user.id);
+      return Boolean(usage && usage[field] && usage[field].remaining <= 0);
+    }
+    const row = await cfg.db.prepare(
+      `SELECT ${field} AS value FROM guest_usage WHERE ip = ? AND date = ?`)
+      .bind(ctx.ip, todayKey(cfg)).first();
+    return Boolean(row && row.value >= limit);
+  } catch { return false; }
 }
 
 function mediaProviderError(e, kind, byok, usage) {
@@ -8732,12 +8751,25 @@ async function handleMediaJobCreate(cfg,request,kind,execCtx){
   }
   const bodyText=await request.clone().text().catch(()=>'{}');
   let body={}; try{body=JSON.parse(bodyText);}catch{}
-  const user=await sessionUser(cfg,request).catch(()=>null);
+  // تحقق فوري قبل قبول المهمة: وصف فاضي/طويل، تسجيل دخول مطلوب،
+  // وسائط متوقفة، أو حد يومي خلص — كلها ترجع بخطأ واضح دلوقتي،
+  // مش 202 وهمي يفشل بصمت في الخلفية. بلا خصم حد معدل هنا؛
+  // التنفيذ الخلفي يعيد التحقق ويخصم مرة واحدة كما كان.
+  const ctx=await parseMediaRequest(cfg,request.clone(),kind,{skipRateLimit:true});
+  if(ctx.error)return ctx.error;
+  if(await mediaQuotaExhausted(cfg,ctx,kind)){
+    const limit=kind==='image'?cfg.imageDailyLimit:cfg.videoDailyLimit;
+    const label=kind==='image'?'صورك':'فيديوهاتك';
+    const unit=kind==='image'?'صورة':'فيديو';
+    return json(429,{error:`وصلت لحد ${label} النهاردة (${limit} ${unit}). حدك بيتجدد بكرة.`,
+      usage:ctx.user?await getUsage(cfg,ctx.user.id):null});
+  }
+  const user=ctx.user;
   const jobId=crypto.randomUUID(); const now=Date.now();
   await cfg.db.prepare(`INSERT INTO media_jobs (id,user_id,kind,chat_id,prompt,status,created_at,updated_at)
     VALUES (?,?,?,?,?,'queued',?,?)`).bind(jobId,user?user.id:null,kind,
     typeof body.chatId==='string'?body.chatId.slice(0,80):null,
-    typeof body.prompt==='string'?body.prompt.slice(0,500):'',now,now).run();
+    ctx.prompt.slice(0,500),now,now).run();
   const task=runMediaJob(cfg,jobId,kind,request);
   if(execCtx&&typeof execCtx.waitUntil==='function')execCtx.waitUntil(task);
   else task.catch(()=>{});
