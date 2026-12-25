@@ -243,7 +243,7 @@ body.chat-locked #capsule{opacity:.55}
 
 <div id="voiceScreen" hidden role="dialog" aria-modal="true" aria-label="محادثة صوتية مع AIMO">
 <div class="vs-top"><img src="icon.png" alt=""><div><b>AIMO AI</b><small>محادثة صوتية</small></div></div>
-<div class="vs-stage"><div id="vsOrb" aria-hidden="true"></div><div id="vsStatus" aria-live="polite">أنا سامعك حبيبي ♥️</div></div>
+<div class="vs-stage"><div id="vsOrb" aria-hidden="true"></div><div id="vsStatus" aria-live="polite">أنا سامعك</div></div>
 <div class="vs-bottom"><button type="button" id="vsClose" title="إغلاق المحادثة الصوتية" aria-label="إغلاق المحادثة الصوتية">✕</button><button type="button" id="vsMute" title="كتم الميكروفون" aria-label="كتم الميكروفون" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path class="vs-slash" d="M3 3l18 18" hidden/></svg></button><div class="vs-capsule"><input id="vsInput" placeholder="اكتب أو اتكلم..." autocomplete="off" aria-label="اكتب رسالتك في المحادثة الصوتية"><button type="button" id="vsPlus" title="إرفاق ملف أو صورة" aria-label="إرفاق ملف أو صورة">+</button></div></div>
 </div>
 <div class="composer-wrap">
@@ -267,7 +267,7 @@ body.chat-locked #capsule{opacity:.55}
 </div>
 <input type="file" id="cameraFile" accept="image/*" capture="environment" hidden><input type="file" id="imagesFile" accept="image/*" hidden><input type="file" id="videosFile" accept="video/*" hidden><input type="file" id="file" accept=".txt,.md,.pdf,.csv,.tsv,.json,.xml,.srt,.vtt,.ics,.log,image/*,video/*,audio/*" hidden>
 <script>
-window.AimoChunks=["c00-5316ae97c5.js", "c01-930c9fc4b1.js", "c02-c84ccc4098.js", "c03-5f6f2e7071.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-5655c5350b.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AIMO AI، أنشأني وطوّرني أحمد مصطفى.'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;function start(){if(started)return;started=true;var left=window.AimoChunks.length;if(!left){window.__aimoResolve(true);return;}window.AimoChunks.forEach(function(name){var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){if(--left===0){window.__aimoResolve(true);try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=s.onload;r.onerror=function(){if(--left===0)window.__aimoResolve(false);};document.head.appendChild(r);};document.head.appendChild(s);});}['pointerdown','keydown','focusin','touchstart'].forEach(function(ev){document.addEventListener(ev,start,{once:true,capture:true,passive:true});});function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200});else setTimeout(start,60);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
+window.AimoChunks=["c00-5316ae97c5.js", "c01-930c9fc4b1.js", "c02-c84ccc4098.js", "c03-5f6f2e7071.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-fa1e254588.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AIMO AI، أنشأني وطوّرني أحمد مصطفى.'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;function start(){if(started)return;started=true;var left=window.AimoChunks.length;if(!left){window.__aimoResolve(true);return;}window.AimoChunks.forEach(function(name){var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){if(--left===0){window.__aimoResolve(true);try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=s.onload;r.onerror=function(){if(--left===0)window.__aimoResolve(false);};document.head.appendChild(r);};document.head.appendChild(s);});}['pointerdown','keydown','focusin','touchstart'].forEach(function(ev){document.addEventListener(ev,start,{once:true,capture:true,passive:true});});function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200});else setTimeout(start,60);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
 </script>
 <script>
 (function (root, factory) {
@@ -1133,10 +1133,10 @@ voiceScreen.classList.toggle('muted',!!state.muted);
 vsMute.setAttribute('aria-pressed',state.muted?'true':'false');
 vsMute.title=state.muted?'شيل كتم الميكروفون':'كتم الميكروفون';
 const slash=vsMute.querySelector('.vs-slash');if(slash){if(state.muted)slash.removeAttribute('hidden');else slash.setAttribute('hidden','');}
-if(state.muted)vsStatus.innerHTML='الميكروفون مكتوم<small>شيل الكتم عشان أكلمك حبيبي ♥️</small>';
+if(state.muted)vsStatus.innerHTML='الميكروفون مكتوم<small>شيل الكتم عشان أكلمك</small>';
 else if(state.speaking)vsStatus.innerHTML='AIMO بيكلمك...<small>اسمعني، وبعدها هسمعك على طول</small>';
 else if(state.transcript)vsStatus.textContent='«'+state.transcript+'»';
-else vsStatus.textContent='أنا سامعك حبيبي ♥️';
+else vsStatus.textContent='أنا سامعك';
 }
 function vsAnimate(){
 clearInterval(vsLevelTimer);
@@ -1170,7 +1170,7 @@ vsMute.onclick=()=>{if(window.AimioVoice&&AimioVoice.setMuted)vsPaint({muted:Aim
 document.getElementById('vsPlus').onclick=()=>document.getElementById('file').click();
 vsInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&vsInput.value.trim()){input.value=vsInput.value.trim();vsInput.value='';syncComposer();document.getElementById('f').requestSubmit();}});
 voiceSend.onclick=()=>{
-if(generating){stopGeneration('تمام حبيبي ♥️ وقفت الرد. اكتب اللي بعده وأنا معاك.');input.focus();return;}
+if(generating){stopGeneration('تمام وقفت الرد. اكتب اللي بعده وأنا معاك.');input.focus();return;}
 if(input.value.trim()){document.getElementById('f').requestSubmit();return;}
 openVoiceScreen();
 };
@@ -1433,7 +1433,7 @@ imgOptions=Object.assign({},window.AimioImageStudio?AimioImageStudio.parseOption
 const localModes=['transparent','filter','rotate','crop'];
 if(window.__aimoAttachedImageUrl&&localModes.includes(imgOptions.editMode)){
 try{const localUrl=await localImageEdit(imgOptions.editMode);
-if(localUrl){bubble.innerHTML='عدّلتها لك على الجهاز حبيبي ♥️<img class="media-out" alt="صورة معدلة" src="'+localUrl+'"><a class="media-dl" download="aimo-edited.png" href="'+localUrl+'">تنزيل الصورة</a>';return 'عدّلتها لك حبيبي ♥️';}}catch(e){}
+if(localUrl){bubble.innerHTML='عدّلتها لك على الجهاز<img class="media-out" alt="صورة معدلة" src="'+localUrl+'"><a class="media-dl" download="aimo-edited.png" href="'+localUrl+'">تنزيل الصورة</a>';return 'عدّلتها لك';}}catch(e){}
 }
 }
 const mediaBody={prompt};
@@ -1442,23 +1442,23 @@ mediaBody.videoOptions=Object.assign({},parsed,window.__aimoVideoOptions||{});
 mediaBody.videoOptions.features=[...new Set([...(parsed.features||[]),...((window.__aimoVideoOptions||{}).features||[])])];}
 if(kind==='image'){mediaBody.options=imgOptions;
 if(window.__aimoAttachedImageUrl&&imgOptions.editMode)mediaBody.imageDataUrl=await attachedImageDataUrl();}
-bubble.innerHTML='<div class="circle"></div><div>'+(kind==='image'?'برسم صورتك حبيبي ♥️':'بصنع فيديوك بالصوت حبيبي ♥️')+'</div>';
+bubble.innerHTML='<div class="circle"></div><div>'+(kind==='image'?'برسم صورتك':'بصنع فيديوك بالصوت')+'</div>';
 const res=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(mediaBody),signal});
 const data=await res.json().catch(()=>null);
 if(kind==='image'){
-if(!res.ok||!data||!data.image||!data.image.dataUrl)throw new Error((data&&data.error)||'تعذّر إنشاء الصورة دلوقتي حبيبي ♥️ حاول تاني.');
-bubble.innerHTML=(data.verified===false?'الصورة جاهزة حبيبي ♥️ شوفها وقولي لو عايز تعديل':'دي صورتك حبيبي ♥️')+'<img class="media-out" alt="صورة AIMO" src="'+data.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+data.image.dataUrl+'">تنزيل الصورة</a>';return 'دي صورتك حبيبي ♥️';
+if(!res.ok||!data||!data.image||!data.image.dataUrl)throw new Error((data&&data.error)||'تعذّر إنشاء الصورة دلوقتي حاول تاني.');
+bubble.innerHTML=(data.verified===false?'الصورة جاهزة شوفها وقولي لو عايز تعديل':'دي صورتك')+'<img class="media-out" alt="صورة AIMO" src="'+data.image.dataUrl+'"><a class="media-dl" download="aimo-image" href="'+data.image.dataUrl+'">تنزيل الصورة</a>';return 'دي صورتك';
 }
-if(!res.ok||!data||!data.jobId)throw new Error((data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي حبيبي ♥️ حاول تاني.');
+if(!res.ok||!data||!data.jobId)throw new Error((data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي حاول تاني.');
 for(let i=0;i<90;i++){
 await new Promise(r=>setTimeout(r,4000));
-bubble.innerHTML='<div class="circle"></div><div>الفيديو بيتصنع حبيبي ♥️ ثواني ويجهز بالصوت</div>';
+bubble.innerHTML='<div class="circle"></div><div>الفيديو بيتصنع ثواني ويجهز بالصوت</div>';
 const sr=await fetch('/api/video/status?id='+encodeURIComponent(data.jobId),{signal});
 const sd=await sr.json().catch(()=>null);
 if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){
 const hasAudio=Boolean(sd.audio&&sd.audio.dataUrl);
-bubble.innerHTML='ده فيديوك بالصوت حبيبي ♥️<video class="media-out aimio-video" controls playsinline src="'+sd.video.dataUrl+'"></video>'+
-(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+sd.audio.dataUrl+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div><a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a> <a class="media-dl" download="aimo-voice.wav" href="'+sd.audio.dataUrl+'">تنزيل الصوت</a>':'<div>'+(sd.audioError||'تعذّر توليد الصوت دلوقتي حبيبي ♥️')+'</div><a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>');
+bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline src="'+sd.video.dataUrl+'"></video>'+
+(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+sd.audio.dataUrl+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div><a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a> <a class="media-dl" download="aimo-voice.wav" href="'+sd.audio.dataUrl+'">تنزيل الصوت</a>':'<div>'+(sd.audioError||'تعذّر توليد الصوت دلوقتي')+'</div><a class="media-dl" download="aimo-video.mp4" href="'+sd.video.dataUrl+'">تنزيل الفيديو</a>');
 const vid=bubble.querySelector('.aimio-video'),aud=bubble.querySelector('.aimio-video-audio');
 if(vid&&aud){
 const sync=()=>{if(Math.abs(aud.currentTime-vid.currentTime)>0.35)aud.currentTime=vid.currentTime;};
@@ -1470,11 +1470,11 @@ vid.addEventListener('ratechange',()=>{aud.playbackRate=vid.playbackRate;});
 vid.addEventListener('volumechange',()=>{aud.volume=vid.volume;aud.muted=vid.muted;});
 vid.addEventListener('ended',()=>{aud.pause();aud.currentTime=0;});
 }
-return hasAudio?'ده فيديوك بالصوت حبيبي ♥️':'ده فيديوك حبيبي ♥️';}
-if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر إنشاء الفيديو دلوقتي حبيبي ♥️ حاول تاني.');
+return hasAudio?'ده فيديوك بالصوت':'ده فيديوك';}
+if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر إنشاء الفيديو دلوقتي حاول تاني.');
 }
-throw new Error('الفيديو لسه بيتصنع حبيبي ♥️ جرّب تاني بعد شوية.');
-}catch(e){if(e&&e.name==='AbortError')throw e;if(kind==='image'&&fallbackSvg){bubble.innerHTML='دي صورتك حبيبي ♥️ رسمتها لك على طول'+fallbackSvg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fallbackSvg)+'">تنزيل الصورة</a>';return 'دي صورتك حبيبي ♥️';}if(kind==='video'&&localVideo&&window.AimioVideoEngine){try{bubble.innerHTML='ده فيديوك حبيبي ♥️ عملته لك على الجهاز بمشاهد متحركة وتعليق صوتي';await AimioVideoEngine.makeVideo(localVideo,bubble);return 'ده فيديوك حبيبي ♥️';}catch(err){}}bubble.textContent=e.message||'تعذّر إنشاء الوسائط دلوقتي حبيبي ♥️';return bubble.textContent;}
+throw new Error('الفيديو لسه بيتصنع جرّب تاني بعد شوية.');
+}catch(e){if(e&&e.name==='AbortError')throw e;if(kind==='image'&&fallbackSvg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+fallbackSvg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fallbackSvg)+'">تنزيل الصورة</a>';return 'دي صورتك';}if(kind==='video'&&localVideo&&window.AimioVideoEngine){try{bubble.innerHTML='ده فيديوك عملته لك على الجهاز بمشاهد متحركة وتعليق صوتي';await AimioVideoEngine.makeVideo(localVideo,bubble);return 'ده فيديوك';}catch(err){}}bubble.textContent=e.message||'تعذّر إنشاء الوسائط دلوقتي';return bubble.textContent;}
 }
 document.getElementById('f').onsubmit=async e=>{
 e.preventDefault();
@@ -1511,7 +1511,7 @@ if(mySeq!==genSeq)return;
 let r;
 if(apiReply){r={reply:apiReply,svg:local.svg,video:local.video,app:local.app,action:local.action,format:local.format,voiceProfile:local.voiceProfile};}
 else if(local.reply){r={reply:local.reply,svg:local.svg,video:local.video,app:local.app,action:local.action,format:local.format,voiceProfile:local.voiceProfile};}
-else{r={reply:'معلش حبيبي ♥️ النت مش متاح دلوقتي، جرّب تاني لما يرجع.'};}
+else{r={reply:'معلش النت مش متاح دلوقتي، جرّب تاني لما يرجع.'};}
 wait.remove();genWait=null; if(r.voiceProfile&&window.AimioVoice&&AimioVoice.setVoiceProfile)AimioVoice.setVoiceProfile(r.voiceProfile); const bubble=add('ai',r.reply);
 if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',r.reply);else store.addMessage('ai',r.reply);
 const patch={};['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(session[k]!==undefined)patch[k]=session[k];});
@@ -1527,7 +1527,7 @@ AimioFiles.exportConversation(conv?conv.messages:[],r.format||'txt',conv?conv.ti
 }catch(err){
 if(mySeq===genSeq&&!(err&&err.name==='AbortError')){
 let fb='';try{fb=(AimioCore.reply(msg,{session,text:attachedText})||{}).reply||'';}catch(e2){}
-const text=fb||'أنا معاك حبيبي ♥️ حصلت لخبطة لحظية، اكتب رسالتك تاني وأنا أرد عليك على طول.';
+const text=fb||'أنا معاك حصلت لخبطة لحظية، اكتب رسالتك تاني وأنا أرد عليك على طول.';
 if(genWait){genWait.remove();genWait=null;}
 add('ai',text);if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',text);else store.addMessage('ai',text);renderDrawer();
 }
@@ -1640,13 +1640,13 @@ topMenu.hidden=true;dotsBtn.setAttribute('aria-expanded','false');
 const c=store.active();
 if(action==='share'){
 const text=chatText();
-try{if(navigator.share){await navigator.share({title:'AIMO AI',text,url:location.href});toast('تمت المشاركة حبيبي ♥️');}
+try{if(navigator.share){await navigator.share({title:'AIMO AI',text,url:location.href});toast('تمت المشاركة');}
 else if(navigator.clipboard){await navigator.clipboard.writeText(text+'\n'+location.href);toast('نسخت الدردشة والرابط، الصقهم في أي مكان للمشاركة ♥️');}
 else toast('المشاركة مش متاحة على الجهاز ده، انسخ الرابط من شريط العنوان.');}
 catch(e){if(e&&e.name!=='AbortError')toast('مقدرتش أكمل المشاركة، جرّب تاني.');}
 }
 else if(action==='pin'){
-if(!c||!c.messages.length){toast('ابدأ دردشة الأول عشان تثبتها حبيبي ♥️');return;}
+if(!c||!c.messages.length){toast('ابدأ دردشة الأول عشان تثبتها');return;}
 const p=store.togglePin(c.id);renderDrawer();toast(p.pinned?'ثبتّ الدردشة دي فوق محادثاتك 📌':'شلت تثبيت الدردشة.');
 }
 else if(action==='lock'){
@@ -1706,7 +1706,7 @@ const txt=document.getElementById('accountText'),box=document.getElementById('ac
 if(aimioUser){gb.innerHTML='';txt.textContent='دردشاتك بتتحفظ على حسابك، وهتلاقيها لما تسجل دخول تاني.';
 box.innerHTML='<div class="account-user">'+(aimioUser.picture?'<img alt="" src="'+aimioUser.picture+'">':'')+'<div><b></b><p></p></div></div><button class="account-btn" id="logoutBtn" type="button">تسجيل الخروج</button>';
 box.querySelector('b').textContent=aimioUser.name||'حسابي';box.querySelector('p').textContent=aimioUser.email||'';
-document.getElementById('logoutBtn').onclick=async()=>{await syncState(true);await fetch('/api/auth/logout',{method:'POST'}).catch(()=>{});aimioUser=null;lastSynced='';paintAccount();toast('سجلت خروجك حبيبي ♥️ دردشاتك محفوظة على حسابك.');};}
+document.getElementById('logoutBtn').onclick=async()=>{await syncState(true);await fetch('/api/auth/logout',{method:'POST'}).catch(()=>{});aimioUser=null;lastSynced='';paintAccount();toast('سجلت خروجك دردشاتك محفوظة على حسابك.');};}
 else{box.innerHTML='';txt.textContent='سجّل دخولك بجوجل عشان دردشاتك تتحفظ على حسابك وتلاقيها لما تسجل تاني.';}
 }
 async function initAccount(){
@@ -1720,8 +1720,8 @@ const sc=document.createElement('script');sc.src='https://accounts.google.com/gs
 sc.onload=()=>{try{google.accounts.id.initialize({client_id:cfg.googleClientId,callback:async resp=>{
 const r=await fetch('/api/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:resp.credential})});
 const d=await r.json().catch(()=>null);
-if(r.ok&&d&&d.user){aimioUser=d.user;paintAccount();await loadAccountState();toast('أهلًا بيك حبيبي ♥️ دردشاتك دلوقتي على حسابك.');}
-else toast('مقدرتش أكمل تسجيل الدخول، جرّب تاني حبيبي ♥️');
+if(r.ok&&d&&d.user){aimioUser=d.user;paintAccount();await loadAccountState();toast('أهلًا بيك دردشاتك دلوقتي على حسابك.');}
+else toast('مقدرتش أكمل تسجيل الدخول، جرّب تاني');
 }});
 google.accounts.id.renderButton(document.getElementById('googleBtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'ar'});}catch(e){}};
 document.head.appendChild(sc);
