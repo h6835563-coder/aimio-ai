@@ -2179,6 +2179,174 @@ function fuelReplyText(messages) {
   }
   return null;
 }
+// حاسبة وقت السفر الفورية: وقت من مسافة وسرعة (مع استراحة ووقت وصول
+// من ساعة تحرك)، وسرعة من مسافة ووقت، ومسافة من سرعة ووقت، وبيس
+// الجري/المشي. قصد صريح فقط حتى لا تخطف حجز طيران/قطر أو زحمة حية
+// أو خرائط أو بنزين، ولا تخترع بيانات حية.
+function travelDurationMinutes(s) {
+  let total = 0, found = false, rest = ' ' + s + ' ';
+  const phrases = [
+    [/ساعتين\s*ونص/, 150], [/ساعتين\s*وربع/, 135], [/ساعه\s*ونص/, 90],
+    [/ساعه\s*وربع/, 75], [/ساعه\s*واحده/, 60], [/نص\s*ساعه/, 30],
+    [/ربع\s*ساعه/, 15], [/تلت\s*ساعه/, 20], [/ساعتين/, 120], [/دقيقتين/, 2],
+  ];
+  for (const [re, v] of phrases) {
+    if (re.test(rest)) { total += v; found = true; rest = rest.replace(re, ' '); }
+  }
+  let m = rest.match(/(\d+(?:\.\d+)?)\s*(?:ساعات|ساعه)(?:\s*و\s*(نص|ربع))?/);
+  if (m) {
+    total += Number(m[1]) * 60 + (m[2] === 'نص' ? 30 : m[2] === 'ربع' ? 15 : 0);
+    found = true; rest = rest.replace(m[0], ' ');
+  }
+  m = rest.match(/(?:لمده|مده|في|خلال)\s*ساعه(?!\s*\d)/);
+  if (m) { total += 60; found = true; rest = rest.replace(m[0], ' '); }
+  m = rest.match(/(\d+(?:\.\d+)?)\s*(?:دقائق|دقايق|دقيقه)/);
+  if (m) { total += Number(m[1]); found = true; }
+  return found ? total : null;
+}
+function travelFmtDuration(min) {
+  const total = Math.round(min);
+  const h = Math.floor(total / 60), m = total % 60;
+  const minPart = m === 1 ? 'دقيقة واحدة' : m === 2 ? 'دقيقتين'
+    : m >= 3 && m <= 10 ? `${m} دقائق` : `${m} دقيقة`;
+  if (h === 0) return minPart;
+  const hourPart = h === 1 ? 'ساعة واحدة' : h === 2 ? 'ساعتين'
+    : h >= 3 && h <= 10 ? `${h} ساعات` : `${h} ساعة`;
+  return m === 0 ? hourPart : `${hourPart} و${minPart}`;
+}
+function travelFmtClock(minOfDay) {
+  const total = Math.round(minOfDay) % 1440;
+  const h24 = Math.floor(total / 60), m = total % 60;
+  const label = h24 >= 4 && h24 < 6 ? 'الفجر' : h24 >= 6 && h24 < 12 ? 'الصبح'
+    : h24 === 12 ? 'الظهر' : h24 >= 13 && h24 < 15 ? 'بعد الظهر'
+    : h24 >= 15 && h24 < 18 ? 'العصر' : h24 >= 18 && h24 < 20 ? 'المغرب' : 'بالليل';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}${m ? ':' + String(m).padStart(2, '0') : ''} ${label}`;
+}
+function travelReplyText(messages) {
+  // الصفحة قد تضيف سياقًا موثوقًا بعد سؤال المستخدم؛ الحساب على السؤال نفسه فقط.
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 300) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2'); // 7,5 كيلو
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
+  src = src.replace(/(\d{1,2}):(\d{2})/g, '$1\uE001$2'); // حماية ساعة التحرك 8:30
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
+  const t = normalizeAr(src).replace(/\u066b/g, '.').replace(/\uE001/g, ':');
+  // لا خطف: حجز/مواعيد طيران وقطر، زحمة حية وخرائط، بنزين، صور وفيديو،
+  // هوية، صلاة، مرتب، أسعار، نت وتحميل.
+  if (/(طيران|طياره|طائره|قطر|قطار|حجز|تذكره|تذاكر|خرائط|خرايط|اتجاهات|بنزين|سولار|تفويله|صوره|فيديو|ارسم|مين اللي عملك|مين عملك|مين صنعك|صلاه|اذان|مواقيت|مرتب|راتب|سعر|بكام|تكلفه|انترنت|تحميل|ميجا|جيجا|كيلو وات|وزني|سعرات)/.test(t)) return null;
+  if (/(زحمه|الطريق عامل|الطريق زحمه)/.test(t) && /(دلوقتي|النهارده|الان|حاليا|عامل ايه)/.test(t)) return null;
+
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+
+  const speed = num(/(?:بسرعه|سرعتي|سرعته|السرعه|سرعه)\s*(?:حوالي|تقريبا)?\s*(\d+(?:\.\d+)?)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:كيلو|كم)\s*(?:في الساعه|\/ساعه|بالساعه)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*كم\/س(?![اعه])/);
+  let distance = num(/(\d+(?:\.\d+)?)\s*(?:كيلو متر|كيلومتر|كيلو|كم)(?!\s*(?:في الساعه|لكل|\/))/)
+    ?? num(/(?:مشوار|مسافه|طريق|قطعت|مشيت|جريت|بجري|همشي|سافرت|هسافر)\s*(?:حوالي|تقريبا)?\s*(\d+(?:\.\d+)?)(?!\d)(?!\s*(?:ساعات|ساعه|دقائق|دقايق|دقيقه|متر))/);
+  if (!sane(distance, 20000)) {
+    const meters = num(/(?<!كيلو )(\d+(?:\.\d+)?)\s*متر(?!\s*في الثانيه)/);
+    distance = sane(meters, 200000) ? meters / 1000 : null;
+  }
+  if (!sane(distance, 20000)) distance = null;
+  const spd = sane(speed, 400) ? speed : null;
+
+  // استراحة اختيارية تنضاف للإجمالي والوصول، وتتشال من نص المدة.
+  let work = t, breakMin = null;
+  const breakMatch = t.match(/(?:استراحه|هرتاح|ارتاح|راحه|بريك|وقفه|هقف|هنقف|نقف)\s*(?:لمده|مده)?\s*(?:\d+(?:\.\d+)?\s*(?:ساعات|ساعه|دقائق|دقايق|دقيقه)|ساعتين ونص|ساعتين وربع|ساعتين|ساعه ونص|ساعه وربع|ساعه واحده|نص ساعه|ربع ساعه|دقيقتين)/);
+  if (breakMatch) {
+    breakMin = travelDurationMinutes(breakMatch[0]);
+    if (breakMin !== null && breakMin > 720) breakMin = null;
+    work = work.replace(breakMatch[0], ' ');
+  }
+  // ساعة التحرك لحساب الوصول، وتتشال من نص المدة.
+  let depMin = null;
+  const period = '(الصبح|صباحا|الفجر|فجرا|الضهر|ظهرا|بعد الضهر|العصر|عصرا|المغرب|مغربا|مساء|بالليل|ليلا|الليل)?';
+  const depMatch = work.match(new RegExp(`(?:هتحرك|اتحركت|اتحرك|هطلع|طلعت|هبدأ|هبدا|ابدا|التحرك|الانطلاق|هنطلق|هسافر|سافرت|همشي|هروح)\\s*(?:من\\s*)?(?:الساعه\\s*)?(\\d{1,2})(?!\\d)(?::(\\d{2}))?(?!\\s*(?:كيلو|كم|متر))\\s*${period}`))
+    ?? (/(هتحرك|اتحرك|هطلع|هسافر|همشي|هروح|التحرك|الانطلاق)/.test(work)
+      ? work.match(new RegExp(`الساعه\\s*(\\d{1,2})(?!\\d)(?::(\\d{2}))?\\s*${period}`)) : null);
+  if (depMatch) {
+    let h = Number(depMatch[1]);
+    const mm = depMatch[2] ? Number(depMatch[2]) : 0;
+    const per = depMatch[3] || '';
+    if (h <= 23 && mm <= 59) {
+      if (h <= 12 && /(الضهر|ظهرا|بعد الضهر|العصر|عصرا|المغرب|مغربا|مساء|بالليل|ليلا|الليل)/.test(per)) {
+        h = h === 12 ? (/(بالليل|ليلا|الليل)/.test(per) ? 0 : 12) : h + 12;
+      } else if (h === 12 && /(الصبح|صباحا|الفجر|فجرا)/.test(per)) h = 0;
+      depMin = h * 60 + mm;
+      work = work.replace(depMatch[0], ' ');
+    }
+  }
+  let durationMin = travelDurationMinutes(work);
+  if (durationMin !== null && (durationMin <= 0 || durationMin > 4320)) durationMin = null;
+
+  const paceIntent = /(بيس|pace|لكل كيلو|لكل كم|دقيقه لكل|دقائق لكل|دقايق لكل)/.test(t);
+  const timeAsk = /(هياخد قد ايه|ياخد قد ايه|هياخد وقت|ياخد وقت|وقت المشوار|مده المشوار|المشوار قد ايه|هوصل امتي|هاوصل امتي|الوصول امتي|كام ساعه|قد ايه وقت|الوقت قد ايه|هياخد كام|ياخد كام)/.test(t);
+  const speedAsk = /(سرعتي كام|سرعته كام|السرعه كام|متوسط السرعه|احسب السرعه|السرعه قد ايه|سرعتي قد ايه)/.test(t);
+  const distanceAsk = /(همشي قد ايه|امشي قد ايه|هقطع قد ايه|اقطع قد ايه|المسافه كام|المسافه قد ايه|همشي كام|هقطع كام|هوصل لكام|هاوصل لكام|امشي كام)/.test(t);
+  const genericCalc = /(احسب|حساب)/.test(t) && /(سرعه|مسافه|مشوار|وقت|مده)/.test(t);
+  const travelWord = /(مشوار|سفر|هسافر|طريق|مسافه|قطعت|مشيت|سافرت|ماشي|همشي|هسوق|سايق|بجري|جريت|بمشي|عربيه|سياره)/.test(t);
+
+  // 1) بيس الجري/المشي: دقائق لكل كيلو، بكلمة بيس/لكل كيلو صريحة فقط.
+  if (paceIntent) {
+    if (distance !== null && durationMin !== null) {
+      const pace = durationMin / distance;
+      let paceMin = Math.floor(pace), paceSec = Math.round((pace - paceMin) * 60);
+      if (paceSec === 60) { paceMin += 1; paceSec = 0; }
+      const paceTxt = paceMin === 0 ? `${paceSec} ثانية لكل كيلو`
+        : `${travelFmtDuration(paceMin)}${paceSec ? ` و${paceSec} ثانية` : ''} لكل كيلو`;
+      return `حاضر يا حبيبي ♥️ ${F(distance)} كيلو في ${travelFmtDuration(durationMin)} يبقى البيس حوالي ${paceTxt}، يعني سرعتك حوالي ${F(distance / (durationMin / 60))} كم في الساعة.`;
+    }
+    return 'حاضر يا حبيبي ♥️ قولي جريت أو مشيت كام كيلو وفي وقت قد إيه، وأحسب لك البيس لكل كيلو على طول. مثال: بجري 10 كيلو في 50 دقيقة البيس كام.';
+  }
+  // 2) سرعة من مسافة ووقت.
+  if (distance !== null && durationMin !== null &&
+      (speedAsk || genericCalc || /(قطعت|مشيت|جريت|سافرت|خلصت)/.test(t))) {
+    return `حاضر يا حبيبي ♥️ ${F(distance)} كيلو في ${travelFmtDuration(durationMin)} يبقى متوسط سرعتك حوالي ${F(distance / (durationMin / 60))} كم في الساعة.`;
+  }
+  // 3) مسافة من سرعة ووقت.
+  if (spd !== null && durationMin !== null &&
+      (distanceAsk || genericCalc || /(ماشي|همشي|هسوق|سايق|بمشي|بجري)/.test(t))) {
+    return `حاضر يا حبيبي ♥️ ماشي بسرعة ${F(spd)} كم في الساعة لمدة ${travelFmtDuration(durationMin)} يبقى هتمشي حوالي ${F(spd * durationMin / 60)} كيلو.`;
+  }
+  // 4) وقت من مسافة وسرعة، مع استراحة وساعة وصول اختيارية.
+  if (distance !== null && spd !== null &&
+      (timeAsk || depMin !== null || breakMin !== null || genericCalc || travelWord)) {
+    const driveMin = distance / spd * 60;
+    const totalMin = driveMin + (breakMin || 0);
+    let txt = `حاضر يا حبيبي ♥️ مشوار ${F(distance)} كيلو بسرعة ${F(spd)} كم في الساعة ياخد حوالي ${travelFmtDuration(driveMin)} سواقة`;
+    if (breakMin !== null) txt += `، ومع استراحة ${travelFmtDuration(breakMin)} يبقى الإجمالي حوالي ${travelFmtDuration(totalMin)}`;
+    if (depMin !== null) {
+      const arr = depMin + totalMin;
+      const days = Math.floor(arr / 1440);
+      txt += `، ولو اتحركت ${travelFmtClock(depMin)} توصل حوالي ${travelFmtClock(arr)}${days === 1 ? ' تاني يوم' : days > 1 ? ` بعد ${days} أيام` : ''} تقريبًا`;
+    }
+    return txt + '. وده حساب على السرعة اللي قلتها، والوقت الحقيقي بيختلف حسب الزحمة والراحات.';
+  }
+  // 5) قصد صريح وبيانات ناقصة: سؤال قصير واحد بدل الاختراع.
+  if (timeAsk && (distance !== null || spd !== null)) {
+    return distance === null
+      ? 'حاضر يا حبيبي ♥️ قولي المسافة كام كيلو وأحسب لك وقت المشوار على طول.'
+      : 'حاضر يا حبيبي ♥️ قولي هتمشي بسرعة كام كم في الساعة وأحسب لك وقت المشوار على طول.';
+  }
+  if (speedAsk && (distance !== null || durationMin !== null)) {
+    return distance === null
+      ? 'حاضر يا حبيبي ♥️ قولي قطعت كام كيلو وأحسب لك متوسط سرعتك على طول.'
+      : 'حاضر يا حبيبي ♥️ قولي قطعت المسافة دي في وقت قد إيه وأحسب لك متوسط سرعتك على طول.';
+  }
+  if (distanceAsk && (spd !== null || durationMin !== null)) {
+    return spd === null
+      ? 'حاضر يا حبيبي ♥️ قولي هتمشي بسرعة كام كم في الساعة وأحسب لك المسافة على طول.'
+      : 'حاضر يا حبيبي ♥️ قولي هتمشي لمدة قد إيه وأحسب لك المسافة على طول.';
+  }
+  if (genericCalc && (distance !== null || spd !== null || durationMin !== null)) {
+    return 'حاضر يا حبيبي ♥️ قولي المسافة بالكيلو والسرعة كم في الساعة أو الوقت، وأحسب لك اللي ناقص على طول. مثال: مشوار 300 كيلو بسرعة 100 هياخد قد إيه.';
+  }
+  return null;
+}
 // حاسبة استهلاك الكهرباء الفورية: قدرة الجهاز بالوات × ساعات التشغيل
 // والأيام = كيلو وات ساعة، وتكلفة بسعر كيلو وات يكتبه المستخدم (لا سعر
 // شريحة حي مخترع)، وفرق قراءتي عداد، وقدرة من فولت × أمبير.
@@ -3407,6 +3575,16 @@ async function handleChatRaw(cfg, request) {
   if (fuelReply) {
     return json(200, {
       reply: fuelReply,
+      demo: false,
+      usage: user ? await getUsage(cfg, user.id) : null,
+    });
+  }
+  // حاسبة وقت السفر الفورية: وقت وسرعة ومسافة وبيس واستراحة ووصول،
+  // بقصد صريح فقط حتى لا تخطف حجزًا أو زحمة حية أو خرائط.
+  const travelReply = travelReplyText(sanitized);
+  if (travelReply) {
+    return json(200, {
+      reply: travelReply,
       demo: false,
       usage: user ? await getUsage(cfg, user.id) : null,
     });
@@ -5154,4 +5332,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, homeReplyText, salaryReplyText, assistantsReplyText, hijriReplyText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, buildProviders, videoNarrationText, videoPromptWithAudio, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
