@@ -23649,6 +23649,218 @@ return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
 <script>
 (function (root, factory) {
 if (typeof module === 'object' && module.exports) module.exports = factory();
+else root.AimioTableTennis = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function digits(s) {
+return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+}
+function norm(s) {
+return digits(s).replace(/(٬|,)(?=\d{3}\b)/g, '').replace(/(٫)/g, '.')
+.replace(/[ً-ٰٟـ]/g, '')
+.replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+.replace(/[؟?!.،,؛:«»"'()[\]]/g, ' ')
+.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function int(x) { return Math.round(x).toLocaleString('ar-EG'); }
+function num(x) {
+var r = Math.round(x * 100) / 100;
+return r.toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+}
+function grab(t, re) { var m = t.match(re); return m ? parseFloat(m[1]) : null; }
+var CONCEPTS = [
+['التوب سبين|دوران علوي|topspin', 'التوب سبين Topspin 🏓',
+'ضربة بدوران علوي: المضرب بيتحرك من تحت لفوق ويمسح الكورة، فبتنزل بسرعة على الطاولة وبتقفز لقدام بعد ما تخبط.\n' +
+'هو سلاح الهجوم الأساسي، لأنه بيخليك تضرب بقوة والكورة ما تطيرش بره.'],
+['الباك سبين|دوران سفلي|backspin|الشوب|chop.*طاوله', 'الباك سبين والشوب 🏓',
+'دوران سفلي بيخلي الكورة تبطأ وتطفو، والخصم لو ردها بمضرب مقفول هتقع في الشبك.\n' +
+'الشوب Chop هو النسخة الدفاعية البعيدة عن الطاولة، وبيترد عليه بالتوب سبين برفع الكورة من تحت.'],
+['السايد سبين|دوران جانبي|sidespin', 'السايد سبين Sidespin 🏓',
+'دوران جانبي بيخلي الكورة تنحرف في الهوا وتقفز على جنب بعد الخبطة، وبيستخدم كتير في الإرسال لخداع المستقبل.\n' +
+'الرد الصح: عوّض الانحراف بزاوية المضرب عكس اتجاه الدوران.'],
+['الفليك|flick.*طاوله|banana flick', 'الفليك Flick 🏓',
+'ضربة سريعة بالرسغ فوق الطاولة على الكور القصيرة، بدل ما تدفعها دفع سلبي.\n' +
+'البنانا فليك بالباك هاند بقى من أهم أسلحة استقبال الإرسال عند المحترفين.'],
+['اللوب|loop.*طاوله|لوب تنس', 'اللوب Loop 🏓',
+'توب سبين تقيل بقوس عالي ودوران كبير، بيتلعب غالبًا على الشوب أو الكور اللي فيها باك سبين.\n' +
+'سرعته أقل من الضربة القوية لكن دورانه بيصعّب البلوك جدًا.'],
+['البلوك|block.*طاوله|صد التوب', 'البلوك Block 🏓',
+'صد هجوم الخصم بمضرب ثابت وزاوية مقفولة شوية، وبتستخدم قوة كورة الخصم نفسها من غير ما تضرب.\n' +
+'التوقيت بدري واللمسة الناعمة أهم من القوة، وتوجيه البلوك لمكان فاضي بيكسب النقطة.'],
+['البوش|الدفع.*طاوله|push.*طاوله', 'البوش Push 🏓',
+'دفع الكورة القصيرة اللي فيها باك سبين بمضرب مفتوح، عشان ترجع واطية وقصيرة وما تتضربش.\n' +
+'لو البوش طلع عالي أو طويل، الخصم هيهاجمه بالتوب سبين فورًا.'],
+['قاعده الارسال|ارسال تنس الطاوله|رميه الارسال|16 سم|١٦ سم', 'قاعدة إرسال تنس الطاولة 🏓',
+'الكورة بتترمي لفوق ١٦ سم على الأقل من كف مفتوح وثابت، وتتضرب وهي نازلة ورا خط النهاية وفوق مستوى الطاولة.\n' +
+'لازم تخبط في نصك الأول وبعدين نص الخصم، وإخفاء الكورة بالجسم أو الدراع ممنوع.'],
+['الليت|let.*طاوله|الكوره لمست الشبك.*ارسال|شبك.*ارسال.*طاوله', 'الليت Let 🏓',
+'لو الإرسال لمس الشبك وكمل صح على نص الخصم، النقطة بتتعاد من غير ما حد يكسبها.\n' +
+'لكن في اللعب العادي لمس الشبك والكورة تعدي نقطة صحيحة تمامًا.'],
+['قاعده التعجيل|expedite|الشوط طول.*طاوله', 'قاعدة التعجيل Expedite 🏓',
+'لو الشوط عدّى ١٠ دقائق ولسه ما خلصش (ومجموع النقاط أقل من ١٨)، بتتطبق قاعدة التعجيل:\n' +
+'الإرسال بيتبدل كل نقطة، والمستقبل بيكسب النقطة لو رد الكورة ١٣ مرة صح ورا بعض.'],
+['مسكه المضرب|شيك هاند|shakehand|بن هولد|penhold', 'مسكات المضرب 🏓',
+'الشيك هاند: زي المصافحة، وهي الأشهر وبتدي فورهاند وباك هاند متوازنين.\n' +
+'البن هولد: زي مسكة القلم، مشهورة في آسيا وبتدي رسغ مرن فوق الطاولة، لكن الباك هاند أصعب تقليديًا.'],
+['زوجي تنس الطاوله|ارسال الزوجي|doubles.*طاوله', 'زوجي تنس الطاولة 🏓',
+'الإرسال في الزوجي لازم يروح قطري: من النص اليمين لمرسل، للنص اليمين للمستقبل.\n' +
+'والشريكين بيبدلوا الضرب بالتناوب، كل واحد ضربة، مهما كانت الكورة في أي مكان.'],
+['كوره الحافه|edge ball|لمست حرف الطاوله', 'كورة الحافة Edge 🏓',
+'لو الكورة لمست سطح الطاولة من فوق عند الحرف، النقطة صحيحة لصالح الضارب.\n' +
+'لو لمست جنب الطاولة العمودي بس، تبقى بره والنقطة للخصم.'],
+['وقت مستقطع.*طاوله|تايم اوت.*طاوله', 'الوقت المستقطع 🏓',
+'كل لاعب أو فريق عنده وقت مستقطع واحد بس في المباراة، مدته دقيقة واحدة.\n' +
+'بيتطلب غالبًا لقطع زخم الخصم أو ترتيب إرسال حاسم.'],
+['مطاط المضرب|جلده المضرب|rubber.*طاوله|سمك الاسفنجه', 'مطاط المضرب 🏓',
+'المطاط لازم يكون معتمد، لون أحمر من ناحية وأسود من الناحية التانية، والسمك الكلي مع الإسفنجة لا يزيد عن ٤ مم.\n' +
+'الإسفنجة الأسمك بتدي سرعة ودوران أكتر، والأرفع بتدي تحكم أكبر.'],
+['استقبال الارسال|رد الارسال.*طاوله', 'استقبال الإرسال 🏓',
+'أصعب مهارة: اقرأ دوران الكورة من حركة مضرب المرسل واتجاه قفزتها.\n' +
+'كورة قصيرة باك سبين: بوش واطي أو فليك. كورة طويلة: توب سبين هجومي. والغلطة الأشهر إنك تستنى الكورة تنزل بدل ما تاخدها بدري.'],
+['حركه الرجلين.*طاوله|فوت وورك|footwork.*طاوله', 'حركة الرجلين 🏓',
+'تنس الطاولة لعبة رجلين قبل ما تكون دراع: خطوات صغيرة جانبية، وقفة على مشط الرجل، ورجوع لوضع الاستعداد بعد كل ضربة.\n' +
+'اللاعب اللي بيتحرك صح بيضرب دايمًا وهو متوازن، فدقته بتفضل ثابتة تحت الضغط.'],
+['نقطه المباراه|ماتش بوينت|match point.*طاوله', 'نقطة المباراة 🏓',
+'النقطة اللي لو كسبتها تكسب المباراة كلها، وغالبًا المباراة أحسن من ٥ أشواط أو ٧ أشواط في البطولات الكبيرة.\n' +
+'في النقطة دي المحترفين بيلعبوا أأمن إرسال عندهم بدل أقوى إرسال.']
+];
+var QUIZ = [
+{ q: 'شوط تنس الطاولة بيتحسم عند كام نقطة؟', a: ['١١', '11', 'حداشر'] },
+{ q: 'الإرسال بيتبدل كل كام نقطة في اللعب العادي؟', a: ['٢', '2', 'نقطتين', 'اتنين'] },
+{ q: 'قطر كورة تنس الطاولة كام ملليمتر؟', a: ['٤٠', '40'] },
+{ q: 'ارتفاع الشبك كام سم تقريبًا؟', a: ['١٥', '15'] },
+{ q: 'الكورة في الإرسال بتترمي لفوق كام سم على الأقل؟', a: ['١٦', '16'] },
+{ q: 'المباراة في البطولات الكبيرة غالبًا أحسن من كام شوط؟', a: ['٧', '7', 'سبع'] },
+{ q: 'الضربة بدوران علوي اسمها إيه؟', a: ['توب سبين', 'topspin'] },
+{ q: 'كل لاعب عنده كام وقت مستقطع في المباراة؟', a: ['١', '1', 'واحد'] },
+{ q: 'ألوان مطاط المضرب من الناحيتين إيه؟', a: ['احمر واسود', 'أحمر وأسود'] },
+{ q: 'في الزوجي، الإرسال لازم يروح في اتجاه إيه؟', a: ['قطري', 'قطريا', 'diagonal'] }
+];
+function menu() {
+return '🏓 أدوات تنس الطاولة (محلية، من غير نتائج حية):\n' +
+'• نتيجة شوط: «النتيجة 11-9 في تنس الطاولة خلص الشوط؟»\n' +
+'• مين يرسل: «النتيجة 7-5 مين يرسل في تنس الطاولة»\n' +
+'• نسبة فوز: «كسبت 14 ماتش من 20 نسبة الفوز كام في تنس الطاولة»\n' +
+'• مقاسات: «مقاس طاولة تنس الطاولة» و«مقاس كورة تنس الطاولة»\n' +
+'• سعرات: «وزني 70 كيلو لعبت تنس طاولة ساعة سعرات كام»\n' +
+'• مفاهيم: التوب سبين، الفليك، قاعدة الإرسال، قاعدة التعجيل، الليت\n' +
+'• «اختبار تنس طاولة» لعشر أسئلة\n' +
+'مفيش هنا نتائج حية ولا أسعار، الحسابات من أرقامك انت وبقواعد الاتحاد الدولي المعلنة.';
+}
+function detect(raw, session) {
+var t = norm(raw);
+if (!t) return null;
+if (session && session.tableTennisQuiz) {
+var quiz = session.tableTennisQuiz;
+if (/(الغاء|وقف|كفايه|خلاص)/.test(t)) {
+session.tableTennisQuiz = null;
+return '🏓 وقفنا الاختبار. نتيجتك لحد دلوقتي ' + int(quiz.score) + ' من ' + int(quiz.index) + '. قول «اختبار تنس طاولة» لو عايز تبدأ من جديد.';
+}
+var cur = QUIZ[quiz.index];
+var ok = cur.a.some(function (a) { return t.indexOf(norm(a)) !== -1; });
+var feedback;
+if (ok) { quiz.score++; feedback = '✅ صح!'; }
+else feedback = '❌ مش بالظبط، الإجابة: ' + cur.a[0] + '.';
+quiz.index++;
+if (quiz.index >= QUIZ.length) {
+var finalScore = quiz.score;
+session.tableTennisQuiz = null;
+return feedback + '\n🏁 خلص الاختبار! نتيجتك ' + int(finalScore) + ' من ' + int(QUIZ.length) + '.' +
+(finalScore >= 8 ? ' مستوى نجم 🏆' : finalScore >= 5 ? ' كويس، كمل تدريب 💪' : ' بداية حلوة، اسألني عن أي مفهوم ونشرحه سوا 🏓');
+}
+return feedback + '\nالسؤال ' + int(quiz.index + 1) + ' من ' + int(QUIZ.length) + ': ' + QUIZ[quiz.index].q;
+}
+var ttWord = /(تنس الطاوله|تنس طاوله|بينج بونج|table tennis|ping pong)/.test(t);
+if (/(ادوات تنس الطاوله|ادوات تنس طاوله|مساعد تنس الطاوله|ادوات البينج بونج)/.test(t)) return menu();
+if (/(اختبار تنس الطاوله|اختبار تنس طاوله|اختبرني في تنس الطاوله|اختبار بينج بونج)/.test(t)) {
+if (session) session.tableTennisQuiz = { index: 0, score: 0 };
+return '🏓 يلا بينا! اختبار تنس طاولة من ' + int(QUIZ.length) + ' أسئلة، جاوب برقم أو كلمة، وقول «إلغاء» لو عايز توقف.\nالسؤال ١ من ' + int(QUIZ.length) + ': ' + QUIZ[0].q;
+}
+if (/(صوره|ارسم|اعمل صوره|فيديو)/.test(t)) return null;
+if (/(سعر(?!ات)|بكام|اشتري|احجز|تذكره|تذاكر)/.test(t)) return null;
+if (/(نتيجه|ماتش|مباراه).*(النهارده|امبارح|بكره|مباشر|لايف|دلوقتي)/.test(t) || /(مين كسب|مين فاز النهارده)/.test(t)) return null;
+if (/(مراهن|راهن|توقع.*نتيجه|مين هيكسب)/.test(t)) return null;
+if (/(طقس|الجو).*(بكره|النهارده|هيبقي)/.test(t)) return null;
+if (ttWord && /(خلص|انتهي|كسب الشوط|فاز بالشوط|نتيجه الشوط)/.test(t)) {
+var sm = t.match(/(\d+)\s*[-–]\s*(\d+)/);
+if (sm) {
+var a = parseInt(sm[1], 10), b = parseInt(sm[2], 10);
+var hi = Math.max(a, b), lo = Math.min(a, b);
+if (hi >= 11 && hi - lo >= 2) {
+return '🏓 أيوه، الشوط خلص: ' + int(a) + '-' + int(b) + '، والفائز صاحب الـ' + int(hi) + ' نقطة، لأن الشوط بيتحسم عند ١١ نقطة بفارق نقطتين على الأقل.';
+}
+if (a === 10 && b === 10) {
+return '🏓 لسه ما خلصش: ١٠-١٠ يعني ديوس، ولازم حد يكسب بفارق نقطتين، والإرسال من هنا بيتبدل كل نقطة واحدة.';
+}
+if (hi >= 10 && lo >= 10) {
+return '🏓 لسه ما خلصش: ' + int(a) + '-' + int(b) + ' في منطقة الديوس، ولازم فارق نقطتين للحسم، والإرسال بيتبدل كل نقطة.';
+}
+return '🏓 لسه ما خلصش: ' + int(a) + '-' + int(b) + '، والشوط بيتحسم عند ١١ نقطة بفارق نقطتين على الأقل.';
+}
+return '🏓 قولي النتيجة، زي: «النتيجة 11-9 في تنس الطاولة خلص الشوط؟».';
+}
+if (ttWord && /(مين يرسل|دور مين.*ارسال|الارسال علي مين|مين عليه الارسال)/.test(t)) {
+var sm2 = t.match(/(\d+)\s*[-–]\s*(\d+)/);
+if (sm2) {
+var x = parseInt(sm2[1], 10), y = parseInt(sm2[2], 10);
+var total = x + y;
+if (x >= 10 && y >= 10) {
+return '🏓 عند ' + int(x) + '-' + int(y) + ' إحنا في الديوس، فالإرسال بيتبدل كل نقطة واحدة، مش كل نقطتين.';
+}
+var block = Math.floor(total / 2);
+return '🏓 عند ' + int(x) + '-' + int(y) + ' اتلعبت ' + int(total) + ' نقطة، والإرسال بيتبدل كل نقطتين، فإحنا في مجموعة الإرسال رقم ' + int(block + 1) + ' (النقطتين رقم ' + int(block * 2 + 1) + ' و' + int(block * 2 + 2) + ').\n' +
+'لو اللاعب اللي بدأ الشوط هو الأول، فالإرسال دلوقتي على ' + (block % 2 === 0 ? 'اللي بدأ الشوط' : 'اللاعب التاني') + '.';
+}
+return '🏓 قولي النتيجة، زي: «النتيجة 7-5 مين يرسل في تنس الطاولة».';
+}
+if (ttWord && /(نسبه الفوز|نسبة الفوز|win rate)/.test(t)) {
+var won = grab(t, /كسبت\s*(\d+)/) || grab(t, /فزت\s*(\d+)/);
+var played = grab(t, /(?:ماتش|مباراه|شوط)\s*من\s*(\d+)/) || grab(t, /من\s*(\d+)/);
+if (won !== null && played && played > 0) {
+if (won > played) return '🏓 الأرقام مش مظبوطة: الفوز (' + int(won) + ') أكبر من الماتشات اللي لعبتها (' + int(played) + '). اتأكد من الأرقام.';
+return '🏓 نسبة الفوز = ' + int(won) + ' ÷ ' + int(played) + ' = ' + num(won / played * 100) + '٪.';
+}
+return '🏓 قولي كسبت كام من كام، زي: «كسبت 14 ماتش من 20 نسبة الفوز كام في تنس الطاولة».';
+}
+if (/(مقاس|ابعاد|طول وعرض).*(طاوله تنس الطاوله|طاوله البينج)|طاوله تنس الطاوله.*(مقاس|ابعاد)/.test(t)) {
+return '🏓 مقاسات طاولة تنس الطاولة الرسمية:\n' +
+'الطول ٢٫٧٤ متر والعرض ١٫٥٢٥ متر، وارتفاع سطحها عن الأرض ٧٦ سم.\n' +
+'الشبك ارتفاعه ١٥٫٢٥ سم، والخط الأبيض اللي في النص للزوجي بس.';
+}
+if (/(مقاس|حجم|وزن|قطر).*(كوره تنس الطاوله|كره تنس الطاوله)|كوره تنس الطاوله.*(قطر|وزن)/.test(t)) {
+return '🏓 مواصفات كورة تنس الطاولة الرسمية: القطر ٤٠ مم والوزن ٢٫٧ جرام، ومصنوعة من بلاستيك معتمد.\n' +
+'الكورة الخفيفة دي سرعتها عند المحترفين ممكن تعدي ١٠٠ كم/ساعة في الضربات القوية.';
+}
+if (ttWord && /(سعرات|كالوري|حرق)/.test(t)) {
+var weight = grab(t, /وزني\s*(\d+(?:\.\d+)?)/);
+var hours = null;
+var hm = grab(t, /(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)/);
+var mm = grab(t, /(\d+(?:\.\d+)?)\s*(?:دقيقه|دقايق)/);
+if (hm) hours = hm; else if (mm) hours = mm / 60;
+else if (/(^|\s)ساعه(\s|$)/.test(t)) hours = 1;
+if (weight && hours) {
+var met = /(تنافسي|ماتش|شديد)/.test(t) ? 8 : /(خفيف|ترفيهي|لعب خفيف)/.test(t) ? 4 : 6;
+return '🏓 سعرات تنس الطاولة التقريبية:\n' +
+'بافتراض معلن حوالي ' + num(met) + ' MET ' + (met === 8 ? 'للمباراة التنافسية الشديدة' : met === 4 ? 'للعب الترفيهي الخفيف' : 'للعب العام') +
+'، وزنك ' + num(weight) + ' كيلو ومدة ' + num(hours) + ' ساعة = حوالي ' + int(met * weight * hours) + ' سعرة.\n' +
+'ده تقدير عام بيختلف مع الشدة ووقت الوقوف، ومش خطة تغذية طبية.';
+}
+return '🏓 قولي وزنك ومدة اللعب، زي: «وزني 70 كيلو لعبت تنس طاولة ساعة سعرات كام».';
+}
+for (var j = 0; j < CONCEPTS.length; j++) {
+if (new RegExp(CONCEPTS[j][0]).test(t)) {
+return CONCEPTS[j][1] + '\n' + CONCEPTS[j][2];
+}
+}
+return null;
+}
+return { detect: detect, menu: menu, CONCEPTS: CONCEPTS, QUIZ: QUIZ };
+});
+</script>
+<script>
+(function (root, factory) {
+if (typeof module === 'object' && module.exports) module.exports = factory();
 else root.AimioLive = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -24380,6 +24592,7 @@ const Tennis = window.AimioTennis;
 const Basketball = window.AimioBasketball;
 const Volleyball = window.AimioVolleyball;
 const Handball = window.AimioHandball;
+const TableTennis = window.AimioTableTennis;
 const SPELL_VOCAB = Spell.vocabularyFromKB(KB).concat(Spell.vocabularyFromTexts((Mind.CONCEPTS||[]).flatMap(x=>[x.title].concat(x.keys||[])))).concat(Spell.vocabularyFromTexts((Understand.MEANINGS||[]).flatMap(m=>m.phrases||[])));
 const DIALECT = {
 'ايه': 'ما', 'ليه': 'لماذا', 'ازاي': 'كيف', 'امتي': 'متي', 'امتى': 'متي',
@@ -26145,6 +26358,8 @@ const swimming = Swimming.detect(raw, session);
 if (swimming) return { reply: swimming, tool: 'swimming' };
 const cycling = Cycling.detect(raw, session);
 if (cycling) return { reply: cycling, tool: 'cycling' };
+const tableTennis = TableTennis.detect(raw, session);
+if (tableTennis) return { reply: tableTennis, tool: 'tabletennis' };
 const tennis = Tennis.detect(raw, session);
 if (tennis) return { reply: tennis, tool: 'tennis' };
 const basketball = Basketball.detect(raw, session);
@@ -26511,7 +26726,7 @@ if (retry && !retry.needsLive) result = retry;
 Brain.record(opts.session, raw, result && result.reply);
 return result;
 }
-window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, Geography, Biology, Human3, Economy, Human5, Coding, Music, Environment, Agriculture, Travel, Cooking, Photo, HomeFix, Electronics, Sewing, Pets, Fitness, FirstAid, RealEstate, Events, Cars, Parenting, Weather, Chess, Coffee, Fishing, Camping, Swimming, Running, Cycling, Football, Tennis, Basketball, Volleyball, followUpQuestions };
+window.AimioCore = { reply, replySingle, summarize, svgImage, planVideo, searchKB, createSession, norm, KB, Writing, Tools, Analyze, Spell, Study, Learn, Apps, Think, Life, Business, Files, LiveInfo, Growth, Docs, LangKids, Creator, Design, Career, DeepStudy, SocialHome, SportsCar, Brain, Safety, Daily, Mind, Planner, Reason, Chat, World, Science, MathAdv, Understand, Arabic, History, Astronomy, Geography, Biology, Human3, Economy, Human5, Coding, Music, Environment, Agriculture, Travel, Cooking, Photo, HomeFix, Electronics, Sewing, Pets, Fitness, FirstAid, RealEstate, Events, Cars, Parenting, Weather, Chess, Coffee, Fishing, Camping, Swimming, Running, Cycling, Football, Tennis, Basketball, Volleyball, Handball, TableTennis, followUpQuestions };
 </script>
 <script>
 (function () {
