@@ -7346,6 +7346,9 @@ async function handleChatRaw(cfg, request, parsed) {
 /* ---------------- إنشاء الصور والفيديو ----------------
  * المستخدم يختار نوع الوسائط فقط؛ المزود والنموذج تلقائيان خلف
  * الكواليس. لا وسائط وهمية، والحصة لا تُخصم عند فشل المزود. */
+/* ربط طلب التنفيذ الخلفي بمهمته حتى يُسجَّل حجز الحصة على صف المهمة
+ * لحظة الخصم الفعلي، فيُردّ الحد لو ماتت العملية في النص. */
+const mediaJobByRequest = new WeakMap();
 async function parseMediaRequest(cfg, request, kind, opts) {
   const ip = clientIp(request);
   if (!(opts && opts.skipRateLimit) && await rateLimited(cfg, 'media', ip, MEDIA_RATE_LIMIT)) {
@@ -7385,7 +7388,7 @@ async function parseMediaRequest(cfg, request, kind, opts) {
   const imageDataUrl = kind === 'image' && data && typeof data.imageDataUrl === 'string' &&
     /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/.test(data.imageDataUrl) &&
     data.imageDataUrl.length <= 8 * 1024 * 1024 ? data.imageDataUrl : null;
-  return { ip, user, prompt, byok, options, videoOptions, imageDataUrl };
+  return { ip, user, prompt, byok, options, videoOptions, imageDataUrl, mediaJobId: mediaJobByRequest.get(request) || null };
 }
 
 /* حجز حصة وسائط قبل نداء المزود، مع استرداد عند الفشل. */
@@ -7393,9 +7396,18 @@ async function reserveMediaQuota(cfg, ctx, kind) {
   const field = kind === 'image' ? 'images' : 'videos';
   const limit = kind === 'image' ? cfg.imageDailyLimit : cfg.videoDailyLimit;
   if (ctx.byok) return { ok: true, refund: async () => {} };
+  const markReserved = async () => {
+    if (!ctx.mediaJobId || !cfg.db) return;
+    try {
+      await cfg.db.prepare(
+        'UPDATE media_jobs SET quota_reserved = 1, quota_date = ?, guest_ip = ? WHERE id = ?')
+        .bind(todayKey(cfg), ctx.user ? null : ctx.ip, ctx.mediaJobId).run();
+    } catch { /* التسجيل لا يعطل الإنشاء */ }
+  };
   if (ctx.user && cfg.db) {
     const ok = await consumeUsage(cfg, ctx.user.id, field, limit);
     if (!ok) return { ok: false };
+    await markReserved();
     let refunded = false;
     return {
       ok: true,
@@ -7408,6 +7420,7 @@ async function reserveMediaQuota(cfg, ctx, kind) {
   }
   const ok = await consumeGuestMedia(cfg, ctx.ip, field, limit);
   if (!ok) return { ok: false };
+  await markReserved();
   let refunded = false;
   return {
     ok: true,
@@ -8792,12 +8805,21 @@ async function handleVideoStatus(cfg, request, url) {
 /* مهام وسائط خلفية: الطلب يرجع فورًا برقم مهمة، والإنشاء يكمل على
  * السيرفر (waitUntil) مستقلًا عن دردشة المستخدم واتصاله. النتيجة
  * محفوظة في D1 أسبوعًا وتُستلم عند عودة الاتصال. */
+const mediaJobColumnsReady = new WeakSet();
 async function ensureMediaJobs(cfg){
   if(!cfg.db) return false;
   await cfg.db.prepare(`CREATE TABLE IF NOT EXISTS media_jobs (
     id TEXT PRIMARY KEY, user_id TEXT, kind TEXT NOT NULL, chat_id TEXT,
     prompt TEXT, status TEXT NOT NULL, error TEXT, result_mime TEXT,
-    verified INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`).run();
+    verified INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+    guest_ip TEXT, quota_date TEXT, quota_reserved INTEGER, video_job_id TEXT)`).run();
+  if(!mediaJobColumnsReady.has(cfg.db)){
+    for(const col of ['guest_ip TEXT','quota_date TEXT','quota_reserved INTEGER','video_job_id TEXT']){
+      try{await cfg.db.prepare(`ALTER TABLE media_jobs ADD COLUMN ${col}`).run();}
+      catch{/* العمود موجود أصلًا */}
+    }
+    mediaJobColumnsReady.add(cfg.db);
+  }
   return true;
 }
 /* مهمة queued/running سكتت أطول من MEDIA_JOB_STALE_MS معناها عملية
@@ -8814,7 +8836,31 @@ async function reconcileStaleMediaJob(cfg,job,now=Date.now()){
       "UPDATE media_jobs SET status='error', error=?, updated_at=? WHERE id=? AND status IN ('queued','running') AND updated_at<?")
       .bind(MEDIA_JOB_STALE_ERROR,now,job.id,now-MEDIA_JOB_STALE_MS).run();
     const changes=moved&&moved.meta?moved.meta.changes:null;
-    if(changes==null||changes>0)return {...job,status:'error',error:MEDIA_JOB_STALE_ERROR,updated_at:now};
+    if(changes==null||changes>0){
+      // اللي كسب الانتقال الذرّي وحده يردّ حد اليوم لو كان اتخصم فعلًا
+      // (quota_reserved مسجل لحظة الخصم)، فلا رد مكرر ولا حد غير مستحق.
+      if(job.quota_reserved){
+        let mayRefund=true;
+        if(job.kind==='video'&&job.video_job_id){
+          // وظيفة الفيديو الداخلية تردّ الحصة بنفسها عند خطأ المزود:
+          // نحوّلها لخطأ ذرّيًا أولًا، ولو كانت منتهية أصلًا فالرد حصل
+          // هناك أو الفيديو اتعمل فعلًا، فلا نردّ مرة تانية.
+          try{
+            const vm=await cfg.db.prepare(
+              "UPDATE video_jobs SET status='error', error=? WHERE id=? AND status NOT IN ('error','done')")
+              .bind(MEDIA_JOB_STALE_ERROR,job.video_job_id).run();
+            const vc=vm&&vm.meta?vm.meta.changes:null;
+            if(vc!=null&&vc===0)mayRefund=false;
+          }catch{/* جدول وظائف الفيديو غير موجود: نردّ عادي */}
+        }
+        if(mayRefund){
+          const field=job.kind==='image'?'images':'videos';
+          if(job.user_id)await refundUsage(cfg,job.user_id,field,job.quota_date);
+          else if(job.guest_ip)await refundGuestMedia(cfg,job.guest_ip,field,job.quota_date);
+        }
+      }
+      return {...job,status:'error',error:MEDIA_JOB_STALE_ERROR,updated_at:now};
+    }
     // استطلاع تاني سبقنا: نقرا الحالة الحقيقية بدل ما نرجّع قديمة
     const fresh=await cfg.db.prepare('SELECT * FROM media_jobs WHERE id=?').bind(job.id).first();
     return fresh||job;
@@ -8843,6 +8889,7 @@ async function runMediaJob(cfg, jobId, kind, request){
     const res=await handleVideo(cfg,request);
     const data=await res.json().catch(()=>null);
     if(!data||!data.jobId){await upd('error',{error:(data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي.'});return;}
+    try{await cfg.db.prepare('UPDATE media_jobs SET video_job_id=? WHERE id=?').bind(data.jobId,jobId).run();}catch{}
     // نستطلع مزود الفيديو على السيرفر حتى يخلص، بلا اعتماد على العميل
     for(let i=0;i<150;i++){
       const st=await handleVideoStatus(cfg,new Request('https://aimo.local/api/video/status?id='+encodeURIComponent(data.jobId),{headers:request.headers}),new URL('https://aimo.local/api/video/status?id='+encodeURIComponent(data.jobId)));
@@ -8886,6 +8933,7 @@ async function handleMediaJobCreate(cfg,request,kind,execCtx){
     VALUES (?,?,?,?,?,'queued',?,?)`).bind(jobId,user?user.id:null,kind,
     typeof body.chatId==='string'?body.chatId.slice(0,80):null,
     ctx.prompt.slice(0,500),now,now).run();
+  mediaJobByRequest.set(request,jobId);
   const task=runMediaJob(cfg,jobId,kind,request);
   if(execCtx&&typeof execCtx.waitUntil==='function')execCtx.waitUntil(task);
   else task.catch(()=>{});
@@ -8926,7 +8974,7 @@ async function handleMediaJobsList(cfg,request,url){
   if(!user&&!ids.length)return json(200,{jobs:[]});
   const idClause=ids.length?` OR (user_id IS NULL AND id IN (${ids.map(()=>'?').join(',')}))`:'';
   const binds=[Date.now()-VIDEO_JOB_TTL_MS,user?user.id:'',user?user.id:'',...ids,chatId,chatId];
-  const rows=await cfg.db.prepare(`SELECT id,kind,chat_id,prompt,status,error,created_at,updated_at
+  const rows=await cfg.db.prepare(`SELECT id,user_id,kind,chat_id,prompt,status,error,created_at,updated_at,guest_ip,quota_date,quota_reserved,video_job_id
     FROM media_jobs WHERE created_at>? AND ((?<>'' AND user_id=?)${idClause}) AND (?='' OR chat_id=?)
     ORDER BY created_at DESC LIMIT 20`).bind(...binds).all();
   const now=Date.now();
@@ -9043,11 +9091,16 @@ export default {
     if (!cfg.db) return;
     const now = Date.now();
     const oldWindow = Math.floor(now / 60000) - 24 * 60;
+    // مهام خلفية ميتة بلا نبضة: تسوية فردية حتى لو محدش استطلعها،
+    // عشان حد اليوم المخصوم يرجع لصاحبه مرة واحدة.
+    try {
+      await ensureMediaJobs(cfg);
+      const stale = await cfg.db.prepare(
+        "SELECT * FROM media_jobs WHERE status IN ('queued','running') AND updated_at<? LIMIT 50")
+        .bind(now - MEDIA_JOB_STALE_MS).all();
+      for (const j of (stale.results || [])) await reconcileStaleMediaJob(cfg, j, now);
+    } catch { /* التنظيف لا يعطل شيئًا */ }
     const statements = [
-      // مهام خلفية ميتة بلا نبضة: خطأ واضح حتى لو محدش استطلعها
-      cfg.db.prepare(
-        "UPDATE media_jobs SET status='error', error=?, updated_at=? WHERE status IN ('queued','running') AND updated_at<?")
-        .bind(MEDIA_JOB_STALE_ERROR, now, now - MEDIA_JOB_STALE_MS),
       cfg.db.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(oldWindow),
       cfg.db.prepare('DELETE FROM guest_usage WHERE date < ?').bind(todayKey(cfg)),
       cfg.db.prepare('DELETE FROM video_jobs WHERE created_at < ?').bind(now - VIDEO_JOB_TTL_MS),
