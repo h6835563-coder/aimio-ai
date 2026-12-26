@@ -37,9 +37,7 @@ enabled = true
 APP_NAME = "AMXO AI"
 CREATOR_NAME = "أحمد مصطفى"
 REQUIRE_LOGIN = "false"
-FREE_DAILY_LIMIT = "30"
-FREE_IMAGE_DAILY_LIMIT = "10"
-FREE_VIDEO_DAILY_LIMIT = "5"
+# بلا حدود يومية من التطبيق للدردشة والصور والفيديو.
 POLLINATIONS_ENABLED = "true"
 TIME_ZONE = "Africa/Cairo"
 PROVIDER_TIMEOUT_MS = "12000"
