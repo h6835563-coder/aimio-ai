@@ -812,7 +812,9 @@ function isDateTimeQuestion(messages) {
   const t = normalizeAr(stripInjectedSuffix(lastUserText(messages)));
   if (!t || t.length > 120) return false;
   if (/(تاريخ ميلاد|عيد ميلاد|تاريخ انتهاء|تاريخ صلاحيه|من تاريخ|الي تاريخ|بين تاريخ)/.test(t)) return false;
-  return /(?:النهارده|اليوم|تاريخ اليوم|تاريخ النهارده|التاريخ النهارده|التاريخ اليوم).{0,25}(?:كام|ايه|كم|تاريخ)?|(?:كام|ايه|كم).{0,25}(?:النهارده|تاريخ اليوم|اليوم|التاريخ)|^(?:بكره|غدا|غدًا|امبارح|امس|أمس)(?: ايه| كام| تاريخه ايه| اليوم ايه)?$|(?:بكره|غدا|امبارح|امس).{0,20}(?:ايه|كام|تاريخ|يوم)|تاريخ اليوم|اليوم ايه|النهارده ايه|الساعه كام|الوقت دلوقتي|كام الساعه|what(?:'s| is) (?:today|the date|the time)|what day is (?:it|today|tomorrow|yesterday)/.test(t);
+  // قصد تاريخ/ساعة صريح فقط ومثبّت: مجرد ذكر «النهارده/اليوم» في سؤال
+  // تاني (سعر، مرتب، وحدات، تحية) لا يخطف الرسالة لرد التاريخ.
+  return /^(?:النهارده|اليوم|تاريخ اليوم|تاريخ النهارده|التاريخ النهارده|التاريخ اليوم)(?: كام| ايه| كم| تاريخه ايه| تاريخه كام)?$|^(?:كام|ايه|كم) (?:تاريخ )?(?:النهارده|اليوم)$|^(?:ايه|كام|كم) التاريخ(?: النهارده| اليوم)?$|^(?:بكره|غدا|امبارح|امس)(?: ايه| كام| كم| كان ايه| كان كام| تاريخه ايه| تاريخه كام| اليوم ايه)?$|^(?:ايه|كام|كم) تاريخ (?:بكره|غدا|امبارح|امس)$|^(?:الساعه كام|كام الساعه|الوقت دلوقتي|الوقت ايه|الساعه دلوقتي كام)(?: دلوقتي)?$|^what(?:'s| is) (?:today|the date|the time)$|^what day is (?:it|today|tomorrow|yesterday)$/.test(t);
 }
 function dateTimeReply(cfg, clientTz, when, messages) {
   const t = messages ? normalizeAr(stripInjectedSuffix(lastUserText(messages))) : '';
@@ -7358,7 +7360,10 @@ async function parseMediaRequest(cfg, request, kind, opts) {
   if (cfg.requireLogin && !user) {
     return { error: json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول عشان تنشئ صور أو فيديو.' }) };
   }
-  const { data, error } = await readJson(request, 64 * 1024);
+  // تعديل صورة مرفقة يبعت imageDataUrl لحد 8MB؛ حد الجسم لازم يستوعبه
+  // وإلا التعديل يترفض 413 قبل ما يوصل لفحص الصورة أصلًا.
+  const { data, error } = await readJson(request,
+    kind === 'image' ? 8 * 1024 * 1024 + 64 * 1024 : 64 * 1024);
   if (error) return { error };
   const prompt = data && typeof data.prompt === 'string' ? data.prompt.trim() : '';
   if (!prompt) {
@@ -7385,9 +7390,16 @@ async function parseMediaRequest(cfg, request, kind, opts) {
   }
   const options = sanitizeImageOptions(data && data.options);
   const videoOptions = sanitizeVideoOptions(data && data.videoOptions);
-  const imageDataUrl = kind === 'image' && data && typeof data.imageDataUrl === 'string' &&
-    /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/.test(data.imageDataUrl) &&
-    data.imageDataUrl.length <= 8 * 1024 * 1024 ? data.imageDataUrl : null;
+  // صورة مرفقة غير صالحة/أكبر من الحد: خطأ واضح، لا إسقاط صامت يحوّل
+  // طلب التعديل لإنشاء صورة من الصفر على حساب حد المستخدم.
+  if (kind === 'image' && data && data.imageDataUrl != null &&
+      !(typeof data.imageDataUrl === 'string' &&
+        /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/.test(data.imageDataUrl) &&
+        data.imageDataUrl.length <= 8 * 1024 * 1024)) {
+    return { error: json(400, { error: 'الصورة المرفقة غير صالحة أو كبيرة جدًا. جرّب صورة أصغر بصيغة JPG أو PNG أو WebP.' }) };
+  }
+  const imageDataUrl = kind === 'image' && data && typeof data.imageDataUrl === 'string'
+    ? data.imageDataUrl : null;
   return { ip, user, prompt, byok, options, videoOptions, imageDataUrl, mediaJobId: mediaJobByRequest.get(request) || null };
 }
 
