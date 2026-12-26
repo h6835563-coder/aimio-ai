@@ -8090,6 +8090,125 @@ async function weatherReplyText(messages, fetchImpl) {
   }
 }
 
+/* سعر عملة حي من مصدر إنترنت فعلي (ExchangeRate-API المفتوح
+   open.er-api.com، بلا مفتاح ولا بطاقة، والنسب للمصدر مطلوب في شروطه
+   فالرد بيذكره): سؤال الدولار/الجنيه كان بيقع على المزود فيرد بلا
+   سعر وبلا مصدر ويحوّل للبنوك (تدقيق 15:57، مرتين). قصد صريح فقط:
+   عملة معروفة + سعر/بكام/مقابل/تحويل، والدهب والفاتورة والتقسيط
+   والخصم لا تُخطف أبدًا. السعر مرجعي يومي من المصدر، مش سعر بنك
+   لحظي، والرد بيقول ده صراحة مع تاريخ تحديث المصدر نفسه. فشل
+   المصدر = رد محايد بلا ذكر اتصال/هوية، وعملة غير مدعومة = null. */
+const CURRENCIES = [
+  { code: 'USD', ar: 'الدولار الأمريكي', unit: 'دولار أمريكي', en: 'US dollar',
+    names: ['دولار امريكي', 'الدولار الامريكي', 'دولار', 'الدولار', 'usd', 'us dollar', 'dollar', 'dollars'] },
+  { code: 'EGP', ar: 'الجنيه المصري', unit: 'جنيه مصري', en: 'Egyptian pound',
+    names: ['جنيه مصري', 'الجنيه المصري', 'جنيه', 'الجنيه', 'egp', 'egyptian pound', 'egyptian pounds'] },
+  { code: 'EUR', ar: 'اليورو', unit: 'يورو', en: 'euro',
+    names: ['يورو', 'اليورو', 'eur', 'euro', 'euros'] },
+  { code: 'SAR', ar: 'الريال السعودي', unit: 'ريال سعودي', en: 'Saudi riyal',
+    names: ['ريال سعودي', 'الريال السعودي', 'ريال', 'الريال', 'sar', 'saudi riyal'] },
+  { code: 'AED', ar: 'الدرهم الإماراتي', unit: 'درهم إماراتي', en: 'UAE dirham',
+    names: ['درهم اماراتي', 'الدرهم الاماراتي', 'درهم', 'الدرهم', 'aed', 'uae dirham', 'emirati dirham'] },
+  { code: 'GBP', ar: 'الجنيه الإسترليني', unit: 'جنيه إسترليني', en: 'British pound',
+    names: ['جنيه استرليني', 'الجنيه الاسترليني', 'استرليني', 'الاسترليني', 'gbp', 'pound sterling', 'british pound'] },
+  { code: 'KWD', ar: 'الدينار الكويتي', unit: 'دينار كويتي', en: 'Kuwaiti dinar',
+    names: ['دينار كويتي', 'الدينار الكويتي', 'kwd', 'kuwaiti dinar'] },
+  { code: 'QAR', ar: 'الريال القطري', unit: 'ريال قطري', en: 'Qatari riyal',
+    names: ['ريال قطري', 'الريال القطري', 'qar', 'qatari riyal'] },
+  { code: 'JOD', ar: 'الدينار الأردني', unit: 'دينار أردني', en: 'Jordanian dinar',
+    names: ['دينار اردني', 'الدينار الاردني', 'jod', 'jordanian dinar'] },
+];
+function currencyIntent(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages));
+  if (!raw || raw.length > 240) return null;
+  const t = expandMagnitudes(normalizeAr(westernDigits(raw)));
+  // لا خطف: دهب/فضة مش عملة، وفاتورة/تقسيط/خصم/قرض شغل أدوات تانية،
+  // والشرح العام مش طلب سعر حي.
+  if (/(دهب|ذهب|فضه|فضة|gold|silver|فاتوره|فاتورة|تقسيم|نقسم|قسط|تقسيط|خصم|بقشيش|قرض|فايده|فائدة|زكاه|زكاة|راتب|مرتب)/.test(t)) return null;
+  if (/(اشرح|يعني ايه|ما هو|ما هي|تاريخ الدولار|تاريخ الجنيه|نشاه|نشأة|ليه|لماذا|ازاي بيتحدد|كيف يتحدد)/.test(t)) return null;
+  const hits = [];
+  for (const cur of CURRENCIES) {
+    for (const name of cur.names) {
+      const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp('(?<![ء-يa-z])(?:و|ل|ب|لل|بال)?' + esc + '(?![ء-يa-z])', 'g');
+      let m;
+      while ((m = re.exec(t)) !== null) hits.push({ code: cur.code, at: m.index, len: m[0].length });
+    }
+  }
+  if (!hits.length) return null;
+  hits.sort((a, b) => a.at - b.at || b.len - a.len);
+  const picked = [];
+  for (const h of hits) {
+    if (picked.some((p) => h.at < p.at + p.len && p.at < h.at + h.len)) continue;
+    if (picked.length && picked[picked.length - 1].code === h.code) continue;
+    picked.push(h);
+  }
+  // «سعر الروبل مقابل الجنيه»: طرف غير مدعوم مع «مقابل» صريحة، فلا
+  // نخمّن زوجًا تانيًا ونرد بسعر مش المطلوب.
+  if (/مقابل/.test(t) && new Set(picked.map((h) => h.code)).size < 2) return null;
+  const wantsRate = /(سعر|بكام|كام|مقابل|تحويل|حول|يساوي|يعادل|صرف|exchange|rate|convert|how much|price)/.test(t);
+  if (!wantsRate && picked.length < 2) return null;
+  if (!wantsRate) return null;
+  const from = CURRENCIES.find((c) => c.code === picked[0].code);
+  let to = picked.length > 1 ? CURRENCIES.find((c) => c.code === picked[1].code) : null;
+  if (!to || to.code === from.code) {
+    to = CURRENCIES.find((c) => c.code === (from.code === 'EGP' ? 'USD' : 'EGP'));
+  }
+  // مبلغ قبل العملة الأولى («100 دولار بكام جنيه») أو بعد فعل تحويل.
+  let amount = null;
+  const before = t.slice(0, picked[0].at);
+  const bm = before.match(/(\d+(?:\.\d+)?)\s*$/);
+  if (bm) amount = Number(bm[1]);
+  if (!(amount > 0) || !Number.isFinite(amount) || amount > 1e12) amount = null;
+  return { raw, t, from, to, amount, english: !/[ء-ي]/.test(raw) };
+}
+function fmtRate(x) {
+  const v = Number(x);
+  if (!Number.isFinite(v)) return String(x);
+  const s = v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(4) : v.toFixed(6);
+  return s.replace(/\.?0+$/, '');
+}
+function fmtAmount(x) {
+  const v = Math.round(Number(x) * 100) / 100;
+  return String(v).replace(/\.0+$/, '').replace(/(\.\d)0$/, '$1');
+}
+async function currencyReplyText(messages, fetchImpl) {
+  const intent = currencyIntent(messages);
+  if (!intent) return null;
+  const doFetch = fetchImpl || fetch;
+  const { from, to, amount, english } = intent;
+  try {
+    const r = await doFetch('https://open.er-api.com/v6/latest/' + from.code);
+    const j = await r.json();
+    const rate = j && j.rates ? Number(j.rates[to.code]) : NaN;
+    if (!j || j.result !== 'success' || !Number.isFinite(rate) || rate <= 0) throw new Error('no rate');
+    const whenRaw = String(j.time_last_update_utc || '');
+    const when = new Date(whenRaw);
+    const monthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const whenAr = Number.isNaN(when.getTime()) ? whenRaw
+      : when.getUTCDate() + ' ' + monthsAr[when.getUTCMonth()] + ' ' + when.getUTCFullYear() +
+        ' الساعة ' + String(when.getUTCHours()).padStart(2, '0') + ':' +
+        String(when.getUTCMinutes()).padStart(2, '0') + ' بتوقيت UTC';
+    if (english) {
+      const base = '1 ' + from.en + ' = ' + fmtRate(rate) + ' ' + to.en + 's';
+      const head = amount ? fmtAmount(amount) + ' ' + from.en + 's = ' + fmtAmount(amount * rate) +
+        ' ' + to.en + 's (at ' + base + ').' : 'The ' + from.en + ' rate: ' + base + '.';
+      return head + ' Source: ExchangeRate-API (open.er-api.com), last updated ' +
+        (whenRaw || 'per source') + '. This is a daily reference rate, so a bank or exchange office rate may differ slightly.';
+    }
+    const base = '1 ' + from.unit + ' = ' + fmtRate(rate) + ' ' + to.unit;
+    const head = amount ? fmtAmount(amount) + ' ' + from.unit + ' = ' + fmtAmount(amount * rate) +
+      ' ' + to.unit + ' تقريبًا، على سعر ' + base + '.'
+      : 'سعر ' + from.ar + ' مقابل ' + to.ar + ': ' + base + ' تقريبًا.';
+    return head + ' المصدر: ExchangeRate-API (open.er-api.com)، وآخر تحديث من المصدر: ' + whenAr +
+      '. ده سعر مرجعي يومي، فسعر البنك أو الصرافة ممكن يختلف شوية.';
+  } catch {
+    return english
+      ? 'I could not get an accurate ' + from.en + ' rate right now. Please try again in a little while.'
+      : 'مش قادر أجيب سعر ' + from.ar + ' مقابل ' + to.ar + ' دلوقتي بدقة. جرّب تاني بعد شوية.';
+  }
+}
+
 async function handleChatRaw(cfg, request, parsed) {
   const { data, error } = parsed || await readJson(request);
   if (error) return error;
@@ -8128,6 +8247,12 @@ async function handleChatRaw(cfg, request, parsed) {
   const weatherReply = await weatherReplyText(route);
   if (weatherReply) {
     return json(200, { reply: weatherReply, demo: false, usage: null });
+  }
+  // سعر العملة الحي: مصدر إنترنت فعلي قبل أي مزود، بقصد صريح فقط،
+  // وقبل سؤال التاريخ حتى لا يخطف «النهاردة» سؤال السعر.
+  const currencyReply = await currencyReplyText(route);
+  if (currencyReply) {
+    return json(200, { reply: currencyReply, demo: false, usage: null });
   }
   // سؤال التاريخ/الساعة: إجابة محلية فورية صحيحة، قبل أي مزود أو حد.
   if (isDateTimeQuestion(route)) {
@@ -10802,4 +10927,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, weatherReplyText, weatherIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
