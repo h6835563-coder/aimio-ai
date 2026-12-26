@@ -991,11 +991,7 @@ function languageGreetingReplyText(messages) {
   if (!code || code === 'ar') return null;
   const low = raw.toLowerCase();
   const greet = /(hello|hi|hey|bonjour|hola|olá|hallo|ciao|здравствуйте|добрий|cześć|merhaba|سلام|السلام|नमस्ते|হ্যালো|வணக்கம்|నమస్కారం|ഹലോ|你好|こんにちは|안녕하세요|halo|helo|สวัสดี|xin chào|kamusta|habari|sannu|bawo|salaam|ሰላም|שלום|γεια|salut|ahoj|hej|hei|szia|how are you|comment allez|como|wie geht|come stai|hoe gaat|как дела|як справи|jak się|nasılsın|apa kabar|khỏe không|unaendeleaje|lafiya|sidee tahay|מה שלומך|πώς είσαι|ce mai faci|jak se|hur mår|hvordan|mitä kuuluu|hogy vagy|สบายดี|كيف حالك|حال شما|آپ کیسے|कैसे हैं|কেমন আছেন|எப்படி|ఎలా ఉన్నారు|സുഖമാണോ|你怎么样|元気ですか|어떻게 지내세요|እንዴት ነህ)/.test(low);
-  if (!greet) return null;
-  const howAreYou = /(how are you|comment allez|como (estas|estás|vai|você está)|cómo estás|apa khabar|kumusta|lafiya|alafia|wie geht|come stai|hoe gaat|как дела|як справи|jak się|nasılsın|apa kabar|khỏe không|unaendeleaje|sidee tahay|מה שלומך|πώς είσαι|ce mai faci|jak se|hur mår|hvordan|mitä kuuluu|hogy vagy|สบายดี|كيف حالك|حال شما|آپ کیسے|कैसे हैं|কেমন আছেন|எப்படி|ఎలా ఉన్నారు|സുഖമാണോ|你怎么样|元気ですか|어떻게 지내세요|እንዴት ነህ)/.test(low);
-  const realQuestion = /[?؟]/.test(raw) || /\b(quelle?|quand|pourquoi|combien|what|where|when|why|which|cu[aá]l|d[oó]nde|cu[aá]ndo|por qu[eé]|qual|onde|quando|warum|wann|welche|dove|perch[eé])\b/.test(low);
-  if (realQuestion && !howAreYou) return null;
-  return LANG_GREETINGS[code];
+  return greet ? LANG_GREETINGS[code] : null;
 }
 const THANKS_PHRASES = ['thank you very much','merci beaucoup','muchas gracias','muito obrigado','vielen dank','grazie mille','hartelijk dank','большое спасибо','дуже дякую','bardzo dziękuję','çok teşekkür ederim','خیلی ممنون','بہت شکریہ','बहुत धन्यवाद','অনেক ধন্যবাদ','மிக்க நன்றி','చాలా ధన్యవాదాలు','വളരെ നന്ദി','非常感谢','ありがとうございます','대단히 감사합니다','terima kasih banyak','ขอบคุณมาก','cảm ơn rất nhiều','maraming salamat','asante sana','na gode sosai','ese pupo','አመሰግናለሁ','aad baad u mahadsan tahay','תודה רבה','ευχαριστώ πολύ','mulțumesc mult','moc děkuji','tack så mycket','tusen takk','mange tak','kiitos paljon','nagyon köszönöm'];
 function translationReplyText(messages) {
@@ -2458,7 +2454,13 @@ function moneyReplyText(messages) {
       || (plain.length === 1 && wordPricePhrase() !== null))) {
     // الإجمالي وعدد الناس بأدوارهم لا بترتيبهم: «احنا 5 والفاتورة 1000»
     // كان بيقلبهم. والمعزوم/اللي مش هيدفع يتنقص من عدد الدافعين.
-    const totalMatch = t.match(/(?:فاتوره|حساب|مبلغ)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
+    // وصف بين الفاتورة والمبلغ («فاتورة الأكل 600» و«حساب العشا
+    // 900» و«فاتورة المطعم بـ800») كان يكسر الالتقاط، فيقع الإجمالي
+    // على أول رقم في الجملة وهو عدد الناس لو اتقال الأول («احنا 4
+    // صحاب وفاتورة الأكل 600» ← كل واحد 1 جنيه). نسمح بكلمة أو
+    // كلمتين وصف، بس مش «على/بين/كل/احنا» لأن الرقم بعدها عدد
+    // ناس لا إجمالي، ولا رقم بعده وحدة ناس (أشخاص/صحاب...).
+    const totalMatch = t.match(/(?:فاتوره|حساب|مبلغ)(?:\s+(?!علي(?![ء-ي])|بين(?![ء-ي])|كل(?![ء-ي])|و?احنا(?![ء-ي])|عددنا(?![ء-ي]))[ء-ي]+){0,2}?\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)(?!\s*(?:اشخاص|افراد|نفر|صحاب|واحد)(?![ء-ي]))/);
     const total = totalMatch ? Number(totalMatch[1])
       : (wordPricePhrase() ?? plain[0].v); // «فاتورة خمسمية وخمسين على 4»
     const groupMatch = t.match(/(?:احنا|عددنا)\s*(\d+)/);
@@ -2508,9 +2510,6 @@ function moneyReplyText(messages) {
     if (eachMatch && revMonths && Number(eachMatch[1]) > 0
         && Number.isInteger(revMonths) && revMonths >= 1 && revMonths <= 600) {
       const eachRev = Number(eachMatch[1]);
-      // مقدم بالنسبة من غير سعر معروف («قسط 1500 سنتين ومقدم 10%
-      // إجمالي كام») ما يتجمعش 10 جنيه على الأقساط؛ يروح للموديل.
-      if (/(?:مقدم|دفعه اولي)\s*(?:ب|قدره|قدرها|نسبته|نسبتها)?\s*\d+(?:\.\d+)?\s*(?:%|في الميه|في المايه|بالميه|بالمايه)/.test(t)) return null;
       const downRevMatch = t.match(/(?:مقدم|دفعه اولي)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
       const downRev = downRevMatch ? Number(downRevMatch[1]) : 0;
       const totalRev = eachRev * revMonths + downRev;
@@ -2535,32 +2534,17 @@ function moneyReplyText(messages) {
     else if (/سنه واحده/.test(t)) months = 12;
     if (months === null) return null;
     if (!(price > 0 && Number.isInteger(months) && months >= 1 && months <= 600)) return null;
-    // مقدم بالنسبة («عربية بـ500000 مقدم 20% والباقي قسط على 36
-    // شهر») كان بيتقرأ مقدم 20 جنيه والباقي 499,980، ولو الفايدة
-    // مذكورة بعدها كانت بتخطف نسبة المقدم نفسها (فايدة 20٪ بدل
-    // 15٪). النسبة هنا من سعر الحاجة، ونسبة الفايدة هي اللي بعدها.
-    const downPctMatch = t.match(/(?:مقدم|دفعه اولي)\s*(?:ب|قدره|قدرها|نسبته|نسبتها)?\s*(\d+(?:\.\d+)?)\s*(?:%|في الميه|في المايه|بالميه|بالمايه)/);
-    const downPct = downPctMatch ? Number(downPctMatch[1]) : 0;
-    if (downPctMatch && !(downPct > 0 && downPct < 100)) return null;
-    const downMatch = downPctMatch ? null
-      : t.match(/(?:مقدم|دفعه اولي)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
-    const down = downPctMatch ? price * downPct / 100
-      : downMatch ? Number(downMatch[1]) : 0;
+    const downMatch = t.match(/(?:مقدم|دفعه اولي)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
+    const down = downMatch ? Number(downMatch[1]) : 0;
     if (down < 0 || down >= price) return null;
-    const downPctAt = downPctMatch
-      ? downPctMatch.index + downPctMatch[0].indexOf(downPctMatch[1]) : -1;
-    const interestCandidates = pcts.filter((n) => n.at !== downPctAt);
-    const interestPct = /(فايده|فائده|فوائد)/.test(t) && interestCandidates.length
-      ? interestCandidates[0].v : 0;
+    const interestPct = /(فايده|فائده|فوائد)/.test(t) && pcts.length ? pcts[0].v : 0;
     if (interestPct < 0 || interestPct > 500) return null;
     const rest = price - down;
     const interest = rest * interestPct / 100;
     const totalPay = rest + interest;
     const each = totalPay / months;
     const parts = [`حاضر يا حبيبي ♥️ سعر الحاجة ${M(price)}`];
-    if (down) parts.push(downPctMatch
-      ? `المقدم ${P(downPct)} يعني ${M(down)} والباقي ${M(rest)}`
-      : `المقدم ${M(down)} والباقي ${M(rest)}`);
+    if (down) parts.push(`المقدم ${M(down)} والباقي ${M(rest)}`);
     if (interestPct) parts.push(`الفايدة ${P(interestPct)} على الباقي يعني ${M(interest)}، وإجمالي اللي هيتدفع بعد المقدم ${M(totalPay)}`);
     parts.push(`القسط الشهري على ${fmtMoney(months)} شهر يبقى ${M(each)} كل شهر.`);
     return parts.join('، ');
@@ -2888,9 +2872,8 @@ function numBaseReplyText(messages) {
     const nameToBase = { 'الثنائي': 2, 'الثماني': 8, 'الست عشري': 16, 'العشري': 10 };
     if (fromM) fromBase = nameToBase[fromM[1]];
     else if (mentioned.length === 1 && mentioned[0].base !== 10 &&
-      (/(?:^|\s)ل(?:ل)?(?:(?:ال)?نظام )?(?:ال)?(?:ثنائي|ثماني|ست عشري)(?=\s|$)|الي (?:النظام )?(?:الثنائي|الثماني|الست عشري)/.test(t) ||
-       /(?:اكتب|عايز|عاوز)\s+(?:العدد\s+)?-?\d+\s+(?:في النظام|بالنظام)\s+(?:ال)?(?:ثنائي|ثماني|ست عشري)/.test(t) ||
-       /\bto (?:binary|octal|hexadecimal|hex)\b/.test(src))) fromBase = 10; // «حول 255 لثنائي/للنظام الثنائي» هدف لا مصدر
+      (/(?:^|\s)ل(?:ل)?(?:النظام )?(?:ثنائي|ثماني|ست عشري)(?=\s|$)|الي (?:النظام )?(?:الثنائي|الثماني|الست عشري)/.test(t) ||
+       /\bto (?:binary|octal|hexadecimal|hex)\b/.test(src))) fromBase = 10; // «حول 255 لثنائي» هدف لا مصدر
     else if (mentioned.length) fromBase = mentioned[0].base;
     if (!fromBase) return null;
     const tokens = src.match(/-?[0-9a-f]+/g) || [];
@@ -3589,7 +3572,7 @@ function fuelReplyText(messages) {
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
   src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
   const t = normalizeAr(src).replace(/\u066b/g, '.');
-  const fuelWord = /(بنزين|سولار|ديزل|تفويله|تفويلة|استهلاك العربيه|استهلاك عربيت|استهلاك السياره|استهلاك سيارت|لتر لكل|كيلو لكل لتر|كيلو في اللتر|كيلو باللتر|كيلو للتر|كيلو\s*\/\s*لتر|اللتر بيمشي|بيمشيني)/.test(t);
+  const fuelWord = /(بنزين|سولار|ديزل|تفويله|تفويلة|استهلاك العربيه|استهلاك عربيت|استهلاك السياره|استهلاك سيارت|لتر لكل|كيلو لكل لتر|كيلو في اللتر|اللتر بيمشي|بيمشيني)/.test(t);
   if (!fuelWord) return null;
   // سعر حي أو صورة أو شراء عربية: ليس حسابًا، يروح للموديل/الصور
   if (/(سعر البنزين|سعر السولار).*(النهارده|اليوم|دلوقتي|الحالي|كام)/.test(t) &&
@@ -3604,15 +3587,15 @@ function fuelReplyText(messages) {
 
   // استهلاك معلن: لتر لكل 100 كم، أو كيلو لكل لتر
   let per100 = num(/(\d+(?:\.\d+)?)\s*لتر\s*(?:لكل|في|\/)\s*100/)
-    ?? num(/استهلاك[^0-9]{0,20}(\d+(?:\.\d+)?)(?!\d|\.\d)(?!\s*(?:كيلو|كم)\s*(?:في اللتر|لكل لتر|باللتر|للتر|\/\s*لتر))/);
-  const kmPerLiter = num(/(\d+(?:\.\d+)?)\s*(?:كيلو|كم)\s*(?:في اللتر|لكل لتر|باللتر|للتر|\/\s*لتر)/)
+    ?? num(/استهلاك[^0-9]{0,20}(\d+(?:\.\d+)?)/);
+  const kmPerLiter = num(/(\d+(?:\.\d+)?)\s*(?:كيلو|كم)\s*(?:في اللتر|لكل لتر|باللتر)/)
     ?? num(/اللتر\s*(?:بيعمل|يعمل|يمشي|بيمشي)\S*\s*(\d+(?:\.\d+)?)/);
   if (!sane(per100, 60) && sane(kmPerLiter, 60)) per100 = 100 / kmPerLiter;
   if (!sane(per100, 60)) per100 = null;
 
   // المسافة: أول رقم كيلو مش هو الـ100 بتاعة «لتر لكل 100 كيلو».
   let distance = null;
-  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:كيلو متر|كيلومتر|كيلو|كم)(?!\s*(?:في اللتر|لكل لتر|باللتر|للتر|\/\s*لتر))/g)) {
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:كيلو متر|كيلومتر|كيلو|كم)(?!\s*(?:في اللتر|لكل لتر))/g)) {
     const before = t.slice(Math.max(0, m.index - 14), m.index);
     if (Number(m[1]) === 100 && /(لكل|في|\/)\s*$/.test(before)) continue;
     if (/(بيمشيني|يمشيني|بيمشي|يمشي|بيعمل|يعمل)\s*$/.test(before)) continue; // كيلو لكل لتر مش مسافة
@@ -7776,6 +7759,13 @@ const GUARD_PROVIDER_CLAUSE = [
   /^\s*powered\s+by\b/i,
   /\b(?:I|my\s+(?:replies|responses|answers))\b[^.!?\n]{0,40}?\b(?:via|through)\s+(?:an?\s+)?(?:API|provider)\b/i,
   /^\s*(?:via|through)\s+(?:an?\s+)?(?:API|provider)\b/i,
+  // نفي الاتصال/الوصول اللحظي (تدقيق 15:12: «ما عنديش اتصال مباشر
+  // بلحظة الطقس الحالية عبر الإنترنت») — ذكر اتصال ممنوع مهما كانت الصياغة.
+  /(?:ما\s*عنديش|مش\s+عندي|معنديش|لا\s+أملك|لا\s+املك|ليس\s+لدي|ما\s+عندي)\s+[^.!؟?\n]{0,40}?اتصال/,
+  /(?:بدون|بلا|من\s+غير)\s+اتصال\s+(?:مباشر|بالإنترنت|بالانترنت|لحظي)/,
+  /\bI\s+(?:don'?t|do\s+not)\s+have\s+(?:direct\s+)?(?:access|connection)\b[^.!?\n]{0,40}?(?:real[- ]?time|current|live|internet)/i,
+  // تحويل المستخدم لتطبيق طقس بدل الإجابة (نفس تدقيق 15:12).
+  /(?:راجع|تابع|شوف|افتح)\s+[^.!؟?\n]{0,30}?تطبيق\s+(?:ال)?طقس/,
 ];
 function stripProviderClauses(r) {
   const parts = r.split(/([.!؟?؛;\n]+|،|,)/);
@@ -7910,12 +7900,125 @@ async function handleChat(cfg, request) {
       const forcedCount = assistantsReplyText(messages);
       if (forcedCount && typeof data.reply === 'string') data.reply = forcedCount;
       if (typeof data.reply === 'string' && isCreatorQuestion(messages)) data.reply = IDENTITY_REPLY;
+      // هوية في أول الرد من غير ما تتطلب (تدقيق 15:12: سؤال طقس بدأ
+      // بجملة الهوية) تُشال ويبقى مضمون الرد؛ سؤال الصانع وحده ياخدها.
+      if (typeof data.reply === 'string' && !isCreatorQuestion(messages) &&
+          data.reply.startsWith(IDENTITY_REPLY) && data.reply.length > IDENTITY_REPLY.length + 10) {
+        data.reply = data.reply.slice(IDENTITY_REPLY.length).replace(/^\s+/, '');
+      }
       if (typeof data.reply === 'string') data.reply = balanceEndearment(data.reply, messages);
       if (typeof data.error === 'string') data.error = stripEndearments(data.error, false);
       return json(res.status, data);
     }
   } catch { /* رد غير JSON يمر كما هو */ }
   return res;
+}
+
+
+/* طقس حي من مصدر إنترنت فعلي (Open-Meteo، بلا مفتاح): سؤال الطقس
+   كان بيقع على المزود فيرد بهوية غير مطلوبة و«ما عنديش اتصال مباشر»
+   (تدقيق 15:12، مرتين). قصد صريح فقط، مدينة معروفة بإحداثياتها أو
+   بحث جغرافي بالاسم، ولو المصدر وقع رد محايد بلا ذكر اتصال/مزود. */
+const WEATHER_CITIES = {
+  'القاهره': [30.0444, 31.2357, 'القاهرة'], 'الجيزه': [30.0131, 31.2089, 'الجيزة'],
+  'الاسكندريه': [31.2001, 29.9187, 'الإسكندرية'], 'المنصوره': [31.0409, 31.3785, 'المنصورة'],
+  'طنطا': [30.7865, 31.0004, 'طنطا'], 'اسيوط': [27.1809, 31.1837, 'أسيوط'],
+  'الاقصر': [25.6872, 32.6396, 'الأقصر'], 'اسوان': [24.0889, 32.8998, 'أسوان'],
+  'بورسعيد': [31.2653, 32.3019, 'بورسعيد'], 'الاسماعيليه': [30.5965, 32.2715, 'الإسماعيلية'],
+  'السويس': [29.9668, 32.5498, 'السويس'], 'الزقازيق': [30.5877, 31.502, 'الزقازيق'],
+  'المنيا': [28.1099, 30.7503, 'المنيا'], 'سوهاج': [26.557, 31.6948, 'سوهاج'],
+  'الفيوم': [29.3084, 30.8428, 'الفيوم'], 'بنها': [30.4667, 31.1837, 'بنها'],
+  'الرياض': [24.7136, 46.6753, 'الرياض'], 'جده': [21.4858, 39.1925, 'جدة'],
+  'مكه': [21.3891, 39.8579, 'مكة المكرمة'], 'المدينه المنوره': [24.5247, 39.5692, 'المدينة المنورة'],
+  'الدمام': [26.4207, 50.0888, 'الدمام'], 'دبي': [25.2048, 55.2708, 'دبي'],
+  'ابوظبي': [24.4539, 54.3773, 'أبوظبي'], 'الشارقه': [25.3463, 55.4209, 'الشارقة'],
+  'الدوحه': [25.2854, 51.531, 'الدوحة'], 'الكويت': [29.3759, 47.9774, 'مدينة الكويت'],
+  'المنامه': [26.2285, 50.586, 'المنامة'], 'مسقط': [23.588, 58.3829, 'مسقط'],
+  'عمان': [31.9454, 35.9284, 'عمّان'], 'بيروت': [33.8938, 35.5016, 'بيروت'],
+  'دمشق': [33.5138, 36.2765, 'دمشق'], 'بغداد': [33.3152, 44.3661, 'بغداد'],
+  'القدس': [31.7683, 35.2137, 'القدس'], 'غزه': [31.5017, 34.4668, 'غزة'],
+  'الخرطوم': [15.5007, 32.5599, 'الخرطوم'], 'طرابلس': [32.8966, 13.1938, 'طرابلس'],
+  'تونس': [36.8065, 10.1815, 'تونس'], 'الجزائر': [36.7538, 3.0588, 'الجزائر'],
+  'الرباط': [34.0209, -6.8416, 'الرباط'], 'الدار البيضاء': [33.5731, -7.5898, 'الدار البيضاء'],
+  'نواكشوط': [18.0858, -15.9785, 'نواكشوط'], 'صنعاء': [15.3694, 44.191, 'صنعاء'],
+  'عدن': [12.7855, 45.0187, 'عدن'], 'لندن': [51.5074, -0.1278, 'لندن'],
+  'باريس': [48.8566, 2.3522, 'باريس'], 'نيويورك': [40.7128, -74.006, 'نيويورك'],
+  'اسطنبول': [41.0082, 28.9784, 'إسطنبول'],
+};
+function weatherCodeAr(code) {
+  const c = Number(code);
+  if (c === 0) return 'سماء صافية';
+  if (c === 1) return 'صافي غالبًا';
+  if (c === 2) return 'غيوم متفرقة';
+  if (c === 3) return 'غائم';
+  if (c === 45 || c === 48) return 'ضباب';
+  if (c >= 51 && c <= 57) return 'رذاذ';
+  if (c >= 61 && c <= 67) return 'مطر';
+  if (c >= 71 && c <= 77) return 'ثلج';
+  if (c >= 80 && c <= 82) return 'زخات مطر';
+  if (c === 85 || c === 86) return 'زخات ثلج';
+  if (c >= 95) return 'عواصف رعدية';
+  return 'جو متقلب';
+}
+function weatherIntent(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages));
+  const t = raw.toLowerCase().replace(/[ً-ٰٟ]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  // قصد صريح: طقس/جو/حرارة/مطر بسياق سؤال عن الحال، لا شرح علمي عام.
+  if (!/(طقس|الجو|حاله الجو|درجه الحراره|درجات الحراره|هتمطر|حتمطر|في مطر|فيه مطر|weather)/.test(t)) return null;
+  if (/(اشرح|يعني ايه|ما هو|ما هي|كيف يتكون|ازاي بيتكون|تغير المناخ|الاحتباس)/.test(t)) return null;
+  return { raw, t };
+}
+async function weatherReplyText(messages, fetchImpl) {
+  const intent = weatherIntent(messages);
+  if (!intent) return null;
+  const doFetch = fetchImpl || fetch;
+  let city = null;
+  for (const [key, v] of Object.entries(WEATHER_CITIES)) {
+    if (intent.t.includes(key)) { city = { lat: v[0], lon: v[1], name: v[2] }; break; }
+  }
+  if (!city) {
+    const m = intent.raw.match(/(?:في|بـ|ب)\s+([ء-ي]{3,}(?:\s+[ء-ي]{3,})?)/);
+    const name = m ? m[1].replace(/\s*(النهاردة|اليوم|دلوقتي|الآن|بكرة|غدًا|غدا).*$/, '').trim() : '';
+    if (!name || /^(النهارده|اليوم|دلوقتي|البيت|الشارع)$/.test(name)) {
+      return 'قولي اسم المدينة اللي عايز طقسها، وأجيب لك الحرارة والحالة دلوقتي على طول.';
+    }
+    try {
+      const gr = await doFetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ar&name=' + encodeURIComponent(name));
+      const gj = await gr.json();
+      const hit = gj && gj.results && gj.results[0];
+      if (!hit) return 'مش لاقي مدينة بالاسم ده. اكتب اسم المدينة بوضوح، زي «طقس القاهرة»، وأجيبه لك على طول.';
+      city = { lat: hit.latitude, lon: hit.longitude, name: hit.name || name };
+    } catch {
+      return 'مش قادر أجيب طقس المدينة دي دلوقتي بدقة. جرّب تاني بعد شوية أو قولي مدينة تانية.';
+    }
+  }
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + city.lat + '&longitude=' + city.lon +
+      '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' +
+      '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=2&timezone=auto';
+    const r = await doFetch(url);
+    const j = await r.json();
+    const cur = j && j.current;
+    if (!cur || typeof cur.temperature_2m !== 'number') throw new Error('no current');
+    const round = (x) => Math.round(Number(x));
+    let out = 'طقس ' + city.name + ' دلوقتي: ' + weatherCodeAr(cur.weather_code) +
+      '، والحرارة ' + round(cur.temperature_2m) + ' درجة (المحسوسة ' + round(cur.apparent_temperature) +
+      ' درجة)، والرطوبة ' + round(cur.relative_humidity_2m) + '٪، والرياح ' + round(cur.wind_speed_10m) + ' كم/ساعة.';
+    const d = j.daily;
+    if (d && Array.isArray(d.temperature_2m_max) && d.temperature_2m_max.length) {
+      out += ' النهاردة العظمى ' + round(d.temperature_2m_max[0]) + ' والصغرى ' + round(d.temperature_2m_min[0]) + ' درجة';
+      const rain = d.precipitation_probability_max && d.precipitation_probability_max[0];
+      if (typeof rain === 'number') out += '، واحتمال المطر ' + round(rain) + '٪';
+      out += '.';
+      if (d.temperature_2m_max.length > 1) {
+        out += ' وبكرة العظمى ' + round(d.temperature_2m_max[1]) + ' والصغرى ' + round(d.temperature_2m_min[1]) + ' درجة.';
+      }
+    }
+    return out;
+  } catch {
+    return 'مش قادر أجيب طقس ' + city.name + ' دلوقتي بدقة. جرّب تاني بعد شوية.';
+  }
 }
 
 async function handleChatRaw(cfg, request, parsed) {
@@ -7951,6 +8054,11 @@ async function handleChatRaw(cfg, request, parsed) {
       demo: false,
       usage: null,
     });
+  }
+  // الطقس الحي: مصدر إنترنت فعلي قبل أي مزود، بقصد صريح فقط.
+  const weatherReply = await weatherReplyText(route);
+  if (weatherReply) {
+    return json(200, { reply: weatherReply, demo: false, usage: null });
   }
   // سؤال التاريخ/الساعة: إجابة محلية فورية صحيحة، قبل أي مزود أو حد.
   if (isDateTimeQuestion(route)) {
@@ -10556,4 +10664,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, weatherReplyText, weatherIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
