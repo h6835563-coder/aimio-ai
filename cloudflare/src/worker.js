@@ -7500,6 +7500,69 @@ function statsReplyText(messages) {
 // حاسبة الاحتمالات والتباديل والتوافيق الفورية: مضروب وتباديل وتوافيق
 // واحتمال بسيط ونرد وعملة وكوتشينة وكرات ملونة ومتمم و«على الأقل مرة»،
 // بقصد صريح فقط وبحساب كسري دقيق، ومن غير أي تنبؤ حي (مطر أو مباراة).
+// خلط وتخفيف التركيزات الحتمي: «خلطت 2 لتر تركيزه 20% مع 3 لتر
+// تركيزه 10%» و«محلول 200 مل تركيزه 10% أخففه لـ5% أزود مية قد ايه؟»
+// كانتا تقعان للمزود أو تُخطفان لسؤال عن معلومة معطاة أصلًا.
+function mixtureReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 400) return null;
+  let src = westernDigits(raw).replace(/(\d),(?=\d{3}\b)/g, '$1');
+  src = src.replace(/(\d)[.,](\d)/g, '$1٫$2');
+  const t = normalizeAr(src).replace(/٫/g, '.');
+  if (!/(تركيز|اخفف|تخفيف|خليط|خلطت|اخلط)/.test(t)) return null;
+  if (/(اشتري|سعر|بكام|صوره|ارسم|فيديو|مين اللي عملك|انت مين|صلاه|اذان)/.test(t)) return null;
+  if (/(اشرح|يعني ايه|ما هو|ما هي|تعريف)/.test(t) && !/\d/.test(t)) return null;
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const pcts = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|٪|في الميه|بالمية|بالمئه)/g)]
+    .map((m) => ({ v: Number(m[1]), i: m.index }));
+  const vols = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(لتر|مللي|مل|كوبايه|كوب)(?![ء-ي])/g)]
+    .map((m) => ({ v: Number(m[1]), u: m[2] === 'لتر' ? 'لتر' : (m[2].startsWith('كوب') ? 'كوباية' : 'مللي'), i: m.index }));
+  if (pcts.length < 2 || vols.length < 1) return null;
+  if (pcts.some((x) => x.v < 0 || x.v > 100) || vols.some((x) => x.v <= 0 || x.v > 100000)) return null;
+
+  // تخفيف بإضافة مية: حجم واحد وتركيزان (حالي وهدف)
+  if (/(اخفف|تخفيف|ازود ميه|اضيف ميه|ازود مايه|اضيف مايه)/.test(t) && vols.length === 1) {
+    const V = vols[0].v, unit = vols[0].u;
+    // الحالي هو الأقرب لوصف المحلول/الأول عادة، والهدف بعد «لـ/إلى/يبقى»
+    let cur = pcts[0].v, target = pcts[1].v;
+    const targetM = t.match(/(?:لتركيز|لـ|الي|إلى|يبقي|يبقى|اوصله|اوصلها)\s*(\d+(?:\.\d+)?)\s*(?:%|٪|في الميه)/);
+    if (targetM) {
+      target = Number(targetM[1]);
+      const other = pcts.find((x) => x.v !== target) || pcts[0];
+      cur = other.v;
+    }
+    if (target <= 0) return null;
+    if (target >= cur) {
+      return `حاضر، دي ما تنفعش بالتخفيف: إضافة المية بتنزّل التركيز بس، فمحلول تركيزه ${F(cur)}٪ ما يوصلش لـ${F(target)}٪ بزيادة مية. عشان تزود التركيز محتاج تزود المادة نفسها أو تبخّر جزء من المية.`;
+    }
+    const total = V * cur / target;
+    const water = total - V;
+    return `حاضر، محلول ${F(V)} ${unit} تركيزه ${F(cur)}٪ عشان يبقى ${F(target)}٪: زود ${F(water)} ${unit} مية، ويبقى الإجمالي ${F(total)} ${unit}. كمية المادة ثابتة، اللي اتغير هو الحجم الكلي بس.`;
+  }
+
+  // خلط محلولين: حجمان وتركيزان، كل تركيز لأقرب حجم له
+  if (/(خلطت|اخلط|خليط|مزجت|امزج)/.test(t) && vols.length >= 2) {
+    const v1 = vols[0], v2 = vols[1];
+    const pairPct = (vol, other) => {
+      let best = null, bestD = Infinity;
+      for (const pc of pcts) {
+        const d = Math.abs(pc.i - vol.i);
+        if (d < bestD) { bestD = d; best = pc; }
+      }
+      return best;
+    };
+    const p1 = pairPct(v1, v2);
+    const rest = pcts.filter((x) => x !== p1);
+    if (!p1 || !rest.length) return null;
+    const p2 = rest.reduce((a, b) => Math.abs(b.i - v2.i) < Math.abs(a.i - v2.i) ? b : a);
+    const totalV = v1.v + v2.v;
+    const final = (v1.v * p1.v + v2.v * p2.v) / totalV;
+    const unit = v1.u === v2.u ? v1.u : '';
+    return `حاضر، خلط ${F(v1.v)} ${v1.u} تركيزه ${F(p1.v)}٪ مع ${F(v2.v)} ${v2.u} تركيزه ${F(p2.v)}٪ يدي خليط حجمه ${F(totalV)}${unit ? ' ' + unit : ''} وتركيزه النهائي ${F(final)}٪. الحساب متوسط مرجح بالحجم، مش متوسط التركيزين وخلاص.`;
+  }
+  return null;
+}
+
 function probabilityReplyText(messages) {
   const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw0 || raw0.length > 400) return null;
@@ -7587,7 +7650,7 @@ function probabilityReplyText(messages) {
     return `حاضر، لو الحدثين مستقلين واحتمالهم ${fmt(pcts[0])}% و${fmt(pcts[1])}%، فاحتمال حدوثهم معًا = ${fmt(pcts[0] / 100)} × ${fmt(pcts[1] / 100)} = ${fmt(Math.round(ans * 10000) / 10000)}، يعني ${fmt(Math.round(ans * 10000) / 100)}%.`;
   }
   // 4) كرات ملونة في كيس
-  const colors = ['حمراء', 'حمرا', 'زرقاء', 'زرقا', 'خضراء', 'خضرا', 'صفراء', 'صفرا', 'بيضاء', 'بيضا', 'سوداء', 'سودا', 'بنفسجيه', 'برتقاليه', 'ورديه'];
+  const colors = ['حمراء', 'حمرا', 'احمر', 'زرقاء', 'زرقا', 'ازرق', 'خضراء', 'خضرا', 'اخضر', 'صفراء', 'صفرا', 'اصفر', 'بيضاء', 'بيضا', 'ابيض', 'سوداء', 'سودا', 'اسود', 'بنفسجيه', 'بنفسجي', 'برتقاليه', 'برتقالي', 'ورديه', 'وردي'];
   const colorCounts = [];
   for (const c of colors) {
     const m = t.match(new RegExp(`(\\d+)\\s*(?:كرات|كره|كور)?\\s*${c}(?![ء-ي])`)) || t.match(new RegExp(`${c}(?![ء-ي])\\s*(?:عددها)?\\s*(\\d+)`));
@@ -7595,8 +7658,16 @@ function probabilityReplyText(messages) {
   }
   if (colorCounts.length >= 2 && /(كيس|صندوق|كرات|كره)/.test(t)) {
     const total = colorCounts.reduce((s, c) => s + c[1], 0);
-    const wanted = colorCounts.find((c) => new RegExp(`(?:سحب|تطلع|تكون|كره)\\s+(?:كره\\s+)?${c[0]}`).test(t))
-      || colorCounts[colorCounts.length - 1];
+    // اللون المطلوب من ذيل السؤال بعد آخر «احتمال» («احتمالها تبقى حمرا»/
+    // «احتمال سحب كورة خضرا»)، لا آخر لون مذكور في المعطيات؛ ولو مش
+    // متحدد نسأل بدل ما نخمّن لون غلط.
+    const tail = t.slice(Math.max(0, t.lastIndexOf('احتمال')));
+    const wanted = colorCounts.find((c) => new RegExp(`(?<![ء-ي])${c[0]}(?![ء-ي])`).test(tail))
+      || colorCounts.find((c) => new RegExp(`(?:سحب|تطلع|يطلع|تكون|تبقي|كره|كوره)\\s+(?:كره\\s+|كوره\\s+)?${c[0]}(?![ء-ي])`).test(t));
+    if (!wanted) {
+      const detail0 = colorCounts.map((c) => `${fmt(c[1])} ${c[0]}`).join(' و');
+      return `حاضر، الكيس فيه ${detail0}. عايز احتمال سحب أي لون فيهم؟ قولي اللون وأحسبه على طول.`;
+    }
     if (total > 0) {
       const detail = colorCounts.map((c) => `${fmt(c[1])} ${c[0]}`).join(' و');
       return `حاضر، الكيس فيه ${detail}، يعني المجموع ${fmt(total)} كرة. احتمال سحب كرة ${wanted[0]} = ${fmt(wanted[1])}/${fmt(total)} = ${fracText(wanted[1], total)}.`;
@@ -9345,6 +9416,16 @@ async function handleChatRaw(cfg, request, parsed) {
   if (homeReply) {
     return json(200, {
       reply: homeReply,
+      demo: false,
+      usage: null,
+    });
+  }
+  // خلط/تخفيف التركيزات: قبل المطبخ حتى لا تُخطف «أخففه لتركيز كذا»
+  // لسؤال عن معلومة معطاة، وبقصد صريح فقط.
+  const mixtureReply = mixtureReplyText(route);
+  if (mixtureReply) {
+    return json(200, {
+      reply: mixtureReply,
       demo: false,
       usage: null,
     });
@@ -11780,4 +11861,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
