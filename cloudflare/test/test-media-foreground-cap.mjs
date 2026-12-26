@@ -35,6 +35,6 @@ ok(page.includes('local=wantVideo?{video:{title:msg}}:{mediaPrompt:msg}'),
 // الهوية والتصميم كما هما، وكاش PWA اترفع
 ok(page.includes('أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'), 'identity intact');
 ok(!page.includes('المشروع'), 'no projects wording');
-ok(sw.includes('aimo-pwa-v12'), 'sw cache bumped');
+ok(sw.includes('amxo-pwa-v13'), 'sw cache bumped');
 
 console.log(`test-media-foreground-cap: ${n}/${n} PASS`);
