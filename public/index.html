@@ -345,7 +345,7 @@ document.addEventListener('DOMContentLoaded',function(){mark(document.documentEl
 </div>
 <input type="file" id="cameraFile" accept="image/*" capture="environment" hidden><input type="file" id="imagesFile" accept="image/*" hidden><input type="file" id="videosFile" accept="video/*" hidden><input type="file" id="file" accept=".txt,.md,.pdf,.csv,.tsv,.json,.xml,.srt,.vtt,.ics,.log,image/*,video/*,audio/*" hidden>
 <script>
-window.AimoChunks=["c00-c148958091.js", "c01-4a5558655b.js", "c02-9fd456eb29.js", "c03-9f2180dd22.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-a769937cfc.js", "c15-6e24e19b3f.js", "c16-87f7bd783a.js", "c17-5c295cf656.js", "c18-80b81affac.js", "c19-36e7c7b15d.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'};if(!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(t)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have/i.test(t))return{reply:'أنا مساعد واحد ذكي، مش مجموعة مساعدين. جوايا أدوات ومصادر متخصصة بستخدمها حسب سؤالك، وأنا أختار الأداة المناسبة بنفسي.',tool:'agent'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;function start(){if(started)return;started=true;var left=window.AimoChunks.length;if(!left){window.__aimoResolve(true);return;}window.AimoChunks.forEach(function(name){var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){if(--left===0){window.__aimoResolve(true);try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=s.onload;r.onerror=function(){if(--left===0)window.__aimoResolve(false);};document.head.appendChild(r);};document.head.appendChild(s);});}['pointerdown','keydown','focusin','touchstart'].forEach(function(ev){document.addEventListener(ev,start,{once:true,capture:true,passive:true});});function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200});else setTimeout(start,60);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
+window.AimoChunks=["c00-c148958091.js", "c01-4a5558655b.js", "c02-9fd456eb29.js", "c03-9f2180dd22.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-a769937cfc.js", "c15-6e24e19b3f.js", "c16-87f7bd783a.js", "c17-5c295cf656.js", "c18-80b81affac.js", "c19-6ae50c6fde.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'};if(!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(t)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have/i.test(t))return{reply:'أنا مساعد واحد ذكي، مش مجموعة مساعدين. جوايا أدوات ومصادر متخصصة بستخدمها حسب سؤالك، وأنا أختار الأداة المناسبة بنفسي.',tool:'agent'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;function start(){if(started)return;started=true;var left=window.AimoChunks.length;if(!left){window.__aimoResolve(true);return;}window.AimoChunks.forEach(function(name){var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){if(--left===0){window.__aimoResolve(true);try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=s.onload;r.onerror=function(){if(--left===0)window.__aimoResolve(false);};document.head.appendChild(r);};document.head.appendChild(s);});}['pointerdown','keydown','focusin','touchstart'].forEach(function(ev){document.addEventListener(ev,start,{once:true,capture:true,passive:true});});function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200});else setTimeout(start,60);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
 </script>
 <script>
 (function (root, factory) {
@@ -1356,10 +1356,12 @@ input.style.height=Math.min(input.scrollHeight,132)+'px';
 }
 input.addEventListener('input',syncComposer);
 let generating=false,genCtl=null,genSeq=0,genWait=null;
+const pendingByConv=new Map(); 
 function setGenerating(on){generating=!!on;capsule.classList.toggle('generating',generating);voiceSend.title=generating?'إيقاف الرد':(input.value.trim()?'إرسال':'محادثة صوتية');voiceSend.setAttribute('aria-label',voiceSend.title);voiceSend.setAttribute('aria-pressed',generating?'true':'false');}
-function stopGeneration(note){genSeq++;if(genCtl){try{genCtl.abort();}catch(e){}genCtl=null;}if(genWait){genWait.remove();genWait=null;}setGenerating(false);if(note){add('ai',note);store.addMessage('ai',note);renderDrawer();}}
+function stopGeneration(note){const cid=store.active()?store.active().id:null;const tok=cid?pendingByConv.get(cid):null;if(tok){tok.cancelled=true;if(tok.ctl){try{tok.ctl.abort();}catch(e){}}pendingByConv.delete(cid);}genSeq++;genCtl=null;if(genWait){genWait.remove();genWait=null;}setGenerating(false);if(note){add('ai',note);store.addMessage('ai',note);renderDrawer();}}
+function viewingConv(cid){return !cid||(store.active()&&store.active().id===cid);}
 function speakReplySafe(text){try{if(window.AimioVoice&&AimioVoice.speakReply)AimioVoice.speakReply(text);}catch(e){}}
-function resetChatState(){stopGeneration(null);try{if(window.AimioVoice&&AimioVoice.resetForNewChat)AimioVoice.resetForNewChat();}catch(e){}input.value='';try{const _v=document.getElementById('vsInput');if(_v)_v.value='';}catch(e){}const prof=store.profile();session=AimioCore.createSession();['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(prof[k]!==undefined)session[k]=prof[k];});attachedText='';window.__aimoAttachedImageUrl=null;window.__aimoAttachedImagePending=null;if(window.__aimoClearAttachPreview)window.__aimoClearAttachPreview(true);window.__aimoImageOptions={};input.disabled=false;document.body.classList.remove('chat-locked');input.placeholder='اسأل AMXO...';syncComposer();}
+function resetChatState(){if(genWait){genWait.remove();genWait=null;}setGenerating(false); try{if(window.AimioVoice&&AimioVoice.resetForNewChat)AimioVoice.resetForNewChat();}catch(e){}input.value='';try{const _v=document.getElementById('vsInput');if(_v)_v.value='';}catch(e){}const prof=store.profile();session=AimioCore.createSession();['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(prof[k]!==undefined)session[k]=prof[k];});attachedText='';window.__aimoAttachedImageUrl=null;window.__aimoAttachedImagePending=null;if(window.__aimoClearAttachPreview)window.__aimoClearAttachPreview(true);window.__aimoImageOptions={};input.disabled=false;document.body.classList.remove('chat-locked');input.placeholder='اسأل AMXO...';syncComposer();}
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('f').requestSubmit();}});
 syncComposer();
 const voiceScreen=document.getElementById('voiceScreen'),vsOrb=document.getElementById('vsOrb'),vsStatus=document.getElementById('vsStatus'),vsMute=document.getElementById('vsMute'),vsInput=document.getElementById('vsInput');
@@ -1537,6 +1539,34 @@ function showConversation(c){
 chat.innerHTML='';
 if(!c||!c.messages.length){chat.innerHTML=WELCOME;return;}
 c.messages.forEach(m=>{const b=add(m.role,m.text);if(m.media&&m.media.jobId){b.dataset.jobId=m.media.jobId;hydrateMediaBubble(b,m.media);}});
+setTimeout(()=>resumeOrphanQuestion(c),60);
+}
+
+async function resumeOrphanQuestion(c){
+try{
+if(!c||!c.id||c.locked||pendingByConv.has(c.id))return;
+const msgs=c.messages||[];const last=msgs[msgs.length-1];
+if(!last||last.role!=='me'||!String(last.text||'').trim())return;
+const msg=String(last.text).trim();
+if(/(ارسم|اعمل|اصنع|هات|جيب).{0,24}(صوره|صورة|فيديو|مقطع)/.test(msg))return; 
+const myToken={conv:c.id,cancelled:false,ctl:new AbortController()};
+pendingByConv.set(c.id,myToken);
+const viewing=viewingConv(c.id);
+const wait=viewing?add('ai',''):null;if(wait){wait.innerHTML='<div class="circle"></div>';genWait=wait;setGenerating(true);}
+let reply=null;
+try{const local=AimioCore.reply(msg,{session,text:''})||{};if(local.reply&&(local.tool||local.reply==='أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'))reply=local.reply;}catch(e){}
+if(!reply)reply=await aimioApiReply(msg,false,'',myToken.ctl.signal);
+if(myToken.cancelled)return;
+if(!reply){try{reply=(AimioCore.reply(msg,{session,text:''})||{}).reply||null;}catch(e){}}
+if(!reply)reply='أنا معاك، قولي طلبك في سطر واحد وأنا أنفذه على طول.';
+if(wait)wait.remove();if(genWait===wait)genWait=null;
+if(store.addMessageTo)store.addMessageTo(c.id,'ai',reply);else store.addMessage('ai',reply);
+if(viewingConv(c.id)){add('ai',reply);speakReplySafe(reply);}
+renderDrawer();
+}catch(e){}finally{
+const tok=pendingByConv.get(c&&c.id);if(tok&&tok.ctl)pendingByConv.delete(c.id);
+if(viewingConv(c&&c.id)){setGenerating(false);syncComposer();}
+}
 }
 if(store.active()&&store.active().messages.length) showConversation(store.active());
 document.getElementById('newChat').onclick=()=>{resetChatState();store.newConversation();showConversation(null);applyLock();renderDrawer();input.focus();};
@@ -1860,15 +1890,18 @@ bubble.textContent=(e&&e.name==='AbortError')?'الإنشاء خد وقت طوي
 document.getElementById('f').onsubmit=async e=>{
 e.preventDefault();
 let msg=input.value.trim(); const attachAtSend=pendingAttach; if(!msg&&!attachAtSend) return; if(!msg)msg=attachAtSend.kind==='video'?'شوف الفيديو ده':'شوف الصورة دي';
-if(generating)stopGeneration(null);
-const mySeq=++genSeq;genCtl=new AbortController();const signal=genCtl.signal;
 const convAtSend=store.active()?store.active().id:null;
+const prevTok=convAtSend?pendingByConv.get(convAtSend):null;
+if(prevTok){prevTok.cancelled=true;if(prevTok.ctl){try{prevTok.ctl.abort();}catch(e){}}}
+const myToken={conv:convAtSend,cancelled:false,ctl:new AbortController()};
+if(convAtSend)pendingByConv.set(convAtSend,myToken);
+genCtl=myToken.ctl;const signal=myToken.ctl.signal;
 input.value=''; const bubbleMe=add('me',msg); if(attachAtSend){const md=document.createElement(attachAtSend.kind==='video'?'video':'img');md.src=attachAtSend.url;md.style.cssText='display:block;width:100%;max-height:420px;object-fit:contain;border-radius:14px;margin-bottom:6px';if(attachAtSend.kind==='video')md.controls=true;else md.alt='الصورة المرفقة';bubbleMe.prepend(md);} clearAttachPreview(false); if(attachAtSend&&attachAtSend.kind==='image')window.__aimoAttachedImagePending=attachAtSend.url; syncComposer(); store.addMessage('me',msg);
 const wait=add('ai',''); wait.innerHTML='<div class="circle"></div>';genWait=wait;setGenerating(true);
 try{
 const deep=deepMode||/فكّر بعمق|فكر بعمق|تفكير عميق|حلّل بعمق|حلل بعمق/.test(msg);
 const negatedMedia=/(مش عايز|مش عاوز|بلاش|لا تعمل|لا تسوي|لا تعدل|لا تعدّل|ما تعمل|ما تسوي|ما تدير|متعملش|ما تعملش|ما تسويش|ما تديرش|ما بدي|ما بديش|ما ابغى|ما أبغى|ما ابي|ما أبي|ما ابا|ما أبا|ما اريد|ما أريد|ما بغيتش|ما اشتيش|ما نبيش|ما حبيتش|ما نحبش|ما نبغي|ما داير)[^.؟?]{0,24}(صوره|صورة|فيديو|مقطع)|(?:do not|don't|dont|no quiero|ne crée|não crie|erstelle kein|non creare|maak geen|не создавайте|не створюйте|nie twórz|oluşturma|نساز|نہ بنائیں|मत बनाएं|তৈরি করবেন না|உருவாக்க வேண்டாம்|సృష్టించవద్దు|സൃഷ്ടിക്കരുത്|不要创建|作成しない|만들지|jangan buat|อย่าสร้าง|đừng tạo|huwag gumawa|usitengeneze|kada ka ƙirƙiri|ma se|አትፍጠር|ha sameyn|אל תיצור|μη δημιουργήσεις|nu crea|nevytvářej|skapa inte|ikke lag|ikke lav|älä luo|ne készíts)[^.]{0,30}(?:image|picture|photo|imagen|imagem|bild|immagine|afbeelding|изображение|зображення|obraz|resmi|تصویر|तस्वीर|ছবি|படம்|படத்தை|చిత్రం|చిత్రాన్ని|ചിത്രം|图片|画像|이미지|gambar|ภาพ|hình ảnh|larawan|picha|hoton|aworan|ምስል|sawir|תמונה|εικόνα|imagine|obrázek|bilde|billede|kuva|képet|video|vidéo|vídeo|видео|відео|wideo|videosu|ویدیو|ویڈیو|वीडियो|ভিডিও|வீடியோ|వీడియో|വീഡിയോ|视频|動画|동영상|วิดีโอ|bideo|bidiyo|fidiyo|fidio|ቪዲዮ|muuqaal|סרטון|βίντεο|videoclip|videót)/i.test(msg);const mediaIntent=!negatedMedia&&/(ارسم|اعمل|اصنع|انشئ|أنشئ|انشاء|إنشاء|ولد|هات|جيب|عايز|عاوز|ابغى|أبغى|ابي|أبي|ابا|أبا|بدي|بغيت|اريد|أريد|داير|اشتي|نبي|حبيت|نحب|نبغي|ودي|سوي|دير|وريني|ورّيني).{0,24}(صوره|صورة|فيديو|مقطع|خلفيه|خلفية)|(صوره|صورة|فيديو) عن|(?:create|make|generate|draw|show me|give me|créez|crea|crie|erstelle|maak|создайте|створіть|utwórz|oluştur|بساز|بنائیں|बनाएं|তৈরি করুন|உருவாக்கவும்|సృష్టించండి|സൃഷ്ടിക്കുക|创建|作成|만들어|buat|สร้าง|tạo|gumawa|tengeneza|ƙirƙiri|se|ፍጠር|samee|צור|δημιούργησε|creează|vytvoř|skapa|lag|lav|luo|készíts).{0,40}(?:image|picture|photo|imagen|imagem|bild|immagine|afbeelding|изображение|зображення|obraz|resmi|تصویر|तस्वीर|ছবি|படம்|படத்தை|చిత్రం|చిత్రాన్ని|ചിത്രം|图片|画像|이미지|gambar|ภาพ|hình ảnh|larawan|picha|hoton|aworan|ምስል|sawir|תמונה|εικόνα|imagine|obrázek|bilde|billede|kuva|képet|video|vidéo|vídeo|видео|відео|wideo|videosu|ویدیو|ویڈیو|वीडियो|ভিডিও|வீடியோ|వీడియో|വീഡിയോ|视频|動画|동영상|วิดีโอ|bideo|bidiyo|fidiyo|fidio|ቪዲዮ|muuqaal|סרטון|βίντεο|videoclip|videót|clip)|(?:resmi|تصویر|तस्वीर|ছবি|படத்தை|చిత్రాన్ని|ചിത്രം|图片|画像|이미지|ምስል|videosu|ویدیو|ویڈیو|वीडियो|ভিডিও|வீடியோ|వీడియో|വീഡിയോ|视频|動画|동영상|ቪዲዮ).{0,40}(?:oluştur|بساز|بنائیں|बनाएं|তৈরি করুন|உருவாக்கவும்|సృష్టించండి|സൃഷ്ടിക്കുക|创建|作成|만들어|ፍጠር)/i.test(msg);
-if(mediaIntent&&window.AimioCore&&AimioCore.__loading&&window.AimoReady){wait.innerHTML='<div class="circle"></div><div>بجهّز أدوات الصور والفيديو</div>';try{await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,8000))]);}catch(err){}if(mySeq!==genSeq)return;}
+if(mediaIntent&&window.AimioCore&&AimioCore.__loading&&window.AimoReady){wait.innerHTML='<div class="circle"></div><div>بجهّز أدوات الصور والفيديو</div>';try{await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,8000))]);}catch(err){}if(myToken.cancelled)return;}
 const lastCtx=lastMediaCtx(convAtSend);
 const iterative=!!lastCtx&&isIterativeMediaRequest(msg);
 const attachedForLocal=attachedText;let local={}; try{local=AimioCore.reply(msg,{session,text:attachedForLocal})||{};}catch(err){local={};}if(negatedMedia){delete local.svg;delete local.video;delete local.mediaPrompt;delete local.iterativePrompt;}
@@ -1882,7 +1915,7 @@ const mediaRes=await aimioMedia(kind,prompt,wait,local.svg||null,null,local.vide
 const doneText=(mediaRes&&mediaRes.text)||String(mediaRes||'');
 const mediaMeta=mediaRes&&mediaRes.media?{media:Object.assign({chatId:convAtSend},mediaRes.media)}:null;
 if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',doneText,mediaMeta);else store.addMessage('ai',doneText,mediaMeta);
-renderDrawer();speakReplySafe(doneText);return;
+renderDrawer();if(viewingConv(convAtSend))speakReplySafe(doneText);return;
 }
 const mem=memoryCommand(msg);
 if(mem)extra='تم تنفيذ طلب المستخدم داخل التطبيق: '+mem+' أكّد له باختصار ودفء.';
@@ -1895,17 +1928,17 @@ else if(AimioLive.wantsWeb(msg)){const web=await AimioLive.searchWeb(AimioLive.c
 }catch(err){}
 const identityQ=/^(مين|من|منو|شكون)\s+(اللي\s+)?(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك|برمجك|صممك|اخترعك|سواك|سويك)(\s+يا\s+(امكسو|amxo))?\s*[؟?!.]*$|^(من انت|انت مين|شكون انت|انت شكون|منو انت|شنو اسمك|شو اسمك|واش اسمك|عرفني بنفسك)\s*[؟?!.]*$|who (made|created|developed) you/i.test(msg.trim());const countQ=!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(msg)&&/(كام|كم|قديش|شحال|شقد|جم) مساعد (عندك|لديك|معاك)|(قديش|شحال|شقد|جم) (عندك|معاك) مساعد|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|how many assistants|assistants do you have/i.test(msg);const directLocal=!!local.reply&&!attachedForLocal&&(!extra||extra.startsWith('نتيجة دقيقة'))&&!deep&&(local.tool||local.reply==='أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'||(identityQ&&/أحمد مصطفى/.test(local.reply))||(countQ&&/مساعد واحد/.test(local.reply)))||!!local.reply&&(local.tool==='assistants'||local.reply==='أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'||(identityQ&&/أحمد مصطفى/.test(local.reply))||(countQ&&/مساعد واحد/.test(local.reply))||(local.tool&&/(^|\s)(أدوات|ادوات|اختبار|مساعد)\s/.test(msg)));
 const apiReply=directLocal?null:await aimioApiReply(msg,deep,extra,signal);
-if(mySeq!==genSeq)return;
+if(myToken.cancelled)return;
 let r;
 if(apiReply){r={reply:apiReply,svg:local.svg,video:local.video,app:local.app,action:local.action,format:local.format,voiceProfile:local.voiceProfile};}
 else if(local.reply){r={reply:local.reply,svg:local.svg,video:local.video,app:local.app,action:local.action,format:local.format,voiceProfile:local.voiceProfile};}
 else{r={reply:'أنا معاك، قولي طلبك في سطر واحد وأنا أنفذه على طول. وأقدر فورًا أحسب وأحوّل وحدات وأقولك التاريخ ومواقيت الصلاة، وأعمل صور وفيديوهات لما تطلبها بالكلام.'};}
-wait.remove();genWait=null; if(r.voiceProfile&&window.AimioVoice&&AimioVoice.setVoiceProfile)AimioVoice.setVoiceProfile(r.voiceProfile); const bubble=add('ai',r.reply);
+wait.remove();if(genWait===wait)genWait=null; if(r.voiceProfile&&window.AimioVoice&&AimioVoice.setVoiceProfile)AimioVoice.setVoiceProfile(r.voiceProfile); if(viewingConv(convAtSend))add('ai',r.reply);
 if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',r.reply);else store.addMessage('ai',r.reply);
 const patch={};['name','city','age','color','food','hobby','facts','style'].forEach(k=>{if(session[k]!==undefined)patch[k]=session[k];});
 if(Object.keys(patch).length)store.setProfile(patch);
 renderDrawer();
-speakReplySafe(r.reply);
+if(viewingConv(convAtSend))speakReplySafe(r.reply);
 if(r.app==='editor'&&window.AimioFiles) AimioFiles.openEditor();
 else if(r.app&&window.AimioApps) AimioApps.open(r.app);
 if(r.action==='export'&&window.AimioFiles){
@@ -1913,14 +1946,14 @@ const conv=store.active();
 AimioFiles.exportConversation(conv?conv.messages:[],r.format||'txt',conv?conv.title:'محادثة AMXO AI');
 }
 }catch(err){
-if(mySeq===genSeq&&!(err&&err.name==='AbortError')){
+if(!myToken.cancelled&&!(err&&err.name==='AbortError')){
 let fb='';try{fb=(AimioCore.reply(msg,{session,text:''})||{}).reply||'';}catch(e2){}
 const text=fb||'أنا معاك، قولي طلبك في سطر واحد وأنا أنفذه على طول.';
-if(genWait){genWait.remove();genWait=null;}
-add('ai',text);if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',text);else store.addMessage('ai',text);renderDrawer();speakReplySafe(text);
+wait.remove();if(genWait===wait)genWait=null;
+if(viewingConv(convAtSend))add('ai',text);if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',text);else store.addMessage('ai',text);renderDrawer();if(viewingConv(convAtSend))speakReplySafe(text);
 }
 }finally{
-if(mySeq===genSeq){genCtl=null;genWait=null;setGenerating(false);syncComposer();}
+if(convAtSend&&pendingByConv.get(convAtSend)===myToken)pendingByConv.delete(convAtSend);if(viewingConv(convAtSend)){genCtl=null;if(genWait===wait)genWait=null;setGenerating(false);syncComposer();}
 }
 };
 const drawer=document.getElementById('drawer'),drawerBody=document.getElementById('drawerBody');
