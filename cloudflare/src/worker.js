@@ -8724,12 +8724,62 @@ function videoAspectRatio(options) {
 const videoJobQuotaReady = new WeakSet();
 async function ensureVideoJobQuotaColumns(cfg) {
   if (!cfg.db || videoJobQuotaReady.has(cfg.db)) return;
-  for (const col of ['guest_ip TEXT', 'quota_date TEXT']) {
+  for (const col of ['guest_ip TEXT', 'quota_date TEXT', 'quota_reserved INTEGER']) {
     try {
       await cfg.db.prepare(`ALTER TABLE video_jobs ADD COLUMN ${col}`).run();
     } catch { /* العمود موجود أصلًا */ }
   }
   videoJobQuotaReady.add(cfg.db);
+}
+
+/* وظيفة فيديو pending أطول من كده بلا نتيجة عند المزود = صامتة:
+ * تتحول لخطأ واضح ويُردّ حد اليوم بدل ما تفضل «شغالة» للأبد
+ * والحد مخصوم. أطول بكتير من استطلاع الخلفية الداخلي (~12 دقيقة). */
+const VIDEO_JOB_STALE_MS = 30 * 60 * 1000;
+
+/* ردّ حد وظيفة فيديو مرة واحدة بالضبط: العلامة على صف الوظيفة نفسها،
+ * والرد ومسحها في معاملة واحدة والرد مشروط بوجودها، فموت العملية
+ * بين تحويل الوظيفة لخطأ والرد لا يضيّع الحد (التنظيف يردّه)، وتكرار
+ * الاستطلاع أو التسوية لا يردّ مرتين. علامة صفر = مفتاح خاص أو ردّ
+ * حصل أو فيديو اتسلّم، فلا رد. بلا علامة أصلًا (وظيفة قبل العلامة)
+ * الرد العادي كما كان حتى لا يضيع حد وظيفة قديمة شغالة. */
+async function refundVideoJobQuota(cfg, job) {
+  if (!cfg.db || !job) return;
+  if (job.quota_reserved) {
+    const refundStmt = job.user_id
+      ? cfg.db.prepare(
+          `UPDATE usage SET videos = MAX(videos - 1, 0) WHERE user_id = ? AND date = ?
+           AND EXISTS (SELECT 1 FROM video_jobs WHERE id = ? AND quota_reserved = 1)`)
+          .bind(job.user_id, job.quota_date || todayKey(cfg), job.id)
+      : cfg.db.prepare(
+          `UPDATE guest_usage SET videos = MAX(videos - 1, 0) WHERE ip = ? AND date = ?
+           AND EXISTS (SELECT 1 FROM video_jobs WHERE id = ? AND quota_reserved = 1)`)
+          .bind(job.guest_ip, job.quota_date || todayKey(cfg), job.id);
+    await cfg.db.batch([
+      refundStmt,
+      cfg.db.prepare('UPDATE video_jobs SET quota_reserved = 0 WHERE id = ? AND quota_reserved = 1')
+        .bind(job.id),
+    ]);
+    return;
+  }
+  if (job.quota_reserved == null) {
+    if (job.user_id) await refundUsage(cfg, job.user_id, 'videos', job.quota_date);
+    else if (job.guest_ip) await refundGuestMedia(cfg, job.guest_ip, 'videos', job.quota_date);
+  }
+}
+
+/* تحويل وظيفة فيديو لخطأ ذرّيًا وردّ حدها مرة واحدة: أول محوّل وحده
+ * يردّ، والعلامة تفضل موجودة لحد ما الرد يتم فعلًا. الوظيفة القديمة
+ * بلا علامة تُعلَّم صفرًا في نفس الانتقال حتى لا تردّها تسوية تانية. */
+async function failVideoJob(cfg, job, error, fromDone = false) {
+  const moved = await cfg.db.prepare(
+    fromDone
+      ? "UPDATE video_jobs SET status = 'error', error = ? WHERE id = ? AND status = 'done' AND quota_reserved = 1"
+      : "UPDATE video_jobs SET status = 'error', error = ?, quota_reserved = CASE WHEN quota_reserved IS NULL THEN 0 ELSE quota_reserved END WHERE id = ? AND status NOT IN ('error', 'done')")
+    .bind(error, job.id).run();
+  const changes = moved && moved.meta ? moved.meta.changes : null;
+  if (changes == null || changes > 0) await refundVideoJobQuota(cfg, job);
+  return changes;
 }
 
 async function handleVideo(cfg, request) {
@@ -8757,14 +8807,20 @@ async function handleVideo(cfg, request) {
   await saveVideoMeta(cfg, jobId, ctx.prompt, narration);
   const insertJob = async (provider, providerJobId, status, mime) => {
     await cfg.db.prepare(
-      `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at, guest_ip, quota_date)
-       VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`)
+      `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at, guest_ip, quota_date, quota_reserved)
+       VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`)
       .bind(jobId, ctx.user ? ctx.user.id : null, provider, providerJobId || null,
-        status, mime || null, now, guestIp, quotaDate).run();
+        status, mime || null, now, guestIp, quotaDate, ctx.byok ? 0 : 1).run();
   };
   const storeDone = async (provider, video) => {
     await insertJob(provider, null, 'done', video.mimeType);
     await storeBlob(cfg, 'vid:' + jobId, video.data);
+    // النتيجة اتحفظت فعلًا: الحد مستحق، نمسح العلامة حتى لا يُردّ.
+    // لو ماتت العملية قبل الحفظ تفضل العلامة فيردّ التنظيف الحد.
+    try {
+      await cfg.db.prepare('UPDATE video_jobs SET quota_reserved = 0 WHERE id = ? AND quota_reserved = 1')
+        .bind(jobId).run();
+    } catch { /* علامة باقية على done محفوظة لا تضر: لا رد إلا بلا نتيجة */ }
     await ensureVideoAudio(cfg, jobId, ctx.prompt, narration, apiKey).catch(() => null);
   };
   // الترتيب: المجاني المؤقت أولًا، ثم بديل بمفتاح، ثم موديل الفيديو
@@ -8802,8 +8858,8 @@ async function handleVideo(cfg, request) {
   await quota.refund();
   try {
     await cfg.db.prepare(
-      `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at, guest_ip, quota_date)
-       VALUES (?, ?, 'none', NULL, 'error', ?, NULL, ?, ?, ?)`)
+      `INSERT INTO video_jobs (id, user_id, provider, provider_job_id, status, error, result_mime, created_at, guest_ip, quota_date, quota_reserved)
+       VALUES (?, ?, 'none', NULL, 'error', ?, NULL, ?, ?, ?, 0)`)
       .bind(jobId, ctx.user ? ctx.user.id : null,
         videoErrorMessage(lastError ? lastError.status || 0 : 503), now, guestIp, quotaDate).run();
   } catch { /* تجاهل */ }
@@ -8825,7 +8881,7 @@ async function handleVideoStatus(cfg, request, url) {
   await ensureVideoJobQuotaColumns(cfg);
   const id = url.searchParams.get('id') || '';
   const job = await cfg.db.prepare(
-    'SELECT id, user_id, provider, provider_job_id, status, error, result_mime, created_at, guest_ip, quota_date FROM video_jobs WHERE id = ?')
+    'SELECT id, user_id, provider, provider_job_id, status, error, result_mime, created_at, guest_ip, quota_date, quota_reserved FROM video_jobs WHERE id = ?')
     .bind(id).first();
   if (!job || Date.now() - job.created_at > VIDEO_JOB_TTL_MS ||
       (job.user_id && (!user || user.id !== job.user_id))) {
@@ -8838,12 +8894,30 @@ async function handleVideoStatus(cfg, request, url) {
   if (job.status === 'done') {
     const data = await loadBlob(cfg, 'vid:' + job.id);
     if (!data) {
+      // «تم» بلا نتيجة محفوظة وعلامة الحجز باقية من زمان: العملية
+      // ماتت قبل حفظ النتيجة، فنحوّلها لخطأ ونردّ الحد مرة واحدة.
+      // لسه بدري؟ غالبًا الحفظ شغال دلوقتي، فالرد pending لا خطأ.
+      if (job.quota_reserved && Date.now() - job.created_at > VIDEO_JOB_STALE_MS) {
+        const msg = 'طلب الفيديو ده مش موجود أو انتهى. اطلب الفيديو من جديد.';
+        await failVideoJob(cfg, job, msg, true);
+        return json(200, { status: 'error', error: msg, usage });
+      }
+      if (job.quota_reserved) {
+        return json(200, { status: 'pending', elapsedSec: Math.floor((Date.now() - job.created_at) / 1000) });
+      }
       return json(200, { status: 'error', error: 'طلب الفيديو ده مش موجود أو انتهى. اطلب الفيديو من جديد.', usage });
     }
     const meta = await loadVideoMeta(cfg, job.id);
     const audio = await ensureVideoAudio(cfg, job.id,
       meta ? meta.prompt : 'فيديو AMXO', meta ? meta.narration : null, null).catch(() => null);
     return json(200, videoDonePayload(job, data, audio, usage));
+  }
+  // pending صامتة من زمان: لا نتيجة هتيجي، خطأ واضح وردّ الحد مرة
+  // واحدة بدل انتظار للأبد. يشمل وظيفة بلا مزود قابل للاستطلاع.
+  if (Date.now() - job.created_at > VIDEO_JOB_STALE_MS) {
+    const msg = 'الفيديو خد وقت طويل أوي، جرّب تاني.';
+    await failVideoJob(cfg, job, msg);
+    return json(200, { status: 'error', error: msg, usage });
   }
   // pending: نستطلع عند المزود الآن (لا عمل خلفي طويل في Workers)
   if ((job.provider === 'pollinations' || job.provider === 'agnes') && job.provider_job_id) {
@@ -8852,22 +8926,32 @@ async function handleVideoStatus(cfg, request, url) {
         ? await agnesVideoStatus(cfg, job.provider_job_id)
         : await pollinationsGenVideoStatus(cfg, job.provider_job_id);
       if (result.status === 'error') {
-        // انتقال ذرّي: أول استطلاع يحوّلها لخطأ هو وحده اللي يرد الحصة،
-        // فاستطلاعان متزامنان لا يردّان مرتين. الضيف يرجع له حده زي المسجّل.
-        const moved = await cfg.db.prepare(
-          "UPDATE video_jobs SET status = 'error', error = ? WHERE id = ? AND status NOT IN ('error', 'done')")
-          .bind(videoErrorMessage(502), job.id).run();
-        const changes = moved && moved.meta ? moved.meta.changes : null;
-        if (changes == null || changes > 0) {
-          if (job.user_id) await refundUsage(cfg, job.user_id, 'videos', job.quota_date);
-          else if (job.guest_ip) await refundGuestMedia(cfg, job.guest_ip, 'videos', job.quota_date);
-        }
+        // انتقال ذرّي وردّ مرة واحدة بالعلامة: أول استطلاع يحوّلها
+        // لخطأ هو وحده اللي يرد، ولو ماتت العملية قبل الرد تفضل
+        // العلامة فيردّها التنظيف. الضيف يرجع له حده زي المسجّل.
+        await failVideoJob(cfg, job, videoErrorMessage(502));
         return json(200, { status: 'error', error: videoErrorMessage(502), usage });
       }
       if (result.status === 'done') {
-        await cfg.db.prepare("UPDATE video_jobs SET status = 'done', result_mime = ? WHERE id = ?")
+        // انتقال ذرّي: لو استطلاع متزامن حوّلها لخطأ وردّ الحد خلاص،
+        // لا نحوّلها «تم» فوقه فياخد المستخدم الفيديو وحده معًا.
+        const moved = await cfg.db.prepare(
+          "UPDATE video_jobs SET status = 'done', result_mime = ? WHERE id = ? AND status NOT IN ('error', 'done')")
           .bind(result.video.mimeType, job.id).run();
+        const changes = moved && moved.meta ? moved.meta.changes : null;
+        if (changes != null && changes === 0) {
+          const fresh = await cfg.db.prepare(
+            'SELECT status, error FROM video_jobs WHERE id = ?').bind(job.id).first();
+          if (fresh && fresh.status === 'error') {
+            return json(200, { status: 'error', error: fresh.error || videoErrorMessage(502), usage });
+          }
+          return json(200, { status: 'pending', elapsedSec: Math.floor((Date.now() - job.created_at) / 1000) });
+        }
         await storeBlob(cfg, 'vid:' + job.id, result.video.data);
+        try {
+          await cfg.db.prepare('UPDATE video_jobs SET quota_reserved = 0 WHERE id = ? AND quota_reserved = 1')
+            .bind(job.id).run();
+        } catch { /* النتيجة محفوظة؛ علامة باقية لا تُردّ إلا لو ضاعت */ }
         const meta = await loadVideoMeta(cfg, job.id);
         const audio = await ensureVideoAudio(cfg, job.id,
           meta ? meta.prompt : 'فيديو AMXO', meta ? meta.narration : null, null).catch(() => null);
@@ -8919,11 +9003,20 @@ async function settleMediaJobQuota(cfg,job){
   let mayRefund=true;
   if(job.kind==='video'&&job.video_job_id){
     try{
-      const vm=await cfg.db.prepare(
-        "UPDATE video_jobs SET status='error', error=? WHERE id=? AND status NOT IN ('error','done')")
-        .bind(MEDIA_JOB_STALE_ERROR,job.video_job_id).run();
-      const vc=vm&&vm.meta?vm.meta.changes:null;
-      if(vc!=null&&vc===0)mayRefund=false;
+      await ensureVideoJobQuotaColumns(cfg);
+      const vj=await cfg.db.prepare(
+        'SELECT id,user_id,guest_ip,quota_date,quota_reserved,status FROM video_jobs WHERE id=?')
+        .bind(job.video_job_id).first();
+      if(vj){
+        // علامة وظيفة الفيديو تقول لو الرد حصل ولا لسه: pending تتحول
+        // لخطأ وتُردّ مرة واحدة، وerror بعلامة باقية يعني العملية
+        // ماتت قبل الرد فنردّه هنا، وdone حدها مستحق. في كل الحالات
+        // لا رد تاني من علامة مهمة الوسائط.
+        if(vj.status==='done'){/* الفيديو اتعمل: الحد مستحق */}
+        else if(vj.status==='error')await refundVideoJobQuota(cfg,vj);
+        else await failVideoJob(cfg,vj,MEDIA_JOB_STALE_ERROR);
+        mayRefund=false;
+      }
     }catch{/* جدول وظائف الفيديو غير موجود: نردّ عادي */}
   }
   if(mayRefund){
@@ -9197,6 +9290,34 @@ export default {
         .bind(now - MEDIA_JOB_STALE_MS).all();
       for (const j of (unsettled.results || [])) await settleMediaJobQuota(cfg, j);
     } catch { /* التنظيف لا يعطل شيئًا */ }
+    // وظائف فيديو انتهت بخطأ وعلامتها باقية (ماتت العملية قبل الرد)،
+    // أو pending صامتة محدش استطلعها: الرد مرة واحدة بالعلامة.
+    try {
+      await ensureVideoJobQuotaColumns(cfg);
+      const vUnsettled = await cfg.db.prepare(
+        "SELECT * FROM video_jobs WHERE status='error' AND quota_reserved=1 LIMIT 50").all();
+      for (const j of (vUnsettled.results || [])) await refundVideoJobQuota(cfg, j);
+      const vStale = await cfg.db.prepare(
+        "SELECT * FROM video_jobs WHERE status NOT IN ('error','done') AND created_at<? LIMIT 50")
+        .bind(now - VIDEO_JOB_STALE_MS).all();
+      for (const j of (vStale.results || [])) {
+        await failVideoJob(cfg, j, 'الفيديو خد وقت طويل أوي، جرّب تاني.');
+      }
+      // «تم» بعلامة باقية من زمان ونتيجتها مش محفوظة: ماتت قبل الحفظ.
+      const vDone = await cfg.db.prepare(
+        "SELECT * FROM video_jobs WHERE status='done' AND quota_reserved=1 AND created_at<? LIMIT 50")
+        .bind(now - VIDEO_JOB_STALE_MS).all();
+      for (const j of (vDone.results || [])) {
+        const data = await loadBlob(cfg, 'vid:' + j.id).catch(() => null);
+        if (!data) {
+          await failVideoJob(cfg, j,
+            'طلب الفيديو ده مش موجود أو انتهى. اطلب الفيديو من جديد.', true);
+        } else {
+          await cfg.db.prepare('UPDATE video_jobs SET quota_reserved = 0 WHERE id = ? AND quota_reserved = 1')
+            .bind(j.id).run();
+        }
+      }
+    } catch { /* التنظيف لا يعطل شيئًا */ }
     const statements = [
       cfg.db.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(oldWindow),
       cfg.db.prepare('DELETE FROM guest_usage WHERE date < ?').bind(todayKey(cfg)),
@@ -9225,4 +9346,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
