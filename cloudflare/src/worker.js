@@ -9049,7 +9049,7 @@ const ttsInflight = new Map(); // طلبات متزامنة لنفس النص = 
 // الأصول الثابتة قبل أي حصة توليد، فالتحية والهوية لا تسكتان أبدًا.
 const STATIC_TTS_PHRASES = {
   'اهلا حبيبي انا سامعك اتكلم وانا هرد عليك صوت': '/voice/greeting.mp3',
-  'انا امكسو انشاني وطورني احمد مصطفي': null /* identity.mp3 says old name; re-record as AMXO */,
+  'انا امكسو انشاني وطورني احمد مصطفي': null /* old identity clip removed; re-record as AMXO */,
 };
 function staticTtsKey(text) {
   return String(text || '')
@@ -9662,7 +9662,7 @@ async function runMediaJob(cfg, jobId, kind, request){
       try{await cfg.db.prepare('UPDATE media_jobs SET video_job_id=? WHERE id=?').bind(data.jobId,jobId).run();}catch{}
       let videoError=null;
       for(let i=0;i<150;i++){
-        const st=await handleVideoStatus(cfg,new Request('https://aimo.local/api/video/status?id='+encodeURIComponent(data.jobId),{headers:request.headers}),new URL('https://aimo.local/api/video/status?id='+encodeURIComponent(data.jobId)));
+        const st=await handleVideoStatus(cfg,new Request('https://amxo.local/api/video/status?id='+encodeURIComponent(data.jobId),{headers:request.headers}),new URL('https://amxo.local/api/video/status?id='+encodeURIComponent(data.jobId)));
         const sd=await st.json().catch(()=>null);
         if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){
           const m=sd.video.dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
