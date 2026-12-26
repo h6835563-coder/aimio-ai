@@ -15,7 +15,14 @@ function fakeDb(job, videoJob) {
       return {
         binds: [],
         bind(...b) { this.binds = b; return this; },
-        async first() { return /SELECT \* FROM media_jobs/.test(sql) ? { ...db.job } : null; },
+        async first() {
+          if (/SELECT \* FROM media_jobs/.test(sql)) return { ...db.job };
+          if (/FROM video_jobs/.test(sql) && db.videoJob) return { ...db.videoJob,
+            user_id: db.job.user_id, guest_ip: db.job.guest_ip,
+            quota_date: db.job.quota_date,
+            quota_reserved: db.videoJob.status === 'pending' ? 1 : 0 };
+          return null;
+        },
         async all() { return { results: [{ ...db.job }] }; },
         async run() {
           if (/UPDATE media_jobs SET status='error'/.test(sql)) {
@@ -26,7 +33,7 @@ function fakeDb(job, videoJob) {
             }
             return { meta: { changes: 0 } };
           }
-          if (/UPDATE video_jobs SET status='error'/.test(sql)) {
+          if (/UPDATE video_jobs SET status ?= ?'error'/.test(sql)) {
             const [, id] = this.binds;
             if (db.videoJob && db.videoJob.id === id && !['error', 'done'].includes(db.videoJob.status)) {
               db.videoJob = { ...db.videoJob, status: 'error' };

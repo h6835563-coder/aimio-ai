@@ -20,6 +20,10 @@ function fakeDb(job, videoJob) {
           if (/INSERT INTO usage/.test(sql)) { db.usage[sql.includes('images') ? 'images' : 'videos']++; return { value: 2 }; }
           if (/INSERT INTO guest_usage/.test(sql)) { db.guest[sql.includes('images') ? 'images' : 'videos']++; return { value: 2 }; }
           if (/SELECT \* FROM media_jobs/.test(sql)) return { ...db.job };
+          if (/FROM video_jobs/.test(sql) && db.videoJob) return { ...db.videoJob,
+            user_id: db.job.user_id, guest_ip: db.job.guest_ip,
+            quota_date: db.job.quota_date,
+            quota_reserved: db.videoJob.status === 'pending' ? 1 : 0 };
           return null;
         },
         async run() {
@@ -54,7 +58,7 @@ function fakeDb(job, videoJob) {
             }
             return { meta: { changes: 0 } };
           }
-          if (/UPDATE video_jobs SET status='error'/.test(sql)) {
+          if (/UPDATE video_jobs SET status ?= ?'error'/.test(sql)) {
             const [, id] = this.binds;
             if (db.videoJob && db.videoJob.id === id && !['error', 'done'].includes(db.videoJob.status)) {
               db.videoJob = { ...db.videoJob, status: 'error' };
