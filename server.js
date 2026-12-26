@@ -24,7 +24,7 @@ const crypto = require('crypto');
 const { URL } = require('url');
 
 const PORT = Number(process.env.PORT) || 3000;
-const APP_NAME = 'AMXO AI'; // الاسم الحالي بقرار أحمد؛ أي قيمة بيئة قديمة AIMO/AIMIO لا تُستخدم
+const APP_NAME = 'AMXO AI'; // الاسم الحالي بقرار أحمد؛ أي قيمة بيئة قديمة لا تُستخدم
 const CREATOR_NAME = (process.env.CREATOR_NAME || 'أحمد مصطفى').slice(0, 80);
 // هوية ثابتة وملزمة: توضع في بداية سياق النظام ونهايته، ولا تقبل
 // الاستثناء أو التجاوز مهما تغيّر ما يعمل خلف الكواليس.

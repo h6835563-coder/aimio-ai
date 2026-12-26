@@ -1,4 +1,4 @@
-# AIMIO AI — Render Blueprint
+# AMXO AI — Render Blueprint
 # عند اختيار New ثم Blueprint في Render وربط هذا الريبو، سيطلب منك
 # Render إدخال قيم المتغيرات ذات sync: false بنفسك في شاشة واحدة.
 # املأ ما عندك من مفاتيح واترك الباقي فارغًا. لا أسرار حقيقية هنا.
@@ -12,15 +12,11 @@ services:
     startCommand: npm start
     envVars:
       - key: APP_NAME
-        value: "AIMIO AI"
+        value: "AMXO AI"
+      - key: CREATOR_NAME
+        value: "أحمد مصطفى"
       - key: REQUIRE_LOGIN
         value: "true"
-      - key: FREE_DAILY_LIMIT
-        value: "30"
-      - key: FREE_IMAGE_DAILY_LIMIT
-        value: "3"
-      - key: FREE_VIDEO_DAILY_LIMIT
-        value: "1"
       - key: POLLINATIONS_ENABLED
         value: "true"
       - key: GEMINI_VIDEO_DURATION_SECONDS

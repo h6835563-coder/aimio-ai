@@ -1,5 +1,5 @@
 {
-  "description": "AIMIO AI — تطبيق مساعد ذكاء اصطناعي عربي مستقل (PWA + Node بدون اعتماديات)",
+  "description": "AMXO AI — تطبيق مساعد ذكاء اصطناعي عربي مستقل (PWA + Node بدون اعتماديات)",
   "engines": {
     "node": ">=18"
   },
