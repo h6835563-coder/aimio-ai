@@ -38,8 +38,8 @@ assert.equal(fns.lastMediaCtx('chat-1').subject, 'قطة سوداء'); n++;
 assert.equal(fns.lastMediaCtx('chat-1').jobId, 'job-1'); n++;
 assert.equal(fns.lastMediaCtx('chat-2'), null, 'no cross-chat context'); n++;
 store.set('aimoLastMedia', JSON.stringify({ kind: 'image', prompt: 'قطة', at: Date.now() })); n++;
-assert.equal(fns.lastMediaCtx('chat-1'), null, 'legacy unscoped context rejected'); n++;
-store.set('aimoLastMedia', JSON.stringify({ kind: 'image', prompt: 'قطة', chatId: 'chat-1', at: Date.now() - 90000000 })); n++;
+assert.equal(fns.lastMediaCtx('chat-1').subject, 'قطة سوداء', 'per-chat context survives legacy key'); n++;
+store.set('aimoLastMediaByChat', JSON.stringify({ 'chat-1': { kind: 'image', prompt: 'قطة', chatId: 'chat-1', at: Date.now() - 90000000 } })); store.set('aimoLastMedia', JSON.stringify({ kind: 'image', prompt: 'قطة', chatId: 'chat-1', at: Date.now() - 90000000 })); n++;
 assert.equal(fns.lastMediaCtx('chat-1'), null, 'expired context rejected'); n++;
 
 // الحفظ بعد قبول المهمة فقط، لا قبل الإرسال
