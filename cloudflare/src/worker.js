@@ -991,7 +991,11 @@ function languageGreetingReplyText(messages) {
   if (!code || code === 'ar') return null;
   const low = raw.toLowerCase();
   const greet = /(hello|hi|hey|bonjour|hola|olá|hallo|ciao|здравствуйте|добрий|cześć|merhaba|سلام|السلام|नमस्ते|হ্যালো|வணக்கம்|నమస్కారం|ഹലോ|你好|こんにちは|안녕하세요|halo|helo|สวัสดี|xin chào|kamusta|habari|sannu|bawo|salaam|ሰላም|שלום|γεια|salut|ahoj|hej|hei|szia|how are you|comment allez|como|wie geht|come stai|hoe gaat|как дела|як справи|jak się|nasılsın|apa kabar|khỏe không|unaendeleaje|lafiya|sidee tahay|מה שלומך|πώς είσαι|ce mai faci|jak se|hur mår|hvordan|mitä kuuluu|hogy vagy|สบายดี|كيف حالك|حال شما|آپ کیسے|कैसे हैं|কেমন আছেন|எப்படி|ఎలా ఉన్నారు|സുഖമാണോ|你怎么样|元気ですか|어떻게 지내세요|እንዴት ነህ)/.test(low);
-  return greet ? LANG_GREETINGS[code] : null;
+  if (!greet) return null;
+  const howAreYou = /(how are you|comment allez|como (estas|estás|vai|você está)|cómo estás|apa khabar|kumusta|lafiya|alafia|wie geht|come stai|hoe gaat|как дела|як справи|jak się|nasılsın|apa kabar|khỏe không|unaendeleaje|sidee tahay|מה שלומך|πώς είσαι|ce mai faci|jak se|hur mår|hvordan|mitä kuuluu|hogy vagy|สบายดี|كيف حالك|حال شما|آپ کیسے|कैसे हैं|কেমন আছেন|எப்படி|ఎలా ఉన్నారు|സുഖമാണോ|你怎么样|元気ですか|어떻게 지내세요|እንዴት ነህ)/.test(low);
+  const realQuestion = /[?؟]/.test(raw) || /\b(quelle?|quand|pourquoi|combien|what|where|when|why|which|cu[aá]l|d[oó]nde|cu[aá]ndo|por qu[eé]|qual|onde|quando|warum|wann|welche|dove|perch[eé])\b/.test(low);
+  if (realQuestion && !howAreYou) return null;
+  return LANG_GREETINGS[code];
 }
 const THANKS_PHRASES = ['thank you very much','merci beaucoup','muchas gracias','muito obrigado','vielen dank','grazie mille','hartelijk dank','большое спасибо','дуже дякую','bardzo dziękuję','çok teşekkür ederim','خیلی ممنون','بہت شکریہ','बहुत धन्यवाद','অনেক ধন্যবাদ','மிக்க நன்றி','చాలా ధన్యవాదాలు','വളരെ നന്ദി','非常感谢','ありがとうございます','대단히 감사합니다','terima kasih banyak','ขอบคุณมาก','cảm ơn rất nhiều','maraming salamat','asante sana','na gode sosai','ese pupo','አመሰግናለሁ','aad baad u mahadsan tahay','תודה רבה','ευχαριστώ πολύ','mulțumesc mult','moc děkuji','tack så mycket','tusen takk','mange tak','kiitos paljon','nagyon köszönöm'];
 function translationReplyText(messages) {
@@ -2884,8 +2888,9 @@ function numBaseReplyText(messages) {
     const nameToBase = { 'الثنائي': 2, 'الثماني': 8, 'الست عشري': 16, 'العشري': 10 };
     if (fromM) fromBase = nameToBase[fromM[1]];
     else if (mentioned.length === 1 && mentioned[0].base !== 10 &&
-      (/(?:^|\s)ل(?:ل)?(?:النظام )?(?:ثنائي|ثماني|ست عشري)(?=\s|$)|الي (?:النظام )?(?:الثنائي|الثماني|الست عشري)/.test(t) ||
-       /\bto (?:binary|octal|hexadecimal|hex)\b/.test(src))) fromBase = 10; // «حول 255 لثنائي» هدف لا مصدر
+      (/(?:^|\s)ل(?:ل)?(?:(?:ال)?نظام )?(?:ال)?(?:ثنائي|ثماني|ست عشري)(?=\s|$)|الي (?:النظام )?(?:الثنائي|الثماني|الست عشري)/.test(t) ||
+       /(?:اكتب|عايز|عاوز)\s+(?:العدد\s+)?-?\d+\s+(?:في النظام|بالنظام)\s+(?:ال)?(?:ثنائي|ثماني|ست عشري)/.test(t) ||
+       /\bto (?:binary|octal|hexadecimal|hex)\b/.test(src))) fromBase = 10; // «حول 255 لثنائي/للنظام الثنائي» هدف لا مصدر
     else if (mentioned.length) fromBase = mentioned[0].base;
     if (!fromBase) return null;
     const tokens = src.match(/-?[0-9a-f]+/g) || [];
