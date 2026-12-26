@@ -2072,7 +2072,114 @@ function todayYmd(now, timeZone) {
     return validYmd(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate());
   }
 }
+
+/* علاقات عمر حتمية بلا تواريخ: فرق عمر، أكبر/أصغر بكذا مع عمر
+ * معلوم، مجموع + فرق، ضعف + مجموع، وبعد/من كام سنة. كانت كلها
+ * تقع للمزود (ولو مشغول ترجع انشغالًا) رغم إنها حساب صريح.
+ * قصد رقمي صريح فقط: شرح/يعني إيه/إزاي وتواريخ وسنوات ميلاد
+ * (>130) تروح للمسار العام أو أداة التواريخ كما هي. */
+function relativeAgeReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 220) return null;
+  const t = normalizeAr(westernDigits(raw)).replace(/ـ/g, '');
+  if (!/(عمر|سنين|سنه)/.test(t)) return null;
+  if (/(يعني ايه|اشرح|شرح|ازاي|كيف|ليه|اتولدت|مولود|مواليد|عيد ميلاد|تاريخ)/.test(t)) return null;
+  if (/\d{1,2}\s*\/\s*\d{1,2}/.test(t)) return null; // تاريخ: أداة التواريخ/العمر
+  const nums = [...t.matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const saneAge = (v) => Number.isFinite(v) && v >= 0 && v <= 130;
+  const otherLabel = /(اختي|عمرها|هي اكبر|هي اصغر)/.test(t) ? 'عمرها' : 'عمره';
+  const sumM = t.match(/مجموع عمر(?:ينا|هما|هم|ي وعمره|ي وعمرها)?\s*(\d+(?:\.\d+)?)/);
+  const relM = t.match(/(اكبر|اصغر) منه ب\s*(\d+(?:\.\d+)?)/);
+
+  // مجموع + فرق: «مجموع عمرينا 60 وأنا أكبر منه بـ10»
+  if (sumM && relM && nums.length === 2) {
+    const S = Number(sumM[1]); const D = Number(relM[2]);
+    if (S > 0 && S <= 260 && D >= 0 && D < S) {
+      const big = (S + D) / 2; const small = (S - D) / 2;
+      return relM[1] === 'اكبر'
+        ? `حاضر يا حبيبي ♥️ مجموع ${F(S)} والفرق ${F(D)} يبقى عمرك ${F(big)} سنة و${otherLabel} ${F(small)} سنة.`
+        : `حاضر يا حبيبي ♥️ مجموع ${F(S)} والفرق ${F(D)} يبقى عمرك ${F(small)} سنة و${otherLabel} ${F(big)} سنة.`;
+    }
+    return null;
+  }
+  // ضعف + مجموع: «عمري ضعف عمر ابني ومجموع عمرينا 60»
+  if (sumM && /ضعف/.test(t) && nums.length === 1) {
+    const S = Number(sumM[1]);
+    if (S > 0 && S <= 260) {
+      const mineFirst = /عمري ضعف/.test(t);
+      const mine = mineFirst ? S * 2 / 3 : S / 3;
+      const other = S - mine;
+      if (saneAge(mine) && saneAge(other)) {
+        return `حاضر يا حبيبي ♥️ المجموع ${F(S)} والضعف يعني 3 أجزاء، يبقى عمرك ${F(mine)} سنة و${otherLabel} ${F(other)} سنة.`;
+      }
+    }
+    return null;
+  }
+  // فرق عمر بعمرين معلومين: «عمري 30 وأخويا عمره 20 فرق العمر كام»
+  // حارس: «فرق العمر بيننا 5 سنين وأنا عمري 30 هو كام» الرقم الأول
+  // فرقٌ معطى لا عمر، واتجاه الأكبر مجهول، فتروح للعام لا تُحسب غلط.
+  const labeledAges = /عمري\s*\d/.test(t) && /عمر(?:ه|ها)\s*\d/.test(t);
+  if (/(فرق العمر|الفرق بين عمر)/.test(t) && nums.length === 2
+      && saneAge(nums[0]) && saneAge(nums[1])
+      && (labeledAges || !/(فرق العمر|الفرق بين عمر)[^0-9]{0,30}\d+\s*(?:سنين|سنه)/.test(t))) {
+    const d = Math.abs(nums[0] - nums[1]);
+    return d === 0
+      ? `حاضر يا حبيبي ♥️ العمرين ${F(nums[0])} سنة، يعني نفس العمر وفرق العمر صفر.`
+      : `حاضر يا حبيبي ♥️ فرق العمر ${F(d)} سنة (${F(Math.max(...nums))} ناقص ${F(Math.min(...nums))}).`;
+  }
+  // أكبر/أصغر بكذا وعمر واحد معلوم
+  const relOther = t.match(/(اكبر|اصغر) من (?!مني\b)\S+ ب\s*(\d+(?:\.\d+)?)/);
+  const relMe = t.match(/(اكبر|اصغر) مني ب\s*(\d+(?:\.\d+)?)/);
+  if ((relOther || relMe) && nums.length === 2) {
+    const mineM = t.match(/عمري\s*(\d+(?:\.\d+)?)/);
+    const otherM = t.match(/عمر(?:ه|ها)\s*(\d+(?:\.\d+)?)/);
+    const D = Number((relOther || relMe)[2]);
+    const bigger = (relOther || relMe)[1] === 'اكبر';
+    if (D >= 0 && D <= 130 && Boolean(mineM) !== Boolean(otherM)) {
+      if (mineM && saneAge(Number(mineM[1]))) {
+        const mine = Number(mineM[1]);
+        // relOther: أنا الأكبر/الأصغر؛ relMe: هو الأكبر/الأصغر مني
+        const other = relOther ? (bigger ? mine - D : mine + D)
+          : (bigger ? mine + D : mine - D);
+        if (saneAge(other)) {
+          return `حاضر يا حبيبي ♥️ عمرك ${F(mine)} سنة والفرق ${F(D)} سنة، يبقى ${otherLabel} ${F(other)} سنة.`;
+        }
+      }
+      if (otherM && saneAge(Number(otherM[1]))) {
+        const other = Number(otherM[1]);
+        const mine = relOther ? (bigger ? other + D : other - D)
+          : (bigger ? other - D : other + D);
+        if (saneAge(mine)) {
+          return `حاضر يا حبيبي ♥️ ${otherLabel} ${F(other)} سنة والفرق ${F(D)} سنة، يبقى عمرك ${F(mine)} سنة.`;
+        }
+      }
+    }
+    return null;
+  }
+  // بعد/من كام سنة: «عمري 20 بعد 10 سنين عمري هيبقى كام»
+  const mineM = t.match(/عمري\s*(\d+(?:\.\d+)?)/);
+  if (mineM && nums.length === 2 && saneAge(Number(mineM[1]))) {
+    const mine = Number(mineM[1]);
+    const fut = t.match(/بعد\s*(\d+(?:\.\d+)?)\s*(?:سنين|سنه|سنوات)/);
+    if (fut && /(عمري هيبقي كام|هيبقي عمري كام|عمري يبقي كام|عمري كام)/.test(t)) {
+      const v = mine + Number(fut[1]);
+      if (saneAge(v)) return `حاضر يا حبيبي ♥️ عمرك ${F(mine)} سنة، بعد ${F(Number(fut[1]))} سنة هيبقى عمرك ${F(v)} سنة.`;
+      return null;
+    }
+    const past = t.match(/(?:من|قبل)\s*(\d+(?:\.\d+)?)\s*(?:سنين|سنه|سنوات)/);
+    if (past && /(كان عمري كام|عمري كان كام)/.test(t)) {
+      const v = mine - Number(past[1]);
+      if (v >= 0) return `حاضر يا حبيبي ♥️ عمرك ${F(mine)} سنة، من ${F(Number(past[1]))} سنة كان عمرك ${F(v)} سنة.`;
+      return null;
+    }
+  }
+  return null;
+}
+
 function ageReplyText(messages, now, timeZone) {
+  const relativeAge = relativeAgeReplyText(messages);
+  if (relativeAge) return relativeAge;
   const raw = lastUserText(messages);
   if (!raw || raw.length > 220) return null;
   const t = normalizeAr(westernDigits(raw));
@@ -2441,7 +2548,7 @@ function moneyReplyText(messages) {
         // عكسي صريح: «بعد خصم النص بقى 250 الأصل كام» الرقم هو
         // المدفوع لا الأصلي، و«نص التمن بقى 250 الأصل كام» كذلك
         // بمعادلة الكسر المدفوع.
-        if (/(قبل الخصم|الاصل.{0,15}كام|اصله كام|كان كام)/.test(t)) {
+        if (/(قبل الخصم|الاصل.{0,15}كام|اصله كام|اصلها كام|كان كام|كانت بكام|كان بكام)/.test(t)) {
           if (discountFrac) {
             const original = price / (1 - frac);
             return `حاضر يا حبيبي ♥️ لو بعد خصم ${f.label} السعر بقى ${M(price)}، يبقى السعر الأصلي قبل الخصم ${M(original)}، وقيمة الخصم ${M(original - price)}.`;
@@ -2823,7 +2930,15 @@ function moneyReplyText(messages) {
     if (pcts.some((p) => p.v < 0 || p.v > 100)) {
       return 'نسبة الخصم لازم تكون بين صفر و100٪ يا حبيبي، راجعها واكتبها تاني زي خصم 20٪ على 500.';
     }
-    const reverse = /(بعد الخصم|شامل الخصم).{0,40}(الاصل|قبل الخصم|كان كام)|الاصل.{0,20}كام/.test(t);
+    // عكسي: الرقم مدفوع بعد الخصم والمطلوب الأصلي. «بعد خصم 10%
+    // كانت بكام؟» و«أصلها كام؟» و«قبل الخصم كام لو بعد خصم...؟»
+    // كانت تُحسب خصمًا أماميًا غلط (81 بدل 100). الحارس: الأصلي
+    // المذكور برقم بعده («الأصلي 100 خصم 20% أدفع كام») أمامي،
+    // فلا عكس إلا بسؤال مباشر (كام بعد الكلمة بلا رقم) أو علامة
+    // بعد-الخصم قبل سؤال الماضي/الأصل.
+    const reverse = /(بعد الخصم|بعد خصم|شامل الخصم|شامل خصم).{0,60}(قبل الخصم|الاصلي|اصلها|اصله|الاصل|كان كام|كانت بكام|كان بكام)/.test(t)
+      || /(قبل الخصم|الاصلي|اصلها|اصله|الاصل)\s*(كام|بكام)/.test(t)
+      || /(كانت|كان) بكام/.test(t) && /(بعد خصم|بعد الخصم|قبل الخصم|دفعت)/.test(t);
     if (reverse && pcts.length === 1) {
       if (pcts[0].v >= 100) return null;
       const original = price / (1 - pcts[0].v / 100);
@@ -3907,7 +4022,10 @@ function travelReplyText(messages) {
   const t = normalizeAr(src).replace(/\u066b/g, '.').replace(/\uE001/g, ':');
   // لا خطف: حجز/مواعيد طيران وقطر، زحمة حية وخرائط، بنزين، صور وفيديو،
   // هوية، صلاة، مرتب، أسعار، نت وتحميل.
-  if (/(طيران|طياره|طائره|قطر|قطار|حجز|تذكره|تذاكر|خرائط|خرايط|اتجاهات|بنزين|سولار|تفويله|صوره|فيديو|ارسم|مين اللي عملك|مين عملك|مين صنعك|صلاه|اذان|مواقيت|مرتب|راتب|سعر|بكام|تكلفه|انترنت|تحميل|ميجا|جيجا|كيلو وات|وزني|سعرات)/.test(t)) return null;
+  if (/(طيران|طياره|طائره|حجز|تذكره|تذاكر|خرائط|خرايط|اتجاهات|بنزين|سولار|تفويله|صوره|فيديو|ارسم|مين اللي عملك|مين عملك|مين صنعك|صلاه|اذان|مواقيت|مرتب|راتب|سعر|بكام|تكلفه|انترنت|تحميل|ميجا|جيجا|كيلو وات|وزني|سعرات)/.test(t)) return null;
+  // القطر مواعيد/حجز يروح للعام، لكن حساب سرعة/مسافة صريح
+  // («قطار سرعته 60 هيمشي 3 ساعات هيقطع كام») حساب فوري.
+  if (/(قطر|قطار)/.test(t) && !/(سرع|هيقطع|هتقطع|يقطع كام|مسافه|كيلومتر في الساعه|كم\/ساعه)/.test(t)) return null;
   if (/(زحمه|الطريق عامل|الطريق زحمه)/.test(t) && /(دلوقتي|النهارده|الان|حاليا|عامل ايه)/.test(t)) return null;
 
   const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
@@ -3937,10 +4055,12 @@ function travelReplyText(messages) {
     }
   }
 
-  const speed = num(/(?:بسرعه|سرعتي|سرعته|السرعه|سرعه)\s*(?:حوالي|تقريبا)?\s*(\d+(?:\.\d+)?)/)
-    ?? num(/(\d+(?:\.\d+)?)\s*(?:كيلو|كم)\s*(?:في الساعه|\/ساعه|بالساعه)/)
+  const speed = num(/(?:بسرعه|سرعتي|سرعته|سرعتها|سرعتهم|السرعه|سرعه)\s*(?:حوالي|تقريبا)?\s*(\d+(?:\.\d+)?)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:كيلومتر|كيلو متر|كيلو|كم)\s*(?:في الساعه|\/ساعه|بالساعه)/)
     ?? num(/(\d+(?:\.\d+)?)\s*كم\/س(?![اعه])/);
-  let distance = num(/(\d+(?:\.\d+)?)\s*(?:كيلو متر|كيلومتر|كيلو|كم)(?!\s*(?:في الساعه|لكل|\/))/)
+  // حد الوحدة مهم: «60 كيلومتر في الساعة» سرعة لا مسافة، وبدون
+  // (?![ء-ي]) يرجع المحرك لبديل «كيلو» ويقرأ 60 مسافة غلط.
+  let distance = num(/(\d+(?:\.\d+)?)\s*(?:كيلو متر|كيلومتر|كيلو|كم)(?![ء-ي])(?!\s*(?:في الساعه|لكل|\/))/)
     ?? num(/(?:مشوار|مسافه|طريق|قطعت|مشيت|جريت|بجري|همشي|سافرت|هسافر)\s*(?:حوالي|تقريبا)?\s*(\d+(?:\.\d+)?)(?!\d)(?!\s*(?:ساعات|ساعه|دقائق|دقايق|دقيقه|متر))/);
   if (!sane(distance, 20000)) {
     const meters = num(/(?<!كيلو )(\d+(?:\.\d+)?)\s*متر(?!\s*في الثانيه)/);
@@ -3979,9 +4099,9 @@ function travelReplyText(messages) {
   if (durationMin !== null && (durationMin <= 0 || durationMin > 4320)) durationMin = null;
 
   const paceIntent = /(?:^|\s)(?:ال)?بيس(?:ي)?(?=\s|$)|\bpace\b|لكل كيلو|لكل كم|دقيقه لكل|دقائق لكل|دقايق لكل/.test(t); // «الكبيسة» مش بيس جري
-  const timeAsk = /(في قد ايه|هياخد قد ايه|ياخد قد ايه|هياخد وقت|ياخد وقت|وقت المشوار|مده المشوار|المشوار قد ايه|هوصل امتي|هاوصل امتي|الوصول امتي|كام ساعه|قد ايه وقت|الوقت قد ايه|هياخد كام|ياخد كام)/.test(t);
+  const timeAsk = /(في قد ايه|هياخد قد ايه|ياخد قد ايه|هياخد وقت|ياخد وقت|وقت المشوار|مده المشوار|المشوار قد ايه|هوصل امتي|هاوصل امتي|الوصول امتي|كام ساعه|قد ايه وقت|الوقت قد ايه|هياخد كام|ياخد كام|توصل في قد ايه|توصل بعد قد ايه|يوصل بعد قد ايه|الوقت كام)/.test(t);
   const speedAsk = /(سرعتي كام|سرعته كام|السرعه كام|متوسط السرعه|احسب السرعه|السرعه قد ايه|سرعتي قد ايه)/.test(t);
-  const distanceAsk = /(همشي قد ايه|امشي قد ايه|هقطع قد ايه|اقطع قد ايه|المسافه كام|المسافه قد ايه|همشي كام|هقطع كام|هوصل لكام|هاوصل لكام|امشي كام)/.test(t);
+  const distanceAsk = /(همشي قد ايه|امشي قد ايه|هقطع قد ايه|اقطع قد ايه|المسافه كام|المسافه قد ايه|همشي كام|هقطع كام|هوصل لكام|هاوصل لكام|امشي كام|هيقطع كام|هتقطع كام|يقطع كام|تقطع كام|هيمشي كام|هتمشي كام|هيقطع قد ايه|هتقطع قد ايه)/.test(t);
   const genericCalc = /(احسب|حساب)/.test(t) && /(سرعه|مسافه|مشوار|وقت|مده)/.test(t);
   const travelWord = /(مشوار|سفر|هسافر|طريق|مسافه|قطعت|مشيت|سافرت|ماشي|همشي|امشي|هسوق|سايق|بجري|جريت|بمشي|عربيه|سياره)/.test(t);
 
@@ -4004,7 +4124,7 @@ function travelReplyText(messages) {
   }
   // 3) مسافة من سرعة ووقت.
   if (spd !== null && durationMin !== null &&
-      (distanceAsk || genericCalc || /(ماشي|همشي|هسوق|سايق|بمشي|بجري)/.test(t))) {
+      (distanceAsk || genericCalc || /(ماشي|همشي|هيمشي|هتمشي|هيقطع|هتقطع|هسوق|سايق|بمشي|بجري)/.test(t))) {
     return `حاضر يا حبيبي ♥️ ماشي بسرعة ${F(spd)} كم في الساعة لمدة ${travelFmtDuration(durationMin)} يبقى هتمشي حوالي ${F(spd * durationMin / 60)} كيلو.`;
   }
   // 4) وقت من مسافة وسرعة، مع استراحة وساعة وصول اختيارية.
@@ -11556,4 +11676,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
