@@ -19,7 +19,7 @@ r=__test.calcReplyText(m('لو جمعنا 3 و 4 يساوي كام'));
 ok('math جمعنا', r && r.includes('= 7'), r);
 const page=fs.readFileSync(new URL('../../public/index.html',import.meta.url),'utf8');
 const core=fs.readFileSync(new URL('../../public/core.html',import.meta.url),'utf8');
-ok('no wait seconds in page', !page.includes('ثانية)</div>') && page.includes(')?40:20;'));
+ok('no wait seconds in page', !page.includes('ثانية)</div>') && page.includes('MEDIA_FOREGROUND_MS=8000'));
 ok('index=core', page===core);
 const worker=fs.readFileSync(new URL('../src/worker.js',import.meta.url),'utf8');
 ok('image race parallel', worker.includes('Promise.any(providerRuns'));
