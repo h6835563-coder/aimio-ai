@@ -2441,7 +2441,8 @@ function moneyReplyText(messages) {
   const profitIntent = /(ربح|مكسب|هامش|خساره|خسرت|كسبت)/.test(t);
   const installmentIntent = /(قسط|تقسيط|اقساط)/.test(t);
   const changeIntent = /(زياده|زاد|نقص|قل|انخفض|ارتفع|تغير).{0,30}(في الميه|نسبه|كام)|نسبه (الزياده|النقص|التغير)/.test(t);
-  const shareIntent = /(كام في الميه|نسبتها|نسبته|يمثل كام)/.test(t) && (/\d\s+من\s+\d/.test(t) || /\d[^\d]{0,25}كام في الميه من\s*\d/.test(t));
+  const shareIntent = /(كام في الميه|كام بالميه|كام بالمايه|كام بالمائه|قد ايه في الميه|نسبتها|نسبته|يمثل كام|تمثل كام|النسبه المئويه.{0,20}كام|النسبه كام)/.test(t)
+    && (/\d\s+من\s+\d/.test(t) || /\d[^\d]{0,25}كام في الميه من\s*\d/.test(t));
 
   // خصم بكسر بالكلام: «خصم النص على 500» و«خصم ربع التمن على 800»
   // و«خصم التلت على 900» و«خصم تلت أرباع التمن» و«خصم خمس التمن»
@@ -2838,8 +2839,42 @@ function moneyReplyText(messages) {
     return null;
   }
 
-  // نسبة جزء من كل: 45 من 180 كام في المية
-  if (shareIntent && plain.length >= 2 && !discountIntent && !taxIntent && !tipIntent) {
+  /* زيادة/نقص مبلغ بنسبة صريحة: «زود 200 بنسبة 10%» و«نقص 200
+   * بنسبة 10%» و«200 نقصها 10 في المية» كانت تقع للمزود رغم إنها
+   * حساب حتمي. خصم/ضريبة/بقشيش/قسط/مرتب/قرض لها فروعها الخاصة
+   * فلا تُخطف هنا، وشرح النسبة بلا أرقام يفضل للمسار العام. */
+  const pctChangeVerb = '(زود|زد|ارفع|كبر|زياده|نقص|قلل|خفض|انقص)';
+  const pctChangeMark = '(?:%|في الميه|في المايه|بالميه|بالمايه|بالمائه)';
+  const pctChangeTail = '(?:ب?نسبه\\s*(\\d+(?:\\.\\d+)?)(?:\\s*' + pctChangeMark + ')?(?!\\s*(?:الي|:))|ب?\\s*(\\d+(?:\\.\\d+)?)\\s*' + pctChangeMark + ')';
+  const pctChangeM = !discountIntent && !taxIntent && !tipIntent
+    && !installmentIntent && !profitIntent && !explainAsked
+    && !/(مرتب|راتب|قرض|فايده|زكاه)/.test(t)
+    && plain.length >= 1 && plain.length <= 2 && pcts.length <= 1
+    ? (t.match(new RegExp('(?<![ء-ي])' + pctChangeVerb + '(?:لي)?\\s*(?:علي\\s*)?(?:ال)?(?:مبلغ\\s*)?(\\d+(?:\\.\\d+)?)\\s*(?:جنيه|جنيها|ريال|دولار|درهم)?\\s*' + pctChangeTail))
+      || t.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(?:جنيه|جنيها|ريال|دولار|درهم)?\\s*(زودها|زوده|نقصها|نقصه|قللها|قلله)\\s*' + pctChangeTail)))
+    : null;
+  if (pctChangeM) {
+    const verbFirst = /^(زود|زد|ارفع|كبر|زياده|نقص|قلل|خفض|انقص)$/.test(pctChangeM[1]);
+    const verb = verbFirst ? pctChangeM[1] : pctChangeM[2];
+    const amount = Number(verbFirst ? pctChangeM[2] : pctChangeM[1]);
+    const pct = Number(pctChangeM[3] ?? pctChangeM[4]);
+    const up = /^(زود|زد|ارفع|كبر|زياده|زودها|زوده)$/.test(verb);
+    if (amount > 0 && amount <= 1e12 && pct >= 0 && pct <= 10000
+        && plain.some((n) => n.v === amount)
+        && plain.every((n) => n.v === amount || n.v === pct)
+        && (!pcts.length || pcts[0].v === pct)) {
+      const delta = amount * pct / 100;
+      const result = up ? amount + delta : amount - delta;
+      return up
+        ? `حاضر يا حبيبي ♥️ ${M(amount)} بعد زيادة ${P(pct)} تبقى ${M(result)}، والزيادة ${M(delta)}.`
+        : `حاضر يا حبيبي ♥️ ${M(amount)} بعد نقص ${P(pct)} تبقى ${M(result)}، والنقص ${M(delta)}.${result < 0 ? ' الناتج بالسالب لأن النقص أكبر من المبلغ نفسه.' : ''}`;
+    }
+    return null;
+  }
+
+  // نسبة جزء من كل: 45 من 180 كام في المية، و45 من 50 النسبة
+  // المئوية كام. الشرح بلا حساب يروح للمسار العام.
+  if (shareIntent && plain.length >= 2 && !discountIntent && !taxIntent && !tipIntent && !explainAsked) {
     const [part, whole] = [plain[0].v, plain[1].v];
     if (whole > 0) {
       return `حاضر يا حبيبي ♥️ ${fmtMoney(part)} من ${fmtMoney(whole)} يعني ${P(part / whole * 100)}.`;
@@ -4352,6 +4387,9 @@ function electricityReplyText(messages) {
   const t = normalizeAr(src).replace(/\u066b/g, '.');
   const elecWord = /(كهربا|كهرباء|كيلو وات|كيلووات|كيلو واط|وات|واط|عداد الكهربا|فاتوره الكهربا|فاتورة الكهربا|امبير|أمبير)/.test(t);
   if (!elecWord) return null;
+  // «فاتورة الكهربا 500 كام في المية من مرتبي؟» نسبة من المرتب،
+  // تحسبها أداة المرتب بعدها، لا حساب استهلاك كهربا هنا.
+  if (/(مرتب|راتب|دخل)/.test(t) && /(كام في الميه|نسبته|نسبتها|النسبه)/.test(t)) return null;
   // سعر شريحة حي أو صورة أو شراء جهاز أو عطل: ليس حسابًا
   if (/(سعر|اسعار|أسعار|شريحه|شريحة|تعريفه|تعريفة)/.test(t) &&
       /(النهارده|اليوم|دلوقتي|الحالي|الجديده|الجديدة|كام)/.test(t) &&
@@ -4562,7 +4600,9 @@ function gradesReplyText(messages) {
   const gradeWord = /(درجه|درجات|مجموعي|المجموع|نتيجتي|النتيجه|نسبتي|تقدير|امتحان|مواد|جبت|ناقصني|ناقص لي)/.test(t);
   if (!gradeWord) return null;
   // تنسيق/قبول كليات/صورة/خصم/بطارية: ليس حساب درجات
-  if (/(تنسيق|كليه|كليات|جامعه|جامعات|الحد الادني|قبول|صوره|ارسم|خصم|بطاريه|زكاه|فرن|مئويه|فهرنهايت|حراره|طقس|رطوبه|مطر|رياح)/.test(t)) return null; // درجة الحرارة طقس لا درجات
+  if (/(تنسيق|كليه|كليات|جامعه|جامعات|الحد الادني|قبول|صوره|ارسم|خصم|بطاريه|زكاه|فرن|درجه مئويه|درجات مئويه|فهرنهايت|حراره|طقس|رطوبه|مطر|رياح)/.test(t)) return null; // «درجة مئوية» حرارة، أما «النسبة المئوية» فدرجات
+  // شرح بلا أرقام («اشرحلي ازاي احسب نسبتي») للمسار العام، لا طلب أرقام
+  if (/(اشرح|شرح|يعني ايه|ازاي احسب|كيف احسب)/.test(t) && !/\d/.test(t)) return null;
 
   const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
   const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
@@ -5101,8 +5141,17 @@ function salaryReplyText(messages) {
     // غلط (وأحيانًا سنوي) بدل حساب التحويش. أوفر تايم مستثنى.
     || /(بوفر|توفر|هوفر|اوفر(?!\s*تايم))/.test(t)
     || (/اجمع/.test(t) && /(فلوس|جنيه|الف|مليون|كل شهر|معايا|مرتب|في سنتين|في سنه|في \d+\s*(شهر|سنين|سنه))/.test(t));
-  if (!salaryWord && !dailyWord && !overtimeWord && !hourlyWord && !savingsWord) return null;
-  if (/(وظيفه|وظائف|شغلانه|عايز اشتغل|بدور علي شغل|سي في|cv|سيره ذاتيه|انترفيو|مقابله عمل|صوره|ارسم|سعر|بكام|صلاه|اذان|مين اللي عملك|زكاه|قسط|تقسيط|قرض|مكافاه نهايه|نهايه الخدمه|قانون العمل|اجازاتي|رصيد اجازات)/.test(t)) return null;
+  // سؤال نسبة جزء من المرتب/الدخل («الإيجار كام في المية من
+  // مرتبي؟») كان يتخطف لتفصيل مرتب يتجاهل الإيجار، أو يقع
+  // للمزود لو الجزء قسط أو الكل دخل لا مرتب. الشرح للعام.
+  const incomeWord = salaryWord || /(?<![ء-ي])(?:ال)?دخل(?:ي|ه|ها|نا)?(?![ء-ي])/.test(t);
+  const sharePercentAsk = /(كام في الميه|كام بالميه|كام بالمايه|كام بالمائه|قد ايه في الميه|النسبه المئويه.{0,20}كام|النسبه كام|نسبته كام|نسبتها كام|نسبته قد ايه|نسبتها قد ايه|يمثل كام|تمثل كام)/.test(t);
+  const shareExplain = incomeWord && sharePercentAsk
+    && /(اشرح|شرح|يعني ايه|ازاي احسب|كيف احسب)/.test(t);
+  if (shareExplain) return null; // شرح طريقة الحساب للعام، لا تفصيل مرتب
+  const shareAsk = incomeWord && sharePercentAsk;
+  if (!salaryWord && !dailyWord && !overtimeWord && !hourlyWord && !savingsWord && !shareAsk) return null;
+  if (!shareAsk && /(وظيفه|وظائف|شغلانه|عايز اشتغل|بدور علي شغل|سي في|cv|سيره ذاتيه|انترفيو|مقابله عمل|صوره|ارسم|سعر|بكام|صلاه|اذان|مين اللي عملك|زكاه|قسط|تقسيط|قرض|مكافاه نهايه|نهايه الخدمه|قانون العمل|اجازاتي|رصيد اجازات)/.test(t)) return null;
 
   const cur = /جنيه|جنيها/.test(t) ? ' جنيه' : /ريال/.test(t) ? ' ريال'
     : /دولار/.test(t) ? ' دولار' : /درهم/.test(t) ? ' درهم' : '';
@@ -5114,6 +5163,44 @@ function salaryReplyText(messages) {
   const workDays = num(/(\d+(?:\.\d+)?)\s*(?:يوم|ايام)\s*(?:شغل|عمل|في الشهر)/)
     ?? num(/(?:علي|على|من)\s*(\d+(?:\.\d+)?)\s*(?:يوم|ايام)/);
   const hoursPerDay = num(/(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)\s*(?:في اليوم|يوميا|شغل)/);
+
+  // نسبة إيجار/مصروف/قسط/فاتورة من المرتب أو الدخل: الجزء
+  // والكل بأدوارهما، ونسبة معطاة برقم ٪ لها فروع التحويش تحت
+  // فلا تُعاد هنا. جزء أو كل مجهول = null للعام، لا تفصيل مرتب
+  // يتجاهل سؤال النسبة، وسؤال مرتب عام بلا نسبة كما هو تحت.
+  if (shareAsk) {
+    const income = salary
+      ?? num(/(?:دخلي|الدخل|دخل)\s*(?:الشهري\s*)?(?:هو\s*)?(\d+(?:\.\d+)?)/)
+      ?? num(/(\d+(?:\.\d+)?)\s*(?:جنيه|ريال|دولار|درهم)?\s*دخل(?![ء-ي])/);
+    if (!income || !(income > 0) || income > 1e10
+        || /\d\s*%/.test(t) || /\d\s+في الميه/.test(t)) return null;
+    const desc = '(?:\\s+(?!كام(?![ء-ي])|من(?![ء-ي])|في(?![ء-ي])|نسبته|نسبتها)[ء-ي]+){0,2}?';
+    const partRows = [
+      ['الإيجار', new RegExp('(?:الايجار|ايجاري|ايجار)' + desc + '\\s*(?:الشهري\\s*)?(?:ب|هو)?\\s*(\\d+(?:\\.\\d+)?)')],
+      ['المصروف', new RegExp('(?:مصروفي|مصاريفي|المصروف|المصاريف|مصروف|مصاريف|بصرف|اصرف)' + desc + '\\s*(?:في الشهر\\s*)?(?:ب|هو)?\\s*(\\d+(?:\\.\\d+)?)')],
+      ['القسط', new RegExp('(?:قسطي|القسط|قسط)' + desc + '\\s*(?:الشهري\\s*)?(?:ب|هو)?\\s*(\\d+(?:\\.\\d+)?)')],
+      ['الفاتورة', new RegExp('(?:فاتورتي|الفاتوره|فاتوره)' + desc + '\\s*(?:ب|هو)?\\s*(\\d+(?:\\.\\d+)?)')],
+    ];
+    let partLabel = null, part = null;
+    for (const [label, re] of partRows) {
+      const v = num(re);
+      if (v !== null) { partLabel = label; part = v; break; }
+    }
+    if (part === null) {
+      const allNums = [...t.matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+      if (allNums.length === 2 && allNums.includes(income)) {
+        part = allNums.find((v) => v !== income) ?? income;
+        partLabel = 'المبلغ';
+      }
+    }
+    if (part === null || !(part >= 0) || part > 1e12) return null;
+    const wholeLabel = salary ? 'مرتبك' : 'دخلك';
+    const rest = income - part;
+    const restText = rest > 0 ? `، وهيتبقى لك ${M(rest)}`
+      : rest < 0 ? `، وده أكبر من ${wholeLabel} بـ${M(-rest)}`
+      : `، وده ${wholeLabel} كله`;
+    return `حاضر، ${partLabel} ${M(part)} من ${wholeLabel} ${M(income)} يعني ${F(part / income * 100)}٪ من ${wholeLabel}${restText}.`;
+  }
 
   // تحويش وادخار: مصروف من مرتب، نسبة من المرتب، مبلغ شهري لمدة،
   // أو هدف في مدة. «بحوش» بصيغة المضارع كانت بتفوت الأداة خالص.
@@ -5181,14 +5268,26 @@ function salaryReplyText(messages) {
     return null;
   }
 
-  // زيادة مرتب بنسبة: مرتبي 8000 وجاتلي زيادة 15٪
-  if (salary && salary > 0 && /(زياده|زاد|علاوه)/.test(t)) {
+  // زيادة مرتب بنسبة: مرتبي 8000 وجاتلي زيادة 15٪، وزود مرتبي
+  // 8000 بنسبة 15٪ كذلك (كانت تفصيل مرتب يتجاهل الزيادة).
+  if (salary && salary > 0 && /(زياده|زاد|علاوه|زود|زد)/.test(t)
+      && !/(مصروف|مصاريف|ايجار|قسط|فاتوره)/.test(t)) {
     const pct = num(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/);
     if (pct !== null && pct >= 0 && pct <= 500) {
       const add = salary * pct / 100;
       return `حاضر، مرتبك ${M(salary)} وزيادة ${F(pct)}٪ يعني زيادة ${M(add)}، ومرتبك الجديد يبقى ${M(salary + add)} كل شهر، يعني حوالي ${M((salary + add) * 12)} في السنة.`;
     }
-    return null;
+    if (/(زياده|زاد|علاوه)/.test(t)) return null;
+  }
+
+  // نقص مرتب بنسبة صريحة: نقص مرتبي 8000 بنسبة 10٪ يبقى كام
+  if (salary && salary > 0 && /(نقص|قلل|خفض)/.test(t)
+      && !/(مصروف|مصاريف|ايجار|قسط|فاتوره|غبت|غياب)/.test(t)) {
+    const pct = num(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/);
+    if (pct !== null && pct >= 0 && pct <= 100) {
+      const cut = salary * pct / 100;
+      return `حاضر، مرتبك ${M(salary)} ونقص ${F(pct)}٪ يعني ينقص ${M(cut)}، ومرتبك الجديد يبقى ${M(salary - cut)} كل شهر.`;
+    }
   }
 
   // خصم بنسبة يقولها المستخدم: مرتبي 10000 خصم تأمينات 11٪ الصافي كام
@@ -7342,6 +7441,11 @@ function statsReplyText(messages) {
   if (exerciseCtx && !explicitStats) return null;
   const fmt = (v) => formatCalcNumber(v).text;
   const nums = [...t.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+  // شرح («يعني ايه المتوسط الحسابي؟»/«اشرحلي المتوسط») بلا
+  // أرقام كفاية يروح للمسار العام يشرح، لا طلب أرقام. طلب
+  // حساب بلا شرح («متوسط الأرقام») يفضل يطلب الأرقام كما هو.
+  if (/(يعني ايه|اشرح|شرح|فسر|ما هو|ما هي|ايه هو|ايه هي|تعريف|المقصود|ازاي احسب|كيف احسب|طريقه حساب|what is|explain)/.test(t)
+      && nums.length < 2) return null;
   const ask = 'حاضر يا حبيبي ♥️ ابعت لي الأرقام وأحسب لك المتوسط والوسيط والمنوال والمدى والانحراف المعياري على طول. مثال: متوسط الأرقام 4 و8 و15 و16 و23 و42.';
   // متوسط مرجح: «قيمة 80 وزنها 3 وقيمة 90 وزنها 1» أو «80 بوزن 3»
   if (/مرجح|بوزن|وزنها|اوزان/.test(t)) {
