@@ -34,13 +34,23 @@ function fakeDb(job, videoJob) {
             }
             return { meta: { changes: 0 } };
           }
-          if (/UPDATE usage SET/.test(sql)) { db.usageRefunds.push({ sql, binds: this.binds }); return { meta: { changes: 1 } }; }
-          if (/UPDATE guest_usage SET/.test(sql)) { db.guestRefunds.push({ sql, binds: this.binds }); return { meta: { changes: 1 } }; }
+          if (/UPDATE media_jobs SET quota_reserved=0/.test(sql)) {
+            if (db.job.quota_reserved === 1) { db.job = { ...db.job, quota_reserved: 0 }; return { meta: { changes: 1 } }; }
+            return { meta: { changes: 0 } };
+          }
+          if (/UPDATE usage SET/.test(sql)) {
+            if (/EXISTS/.test(sql) && db.job.quota_reserved !== 1) return { meta: { changes: 0 } };
+            db.usageRefunds.push({ sql, binds: this.binds }); return { meta: { changes: 1 } };
+          }
+          if (/UPDATE guest_usage SET/.test(sql)) {
+            if (/EXISTS/.test(sql) && db.job.quota_reserved !== 1) return { meta: { changes: 0 } };
+            db.guestRefunds.push({ sql, binds: this.binds }); return { meta: { changes: 1 } };
+          }
           return { meta: { changes: 0 } };
         },
       };
     },
-    async batch() { return []; },
+    async batch(stmts) { const out = []; for (const s of stmts) out.push(await s.run()); return out; },
   };
 }
 const base = (over) => ({
