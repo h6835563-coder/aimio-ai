@@ -5,7 +5,7 @@
  *
  * حقائق تشغيلية مهمة (لا تغيّرها في التسويق):
  * - لا يوجد ذكاء اصطناعي مجاني غير محدود للنشر العام.
- * - الخطة المجانية للمستخدمين هنا بحد يومي لكل حساب (FREE_DAILY_LIMIT).
+ * - AMXO بلا حدود يومية من التطبيق للدردشة والصور والفيديو.
  * - حصة المزود المجانية (مثل Gemini) محدودة لكل مشروع، وليست غير محدودة.
  * - تعدد المزودين (Gemini/Meta/OpenAI) يزيد الاعتمادية والاختيار، ولا يجعل
  *   التشغيل غير محدود مجانًا: OpenAI وMeta غالبًا مدفوعان.
@@ -169,10 +169,7 @@ function parseRetryAfter(header) {
 }
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 const REQUIRE_LOGIN = ['true', '1', 'yes'].includes(String(process.env.REQUIRE_LOGIN || '').trim().toLowerCase());
-const FREE_DAILY_LIMIT = (() => {
-  const n = Number(process.env.FREE_DAILY_LIMIT);
-  return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), 10000) : 30;
-})();
+const FREE_DAILY_LIMIT = null; // بلا حد يومي
 /* ---------------- إنشاء الصور والفيديو (وسائط) ----------------
  * لا أسماء نماذج افتراضية مضمونة: النموذج من متغيرات البيئة فقط،
  * واسم النموذج لازم يكون متاحًا فعلًا في حساب صاحب التطبيق/المستخدم.
@@ -182,8 +179,8 @@ function envLimit(name, fallback, max) {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), max) : fallback;
 }
-const FREE_IMAGE_DAILY_LIMIT = envLimit('FREE_IMAGE_DAILY_LIMIT', 3, 1000);
-const FREE_VIDEO_DAILY_LIMIT = envLimit('FREE_VIDEO_DAILY_LIMIT', 1, 1000);
+const FREE_IMAGE_DAILY_LIMIT = null; // بلا حد يومي
+const FREE_VIDEO_DAILY_LIMIT = null; // بلا حد يومي
 const MEDIA_ENABLED_RAW = String(process.env.MEDIA_ENABLED || '').trim().toLowerCase();
 const MEDIA_EXPLICITLY_OFF = ['false', '0', 'no', 'off'].includes(MEDIA_ENABLED_RAW);
 const GEMINI_MEDIA_KEY = (process.env.GEMINI_API_KEY || '').trim();
@@ -303,18 +300,11 @@ function usageOf(user) {
   return {
     date: today,
     used: user.usage.count,
-    limit: FREE_DAILY_LIMIT,
-    remaining: Math.max(0, FREE_DAILY_LIMIT - user.usage.count),
-    images: {
-      used: user.usage.images,
-      limit: FREE_IMAGE_DAILY_LIMIT,
-      remaining: Math.max(0, FREE_IMAGE_DAILY_LIMIT - user.usage.images),
-    },
-    videos: {
-      used: user.usage.videos,
-      limit: FREE_VIDEO_DAILY_LIMIT,
-      remaining: Math.max(0, FREE_VIDEO_DAILY_LIMIT - user.usage.videos),
-    },
+    unlimited: true,
+    limit: null,
+    remaining: null,
+    images: { used: user.usage.images, unlimited: true, limit: null, remaining: null },
+    videos: { used: user.usage.videos, unlimited: true, limit: null, remaining: null },
   };
 }
 function publicUser(user) {
@@ -466,7 +456,7 @@ async function handleGoogleAuth(req, res) {
   user.lastLoginAt = now;
   const usage = usageOf(user);
   saveDb();
-  return sendJson(res, 200, { user: publicUser(user), usage, freeDailyLimit: FREE_DAILY_LIMIT }, {
+  return sendJson(res, 200, { user: publicUser(user), usage, unlimited: true, freeDailyLimit: null }, {
     'Set-Cookie': sessionCookieHeader(req, signSession(id), SESSION_MAX_AGE_SEC),
   });
 }
@@ -474,11 +464,11 @@ async function handleGoogleAuth(req, res) {
 function handleMe(req, res) {
   const user = sessionUser(req);
   if (!user) {
-    return sendJson(res, 200, { user: null, usage: null, freeDailyLimit: FREE_DAILY_LIMIT, requireLogin: REQUIRE_LOGIN });
+    return sendJson(res, 200, { user: null, usage: null, unlimited: true, freeDailyLimit: null, requireLogin: REQUIRE_LOGIN });
   }
   const usage = usageOf(user);
   saveDb();
-  return sendJson(res, 200, { user: publicUser(user), usage, freeDailyLimit: FREE_DAILY_LIMIT, requireLogin: REQUIRE_LOGIN });
+  return sendJson(res, 200, { user: publicUser(user), usage, unlimited: true, freeDailyLimit: null, requireLogin: REQUIRE_LOGIN });
 }
 
 function handleLogout(req, res) {
@@ -976,19 +966,11 @@ async function handleChat(req, res) {
   // التبديل بين المزودين تلقائي فقط خلف الكواليس (Gemini ثم Meta ثم OpenAI).
   // المستخدم لا يختار المزود ولا يراه في الواجهة، وأي حقل provider من العميل يُتجاهل.
   const providerChain = PROVIDERS;
-  // الحد اليومي المجاني لكل حساب — لا يوجد «مجاني غير محدود» للنشر العام.
-  // من يستخدم مفتاحه الخاص (BYOK) لا يُحسب على حد صاحب التطبيق، لأن الحصة حصته هو.
+  // بلا حد يومي: عدّ للإحصاء فقط ولا رفض بسبب عدد رسائل اليوم.
   let usage = user ? usageOf(user) : null;
   let consumedQuota = false;
   if (user && !byok) {
     usage = usageOf(user);
-    if (usage.remaining <= 0) {
-      saveDb();
-      return sendJson(res, 429, {
-        error: `وصلت لحد رسايلك النهاردة (${FREE_DAILY_LIMIT} رسالة). حدك بيتجدد بكرة.`,
-        usage,
-      });
-    }
     user.usage.count += 1;
     consumedQuota = true;
     usage = usageOf(user);
@@ -1205,7 +1187,6 @@ function reserveMediaQuota(user, ip, kind, byok) {
   if (byok) return { ok: true, usage: user ? usageOf(user) : null, refund: () => {} };
   if (user) {
     const usage = usageOf(user);
-    if (usage[field].remaining <= 0) { saveDb(); return { ok: false, usage }; }
     user.usage[field] += 1;
     saveDb();
     let refunded = false;
@@ -1223,7 +1204,6 @@ function reserveMediaQuota(user, ip, kind, byok) {
     };
   }
   const counter = guestMediaCounter(ip);
-  if (counter[field] >= limit) return { ok: false, usage: null };
   counter[field] += 1;
   let refunded = false;
   return {
@@ -1654,12 +1634,6 @@ async function handleImage(req, res) {
     }
   }
   const quota = reserveMediaQuota(ctx.user, ctx.ip, 'image', ctx.byok);
-  if (!quota.ok) {
-    return sendJson(res, 429, {
-      error: `وصلت لحد صورك النهاردة (${FREE_IMAGE_DAILY_LIMIT} صورة). حدك بيتجدد بكرة.`,
-      usage: quota.usage,
-    });
-  }
   // تلقائي خلف الكواليس: Pollinations أولًا (بمفتاح إن وُجد، وإلا
   // Classic المجاني المحدود)، ثم Gemini ثم OpenAI عند ازدحام/حصة/خطأ.
   const attempts = ctx.byok
@@ -1714,12 +1688,6 @@ async function handleVideo(req, res) {
   const ctx = await parseMediaRequest(req, res, 'video');
   if (!ctx) return;
   const quota = reserveMediaQuota(ctx.user, ctx.ip, 'video', ctx.byok);
-  if (!quota.ok) {
-    return sendJson(res, 429, {
-      error: `وصلت لحد فيديوهاتك النهاردة (${FREE_VIDEO_DAILY_LIMIT} فيديو). حدك بيتجدد بكرة.`,
-      usage: quota.usage,
-    });
-  }
   pruneVideoJobs();
   const jobId = crypto.randomUUID();
   const job = {
@@ -1834,15 +1802,17 @@ const server = http.createServer((req, res) => {
       providersConfigured: PROVIDERS.length > 0,
       googleClientId: GOOGLE_CLIENT_ID || null,
       requireLogin: REQUIRE_LOGIN,
-      freeDailyLimit: FREE_DAILY_LIMIT,
+      unlimited: true,
+      freeDailyLimit: null,
       byokEnabled: true,
       // حالة الوسائط العامة فقط — بدون أي اسم مزود/نموذج أو مفتاح.
       media: {
         enabled: MEDIA_ENABLED,
         imageReady: OWNER_IMAGE_READY,
         videoReady: OWNER_VIDEO_READY,
-        imageDailyLimit: FREE_IMAGE_DAILY_LIMIT,
-        videoDailyLimit: FREE_VIDEO_DAILY_LIMIT,
+        unlimited: true,
+        imageDailyLimit: null,
+        videoDailyLimit: null,
         videoDurationSec: VIDEO_DURATION_SEC,
         // صورة مجانية Classic: حتى 768×768 وبشعار صغير وانتظار محتمل
         freeClassicImage: POLLINATIONS_CLASSIC_IMAGE && !POLLINATIONS_GEN_READY,
@@ -1901,11 +1871,11 @@ if (require.main === module) {
     console.log(GOOGLE_CLIENT_ID
       ? 'تسجيل دخول جوجل: مربوط (GOOGLE_CLIENT_ID مضبوط).'
       : '⚠️ تسجيل دخول جوجل: غير مربوط بعد (GOOGLE_CLIENT_ID غير مضبوط).');
-    console.log(`REQUIRE_LOGIN=${REQUIRE_LOGIN} · FREE_DAILY_LIMIT=${FREE_DAILY_LIMIT} رسالة/يوم لكل حساب`);
+    console.log(`REQUIRE_LOGIN=${REQUIRE_LOGIN} · AMXO بلا حدود يومية من التطبيق`);
     console.log(MEDIA_EXPLICITLY_OFF
       ? 'إنشاء الصور والفيديو: متوقف صراحة (MEDIA_ENABLED=false).'
-      : `إنشاء الصور: ${OWNER_IMAGE_READY ? 'مربوط' : 'غير مربوط بعد'} (حد ${FREE_IMAGE_DAILY_LIMIT}/يوم) · ` +
-        `إنشاء الفيديو: ${OWNER_VIDEO_READY ? 'مربوط' : 'غير مربوط بعد'} (حد ${FREE_VIDEO_DAILY_LIMIT}/يوم، ${VIDEO_DURATION_SEC} ثوانٍ)`);
+      : `إنشاء الصور: ${OWNER_IMAGE_READY ? 'مربوط' : 'غير مربوط بعد'} (بلا حد يومي) · ` +
+        `إنشاء الفيديو: ${OWNER_VIDEO_READY ? 'مربوط' : 'غير مربوط بعد'} (بلا حد يومي، ${VIDEO_DURATION_SEC} ثوانٍ)`);
     if (SESSION_SECRET_IS_TEMPORARY) {
       console.log('⚠️ SESSION_SECRET غير مضبوط: سر مؤقت عشوائي، والجلسات هتنتهي عند إعادة تشغيل الخادم.');
     }
