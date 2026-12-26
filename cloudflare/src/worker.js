@@ -3058,8 +3058,37 @@ function textReplyText(messages) {
   if (/(لخص|تلخيص|ترجم|ترجمه|اعد صياغه|اعاده صياغه|اكتب لي|اكتبلي|صحح الاملاء|تصحيح املائي|اعمل صوره|اعمل فيديو|ارسم|مين اللي عملك|انت مين|مواقيت الصلاه)/.test(head)) return null;
   const stripDiacritics = /(شيل|احذف|ازل|ازاله|حذف|نضف|نظف).{0,25}تشكيل|تشكيل.{0,15}(شيل|احذف|ازل)/.test(head);
   const stripTatweel = /(شيل|احذف|ازل|ازاله|حذف|نضف|نظف).{0,25}تطويل|تطويل.{0,15}(شيل|احذف|ازل)/.test(head);
-  const statsIntent = /(عد|عدد|احسب|حساب|كام|كم).{0,30}(كلمات|كلمه|حروف|جمل|فقرات|اسطر|سطور)|(كلمات|حروف|جمل|فقرات).{0,20}(النص|السكريبت)/.test(head);
+  const statsIntent = /(عد|عدد|احسب|حساب|كام|كم).{0,30}(كلمات|كلمه|حروف|حرف|جمل|فقرات|اسطر|سطور)|(كلمات|حروف|جمل|فقرات).{0,20}(النص|السكريبت)/.test(head);
   const timeIntent = /(وقت|مده|ياخد|هياخد|كام دقيقه).{0,30}(قراءه|قرايه|نطق|تعليق صوتي|القاء|سكريبت|النص ده|النص التالي)|(قراءه|نطق|تعليق صوتي).{0,20}(النص|السكريبت)/.test(head);
+  // كلمة أو نص قصير مذكور في السؤال نفسه: «كم عدد الحروف في كلمة مصر؟»
+  // أو «حروف كلمة «السلام» كام؟» تُعدّ فورًا بدل طلب إرسال النص. قصد
+  // صريح (حروف + كلمة/تنصيص + كم/كام/عدد) فقط، فالأسئلة العامة عن
+  // الحروف («حروف اللغة العربية كام؟») لا تُخطف وتروح للمسار العام.
+  if (!stripDiacritics && !stripTatweel && !/[:：]/.test(raw.slice(0, 220)) &&
+      /(حروف|حرف)/.test(head) && /(كام|كم|عدد|عد)/.test(head) && raw.length <= 160) {
+    let inline = '';
+    const quoted = raw.match(/[«“"]([^«»“”"]{1,60})[»”"]/) || raw.match(/'([^']{1,60})'/);
+    if (quoted) inline = quoted[1].trim();
+    if (!inline) {
+      const wm = raw.match(/كلم[ةه]\s+([^\s؟?.,،؛:«»“”"']+)/);
+      if (wm) inline = wm[1].trim();
+    }
+    const inlineNorm = normalizeAr(inline);
+    if (inline && /[\p{L}]/u.test(inline) &&
+        !/^(السر|المرور|النص|التالي|ده|دي|المرفق|السكريبت)$/.test(inlineNorm)) {
+      const letters = [...inline].filter((c) => /\p{L}/u.test(c) && c !== 'ـ').length;
+      const withSpaces = [...inline].length;
+      const hasSpace = /\s/.test(inline);
+      const letterWord = letters === 1 ? 'حرف واحد' : letters === 2 ? 'حرفين'
+        : letters >= 3 && letters <= 10 ? letters + ' حروف' : letters + ' حرف';
+      const kind = hasSpace ? 'النص' : 'كلمة';
+      return kind + ' «' + inline + '» ' + letterWord +
+        '، من غير المسافات والتشكيل والتطويل' +
+        (hasSpace ? '، وبالمسافات ' + withSpaces + ' علامة' : '') + '.';
+    }
+    // سؤال عام عن الحروف بلا كلمة/نص مذكور: لا خطف ولا طلب نص
+    if (!inline && /(اللغه|الهجائيه|الابجديه|العربيه|الانجليزيه|الفرنسيه|قران|سوره|كتاب|روايه|قصيده)/.test(head)) return null;
+  }
   if (!stripDiacritics && !stripTatweel && !statsIntent && !timeIntent) return null;
 
   // استخراج النص: بعد أول نقطتين، أو بين تنصيص، أو بعد أول سطر
@@ -3077,7 +3106,7 @@ function textReplyText(messages) {
   if (!payload) payload = attachedBlockText(messages);
   if (!payload) {
     // سؤال عن عمل خارجي بلا نص مرفق يمر للموديل، لا نخترع عدًّا
-    if (/(قران|سوره|كتاب|روايه|قصيده|مقاله مشهوره)/.test(head)) return null;
+    if (/(قران|سوره|كتاب|روايه|قصيده|مقاله مشهوره|اللغه|الهجائيه|الابجديه|حروف العربيه|حروف الانجليزيه)/.test(head)) return null;
     return 'ابعت النص نفسه بعد نقطتين وأنا أحسبه على طول، زي: عد كلمات النص ده: وبعده النص. أو: شيل التشكيل من النص ده: وبعده النص.';
   }
 
@@ -5368,6 +5397,93 @@ function ddParseShift(t) {
   }
   return null;
 }
+/* فرض يوم الأسبوع: «لو النهارده الاتنين، بعد 100 يوم هيبقى يوم إيه؟»
+ * يُحسب من اليوم الافتراضي نفسه (باقي القسمة على 7) لا من تاريخ اليوم
+ * الفعلي، مع ذكر الفرض في الرد. فرض صريح (لو/إذا/افترض + النهارده/
+ * اليوم + يوم أسبوع + بعد/قبل عدد أيام) فقط، فأسئلة التاريخ الحقيقية
+ * بلا فرض تفضل على حاسبة التواريخ كما هي. */
+function hypotheticalWeekdayReplyText(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages));
+  if (!raw || raw.length > 220) return null;
+  const t = normalizeAr(westernDigits(raw));
+  const WD = {
+    'الاحد': 0, 'الحد': 0, 'الاتنين': 1, 'الاثنين': 1, 'التلات': 2,
+    'الثلاثاء': 2, 'الاربع': 3, 'الاربعاء': 3, 'الخميس': 4, 'خميس': 4,
+    'الجمعه': 5, 'جمعه': 5, 'السبت': 6, 'سبت': 6,
+  };
+  const names = Object.keys(WD).sort((a, b) => b.length - a.length).join('|');
+  const m = t.match(new RegExp(
+    '(?:^|\\s)(?:لو|اذا|افترض|فرضا|علي فرض|بفرض)\\s+(?:كان\\s+)?(?:النهارده|اليوم)\\s+(?:يوم\\s+)?(' + names + ')(?![ء-ي])'));
+  if (!m) return null;
+  const baseIdx = WD[m[1]];
+  const shift = ddParseShift(t);
+  if (!shift || shift.missingAmount) return null;
+  if (shift.unit === 'month' || shift.unit === 'year') {
+    return 'على فرض إن النهارده ' + m[1] + '، الشهر والسنة مش عدد أيام ثابت، فمش هقدر أحدد يوم الأسبوع من الفرض ده لوحده. قولي عدد الأيام بالظبط وأحسبها لك.';
+  }
+  const days = shift.unit === 'week' ? shift.amount * 7 : shift.amount;
+  if (!Number.isFinite(days) || days <= 0 || days > 36500) return null;
+  const dir = shift.dir > 0 ? 1 : -1;
+  const rem = days % 7;
+  const resultIdx = ((baseIdx + dir * rem) % 7 + 7) % 7;
+  const dirWord = dir > 0 ? 'بعد' : 'قبل';
+  const moveWord = rem === 0 ? 'فاليوم يفضل زي ما هو'
+    : dir > 0 ? 'فنتحرك ' + ddDaysText(rem) + ' لقدام من ' + m[1]
+    : 'فنرجع ' + ddDaysText(rem) + ' لورا من ' + m[1];
+  return 'على فرض إن النهارده ' + m[1] + '، ' + dirWord + ' ' + ddDaysText(days) +
+    ' هيبقى ' + AR_WEEKDAYS[resultIdx] + '. الحساب: ' + days +
+    ' ÷ 7 باقيها ' + rem + '، ' + moveWord + '.';
+}
+/* مسألة كمية يومية بسيطة بأرقام صريحة: «عندي 5 تفاحات وكل يوم باكل
+ * واحدة، بعد 5 أيام هيبقى معايا كام؟» نقصان أو زيادة يومية ثابتة.
+ * بوابة ضيقة (عندي/معايا + عدد + كل يوم + فعل + بعد عدد أيام + هيبقى
+ * معايا كام) حتى لا تخطفها حاسبة التواريخ، وأسئلة التاريخ الحقيقية
+ * («بعد 5 أيام هيبقى يوم إيه؟») بلا كمية تفضل تاريخًا كما هي.
+ * النقصان لا ينزل تحت الصفر: الحاجة تخلص وتبقى صفر. */
+function dailyQuantityReplyText(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages));
+  if (!raw || raw.length > 260) return null;
+  const t = normalizeAr(westernDigits(raw));
+  if (!/(عندي|معايا|معي|لدي)/.test(t) || !/كل يوم/.test(t)) return null;
+  if (!/(هيبقي|يبقي|هيفضل|يفضل|هيتبقي|يتبقي|هيكون|يكون).{0,20}كام/.test(t) &&
+      !/كام.{0,20}(هيبقي|يبقي|هيفضل|يفضل)/.test(t)) return null;
+  const written = Object.keys(DD_WRITTEN_NUMBERS).sort((a, b) => b.length - a.length).join('|');
+  const numOf = (v) => /^\d+$/.test(v) ? Number(v)
+    : v === 'واحده' || v === 'واحد' ? 1 : v === 'اتنين' || v === 'اثنين' ? 2
+    : DD_WRITTEN_NUMBERS[v];
+  const initM = t.match(new RegExp('(?:عندي|معايا|معي|لدي)\\s+(\\d{1,7}|' + written + ')(?:\\s+([ء-ي]+))?'));
+  const daysM = t.match(new RegExp('(?:بعد|خلال)\\s+(يومين|\\d{1,5}|' + written + ')\\s*(?:يوم|ايام)(?![ء-ي])'));
+  const perSeg = (t.match(/كل يوم\s+([^،,.؟?]{0,50})/) || [])[1] || '';
+  if (!initM || !daysM || !perSeg) return null;
+  const initial = numOf(initM[1]);
+  const days = daysM[1] === 'يومين' ? 2 : numOf(daysM[1]);
+  const perM = perSeg.match(new RegExp('(\\d{1,7}|واحده|واحد|اتنين|اثنين|' + written + ')(?![ء-ي])'));
+  if (!perM) return null;
+  const perDay = numOf(perM[1]);
+  const decrease = /(باكل|اكل|باستهلك|استهلك|بصرف|اصرف|بنقص|انقص|بيقل|يقل|ببيع|ابيع|بستخدم|استخدم|بشرب|اشرب|باخد|اخد|بشيل|اشيل|بخسر|اخسر|بدفع|ادفع|بيروح|بيخلص)/.test(perSeg);
+  const increase = /(بزود|ازود|بضيف|اضيف|بشتري|اشتري|بيزيد|يزيد|بكسب|اكسب|بجمع|اجمع|بحوش|احوش|بوفر|اوفر|بدخر|ادخر|بيجيلي|بستلم|استلم)/.test(perSeg);
+  if (decrease === increase) return null; // فعل غير واضح أو متناقض: لا تخمين
+  if (![initial, days, perDay].every((n) => Number.isFinite(n) && n >= 0) ||
+      days <= 0 || perDay <= 0 || initial > 1e9 || days > 36500) return null;
+  const noun = initM[2] && !/^(و|كل|بعد|في|من)$/.test(initM[2]) ? ' ' + initM[2] : '';
+  const total = perDay * days;
+  if (increase) {
+    const result = initial + total;
+    return 'هيبقى معاك ' + result + noun + '. الحساب: ' + initial + ' + (' +
+      perDay + ' × ' + days + ') = ' + result + '.';
+  }
+  if (total >= initial) {
+    const runsOut = perDay > 0 ? Math.ceil(initial / perDay) : days;
+    const when = total === initial
+      ? 'بعد ' + ddDaysText(days) + ' بالظبط'
+      : 'بعد ' + ddDaysText(runsOut) + '، قبل ما تكمل ' + ddDaysText(days);
+    return 'هيبقى معاك 0' + noun + '، يعني مش هيتبقى حاجة. الحساب: ' + initial +
+      ' - (' + perDay + ' × ' + days + ') يوصل للصفر ' + when + '، ومش بينزل تحت الصفر.';
+  }
+  const result = initial - total;
+  return 'هيبقى معاك ' + result + noun + '. الحساب: ' + initial + ' - (' +
+    perDay + ' × ' + days + ') = ' + result + '.';
+}
 function dateDiffReplyText(messages, now, timeZone) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw || raw.length > 320) return null;
@@ -5375,6 +5491,15 @@ function dateDiffReplyText(messages, now, timeZone) {
   src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية نقطة 25.12.2026
   const t = normalizeAr(src).replace(/\u066b/g, '.');
   if (!t) return null;
+  // فرض يوم الأسبوع ومسألة الكمية اليومية قبل أي حارس تاريخ: الفرض
+  // يُحترم بدل تاريخ اليوم الفعلي، والكمية لا تُخطف كتاريخ.
+  const hypothetical = hypotheticalWeekdayReplyText(messages);
+  if (hypothetical) return hypothetical;
+  const dailyQuantity = dailyQuantityReplyText(messages);
+  if (dailyQuantity) return dailyQuantity;
+  // بوابة: كمية يومية ناقصة الأرقام لا تتحول لرد تاريخ، تروح للمسار العام
+  if (/(عندي|معايا)/.test(t) && /كل يوم/.test(t) &&
+      /(هيبقي|يبقي|هيفضل|يفضل).{0,20}(معايا|معاك)\s*كام/.test(t)) return null;
   // لا خطف: هوية، صلاة، صور وفيديو، أسعار وشراء، حجوزات وسفر حي،
   // عمر وميلاد (أداة العمر موجودة)، نوم، مرتبات، هجري ومناسباته، دوا.
   if (/(مين اللي عملك|مين عملك|مين صنعك|انشاك|صنعك|انت مين|اسمك ايه|who made|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|صمم|سعر|اسعار|بكام|اشتري|شراء|خصم|توصيل|شحن|حجز|احجز|طيران|فندق|تذكره|تذاكر|رحله|سفر|مسافر|فيزا|تاشيره|عمري|عمره|عمرها|عندي كام سنه|كام سنه عندي|اتولدت|مولود|مواليد|تاريخ ميلاد|عيد ميلاد|انام|هنام|نوم|اصحي|قيلوله|مرتب|راتب|يوميه|اوفر تايم|قبض|معاش|هجري|رمضان|عيد الفطر|عيد الاضحي|المولد النبوي|عاشوراء|دوا|علاج|بحوش|احوش|تحويش|ادخر|ادخار)/.test(t)) return null;
@@ -11367,4 +11492,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
