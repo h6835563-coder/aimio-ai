@@ -2484,9 +2484,10 @@ function moneyReplyText(messages) {
 
   // قسط عكسي: «قسط 500 جنيه على 24 شهر يبقى التمن كام» الإجمالي
   // = القسط في عدد الشهور (+المقدم)، مش تقسيم القسط نفسه.
-  if (installmentIntent && /(التمن|الثمن|الاجمالي|المجموع|دفعت كام|هدفع كام كله|كله كام)/.test(t)) {
+  if (installmentIntent && /(التمن|الثمن|اجمالي|مجموع|دفعت كام|هدفع كام كله|كله كام)/.test(t)
+      && !/(فايده|فائده|فوائد)/.test(t)) {
     const eachMatch = t.match(/(?:قسطي|قسط|بدفع|هدفع)\s*(?:الشهري\s*)?(\d+(?:\.\d+)?)/);
-    const revMonthsMatch = t.match(/(\d+(?:\.\d+)?)\s*(شهر|شهور|سنه|سنين|سنوات)/);
+    const revMonthsMatch = t.match(/(\d+(?:\.\d+)?)\s*(شهر(?!يا)|شهور|سنه|سنين|سنوات)/);
     let revMonths = null;
     if (revMonthsMatch) {
       revMonths = Number(revMonthsMatch[1]);
