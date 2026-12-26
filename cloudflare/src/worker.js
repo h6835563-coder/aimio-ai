@@ -894,14 +894,16 @@ function isDateTimeQuestion(messages) {
   if (/(تاريخ ميلاد|عيد ميلاد|تاريخ انتهاء|تاريخ صلاحيه|من تاريخ|الي تاريخ|بين تاريخ)/.test(t)) return false;
   // قصد تاريخ/ساعة صريح فقط ومثبّت: مجرد ذكر «النهارده/اليوم» في سؤال
   // تاني (سعر، مرتب، وحدات، تحية) لا يخطف الرسالة لرد التاريخ.
-  return /^(?:النهارده|اليوم|تاريخ اليوم|تاريخ النهارده|التاريخ النهارده|التاريخ اليوم)(?: كام| ايه| كم| تاريخه ايه| تاريخه كام)?$|^(?:كام|ايه|كم) (?:تاريخ )?(?:النهارده|اليوم)$|^(?:ايه|كام|كم) التاريخ(?: النهارده| اليوم)?$|^(?:بكره|غدا|امبارح|امس)(?: ايه| كام| كم| كان ايه| كان كام| تاريخه ايه| تاريخه كام| اليوم ايه)?$|^(?:ايه|كام|كم) تاريخ (?:بكره|غدا|امبارح|امس)$|^(?:الساعه كام|كام الساعه|الوقت دلوقتي|الوقت ايه|الساعه دلوقتي كام)(?: دلوقتي)?$|^what(?:'s| is) (?:today|the date|the time)$|^what day is (?:it|today|tomorrow|yesterday)$/.test(t);
+  return /^(?:النهارده|اليوم|تاريخ اليوم|تاريخ النهارده|التاريخ النهارده|التاريخ اليوم)(?: كام| ايه| كم| تاريخه ايه| تاريخه كام)?$|^(?:كام|ايه|كم) (?:تاريخ )?(?:النهارده|اليوم)$|^(?:ايه|كام|كم) التاريخ(?: النهارده| اليوم)?$|^(?:بكره|غدا|امبارح|امس)(?: ايه| كام| كم| كان ايه| كان كام| تاريخه ايه| تاريخه كام| اليوم ايه)?$|^(?:ايه|كام|كم) تاريخ (?:بكره|غدا|امبارح|امس)$|^(?:بعد بكره|اول امبارح)(?: ايه| كام| كم| كان ايه| كان كام| كان التاريخ كام| كان التاريخ ايه| تاريخه ايه| تاريخه كام| التاريخ كام| التاريخ ايه)?$|^(?:ايه|كام|كم) تاريخ (?:بعد بكره|اول امبارح)$|^(?:الساعه كام|كام الساعه|الوقت دلوقتي|الوقت ايه|الساعه دلوقتي كام)(?: دلوقتي)?$|^what(?:'s| is) (?:today|the date|the time)$|^what day is (?:it|today|tomorrow|yesterday)$/.test(t);
 }
 function dateTimeReply(cfg, clientTz, when, messages) {
   const t = messages ? normalizeAr(stripInjectedSuffix(lastUserText(messages))) : '';
-  const offset = /(بكره|غدا|tomorrow)/.test(t) ? 1 : /(امبارح|امس|yesterday)/.test(t) ? -1 : 0;
+  const offset = /اول امبارح/.test(t) ? -2 : /بعد بكره/.test(t) ? 2
+    : /(بكره|غدا|tomorrow)/.test(t) ? 1 : /(امبارح|امس|yesterday)/.test(t) ? -1 : 0;
   const target = new Date((when instanceof Date ? when : new Date()).getTime() + offset * 24 * 3600 * 1000);
   const n = nowParts(cfg, clientTz, target);
-  const label = offset === 1 ? 'بكرة' : offset === -1 ? 'امبارح كان' : 'النهارده';
+  const label = offset === 2 ? 'بعد بكرة' : offset === -2 ? 'أول امبارح كان'
+    : offset === 1 ? 'بكرة' : offset === -1 ? 'امبارح كان' : 'النهارده';
   if (offset !== 0) return `${label} ${n.date} يا حبيبي ♥️` + (n.hijri ? ` ويوافق هجريًا ${n.hijri} تقريبًا.` : '');
   const tzLabel = n.timeZone === 'Africa/Cairo' ? 'بتوقيت القاهرة' : `بتوقيت ${n.timeZone}`;
   return `النهارده ${n.date} يا حبيبي ♥️ والساعة ${n.time} ${tzLabel}.` +
@@ -4316,6 +4318,19 @@ function ddParseShift(t) {
   if (m) return { dir: dirOf(m[3]), amount: Number(m[1]), unit: unitOf(m[2]) };
   m = t.match(/([+-])\s*(\d{1,5})\s*(يوم|ايام|اسبوع|اسابيع)/);
   if (m) return { dir: m[1] === '-' ? -1 : 1, amount: Number(m[2]), unit: unitOf(m[3]) };
+  // «من 5 ايام/من اسبوع/من شهرين» ماضٍ نسبي من النهارده، لكنه لا يُحسب
+  // إلا بقصد تاريخ صريح (حارس fromPast في dateDiffReplyText) حتى لا
+  // يخطف «من 5 ايام وانا تعبان».
+  m = t.match(/(?:^|\s)من\s+(يومين|اسبوعين|شهرين|سنتين|يوم|اسبوع|شهر|سنه)(?![ء-ي])/);
+  if (m) {
+    const dual = /ين$/.test(m[1]);
+    return { dir: -1, amount: dual ? 2 : 1, unit: unitOf(m[1]), fromPast: true };
+  }
+  m = t.match(new RegExp(`(?:^|\\s)من\\s+(\\d{1,5}|${written})\\s*(يوم|ايام|اسبوع|اسابيع|شهر|شهور|سنه|سنين|سنوات)`));
+  if (m) {
+    const amount = /^\d+$/.test(m[1]) ? Number(m[1]) : DD_WRITTEN_NUMBERS[m[1]];
+    return { dir: -1, amount, unit: unitOf(m[2]), fromPast: true };
+  }
   return null;
 }
 function dateDiffReplyText(messages, now, timeZone) {
@@ -4347,6 +4362,8 @@ function dateDiffReplyText(messages, now, timeZone) {
   const weekdayIntent = /(يوم ايه|اي يوم|يوافق يوم|هيبقي يوم|هيكون يوم|كان يوم|يوم الاسبوع|what day)/.test(t);
   const genericCalc = /(حاسبه تواريخ|حاسبه التواريخ|احسب التواريخ|حساب التواريخ)/.test(t);
   const shift = ddParseShift(t);
+  const resultIntent = /(التاريخ|امتي|يوم ايه|هيبقي|يبقي|كان ايه|كان كام|يوافق يوم)/.test(t);
+  if (shift && shift.fromPast && !resultIntent) return null;
   const genericDays = /كام يوم/.test(t) && valid.length === 1;
   if (!workIntent && !diffIntent && !remainingIntent && !passedIntent &&
       !weekdayIntent && !genericCalc && !shift && !genericDays) return null;
@@ -4410,8 +4427,9 @@ function dateDiffReplyText(messages, now, timeZone) {
     if (valid.length >= 1) {
       base = ddResolveYearless(valid[0], today, 'current');
       baseLabel = ddFmt(base);
-    } else if (todayWord || /^كمان/.test(t) || /(يبقي امتي|هيبقي امتي|يبقي ايه)/.test(t) &&
-        !/(من|علي)\s+(?!النهارده|اليوم|دلوقتي)[ء-ي]/.test(t.slice(t.search(/(بعد|قبل|كمان)/)))) {
+    } else if (todayWord || /^كمان/.test(t) || shift.fromPast ||
+        (resultIntent &&
+        !/(من|علي)\s+(?!النهارده|اليوم|دلوقتي|\d)[ء-ي]/.test(t.slice(Math.max(0, t.search(/(بعد|قبل|كمان)/)))))) {
       base = today;
       baseLabel = `النهارده ${ddFmt(today)}${utcNote}`;
     } else if (/(يبقي امتي|هيبقي امتي|يبقي ايه)/.test(t)) {
@@ -5181,6 +5199,31 @@ function geometryReplyText(messages) {
     t = t.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
   }
 
+  // محيط مكان بأبعاد «4 في 5»: «محيط اوضة 4 في 5» = 2 × (4 + 5)
+  const roomPerim = t.match(/محيط\s+(?:ال)?(اوضه|غرفه|ارض|شقه|مكتب|محل|حيطه|سطح)\s+(?:ابعادها\s+|ابعاده\s+)?(\d+(?:\.\d+)?)\s*(?:متر\s*)?(?:في|×|x|\*)\s*(\d+(?:\.\d+)?)/);
+  if (roomPerim) {
+    const a = Number(roomPerim[2]); const b = Number(roomPerim[3]);
+    if (a > 0 && b > 0 && a <= 1e6 && b <= 1e6) {
+      const unit = /متر/.test(t) ? 'متر' : 'وحدة';
+      const fmtG = (v) => formatCalcNumber(Math.round(v * 100) / 100).text;
+      const name = roomPerim[1] === 'اوضه' ? 'الأوضة' : roomPerim[1] === 'غرفه' ? 'الغرفة' : roomPerim[1];
+      return `حاضر يا حبيبي ♥️ محيط ${name} ${fmtG(a)} في ${fmtG(b)} = 2 × (${fmtG(a)} + ${fmtG(b)}) = ${fmtG(2 * (a + b))} ${unit}.`;
+    }
+    return null;
+  }
+  // حجم صندوق/علبة بأبعاد «2 في 3 في 4» بلا اسم شكل هندسي
+  const boxVol = t.match(/حجم\s+(?:ال)?(صندوق|علبه|كرتونه|خزان|حوض)\s+(?:ابعاده\s+|ابعادها\s+)?(\d+(?:\.\d+)?)\s*(سم|متر)?\s*(?:في|×|x|\*)\s*(\d+(?:\.\d+)?)\s*(?:سم|متر)?\s*(?:في|×|x|\*)\s*(\d+(?:\.\d+)?)\s*(سم|متر)?/);
+  if (boxVol) {
+    const a = Number(boxVol[2]); const b = Number(boxVol[4]); const c = Number(boxVol[5]);
+    if (a > 0 && b > 0 && c > 0 && a <= 1e6 && b <= 1e6 && c <= 1e6) {
+      const u = boxVol[3] || boxVol[6] || '';
+      const unit = u === 'سم' ? 'سم مكعب' : u === 'متر' ? 'متر مكعب' : 'وحدة مكعبة';
+      const fmtG = (v) => formatCalcNumber(Math.round(v * 100) / 100).text;
+      const name = boxVol[1] === 'علبه' ? 'العلبة' : boxVol[1] === 'كرتونه' ? 'الكرتونة' : boxVol[1] === 'صندوق' ? 'الصندوق' : boxVol[1];
+      return `حاضر يا حبيبي ♥️ حجم ${name} ${fmtG(a)} في ${fmtG(b)} في ${fmtG(c)} = ${fmtG(a)} × ${fmtG(b)} × ${fmtG(c)} = ${fmtG(a * b * c)} ${unit}.`;
+    }
+    return null;
+  }
   // مساحة مكان بأبعاد «4 في 5» بلا اسم شكل: «مساحة اوضة 4 في 5»
   // كانت تخطفها الحاسبة العامة برد «التعبير ناقص»
   const roomArea = t.match(/مساحه\s+(?:ال)?(اوضه|غرفه|ارض|شقه|حيطه|سطح|مكتب|محل)\s+(?:ابعادها\s+|ابعاده\s+)?(\d+(?:\.\d+)?)\s*(?:متر\s*)?(?:في|×|x|\*)\s*(\d+(?:\.\d+)?)/);
