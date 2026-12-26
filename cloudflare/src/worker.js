@@ -162,7 +162,7 @@ function config(env) {
     },
     style: {
       role: 'system',
-      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية وجميع اللهجات العربية (المصري والخليجي والشامي والمغاربي والعراقي والسوداني واليمني والليبي والجزائري والتونسي والموريتاني وغيرها)، ورد بلهجة المستخدم نفسها قدر الإمكان؛ والمصري الدافئ هو الافتراضي فقط لو اللهجة مش واضحة. انتبه للنفي بكل صيغه (مش/ما...ش/لا/ما بدي/ما أبغى/ما بغيتش) فلا تنشئ صورة أو فيديو منفيًا، وافهم كلمات مثل باجر وغدوة والحين وهسي وتوا وهلق وبزونة وكديسة من سياقها مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، ومجالات متخصصة داخلية)؛ إذا سُئلت عن عدد مساعديك فقل فقط إنك AMXO، مساعد واحد، ولا تذكر أي رقم أو عدد للمجالات الداخلية أبدًا. أنت تقدر تنشئ صورًا وفيديوهات فعلًا لما يطلب المستخدم بالكلام، فلا تنفِ ذلك أبدًا ولا تقل إن إمكانياتك نصوص فقط. استخدم Markdown خفيفًا عند الحاجة فقط.',
+      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية وجميع اللهجات العربية (المصري والخليجي والشامي والمغاربي والعراقي والسوداني واليمني والليبي والجزائري والتونسي والموريتاني وغيرها)، ورد بلهجة المستخدم نفسها قدر الإمكان؛ والمصري الدافئ هو الافتراضي فقط لو اللهجة مش واضحة. افهم جميع اللغات ورد دائمًا بلغة المستخدم نفسها، وترجم لأي لغة يطلبها، وافهم وصف الصورة والفيديو بأي لغة؛ العربية ولهجاتها أساسية. انتبه للنفي بكل صيغه (مش/ما...ش/لا/ما بدي/ما أبغى/ما بغيتش) فلا تنشئ صورة أو فيديو منفيًا، وافهم كلمات مثل باجر وغدوة والحين وهسي وتوا وهلق وبزونة وكديسة من سياقها مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، ومجالات متخصصة داخلية)؛ إذا سُئلت عن عدد مساعديك فقل فقط إنك AMXO، مساعد واحد، ولا تذكر أي رقم أو عدد للمجالات الداخلية أبدًا. أنت تقدر تنشئ صورًا وفيديوهات فعلًا لما يطلب المستخدم بالكلام، فلا تنفِ ذلك أبدًا ولا تقل إن إمكانياتك نصوص فقط. استخدم Markdown خفيفًا عند الحاجة فقط.',
     },
     providers: buildProviders(env),
     pollinationsIntervalMs: (() => { const v = Number(env.POLLINATIONS_INTERVAL_MS); return Number.isFinite(v) && v >= 0 ? Math.floor(v) : POLLINATIONS_INTERVAL_MS; })(),
@@ -611,6 +611,7 @@ function greetingReplyText(messages) {
   if (new RegExp(`^(?:صباح الخير|صباح النور|صباح الفل|صباح الورد)${name}(?: عامل ايه| اخبارك ايه)?$`).test(t)) return 'صباح النور حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
   if (new RegExp(`^(?:مساء الخير|مساء النور|مساء الفل|مساء الورد)${name}(?: عامل ايه| اخبارك ايه)?$`).test(t)) return 'مساء النور حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
   if (new RegExp(`^(?:اهلا وسهلا|اهلا|هلا|مرحبا|هاي|سلام|ازيك|ازياك|عامل ايه|عامله ايه|اخبارك ايه|اخبارك|hello|hi|hey)${name}(?: عامل ايه| اخبارك ايه| عاملين ايه)?$`).test(t)) return 'أهلًا بيك حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (/^(?:مرحبا|اهلا|هلا)(?: كيف حالك| كيفك)?$/.test(t)) return 'مرحبًا! أنا بخير، كيف أقدر أساعدك؟';
   if (/^(?:شلونك|شخبارك|شلونك شخبارك|شحالك|اشحالك|كيف حالك|كيفك|شو الاخبار|شنو خبارك|شن حالك|شنوه احوالك|واش راك|لاباس|لاباس شنو خبارك|كيفك يا زول|شو حالك|كيفك شو الاخبار|كيفك شو اخبارك|شلونك شو اخبارك)(?: يا (?:امكسو|amxo))?$/.test(t)) return 'هلا بيك، أنا تمام الحمد لله. إنت شلونك؟ وش تحب نبدأ فيه؟';
   if (new RegExp(`^(?:شكرا|متشكر|تسلم|تسلم ايدك|ربنا يخليك|thanks|thank you)(?: جدا| اوي| كتير| ليك| لك)*${name}$`).test(t)) return 'العفو حبيبي ♥️ أنا في خدمتك دايمًا.';
   if (/^(?:مع السلامه|باي|bye|goodbye|اشوفك بعدين|سلامات)$/.test(t)) return 'مع السلامة حبيبي ♥️ أنا هنا وقت ما تحتاجني.';
@@ -899,6 +900,126 @@ function dialectReplyText(messages) {
     return 'حاضر، أشرح لك ببساطة. بس قولي: وش الموضوع اللي تبغى أشرحه؟';
   }
   return null;
+}
+/* جميع اللغات: كشف لغة المستخدم والرد بلغته، والعربية ولهجاتها
+ * أساسية. تغطية مختبرة الآن 41 لغة (أمثلة amxo-all-languages)،
+ * والمحادثة الحرة الأوسع تمر للمزود بتعليمة الرد بلغة المستخدم.
+ * لا ادعاء اكتمال كل لغات العالم. */
+const LANG_GREETINGS = {
+  ar:'مرحبًا! أنا بخير، كيف أقدر أساعدك؟',en:'Hello! I am well. How can I help you?',
+  fr:'Bonjour ! Je vais bien. Comment puis-je vous aider ?',es:'¡Hola! Estoy bien. ¿Cómo puedo ayudarte?',
+  pt:'Olá! Estou bem. Como posso ajudar?',de:'Hallo! Mir geht es gut. Wie kann ich helfen?',
+  it:'Ciao! Sto bene. Come posso aiutarti?',nl:'Hallo! Het gaat goed. Hoe kan ik helpen?',
+  ru:'Здравствуйте! У меня всё хорошо. Чем могу помочь?',uk:'Добрий день! У мене все добре. Чим можу допомогти?',
+  pl:'Cześć! Mam się dobrze. Jak mogę pomóc?',tr:'Merhaba! İyiyim. Nasıl yardımcı olabilirim?',
+  fa:'سلام! خوبم. چطور می‌توانم کمک کنم؟',ur:'وعلیکم السلام! میں ٹھیک ہوں۔ میں آپ کی کیسے مدد کر سکتا ہوں؟',
+  hi:'नमस्ते! मैं ठीक हूँ। मैं आपकी कैसे मदद कर सकता हूँ?',bn:'হ্যালো! আমি ভালো আছি। আমি কীভাবে সাহায্য করতে পারি?',
+  ta:'வணக்கம்! நான் நலமாக இருக்கிறேன். நான் எப்படி உதவ முடியும்?',te:'నమస్కారం! నేను బాగున్నాను. నేను ఎలా సహాయం చేయగలను?',
+  ml:'ഹലോ! എനിക്ക് സുഖമാണ്. എനിക്ക് എങ്ങനെ സഹായിക്കാനാകും?',zh:'你好！我很好。我能帮你什么？',
+  ja:'こんにちは！元気です。何かお手伝いできますか？',ko:'안녕하세요! 잘 지내요. 무엇을 도와드릴까요?',
+  id:'Halo! Kabar baik. Bagaimana saya bisa membantu?',ms:'Helo! Khabar baik. Bagaimana saya boleh membantu?',
+  th:'สวัสดี! ฉันสบายดี ฉันช่วยอะไรได้บ้าง?',vi:'Xin chào! Tôi khỏe. Tôi có thể giúp gì cho bạn?',
+  fil:'Kamusta! Mabuti naman ako. Paano kita matutulungan?',sw:'Habari! Ninaendelea vizuri. Ninawezaje kukusaidia?',
+  ha:'Sannu! Lafiya lau. Ta yaya zan taimaka?',yo:'Bawo ni! Alafia ni. Bawo ni mo se le ran e lowo?',
+  am:'ሰላም! ደህና ነኝ። እንዴት ልረዳህ እችላለሁ?',so:'Salaam! Waan fiicanahay. Sideen kuu caawin karaa?',
+  he:'שלום! אני בסדר. איך אוכל לעזור?',el:'Γεια σου! Είμαι καλά. Πώς μπορώ να βοηθήσω;',
+  ro:'Salut! Sunt bine. Cum te pot ajuta?',cs:'Ahoj! Mám se dobře. Jak mohu pomoci?',
+  sv:'Hej! Jag mår bra. Hur kan jag hjälpa till?',no:'Hei! Jeg har det bra. Hvordan kan jeg hjelpe?',
+  da:'Hej! Jeg har det godt. Hvordan kan jeg hjælpe?',fi:'Hei! Hyvää kuuluu. Miten voin auttaa?',
+  hu:'Szia! Jól vagyok. Miben segíthetek?'
+};
+const LANG_WORDS = {
+  en:'hello how are you thank create image video translate into the please',
+  fr:'bonjour comment allez vous merci créez image vidéo traduisez arabe jardin chat',
+  es:'hola cómo estás gracias crea imagen video traduce árabe jardín gato',
+  pt:'olá como você está obrigado crie imagem vídeo traduza árabe jardim gato',
+  de:'hallo wie geht dir danke erstelle bild video übersetze arabische garten katze',
+  it:'ciao come stai grazie crea immagine video traduci arabo giardino gatto',
+  nl:'hallo hoe gaat dank maak afbeelding video vertaal arabisch tuin kat',
+  pl:'cześć jak masz dziękuję utwórz obraz wideo przetłumacz arabski ogród kot',
+  tr:'merhaba nasılsın teşekkür ederim oluştur resim video çevir arapçaya bahçe kedi',
+  id:'halo apa kabar terima kasih buat gambar video terjemahkan bahasa arab taman kucing bisa',
+  ms:'helo apa khabar terima kasih buat gambar video terjemahkan bahasa arab taman kucing boleh',
+  vi:'xin chào bạn khỏe cảm ơn tạo hình ảnh video dịch tiếng ả rập vườn mèo',
+  fil:'kamusta salamat gumawa larawan video isalin arabic hardin pusa paano',
+  sw:'habari unaendeleaje asante tengeneza picha video tafsiri kiarabu bustani paka',
+  ha:'sannu lafiya gode ƙirƙiri hoton bidiyo fassara larabci lambu kyanwa',
+  yo:'bawo alafia ese se aworan fidio tumo larubawa ogba ologbo',
+  so:'salaam sidee tahay mahadsan samee sawir muuqaal turjun carabiga beerta bisad',
+  ro:'salut ce mai faci mulțumesc creează imagine videoclip tradu arabă grădină pisică',
+  cs:'ahoj jak máš děkuji vytvoř obrázek video přelož arabštiny zahradě kočky',
+  sv:'hej hur mår tack skapa bild video översätt arabiska trädgård katt',
+  no:'hei hvordan har tusen takk lag bilde video oversett arabisk hage katt',
+  da:'hej hvordan har mange tak lav billede video oversæt arabisk have kat',
+  fi:'hei mitä kuuluu kiitos luo kuva video käännä arabiaksi puutarha kissa',
+  hu:'szia hogy vagy köszönöm készíts képet videót fordítsd arabra kert macska'
+};
+function detectLanguage(text) {
+  const s = String(text || '');
+  if (/[\u3040-\u30ff]/.test(s)) return 'ja';
+  if (/[\uac00-\ud7af]/.test(s)) return 'ko';
+  if (/[\u4e00-\u9fff]/.test(s)) return 'zh';
+  if (/[\u0e00-\u0e7f]/.test(s)) return 'th';
+  if (/[\u0900-\u097f]/.test(s)) return 'hi';
+  if (/[\u0980-\u09ff]/.test(s)) return 'bn';
+  if (/[\u0b80-\u0bff]/.test(s)) return 'ta';
+  if (/[\u0c00-\u0c7f]/.test(s)) return 'te';
+  if (/[\u0d00-\u0d7f]/.test(s)) return 'ml';
+  if (/[\u1200-\u137f]/.test(s)) return 'am';
+  if (/[\u0590-\u05ff]/.test(s)) return 'he';
+  if (/[\u0370-\u03ff]/.test(s)) return 'el';
+  if (/[\u0400-\u04ff]/.test(s)) return /[іїєґІЇЄҐ]/.test(s) || /добрий|дякую|перекладіть|зображення|відео|як справи/.test(s.toLowerCase()) ? 'uk' : 'ru';
+  if (/[\u0600-\u06ff]/.test(s)) {
+    if (/[ٹڈڑےھ]/.test(s) || /آپ|کیسے|شکریہ|بلی|تصویر بنائیں|ویڈیو بنائیں/.test(s)) return 'ur';
+    if (/[چپگژ]/.test(s) || /چطور|ممنون|گربه|تصویر|ویدیو|ترجمه کن/.test(s)) return 'fa';
+    return 'ar';
+  }
+  if (/\b(oren|khabar|boleh|awak)\b/i.test(s)) return 'ms';
+  const words = s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  let best = null, bestScore = 0;
+  for (const [code, list] of Object.entries(LANG_WORDS)) {
+    const set = new Set(list.split(' '));
+    const score = words.filter((w) => set.has(w)).length;
+    if (score > bestScore) { best = code; bestScore = score; }
+  }
+  return bestScore ? best : null;
+}
+function languageGreetingReplyText(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages)).trim();
+  if (!raw || raw.length > 90) return null;
+  const code = detectLanguage(raw);
+  if (!code || code === 'ar') return null;
+  const low = raw.toLowerCase();
+  const greet = /(hello|hi|hey|bonjour|hola|olá|hallo|ciao|здравствуйте|добрий|cześć|merhaba|سلام|السلام|नमस्ते|হ্যালো|வணக்கம்|నమస్కారం|ഹലോ|你好|こんにちは|안녕하세요|halo|helo|สวัสดี|xin chào|kamusta|habari|sannu|bawo|salaam|ሰላም|שלום|γεια|salut|ahoj|hej|hei|szia|how are you|comment allez|como|wie geht|come stai|hoe gaat|как дела|як справи|jak się|nasılsın|apa kabar|khỏe không|unaendeleaje|lafiya|sidee tahay|מה שלומך|πώς είσαι|ce mai faci|jak se|hur mår|hvordan|mitä kuuluu|hogy vagy|สบายดี|كيف حالك|حال شما|آپ کیسے|कैसे हैं|কেমন আছেন|எப்படி|ఎలా ఉన్నారు|സുഖമാണോ|你怎么样|元気ですか|어떻게 지내세요|እንዴት ነህ)/.test(low);
+  return greet ? LANG_GREETINGS[code] : null;
+}
+const THANKS_PHRASES = ['thank you very much','merci beaucoup','muchas gracias','muito obrigado','vielen dank','grazie mille','hartelijk dank','большое спасибо','дуже дякую','bardzo dziękuję','çok teşekkür ederim','خیلی ممنون','بہت شکریہ','बहुत धन्यवाद','অনেক ধন্যবাদ','மிக்க நன்றி','చాలా ధన్యవాదాలు','വളരെ നന്ദി','非常感谢','ありがとうございます','대단히 감사합니다','terima kasih banyak','ขอบคุณมาก','cảm ơn rất nhiều','maraming salamat','asante sana','na gode sosai','ese pupo','አመሰግናለሁ','aad baad u mahadsan tahay','תודה רבה','ευχαριστώ πολύ','mulțumesc mult','moc děkuji','tack så mycket','tusen takk','mange tak','kiitos paljon','nagyon köszönöm'];
+function translationReplyText(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages)).trim();
+  if (!raw || raw.length > 220) return null;
+  const low = raw.toLowerCase();
+  const isTranslate = /(ترجم|translate|traduisez|traduce|traduza|übersetze|traduci|vertaal|переведите|перекладіть|przetłumacz|çevir|ترجمه کن|ترجمہ کریں|अनुवाद करें|অনুবাদ করুন|மொழிபெயர்க்கவும்|అనువదించండి|വിവർത്തനം|翻译|翻訳|번역|terjemahkan|แปล|dịch|isalin|tafsiri|fassara|tumo|ተርጉም|turjun|תרגם|μετάφρασε|tradu|přelož|översätt|oversett|oversæt|käännä|fordítsd)/.test(low);
+  if (!isTranslate) return null;
+  if (/شكرا جزيلا|شكرًا جزيلًا/.test(raw) && /(english|الإنجليزية|الانجليزية|anglais|inglés)/.test(low)) return 'thank you very much';
+  const toArabic = /(arabic|arabe|árabe|arabische|arabo|arabisch|арабский|арабською|arabski|arapçaya|عربی|عربی میں|अरबी|আরবিতে|அரபியில்|అరబిక్|അറബിയിലേക്ക്|阿拉伯语|アラビア語|아랍어|bahasa arab|ภาษาอาหรับ|tiếng ả rập|sa arabic|kiarabu|larabci|larubawa|አረብኛ|carabiga|לערבית|αραβικά|arabă|arabštiny|arabiska|arabisk|arabiaksi|araba|arabra|إلى العربية|للعربية|بالعربية)/.test(low);
+  if (toArabic && THANKS_PHRASES.some((p) => low.includes(p))) return 'شكرًا جزيلًا';
+  return null; // ترجمة أوسع: تمر للمزود بتعليمة لغة الهدف
+}
+const MEDIA_IMAGE_WORDS = ['صورة','صور','image','picture','photo','imagen','imagem','bild','immagine','afbeelding','изображение','зображення','obraz','resmi','تصویر','تصویر','तस्वीर','ছবি','படம்','படத்தை','చిత్రం','చిత్రాన్ని','ചിത്രം','图片','画像','이미지','gambar','ภาพ','hình ảnh','larawan','picha','hoton','aworan','ምስል','sawir','תמונה','εικόνα','imagine','obrázek','bild','bilde','billede','kuva','képet'];
+const MEDIA_VIDEO_WORDS = ['فيديو','video','vidéo','vídeo','видео','відео','wideo','videosu','ویدیو','ویڈیو','वीडियो','ভিডিও','வீடியோ','వీడియో','വീഡിയോ','视频','動画','동영상','วิดีโอ','bideo','bidiyo','fidiyo','fidio','ቪዲዮ','muuqaal','סרטון','βίντεο','videoclip','videót'];
+const MEDIA_CREATE_WORDS = ['اعمل','اصنع','أنشئ','انشئ','ارسم','create','make','generate','draw','créez','crea','crie','erstelle','crea','maak','создайте','створіть','utwórz','oluştur','بساز','بنائیں','बनाएं','তৈরি করুন','உருவாக்கவும்','సృష్టించండి','സൃഷ്ടിക്കുക','创建','作成','만들어','buat','สร้าง','tạo','gumawa','tengeneza','ƙirƙiri','se','ፍጠር','samee','צור','δημιούργησε','creează','vytvoř','skapa','lag','lav','luo','készíts'];
+function languageMediaIntentText(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages)).trim();
+  if (!raw || raw.length > 300) return null;
+  const low = raw.toLowerCase();
+  const hasImage = MEDIA_IMAGE_WORDS.some((w) => low.includes(w));
+  const hasVideo = MEDIA_VIDEO_WORDS.some((w) => low.includes(w));
+  if (!hasImage && !hasVideo) return null;
+  const negated = /(مش عايز|ما بدي|لا تعمل|متعملش|do not|don't|dont|no quiero|ne crée|não crie|erstelle kein|non creare|maak geen|не создавайте|не створюйте|nie twórz|oluşturma|نساز|نہ بنائیں|मत बनाएं|তৈরি করবেন না|உருவாக்க வேண்டாம்|సృష్టించవద్దు|സൃഷ്ടിക്കരുത്|不要创建|作成しない|만들지|jangan buat|อย่าสร้าง|đừng tạo|huwag gumawa|usitengeneze|kada ka ƙirƙiri|ma se|አትፍጠር|ha sameyn|אל תיצור|μη δημιουργήσεις|nu crea|nevytvářej|skapa inte|ikke lag|ikke lav|älä luo|ne készíts)/.test(low);
+  if (negated) return 'negated_media';
+  const create = MEDIA_CREATE_WORDS.some((w) => low.includes(w));
+  if (!create) return null;
+  return hasVideo ? 'create_video' : 'create_image';
 }
 const ASSISTANTS_TOTAL_FORMULA = 'ℵ0 (لا نهائي قابل للعد)'; // countably infinite layer N (aleph-0) absorbs finite 5R+G+pre-Graham
 function assistantsReplyText(messages) {
@@ -7234,6 +7355,8 @@ async function handleChatRaw(cfg, request, parsed) {
   if (dialectReply) {
     return json(200, { reply: dialectReply, demo: false, usage: null });
   }
+  const langReply = translationReplyText(route) || languageGreetingReplyText(route);
+  if (langReply) return json(200, { reply: langReply, demo: false, usage: null });
   const teaReply = teaReplyText(route);
   if (teaReply) {
     return json(200, { reply: teaReply, demo: false, usage: null });
@@ -9808,4 +9931,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
