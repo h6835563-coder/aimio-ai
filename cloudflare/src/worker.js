@@ -2249,12 +2249,15 @@ function moneyReplyText(messages) {
     t = t.replace(new RegExp('(?<![ء-ي])(و?)(' + alt(WI) + '|' + alt(WT) + ')' + PM, 'g'),
       (m, w, a) => w + (WI[a] ?? WT[a]) + '%');
   }
+  // باقي القسمة حساب لا تقسيم فاتورة: «باقي قسمة 17 على 5» لا تُقسم هنا
+  if (/باقي\s+(?:قسمه|القسمه)\s+\d+\s+علي\s+\d+/.test(t)
+      || /(?:^|\s)\d+\s+علي\s+\d+\s+(?:الباقي|باقيها|باقيه)(?![ء-ي])/.test(t)) return null;
   const nums = moneyNumbers(t);
   // خصم بكسر بالكلام («خصم النص على 500») فيه رقم واحد بس هو السعر،
   // و«نص التمن سعرها 500» كذلك، فلا يوقفهما شرط الرقمين؛ الفحص
   // الدقيق للكسر والسعر تحت، وباقي الفروع محروسة بعدد أرقامها.
   if (nums.length < 2 && !/(سنتين|سنه واحده|سنه ونص)/.test(t)
-      && !/(خصم|تخفيض|تنزيل|التمن|الثمن|تمنها|ثمنها|ضريبه|قيمه مضافه|بقشيش|خدمه|فاتوره|كل واحد|كل شخص|نصيب الفرد|حساب الفرد|للفرد|قسم|تقسيم|نقسم)/.test(t)) return null;
+      && !/(خصم|تخفيض|تنزيل|التمن|الثمن|تمنها|ثمنها|ضريبه|قيمه مضافه|بقشيش|خدمه|فاتوره|حساب|كل واحد|كل شخص|نصيب الفرد|حساب الفرد|للفرد|قسم|تقسيم|نقسم)/.test(t)) return null;
   if (nums.some((n) => !Number.isFinite(n.v) || n.v > 1e12)) return null;
   const pcts = nums.filter((n) => n.pct);
   const plain = nums.filter((n) => !n.pct);
@@ -2531,12 +2534,49 @@ function moneyReplyText(messages) {
     return `حاضر يا حبيبي ♥️ كل واحد ${M(per)} واحنا ${fmtMoney(peopleRev)}، يبقى الإجمالي ${M(per * peopleRev)}.`;
   }
 
+  /* تقسيم بنسبة: «قسم 100 جنيه على 3 أشخاص بنسبة 2:3:5» كانت
+   * تُقسم بالتساوي (33.33) متجاهلة النسبة. النسبة أجزاء صحيحة
+   * موجبة 2-6، والمبلغ قبل «بنسبة»، وعدد الناس لو مذكور لازم
+   * يساوي عدد الأجزاء وإلا null بدل حساب غلط. بقشيش/قسط معها
+   * ملتبس فيرجع null ولا يقع في التقسيم المتساوي. */
+  // normalizeAr يشيل النقطتين الرأسيتين، فالنسبة تصل «بنسبه 2 3 5»
+  const ratioM = t.match(/بنسبه\s*(\d+(?:\s+\d+){1,5})(?=\s+(?:كل واحد|كل شخص)|$)/);
+  if (ratioM && (splitIntent || /(فاتوره|حساب|مبلغ)/.test(t))
+      && !explainAsked && !otherTopicAsked) {
+    if (tipIntent || installmentIntent || pcts.length) return null;
+    const parts = ratioM[1].trim().split(/\s+/).map(Number);
+    const beforeRatio = t.slice(0, ratioM.index);
+    const totalM = beforeRatio.match(/(?:فاتوره|حساب|مبلغ|قسم|تقسيم|نقسم)(?:\s+(?!علي(?![ء-ي])|بين(?![ء-ي])|كل(?![ء-ي]))[ء-ي]+){0,2}?\s*(?:ب)?\s*(\d+(?:\.\d+)?)/)
+      || beforeRatio.match(/(\d+(?:\.\d+)?)\s*(?:جنيه|جنيها|ريال|دولار|درهم)?\s*(?:علي\s+\d+\s*(?:اشخاص|افراد|نفر)?\s*)?$/);
+    const peopleCountM = beforeRatio.match(/علي\s*(\d+)\s*(?:اشخاص|افراد|نفر|واحد)(?![ء-ي])/);
+    if (!totalM || parts.length < 2 || parts.length > 6
+        || parts.some((x) => !Number.isInteger(x) || x <= 0 || x > 1000)
+        || (peopleCountM && Number(peopleCountM[1]) !== parts.length)) return null;
+    const ratioTotal = Number(totalM[1]);
+    if (!(ratioTotal > 0) || ratioTotal > 1e12) return null;
+    const sumParts = parts.reduce((a, b) => a + b, 0);
+    const shares = parts.map((x) => M(ratioTotal * x / sumParts)).join('، ');
+    return `حاضر يا حبيبي ♥️ ${M(ratioTotal)} بنسبة ${parts.join(':')} تتقسم: ${shares} بالترتيب.`;
+  }
+  /* تقسيم ضمني بلا فعل تقسيم: «فاتورة 600 واحنا اربعه/أربعة/4/٤»
+   * كانت ترجع null فتقع للمزود، ولو مشغول ترجع رسالة انشغال بدل
+   * 150. فاتورة/حساب + مبلغ + «احنا/عددنا» + عدد (رقم أو حروف)
+   * قصد كافٍ، بشرط أرقام عادية على قد الأدوار بس (المبلغ والعدد،
+   * أو المبلغ وحده لو العدد بالحروف) فأي رقم زائد بلا دور يمنع
+   * الخطف، وفواتير المرافق (كهربا/مية/غاز/نت) ليست تقسيم أكل. */
+  const implicitPeopleM = t.match(/(?:احنا|عددنا)\s*(\d+)/);
+  const implicitSplit = /(فاتوره|حساب)/.test(t)
+    && !/(كهربا|كهرباء|الميه|الماء|الغاز|النت|الانترنت|التليفون)/.test(t)
+    && (implicitPeopleM !== null || wordPeople() !== null)
+    && (plain.length === (wordPeople() !== null && !implicitPeopleM ? 1 : 2)
+      || (tipIntent && pcts.length === 1
+        && plain.length === (wordPeople() !== null && !implicitPeopleM ? 1 : 2)));
   // تقسيم فاتورة (مع بقشيش اختياري): فاتورة 800 بقشيش 10% على 4 أشخاص
   // عدد الناس بالحروف هنا أيضًا («على تلاتة»/«احنا اربعه»)،
   // وإلا وقع العدد على رقم الإجمالي نفسه وقسم عليه.
   const splitPeopleWord = wordPeople() ?? peoplePhraseValue(
     t.match(new RegExp('(?:علي|بين)\\s+(?:ال)?' + peoplePhrase)));
-  if (splitIntent && !explainAsked && !otherTopicAsked && (plain.length >= 2
+  if ((splitIntent || implicitSplit) && !explainAsked && !otherTopicAsked && (plain.length >= 2
       || (plain.length === 1
         && (wordPricePhrase() !== null || splitPeopleWord !== null)))) {
     // الإجمالي وعدد الناس بأدوارهم لا بترتيبهم: «احنا 5 والفاتورة 1000»
@@ -5484,6 +5524,28 @@ function dailyQuantityReplyText(messages) {
   return 'هيبقى معاك ' + result + noun + '. الحساب: ' + initial + ' - (' +
     perDay + ' × ' + days + ') = ' + result + '.';
 }
+/* باقي القسمة: «17 على 5 الباقي كام؟» كانت تُخطف كسؤال تاريخ
+ * («قولي تاريخ المناسبة») لأن «باقي» عند حاسبة التواريخ تعني
+ * المتبقي على مناسبة، و«باقي قسمة 17 على 5» كانت تُقسم في
+ * حاسبة الفلوس (17÷5=3.4). قصد صريح فقط: «باقي قسمة A على B»
+ * أو «A على/÷ B الباقي»، بأعداد صحيحة موجبة، فأسئلة «فاضل كام
+ * يوم على تاريخ» لا تُمس. */
+function remainderReplyText(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages));
+  if (!raw || raw.length > 160) return null;
+  const t = normalizeAr(westernDigits(raw));
+  if (/(يوم|ايام|تاريخ|مناسبه|عيد|رمضان|شهر|سنه)/.test(t)) return null;
+  const m = t.match(/باقي\s+(?:قسمه|القسمه)\s+(\d+)\s+(?:علي|÷|\/)\s*(\d+)/)
+    || t.match(/(?:^|\s)(\d+)\s*(?:علي|÷|\/)\s*(\d+)\s+(?:الباقي|باقيها|باقيه)(?![ء-ي])/)
+    || t.match(/باقي\s+(\d+)\s+(?:علي|÷|\/)\s*(\d+)/);
+  if (!m) return null;
+  const a = Number(m[1]); const b = Number(m[2]);
+  if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)
+      || a < 0 || b <= 0 || a > 1e12 || b > 1e12) return null;
+  const q = Math.floor(a / b); const r = a - q * b;
+  return 'حاضر يا حبيبي ♥️ ' + a + ' على ' + b + ' فيها ' + q +
+    ' والباقي ' + r + '.';
+}
 function dateDiffReplyText(messages, now, timeZone) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw || raw.length > 320) return null;
@@ -5493,6 +5555,8 @@ function dateDiffReplyText(messages, now, timeZone) {
   if (!t) return null;
   // فرض يوم الأسبوع ومسألة الكمية اليومية قبل أي حارس تاريخ: الفرض
   // يُحترم بدل تاريخ اليوم الفعلي، والكمية لا تُخطف كتاريخ.
+  const remainder = remainderReplyText(messages);
+  if (remainder) return remainder;
   const hypothetical = hypotheticalWeekdayReplyText(messages);
   if (hypothetical) return hypothetical;
   const dailyQuantity = dailyQuantityReplyText(messages);
@@ -11492,4 +11556,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
