@@ -23,8 +23,23 @@ function fakeDb(job, videoJob) {
           return null;
         },
         async run() {
+          if (/ALTER TABLE/.test(sql)) return { meta: { changes: 0 } };
+          if (/INSERT INTO usage/.test(sql)) {
+            db.usage[sql.includes('images') ? 'images' : 'videos']++;
+            db.usageToken = this.binds[2];
+            return { meta: { changes: 1 } };
+          }
+          if (/INSERT INTO guest_usage/.test(sql)) {
+            db.guest[sql.includes('images') ? 'images' : 'videos']++;
+            db.guestToken = this.binds[2];
+            return { meta: { changes: 1 } };
+          }
           if (/UPDATE media_jobs SET quota_reserved = 1/.test(sql)) {
-            db.job = { ...db.job, quota_reserved: 1, quota_date: this.binds[0], guest_ip: this.binds[1] };
+            // الحجز الذرّي: العلامة مشروطة برمز المحاولة على صف الحد
+            const guest = /guest_ip = \?/.test(sql);
+            const token = this.binds[guest ? 5 : 4];
+            if (token !== (guest ? db.guestToken : db.usageToken)) return { meta: { changes: 0 } };
+            db.job = { ...db.job, quota_reserved: 1, quota_date: this.binds[0], guest_ip: guest ? this.binds[1] : null };
             return { meta: { changes: 1 } };
           }
           if (/UPDATE media_jobs SET quota_reserved ?=? ?0/.test(sql)) {
