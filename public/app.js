@@ -248,8 +248,12 @@ function speakText(text, btn) {
   if (speechSynthesis.speaking) { speechSynthesis.cancel(); btn.textContent = 'اسمع'; return; }
   const u = new SpeechSynthesisUtterance(text.replace(/[#*_>`]/g, ''));
   u.lang = 'ar-EG';
-  const ar = speechSynthesis.getVoices().find((v) => v.lang && v.lang.startsWith('ar'));
-  if (ar) u.voice = ar;
+  // صوت رجالي معروف فقط، لا أول صوت عربي (قد يكون نسائيًا روبوتيًا).
+  const ar = speechSynthesis.getVoices().find((v) => v.lang && v.lang.startsWith('ar') &&
+    /(male|man|hamed|hamdan|tarik|tariq|majed|naayf|omar|ahmed|mohamed|youssef|khalid|حامد|طارق|ماجد|عمر|أحمد|محمد|يوسف|خالد)/i.test(v.name) &&
+    !/(female|woman|salma|amira|layla|hoda|zeina|سلمى|أميرة|ليلى|هدى|زينة)/i.test(v.name));
+  if (!ar) { alert('الصوت الرجالي مش متاح دلوقتي، الرد مكتوب قدامك.'); return; }
+  u.voice = ar;
   u.onend = u.onerror = () => { btn.textContent = 'اسمع'; };
   btn.textContent = 'وقّف';
   speechSynthesis.speak(u);
