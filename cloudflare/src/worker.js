@@ -7024,6 +7024,13 @@ function statsReplyText(messages) {
   if (!intent) return null;
   // لا خطف: هوية وصلاة وصور وفيديو وأسعار ودرجات امتحان وتواريخ
   if (/(مين اللي عملك|مين عملك|انت مين|صلاه|مواقيت|اذان|صوره|فيديو|ارسم|سعر|بكام|اشتري|خصم|مرتب|زكاه|درجات|امتحان|مجموع الدرجات|شهاده|تاريخ|عيد ميلاد|عمري|#|rgb|hsl|لون|الوان)/.test(t)) return null; // تباين الألوان لمحوّل الألوان لا للإحصاء
+  // لا خطف مستوى التمرين: «جدول كالستانكس متوسط 4 أيام» متوسط فيها
+  // مستوى لياقة لا متوسط حسابي، فتروح للياقة. الإحصاء الصريح
+  // («متوسط الأرقام»/«احسب المتوسط»/وسيط/منوال...) يفضل إحصاء حتى
+  // لو فيه كلمة تمرين، زي «احسب متوسط عدات التمرين 10 و12».
+  const explicitStats = /(متوسط الارقام|المتوسط الحسابي|احسب (?:ال)?متوسط|حساب (?:ال)?متوسط|متوسط مرجح|وسيط|منوال|انحراف|تباين|احصا|\bmean\b|\bmedian\b|\bmode\b|standard deviation|\bvariance\b)/.test(t);
+  const exerciseCtx = /(كالستانكس|كاليسثينكس|كالستنكس|calisthenics|تمرين|تمارين|اتمرن|بتمرن|جيم|workout|\bgym\b|عضل|تضخيم|تنشيف|كارديو|سكوات|عقله)/.test(t);
+  if (exerciseCtx && !explicitStats) return null;
   const fmt = (v) => formatCalcNumber(v).text;
   const nums = [...t.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
   const ask = 'حاضر يا حبيبي ♥️ ابعت لي الأرقام وأحسب لك المتوسط والوسيط والمنوال والمدى والانحراف المعياري على طول. مثال: متوسط الأرقام 4 و8 و15 و16 و23 و42.';
@@ -8804,7 +8811,17 @@ async function handleChatRaw(cfg, request, parsed) {
   // حاسبة الجبر والكسور الفورية: بعد الهندسة وقبل الزكاة والحاسبة
   // العامة حتى لا تُقرأ المعادلة كحساب عام ولا الكسر كتاريخ أو قسمة
   // عادية، وبقصد صريح فقط فمسارات الفلوس والدرجات لا تُمس.
-    const statsReply = statsReplyText(route);
+  // اللياقة تسبق الإحصاء في سياق تمرين: «جدول كالستانكس متوسط 4 أيام»
+  // متوسطها مستوى لا حساب، فلا تخطفها حاسبة الإحصاء. الإحصاء الصريح
+  // («متوسط الأرقام»/«احسب المتوسط»/وسيط...) يفضل للإحصاء كما هو.
+  const routeNorm = normalizeAr(westernDigits(lastUserText(route)));
+  const fitnessFirst = /(كالستانكس|كاليسثينكس|كالستنكس|calisthenics|تمرين|تمارين|اتمرن|بتمرن|جيم|workout|\bgym\b|عضل|تضخيم|تنشيف|كارديو|سكوات|عقله)/.test(routeNorm) &&
+    !/(متوسط الارقام|المتوسط الحسابي|احسب (?:ال)?متوسط|حساب (?:ال)?متوسط|متوسط مرجح|وسيط|منوال|انحراف|تباين|احصا|\bmean\b|\bmedian\b|\bmode\b|standard deviation|\bvariance\b)/.test(routeNorm)
+    ? fitnessReplyText(route) : null;
+  if (fitnessFirst) {
+    return json(200, { reply: fitnessFirst, demo: false, usage: null });
+  }
+  const statsReply = statsReplyText(route);
   if (statsReply) {
     return json(200, {
       reply: statsReply,
