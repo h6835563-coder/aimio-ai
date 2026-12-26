@@ -558,7 +558,7 @@ function demoReply(messages) {
   return [
     preview,
     '',
-    'أنا مش قادر أرد دلوقتي، حاول تاني بعد شوية.',
+    'حصلت لخبطة لحظية عندي ومش هسيبك من غير رد. اكتبها تاني بصياغة أبسط أو قسّمها لسؤال واحد، وأقدر فورًا أحسب وأحوّل وحدات وأقولك التاريخ ومواقيت الصلاة.',
   ].join('\n');
 }
 
@@ -922,9 +922,6 @@ function guardReply(reply) {
 }
 async function handleChat(req, res) {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
-  if (rateLimited(ip)) {
-    return sendJson(res, 429, { error: 'طلبات كتير في وقت قصير. حاول تاني.' });
-  }
   const user = sessionUser(req);
   const data = await readJson(req, res);
   if (data === null) return;
@@ -951,6 +948,9 @@ async function handleChat(req, res) {
       reply: teaReply,
       demo: false, usage: user ? usageOf(user) : null,
     });
+  }
+  if (rateLimited(ip)) {
+    return sendJson(res, 200, { reply: demoReply(sanitized), demo: false, fallback: true, busy: true, usage: user ? usageOf(user) : null });
   }
   if (REQUIRE_LOGIN && !user) {
     return sendJson(res, 401, {
@@ -1126,23 +1126,15 @@ async function handleChat(req, res) {
     } catch (e) {
       if (byok) {
         refund();
-        const status = (e && e.status) || 0;
-        return sendJson(res, 502, {
-          error: status === 429
-            ? 'الخدمة مشغولة دلوقتي. حاول تاني بعد شوية.'
-            : status
-              ? 'تعذّر تنفيذ طلبك بمفتاحك الخاص. راجع مفتاحك في الإعدادات.'
-              : 'تعذّر تنفيذ طلبك بمفتاحك الخاص. حاول تاني بعد شوية.',
-          usage,
-        });
+        return sendJson(res, 200, { reply: demoReply(messages), demo: false, fallback: true, busy: true, byokFailed: true, usage });
       }
       onProviderFailure(provider, e);
       continue;
     }
   }
   refund();
-  return sendJson(res, 502, {
-    error: 'تعذّر الرد دلوقتي. حاول تاني.',
+  return sendJson(res, 200, {
+    reply: demoReply(messages), demo: false, fallback: true,
     busy: (lastStatus === 402 || lastStatus === 429 || soonestCooldownSec !== null),
     usage,
   });
@@ -1568,8 +1560,8 @@ function mediaProviderError(res, e, kind, byok, usage) {
 /* فحوص مشتركة لطلبات الوسائط. يرجع سياق الطلب أو null بعد إرسال الخطأ. */
 async function parseMediaRequest(req, res, kind) {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
-  if (mediaRateLimited(ip)) {
-    sendJson(res, 429, { error: 'طلبات وسائط كتير في وقت قصير. حاول تاني.' });
+  if (!req.__amxoBackground && mediaRateLimited(ip)) {
+    sendJson(res, 503, { error: 'تعذّر بدء الإنشاء دلوقتي.' });
     return null;
   }
   const user = sessionUser(req);
@@ -1622,17 +1614,7 @@ async function parseMediaRequest(req, res, kind) {
 async function handleImage(req, res) {
   const ctx = await parseMediaRequest(req, res, 'image');
   if (!ctx) return;
-  // صورة مخزنة لنفس الوصف: ترجع فورًا بدون دور مجاني وبدون خصم حصة.
-  if (!ctx.byok && POLLINATIONS_ENABLED) {
-    const cached = imageCacheGet(ctx.prompt);
-    if (cached) {
-      return sendJson(res, 200, {
-        image: { dataUrl: `data:${cached.mimeType};base64,${cached.data}`, mimeType: cached.mimeType },
-        usage: ctx.user ? usageOf(ctx.user) : null,
-        cached: true,
-      });
-    }
-  }
+  // لا كاش صور بالوصف: قد يعيد محتوى قديمًا غير مطابق للطلب الحالي.
   const quota = reserveMediaQuota(ctx.user, ctx.ip, 'image', ctx.byok);
   // تلقائي خلف الكواليس: Pollinations أولًا (بمفتاح إن وُجد، وإلا
   // Classic المجاني المحدود)، ثم Gemini ثم OpenAI عند ازدحام/حصة/خطأ.
@@ -1652,7 +1634,6 @@ async function handleImage(req, res) {
   for (const attempt of attempts) {
     try {
       const image = await attempt.run();
-      if (!ctx.byok && attempt.id.startsWith('pollinations')) imageCacheSet(ctx.prompt, image);
       return sendJson(res, 200, {
         image: { dataUrl: `data:${image.mimeType};base64,${image.data}`, mimeType: image.mimeType },
         usage: ctx.user ? usageOf(ctx.user) : null,
@@ -1760,6 +1741,129 @@ function handleVideoStatus(req, res, url) {
   return sendJson(res, 200, { status: 'done', video: job.video, usage: user ? usageOf(user) : null });
 }
 
+
+/* مهام وسائط خلفية في Railway بنفس عقد Worker: قبول فوري 202،
+ * تنفيذ وإعادة محاولة في الخلفية، واستطلاع حالة. التخزين في ذاكرة
+ * العملية فقط هنا، فيضيع عند إعادة التشغيل (حد موثق، لا ادعاء ديمومة). */
+const mediaJobs = new Map();
+const MEDIA_JOB_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+function pruneMediaJobs() {
+  const now = Date.now();
+  for (const [id, job] of mediaJobs) if (now - job.createdAt > MEDIA_JOB_TTL_MS) mediaJobs.delete(id);
+  while (mediaJobs.size > 100) mediaJobs.delete(mediaJobs.keys().next().value);
+}
+function fakeReq(orig, bodyText) {
+  const { Readable } = require('stream');
+  const r = Readable.from([Buffer.from(bodyText)]);
+  r.headers = orig.headers; r.socket = orig.socket; r.__amxoBackground = true;
+  return r;
+}
+function captureRes() {
+  return { status: 0, body: null,
+    writeHead(status) { this.status = status; },
+    end(body) { try { this.body = JSON.parse(body); } catch { this.body = null; } } };
+}
+async function runRailwayMediaJob(job, origReq, bodyText) {
+  const delays = String(process.env.MEDIA_RETRY_DELAYS_MS || '5000,15000')
+    .split(',').map(Number).filter((n) => Number.isFinite(n) && n >= 0);
+  job.status = 'running';
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    if (attempt > 0) {
+      job.status = 'queued_retry';
+      await new Promise((r) => setTimeout(r, delays[attempt - 1]));
+      job.status = 'running';
+    }
+    try {
+      if (job.kind === 'image') {
+        const cap = captureRes();
+        await handleImage(fakeReq(origReq, bodyText), cap);
+        if (cap.status === 200 && cap.body && cap.body.image) {
+          job.status = 'done'; job.result = cap.body; return;
+        }
+        job.error = (cap.body && cap.body.error) || 'تعذّر إنشاء الصورة دلوقتي.';
+        if (!(cap.status === 402 || cap.status === 429 || cap.status >= 500)) break;
+        continue;
+      }
+      const cap = captureRes();
+      await handleVideo(fakeReq(origReq, bodyText), cap);
+      const innerId = cap.body && cap.body.jobId;
+      if (!innerId) {
+        job.error = (cap.body && cap.body.error) || 'تعذّر إنشاء الفيديو دلوقتي.';
+        if (!(cap.status === 402 || cap.status === 429 || cap.status >= 500)) break;
+        continue;
+      }
+      let innerError = null;
+      for (let i = 0; i < 150; i++) {
+        const scap = captureRes();
+        handleVideoStatus(fakeReq(origReq, ''), scap,
+          new URL('http://localhost/api/video/status?id=' + encodeURIComponent(innerId)));
+        if (scap.body && scap.body.status === 'done') {
+          job.status = 'done'; job.result = scap.body; return;
+        }
+        if (scap.body && scap.body.status === 'error') { innerError = scap.body.error; break; }
+        await new Promise((r) => setTimeout(r, i < 10 ? 2000 : 5000));
+      }
+      job.error = innerError || 'الفيديو خد وقت طويل أوي.';
+      if (innerError && /وصف|محتوى|مفتاحك/.test(innerError)) break;
+    } catch {
+      job.error = 'تعذّر إنشاء الوسائط دلوقتي.';
+    }
+  }
+  job.status = 'error';
+}
+async function handleMediaJobCreate(req, res, kind) {
+  let bodyText;
+  try { bodyText = await readBody(req, kind === 'image' ? 8 * 1024 * 1024 + 64 * 1024 : 64 * 1024); }
+  catch { return sendJson(res, 413, { error: 'الطلب كبير جدًا.' }); }
+  let body = {}; try { body = JSON.parse(bodyText); } catch {}
+  const prompt = body && typeof body.prompt === 'string' ? body.prompt.trim() : '';
+  if (!prompt) return sendJson(res, 400, { error: kind === 'image' ? 'اكتب وصف الصورة اللي عايزها الأول.' : 'اكتب وصف الفيديو اللي عايزه الأول.' });
+  if (prompt.length > MAX_MEDIA_PROMPT_CHARS) return sendJson(res, 400, { error: 'وصف الوسائط طويل جدًا.' });
+  const byok = sanitizeByok(body && body.byok);
+  if (byok && byok.invalid) return sendJson(res, 400, { error: 'مفتاحك الخاص غير صالح. راجع المفتاح في الإعدادات.' });
+  if (MEDIA_EXPLICITLY_OFF) return sendJson(res, 503, { error: 'إنشاء الصور والفيديو مش متاح دلوقتي.' });
+  const ready = kind === 'image' ? (byok ? BYOK_IMAGE_READY : OWNER_IMAGE_READY)
+    : (byok ? BYOK_VIDEO_READY : OWNER_VIDEO_READY);
+  if (!ready) return sendJson(res, 503, { error: kind === 'image' ? 'إنشاء الصور مش متاح دلوقتي.' : 'إنشاء الفيديو مش متاح دلوقتي.' });
+  pruneMediaJobs();
+  const user = sessionUser(req);
+  const job = { id: crypto.randomUUID(), kind, prompt: prompt.slice(0, 500),
+    chatId: typeof body.chatId === 'string' ? body.chatId.slice(0, 80) : null,
+    userId: user ? user.id : null, status: 'queued', error: null, result: null, createdAt: Date.now() };
+  mediaJobs.set(job.id, job);
+  runRailwayMediaJob(job, req, bodyText).catch(() => { job.status = 'error'; });
+  return sendJson(res, 202, { jobId: job.id, kind, status: 'queued', background: true,
+    message: 'طلبك شغال في الخلفية، تقدر تفتح دردشة جديدة أو تقفل النت وترجع تلاقي النتيجة.' });
+}
+function mediaJobPayload(job) {
+  const base = { jobId: job.id, kind: job.kind, chatId: job.chatId, prompt: job.prompt,
+    status: job.status, elapsedSec: Math.floor((Date.now() - job.createdAt) / 1000) };
+  if (job.status === 'error') return { ...base, error: job.error };
+  if (job.status !== 'done') return { ...base, progress: job.status === 'running' ? 50 : 5 };
+  return { ...base, progress: 100, ...(job.result || {}) };
+}
+function handleMediaJobStatus(req, res, url) {
+  pruneMediaJobs();
+  const user = sessionUser(req);
+  const job = mediaJobs.get(url.searchParams.get('id') || '');
+  if (!job || (job.userId && (!user || user.id !== job.userId))) {
+    return sendJson(res, 404, { status: 'error', error: 'المهمة مش موجودة أو انتهت.' });
+  }
+  return sendJson(res, 200, mediaJobPayload(job));
+}
+function handleMediaJobsList(req, res, url) {
+  pruneMediaJobs();
+  const user = sessionUser(req);
+  const ids = (url.searchParams.get('ids') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20);
+  const chatId = url.searchParams.get('chatId') || '';
+  const jobs = [...mediaJobs.values()]
+    .filter((j) => (user ? j.userId === user.id : (!j.userId && ids.includes(j.id))))
+    .filter((j) => !chatId || j.chatId === chatId)
+    .sort((a, b) => b.createdAt - a.createdAt).slice(0, 20)
+    .map((j) => ({ jobId: j.id, kind: j.kind, chatId: j.chatId, prompt: j.prompt, status: j.status, error: j.error, createdAt: j.createdAt }));
+  return sendJson(res, 200, { jobs });
+}
+
 /* ---------------- ملفات ثابتة وتوجيه ---------------- */
 function serveStatic(req, res, pathname) {
   let rel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname.slice(1));
@@ -1838,13 +1942,26 @@ const server = http.createServer((req, res) => {
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'استخدم POST.' });
     return handleChat(req, res);
   }
+  if (url.pathname === '/api/tts') {
+    if (req.method !== 'POST') return sendJson(res, 405, { error: 'استخدم POST.' });
+    // لا توليد صوت خادمي في Railway بعد: إشارة داخلية لصوت الجهاز الرجالي، بلا رسالة حد.
+    return sendJson(res, 503, { error: 'device_fallback' });
+  }
   if (url.pathname === '/api/image') {
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'استخدم POST.' });
-    return handleImage(req, res);
+    return handleMediaJobCreate(req, res, 'image');
   }
   if (url.pathname === '/api/video') {
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'استخدم POST.' });
-    return handleVideo(req, res);
+    return handleMediaJobCreate(req, res, 'video');
+  }
+  if (url.pathname === '/api/media/status') {
+    if (req.method !== 'GET') return sendJson(res, 405, { error: 'استخدم GET.' });
+    return handleMediaJobStatus(req, res, url);
+  }
+  if (url.pathname === '/api/media/jobs') {
+    if (req.method !== 'GET') return sendJson(res, 405, { error: 'استخدم GET.' });
+    return handleMediaJobsList(req, res, url);
   }
   if (url.pathname === '/api/video/status') {
     if (req.method !== 'GET') return sendJson(res, 405, { error: 'استخدم GET.' });
