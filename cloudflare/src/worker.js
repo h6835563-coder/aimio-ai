@@ -1585,6 +1585,19 @@ function calcReplyText(messages) {
   if (CALC_BLOCK_WORDS.test(t) || CALC_CREATOR_WORDS.test(t)) return null;
   if (/(?<![ء-ي])(?:البيع|للبيع|بيع)(?![ء-ي])/.test(t)) return null; // بيع بحدود كلمة حتى لا تخطف «تربيعي»
   if (/(?<![ء-ي])(?:كيلومترات|كيلومتر|كيلو|جرامات|جرام|امتار|مترين|متر|لترات|لتر)(?![ء-ي])/.test(t)) return null; // وحدات بحدود كلمة حتى لا تخطف «التربيعي»
+  // مئات بالحروف: «خمسمية ناقص 20 في المية» كانت ترجع null لأن
+  // خمسمية ليست في أرقام calcNormalize بالحروف (وexpandMagnitudes
+  // لا يحوّلها إلا قبل مقدار زي ألف/مليون). التحويل محلي هنا فقط
+  // داخل الحاسبة، وبعد كلمات المنع، فلا يمس أدوات أخرى ولا يخطف
+  // رقمًا لوحده (بلا عملية يرجع null تحت كالمعتاد).
+  const CALC_HUNDREDS = { 'مايتين': 200, 'ميتين': 200, 'تلتمايه': 300,
+    'تلاتمايه': 300, 'ثلاثمايه': 300, 'تلتميه': 300, 'تلاتميه': 300,
+    'ثلاثميه': 300, 'اربعمايه': 400, 'اربعميه': 400, 'خمسمايه': 500,
+    'خمسميه': 500, 'ستمايه': 600, 'ستميه': 600, 'سبعمايه': 700,
+    'سبعميه': 700, 'ثمانمايه': 800, 'تمنمايه': 800, 'ثمانميه': 800,
+    'تمنميه': 800, 'تسعمايه': 900, 'تسعميه': 900 };
+  t = t.replace(/(?<![ء-ي])(و?)(مايتين|ميتين|تلتمايه|تلاتمايه|ثلاثمايه|تلتميه|تلاتميه|ثلاثميه|اربعمايه|اربعميه|خمسمايه|خمسميه|ستمايه|ستميه|سبعمايه|سبعميه|ثمانمايه|تمنمايه|ثمانميه|تمنميه|تسعمايه|تسعميه)(?![ء-ي])/g,
+    (m, waw, h) => waw + CALC_HUNDREDS[h]);
   const explicitVerb = /(^|\s)[وف]?(?:احسبها|احسبلي|احسب|تحسبها|تحسب|اجمع|اطرح|اضرب|اقسم|اوجد|حل|ضربنا|جمعنا|طرحنا|قسمنا|ضربت|جمعت|طرحت|قسمت)(?=\s|$|:)/.test(t);
   const explicitNoun = /(^|\s)(?:حساب|ناتج|مجموع|حاصل|قيمه|الفرق بين)(?=\s|$)/.test(t) ||
     /(?:كام|كم)\s+يساوي|يساوي\s+(?:كام|كم)/.test(t);
@@ -2120,7 +2133,11 @@ function moneyReplyText(messages) {
   src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
   const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.')).replace(/ـ/g, ''); // بـ500: التطويل لا يكسر الالتقاط
   const nums = moneyNumbers(t);
-  if (nums.length < 2 && !/(سنتين|سنه واحده|سنه ونص)/.test(t)) return null;
+  // خصم بكسر بالكلام («خصم النص على 500») فيه رقم واحد بس هو السعر،
+  // و«نص التمن سعرها 500» كذلك، فلا يوقفهما شرط الرقمين؛ الفحص
+  // الدقيق للكسر والسعر تحت، وباقي الفروع محروسة بعدد أرقامها.
+  if (nums.length < 2 && !/(سنتين|سنه واحده|سنه ونص)/.test(t)
+      && !/(خصم|تخفيض|تنزيل|التمن|الثمن|تمنها|ثمنها)/.test(t)) return null;
   if (nums.some((n) => !Number.isFinite(n.v) || n.v > 1e12)) return null;
   const pcts = nums.filter((n) => n.pct);
   const plain = nums.filter((n) => !n.pct);
@@ -2139,6 +2156,125 @@ function moneyReplyText(messages) {
   const installmentIntent = /(قسط|تقسيط|اقساط)/.test(t);
   const changeIntent = /(زياده|زاد|نقص|قل|انخفض|ارتفع|تغير).{0,30}(في الميه|نسبه|كام)|نسبه (الزياده|النقص|التغير)/.test(t);
   const shareIntent = /(كام في الميه|نسبتها|نسبته|يمثل كام)/.test(t) && (/\d\s+من\s+\d/.test(t) || /\d[^\d]{0,25}كام في الميه من\s*\d/.test(t));
+
+  // خصم بكسر بالكلام: «خصم النص على 500» و«خصم ربع التمن على 800»
+  // و«خصم التلت على 900» و«خصم تلت أرباع التمن» و«خصم خمس التمن»
+  // كانت ترجع null لأنها بلا نسبة ٪ ولا مبلغ ثابت بالجنيه. الكسر
+  // هنا هو اللي يتنقص. و«نص التمن سعرها 500» بلا كلمة خصم الكسر
+  // فيها هو اللي يتدفع (السعر النهائي)، فلا يُخلط المعنيان.
+  // خمس/سبع/تسع/عشر بلا «ال» لا تُقرأ كسرًا إلا قبل التمن/الثمن،
+  // لأنها أرقام أيضًا (خمسة/سبعة/تسعة/عشرة)، و«التمن» وحدها لا
+  // تُقرأ تُمنًا (1/8) لأنها في المصري هي الثمن نفسه.
+  const FRAC_ROWS = [
+    [/^(?:ال)?(?:تلت|تلاته|ثلاثه|3)\s+ارباع$/, 3, 4, 'تلت أرباع التمن', 'تلت أرباع التمن'],
+    [/^(?:ال)?(?:اتنين|اثنين|2)\s+ارباع$/, 2, 4, 'اتنين أرباع التمن', 'اتنين أرباع التمن'],
+    [/^(?:ال)?تلتين$/, 2, 3, 'التلتين', 'تلتين التمن'],
+    [/^(?:ال)?(?:نص|نصف)$/, 1, 2, 'النص', 'نص التمن'],
+    [/^(?:ال)?ربع$/, 1, 4, 'الربع', 'ربع التمن'],
+    [/^(?:ال)?(?:تلت|ثلث)$/, 1, 3, 'التلت', 'تلت التمن'],
+    [/^(?:ال)?خمس$/, 1, 5, 'خمس التمن', 'خمس التمن'],
+    [/^(?:ال)?سدس$/, 1, 6, 'السدس', 'سدس التمن'],
+    [/^(?:ال)?سبع$/, 1, 7, 'سبع التمن', 'سبع التمن'],
+    [/^(?:ال)?تسع$/, 1, 9, 'تسع التمن', 'تسع التمن'],
+    [/^(?:ال)?عشر$/, 1, 10, 'عشر التمن', 'عشر التمن'],
+  ];
+  const fracInfo = [...t.matchAll(/(?<![ء-ي])[وبل]?(التلتين|تلتين|(?:ال)?(?:تلت|تلاته|ثلاثه|3)\s+ارباع|(?:ال)?(?:اتنين|اثنين|2)\s+ارباع|النص|النصف|نص|نصف|الربع|ربع|التلت|الثلث|تلت|ثلث|الخمس|خمس(?=\s+(?:التمن|الثمن|السعر|تمنها|ثمنها))|السدس|سدس|السبع|سبع(?=\s+(?:التمن|الثمن|السعر|تمنها|ثمنها))|التسع|تسع(?=\s+(?:التمن|الثمن|السعر|تمنها|ثمنها))|العشر|عشر(?=\s+(?:التمن|الثمن|السعر|تمنها|ثمنها)))(?![ء-ي])/g)]
+    .map((m) => {
+      const row = FRAC_ROWS.find(([re]) => re.test(m[1]));
+      return row ? { text: m[1], at: m.index + m[0].length - m[1].length,
+        end: m.index + m[0].length, num: row[1], den: row[2],
+        label: row[3], finalLabel: row[4] } : null;
+    }).filter(Boolean);
+  if (fracInfo.length) {
+    const discountWords = [...t.matchAll(/خصم|تخفيض|تنزيل|سيل|اوفر/g)]
+      .map((m) => ({ at: m.index, end: m.index + m[0].length }));
+    const nearDiscount = (f) => discountWords.some((d) => {
+      const gap = d.end <= f.at ? t.slice(d.end, f.at)
+        : f.end <= d.at ? t.slice(f.end, d.at) : null;
+      return gap !== null && gap.length <= 20 && !/[\d%]/.test(gap);
+    });
+    const priceNounAfter = (f) =>
+      /^\s+(?:التمن|الثمن|السعر|تمنها|ثمنها|تمنه)(?![ء-ي])/.test(t.slice(f.end));
+    const discountFrac = discountIntent
+      && fracInfo.some((f) => nearDiscount(f) || priceNounAfter(f));
+    const bareFrac = !discountIntent && fracInfo.some((f) => priceNounAfter(f));
+    if (discountFrac || bareFrac) {
+      // كسران في طلب واحد («خصم النص والربع») ترتيبهما/جمعهما ملتبس،
+      // فلا رد جزئي بكسْر واحد؛ يروح للموديل.
+      if (fracInfo.length > 1) return null;
+      if (pcts.length) {
+        // «خصم النص يعني 50% على 500» النسبة توضيح للكسر والمسار
+        // القديم يحسبها صح، أما ضريبة/بقشيش مع كسر فخلط لا يُحسب جزئيًا.
+        if (taxIntent || tipIntent) return null;
+      } else if (taxIntent || tipIntent || splitIntent || installmentIntent
+          || profitIntent || shareIntent || changeIntent) {
+        return null; // قصد آخر مع الكسر: لا حساب جزئي يتجاهل الكسر
+      } else {
+        if (bareFrac && /(غالي|رخيص|رايك|تنصح)/.test(t)) return null;
+        const f = fracInfo[0];
+        const frac = f.num / f.den;
+        // السعر بأدواره لا بترتيبه: قطع × سعر الواحدة، أو رقم بعد
+        // علامة سعر (على/سعرها/بـ)، أو الرقم العادي الوحيد، أو
+        // مئات بالحروف بعد علامة سعر («سعرها خمسمية»). رقم بسط
+        // «3 أرباع» ليس سعرًا، وأي رقم زائد بلا دور يوقف الحساب.
+        const qtyM = t.match(/(\d+)\s*(?:قطع|قطعه|حبات|حبه)/)
+          || (/(?:قطعتين|حبتين)/.test(t) ? [null, '2'] : null);
+        const unitM = t.match(/(?:القطعه|الواحده|الحبه|الواحد)\s*(?:ب|سعرها|سعره)?\s*(\d+(?:\.\d+)?)/);
+        const candidates = plain.filter((n) => !(n.at >= f.at && n.at < f.end));
+        let price = null;
+        if (qtyM && unitM) {
+          if (candidates.length > 2) return null;
+          price = Number(qtyM[1]) * Number(unitM[1]);
+        } else if (qtyM) {
+          return null; // كمية بلا سعر وحدة: الإجمالي ملتبس
+        } else {
+          const markerM = t.match(/(?:علي|سعرها|سعره|تمنها|ثمنها|سعر|تمن|ثمن)\s*(?:ب)?\s*(\d+(?:\.\d+)?)/)
+            || t.match(/(?:^|\s)ب(\d+(?:\.\d+)?)(?![\d.])/);
+          if (markerM) {
+            if (candidates.length !== 1 || candidates[0].v !== Number(markerM[1])) return null;
+            price = Number(markerM[1]);
+          } else if (candidates.length === 1) {
+            price = candidates[0].v;
+          } else if (!candidates.length) {
+            const WORD_PRICE = { 'ميتين': 200, 'مائتين': 200, 'مايتين': 200,
+              'تلتميه': 300, 'تلاتميه': 300, 'ثلاثميه': 300, 'تلتمائه': 300,
+              'تلتمايه': 300, 'اربعميه': 400, 'اربعمائه': 400, 'اربعمايه': 400,
+              'خمسميه': 500, 'خمسمائه': 500, 'خمسمايه': 500, 'ستميه': 600,
+              'ستمائه': 600, 'ستمايه': 600, 'سبعميه': 700, 'سبعمائه': 700,
+              'سبعمايه': 700, 'تمنميه': 800, 'ثمانميه': 800, 'تمنمائه': 800,
+              'ثمانمائه': 800, 'تسعميه': 900, 'تسعمائه': 900, 'تسعمايه': 900,
+              'ميه': 100, 'مايه': 100, 'مائه': 100, 'الف': 1000 };
+            const wm = t.match(new RegExp('(?:علي|سعرها|سعره|تمنها|ثمنها|سعر|تمن|ثمن)\\s*('
+              + Object.keys(WORD_PRICE).sort((a, b) => b.length - a.length).join('|') + ')(?![ء-ي])'));
+            if (!wm) return null;
+            // «خمسمية وخمسين» مركّب لا يُقرأ 500 فقط
+            if (/^\s+و\s*(?:\d|عشرين|تلاتين|ثلاثين|اربعين|خمسين|ستين|سبعين|تمانين|ثمانين|تسعين|واحد|اتنين|تلاته|ثلاثه|اربعه|خمسه|سته|سبعه|تمانيه|تسعه|عشره|ميه|مايه)/.test(t.slice(wm.index + wm[0].length))) return null;
+            price = WORD_PRICE[wm[1]];
+          } else {
+            return null;
+          }
+        }
+        if (!(price > 0) || price > 1e12) return null;
+        // عكسي صريح: «بعد خصم النص بقى 250 الأصل كام» الرقم هو
+        // المدفوع لا الأصلي، و«نص التمن بقى 250 الأصل كام» كذلك
+        // بمعادلة الكسر المدفوع.
+        if (/(قبل الخصم|الاصل.{0,15}كام|اصله كام|كان كام)/.test(t)) {
+          if (discountFrac) {
+            const original = price / (1 - frac);
+            return `حاضر يا حبيبي ♥️ لو بعد خصم ${f.label} السعر بقى ${M(price)}، يبقى السعر الأصلي قبل الخصم ${M(original)}، وقيمة الخصم ${M(original - price)}.`;
+          }
+          const original = price / frac;
+          return `حاضر يا حبيبي ♥️ لو ${f.finalLabel} بقى ${M(price)}، يبقى السعر الأصلي ${M(original)}، وانت كده وفرت ${M(original - price)}.`;
+        }
+        if (discountFrac) {
+          const cut = price * frac;
+          return `حاضر يا حبيبي ♥️ السعر ${M(price)} وخصم ${f.label} يعني ${M(cut)}، والسعر النهائي ${M(price - cut)}، وانت كده وفرت ${M(cut)}.`;
+        }
+        const finalPrice = price * frac;
+        return `حاضر يا حبيبي ♥️ السعر ${M(price)} و${f.finalLabel} يعني السعر النهائي ${M(finalPrice)}، وانت كده وفرت ${M(price - finalPrice)}.`;
+      }
+    }
+  }
 
   // تقسيم فاتورة (مع بقشيش اختياري): فاتورة 800 بقشيش 10% على 4 أشخاص
   if (splitIntent && plain.length >= 2) {
@@ -4011,8 +4147,10 @@ function kitchenReplyText(messages) {
   if (!raw || raw.length > 400) return null;
   let src = westernDigits(raw);
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
-  const t = normalizeAr(src);
-  const kitchenWord = /(كوب|اكواب|معلقه|معالق|ملعقه|ملاعق|فرن|وصفه|مقادير|مطبخ|كيكه|عجينه)/.test(t);
+  // حماية العلامة العشرية من التطبيع حتى لا تُقرأ «1.5 كوب» خمسة أكواب
+  src = src.replace(/(\d)[.,](\d)/g, '$1٫$2');
+  const t = normalizeAr(src).replace(/٫/g, '.');
+  const kitchenWord = /(كوب|اكواب|كبايه|كبايتين|معلقه|معالق|معلقتين|ملعقه|ملاعق|ملعقتين|فرن|وصفه|مقادير|مطبخ|كيكه|عجينه)/.test(t);
   // تخفيف مركز بنسبة: «اخفف 1 لتر مركز بنسبة 1 الى 4» على أساس جزء
   // مركز قصاد 4 أجزاء ميه، وبنقول الأساس صراحة لأن النسب بتتكتب بكذا معنى.
   if (/(اخفف|تخفيف|مركز)/.test(t) && !/(اشتري|سعر|بكام|صوره|ارسم|مين اللي عملك)/.test(t)) {
@@ -4045,19 +4183,76 @@ function kitchenReplyText(messages) {
   const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
   const note = 'وخلي بالك إن وزن الكوب بيختلف شوية حسب طريقة الملء ونوع المكون، فدي أرقام تقريبية معروفة للمطبخ';
 
-  // كمية مكتوبة بالكلمات أو الأرقام قبل كوب/معلقة: «كوب ونص»، «نص كوب»، «2 كوب»، «تلات اربع كوب»
-  const amountBefore = (unitRe) => {
-    let m = t.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(?:و\\s*)?(نص|ربع|تلت|ثلث)?\\s*' + unitRe));
-    if (m) {
-      const frac = { 'نص': 0.5, 'ربع': 0.25, 'تلت': 1 / 3, 'ثلث': 1 / 3 }[m[2]] || 0;
-      const tail = t.slice(m.index + m[0].length).match(/^\s*(?:و\s*)?(نص|ربع)(?![ء-ي])/);
-      return Number(m[1]) + frac + (tail ? (tail[1] === 'نص' ? 0.5 : 0.25) : 0);
+  // كمية قبل وحدة مطبخ أو بعدها: أرقام وكلمات وكسور ومثنى و«إلا»:
+  // «كوبين»، «كباية ونص»، «تلت اربع كوب»، «معلقة كبيرة ونص»،
+  // «كوب إلا ربع»، «2 كوب إلا معلقتين»، «كيلو إلا ربع».
+  const CUP_U = '(?:كوبايتين|كبايتين|كوبين|كوبايه|كبايه|كوبايات|كبايات|اكواب|كوب)';
+  const SPOON_U = '(?:معلقتين|ملعقتين|معالق|ملاعق|معلقه|ملعقه)';
+  const FRAC_V = { 'نص': 0.5, 'ربع': 0.25, 'تلت': 1 / 3, 'ثلث': 1 / 3,
+    'تلات اربع': 0.75, 'تلت اربع': 0.75, 'تلاته ارباع': 0.75, 'ثلاثه ارباع': 0.75 };
+  const WORD_NUM = { 'واحد': 1, 'واحده': 1, 'اتنين': 2, 'اثنين': 2, 'اثنان': 2, 'تنين': 2,
+    'تلاته': 3, 'ثلاثه': 3, 'تلات': 3, 'ثلاث': 3, 'اربعه': 4, 'اربع': 4,
+    'خمسه': 5, 'خمس': 5, 'سته': 6, 'ست': 6, 'سبعه': 7, 'سبع': 7,
+    'تمانيه': 8, 'ثمانيه': 8, 'تمان': 8, 'ثمان': 8, 'تسعه': 9, 'تسع': 9,
+    'عشره': 10, 'عشر': 10 };
+  const DUAL_U = /^(?:كوبايتين|كبايتين|كوبين|معلقتين|ملعقتين|كيلوين|لترين)/;
+  // kind: cup | spoonBig | spoonSmall | spoonAny | kilo | liter | ml
+  // perUnitGrams: وزن الوحدة بالجرام لطرح «إلا N جرام» إن معروف.
+  const parseAmount = (unitPat, kind, perUnitGrams = null) => {
+    const tries = [
+      { kind: 'frac', re: new RegExp('(?<![ء-ي])(تلات اربع|تلت اربع|تلاته ارباع|ثلاثه ارباع|نص|ربع|تلت|ثلث)\\s*(' + unitPat + ')(?![ء-ي])') },
+      { kind: 'num', re: new RegExp('(\\d+(?:\\.\\d+)?)\\s*(?:و\\s*)?(نص|ربع|تلت|ثلث)?\\s*(' + unitPat + ')(?![ء-ي])') },
+      { kind: 'word', re: new RegExp('(?<![ء-ي])(' + Object.keys(WORD_NUM).join('|') + ')\\s*(?:و\\s*(نص|ربع))?\\s*(' + unitPat + ')(?![ء-ي])') },
+      { kind: 'bare', re: new RegExp('(?<![ء-ي])(' + unitPat + ')(?![ء-ي])') },
+    ];
+    for (const tr of tries) {
+      const m = t.match(tr.re);
+      if (!m) continue;
+      const unitText = tr.kind === 'bare' ? m[1] : m[3];
+      let base;
+      if (tr.kind === 'frac') base = FRAC_V[m[1]];
+      else if (tr.kind === 'num') base = Number(m[1]) + (m[2] ? FRAC_V[m[2]] : 0);
+      else if (tr.kind === 'word') base = WORD_NUM[m[1]] + (m[2] ? FRAC_V[m[2]] : 0);
+      else base = DUAL_U.test(unitText) ? 2 : 1;
+      let end = m.index + m[0].length;
+      let explicit = tr.kind !== 'bare' || DUAL_U.test(unitText);
+      // ذيل كسر بعد وحدة صحيحة: «كوب ونص»، «معلقة كبيرة ونص»، «كيلو وربع»
+      if (tr.kind !== 'frac' && Number.isInteger(base)) {
+        const tail = t.slice(end).match(/^\s*(?:و\s*)?(نص|ربع|تلت|ثلث)(?![ء-ي])/);
+        if (tail) { base += FRAC_V[tail[1]]; end += tail[0].length; explicit = true; }
+      }
+      // استثناء «إلا» بعد الوحدة وربما بعد اسم المكون: «كوب دقيق إلا معلقتين»
+      let minus = 0; let minusLabel = null;
+      let seg = t.slice(end, end + 70);
+      const kamAt = seg.search(/\sكام\s/);
+      if (kamAt >= 0) seg = seg.slice(0, kamAt);
+      const ex = seg.match(/(?:^|\s)الا\s+(.+)$/);
+      if (ex) {
+        const rest = ex[1].trim();
+        let mm;
+        if ((mm = rest.match(new RegExp('^(تلات اربع|تلت اربع|تلاته ارباع|ثلاثه ارباع|نص|ربع|تلت|ثلث)(?:\\s*' + unitPat + ')?(?![ء-ي])')))) {
+          minus = FRAC_V[mm[1]]; minusLabel = mm[1];
+        } else if ((mm = rest.match(/^(معلقتين|ملعقتين|معلقه|ملعقه|(\d+(?:\.\d+)?)\s*(?:معالق|ملاعق|معلقه|ملعقه)|(نص|ربع|تلت)\s*(?:معلقه|ملعقه))\s*(كبيره|كبار|صغيره|صغار)?(?![ء-ي])/))) {
+          const spoons = mm[2] ? Number(mm[2]) : (mm[3] ? FRAC_V[mm[3]] : (/تين/.test(mm[1]) ? 2 : 1));
+          const small = /صغيره|صغار/.test(mm[4] || '');
+          // التحويل لوحدة الأساس: الكوب 16 كبيرة أو 48 صغيرة،
+          // والمعلقة الصغيرة ثلث الكبيرة.
+          if (kind === 'cup') minus = spoons / (small ? 48 : 16);
+          else if (kind === 'spoonSmall') minus = spoons * (small ? 1 : 3);
+          else if (kind === 'spoonBig' || kind === 'spoonAny') minus = spoons * (small ? 1 / 3 : 1);
+          else if (perUnitGrams) minus = spoons * (perUnitGrams / (small ? 48 : 16)) / perUnitGrams;
+          minusLabel = mm[0].trim();
+        } else if ((mm = rest.match(/^(\d+(?:\.\d+)?)\s*(?:جرام|غرام)(?![ء-ي])/)) && perUnitGrams) {
+          minus = Number(mm[1]) / perUnitGrams; minusLabel = mm[1] + ' جرام';
+        } else if ((mm = rest.match(new RegExp('^(\\d+(?:\\.\\d+)?)\\s*' + unitPat + '(?![ء-ي])')))) {
+          minus = Number(mm[1]); minusLabel = mm[0].trim();
+        }
+        if (minus > 0) explicit = true; else minusLabel = null;
+      }
+      // جمع بلا عدد «معالق سكر» أو «أكواب دقيق» مقدار ناقص، لا واحد
+      if (tr.kind === 'bare' && !explicit && /^(?:معالق|ملاعق|اكواب|كوبايات|كبايات)/.test(unitText)) return null;
+      return { value: base - minus, base, minus, minusLabel, index: m.index, end, explicit };
     }
-    m = t.match(new RegExp('(كوب|معلقه|ملعقه)\\s*(?:و\\s*)?(نص|ربع)'));
-    if (m && unitRe.includes(m[1])) return 1 + (m[2] === 'نص' ? 0.5 : 0.25);
-    m = t.match(new RegExp('(تلات اربع|ثلاثه ارباع|نص|ربع|تلت|ثلث)\\s*' + unitRe));
-    if (m) return { 'تلات اربع': 0.75, 'ثلاثه ارباع': 0.75, 'نص': 0.5, 'ربع': 0.25, 'تلت': 1 / 3, 'ثلث': 1 / 3 }[m[1]];
-    if (new RegExp('(?<![ء-ي])' + unitRe).test(t)) return 1;
     return null;
   };
   const hasWord = (a) => new RegExp('(?:^|\\s)(?:ال)?' + a.replace(/ /g, '\\s+') + '(?:\\s|$)').test(t);
@@ -4123,39 +4318,115 @@ function kitchenReplyText(messages) {
   const ing = findIngredient();
   const liquid = findLiquid();
 
-  // 3) جرامات ↔ أكواب لمكون معروف: «240 جرام دقيق كام كوب»
+  // طلب كتابة أو وصفة عامة من غير قصد تحويل صريح لا يُخطف:
+  // «اكتب وصفة فيها كوب دقيق» للرد العام، لا لحاسبة المطبخ.
+  const conversionIntent = /(كام|كم|يساوي|يعني|حول|تحويل|بالجرام|بالكوب|بالمعلقه|بالمللي|قد ايه)/.test(t);
+  if (!conversionIntent && /(اكتب|اكتبي|الف|قصه|شعر|مقال|وصفه|طريقه|ازاي اعمل|كيف اعمل|عايز اعمل|عاوز اعمل)/.test(t)) return null;
+
+  const cupAmt = parseAmount(CUP_U, 'cup', ing ? ing.grams : 240);
+  const spoonBigAmt = parseAmount(SPOON_U + '\\s*(?:كبيره|كبار|اكل)', 'spoonBig', ing ? ing.grams / 16 : 15);
+  const spoonSmallAmt = parseAmount(SPOON_U + '\\s*(?:صغيره|صغار|شاي)', 'spoonSmall', ing ? ing.grams / 48 : 5);
+  const spoonAnyAmt = (!spoonBigAmt && !spoonSmallAmt)
+    ? parseAmount(SPOON_U + '(?!\\s*(?:كبيره|كبار|اكل|صغيره|صغار|شاي))', 'spoonAny', ing ? ing.grams / 16 : 15) : null;
+  const spoonAmt = spoonBigAmt || spoonSmallAmt || spoonAnyAmt;
+  const spoonKind = spoonBigAmt ? 'big' : (spoonSmallAmt ? 'small' : (spoonAnyAmt ? 'any' : null));
+  const kiloAmt = parseAmount('(?:كيلوجرام|كيلوين|كيلو|كجم)', 'kilo', 1000);
+  const literAmt = parseAmount('(?:لترين|لتر)', 'liter', 1000);
+  const mlNum = num(/(\d+(?:\.\d+)?)\s*(?:مللي|مل)(?![ء-ي])/);
   const gramsVal = num(/(\d+(?:\.\d+)?)\s*(?:جرام|غرام|جم)(?![ء-ي])/);
-  if (ing && gramsVal !== null && gramsVal > 0 && gramsVal <= 100000 && /كوب|اكواب/.test(t)) {
-    const cups = gramsVal / ing.grams;
-    return `حاضر، ${F(gramsVal)} جرام من ${ing.name} يعني حوالي ${F(cups)} كوب، لأن كوب ${ing.name} الواحد حوالي ${F(ing.grams)} جرام، ${note}.`;
-  }
+  const afterKam = (amt) => !!amt && /(?:كام|كم)\s*$/.test(t.slice(0, amt.index));
+  const targetCup = new RegExp('(?:كام|كم)\\s*' + CUP_U).test(t);
+  const targetSpoonBig = new RegExp('(?:كام|كم)\\s*' + SPOON_U + '\\s*(?:كبيره|كبار|اكل)').test(t);
+  const targetSpoonSmall = new RegExp('(?:كام|كم)\\s*' + SPOON_U + '\\s*(?:صغيره|صغار|شاي)').test(t);
+  const targetSpoonAny = !targetSpoonBig && !targetSpoonSmall
+    && new RegExp('(?:كام|كم)\\s*' + SPOON_U).test(t);
+  const targetGrams = /(?:كام|كم)\s*(?:جرام|غرام)/.test(t);
+  const targetMl = /(?:كام|كم)\s*(?:مللي|مل)(?![ء-ي])/.test(t);
+  const targetKilo = /(?:كام|كم)\s*(?:كيلو|كجم)/.test(t);
+  const cupLabel = (a) => a.minusLabel
+    ? `${F(a.base)} كوب إلا ${a.minusLabel} (${F(a.value)} كوب)` : `${F(a.value)} كوب`;
+  const spoonLabel = (a, label) => a.minusLabel
+    ? `${F(a.base)} ${label} إلا ${a.minusLabel} (${F(a.value)} ${label})` : `${F(a.value)} ${label}`;
+  const clarifyIng = 'حاضر، محتاج مكون معروف عندي وزن الكوب بتاعه عشان أحسب صح، لأن الوزن بيختلف من مكون للتاني. مثال: نص كيلو دقيق كام كوب؟ أو 240 جرام سكر كام معلقة كبيرة؟';
 
-  // 4) ملاعق كبيرة/صغيرة لمكون معروف أو سائل
-  const spoonBig = /(معلقه كبيره|معالق كبيره|ملعقه كبيره|ملاعق كبيره)/.test(t);
-  const spoonSmall = /(معلقه صغيره|معالق صغيره|ملعقه صغيره|ملاعق صغيره)/.test(t);
-  const cupToSpoon = /(?:كوب|اكواب)[\s\S]*كام\s*(?:معلقه|ملعقه)/.test(t);
-  if ((spoonBig || spoonSmall) && !cupToSpoon) {
-    const count = amountBefore(spoonBig ? '(?:معلقه|معالق|ملعقه|ملاعق)\\s*كبيره' : '(?:معلقه|معالق|ملعقه|ملاعق)\\s*صغيره');
-    if (count !== null && count > 0 && count <= 500) {
-      const perCupDiv = spoonBig ? 16 : 48;
-      const ml = count * (spoonBig ? 15 : 5);
-      const label = spoonBig ? 'معلقة كبيرة' : 'معلقة صغيرة';
-      if (ing) {
-        return `حاضر، ${F(count)} ${label} من ${ing.name} يعني حوالي ${F(count * ing.grams / perCupDiv)} جرام، وحوالي ${F(ml)} مللي، ${note}.`;
+  // 3) كيلو أو جرامات أو مللي أو لتر ← أكواب أو معالق (تحويل عكسي):
+  // «نص كيلو دقيق كام كوب»، «كيلو إلا ربع دقيق كام كوب»،
+  // «60 جرام سكر كام معلقة كبيرة»، «500 مللي لبن كام كوب».
+  // المعلقة من غير وصف تُحسب كبيرة، وهي المعتمدة هنا: الكوب 16
+  // معلقة كبيرة أو 48 صغيرة، فمعلقة السكر الكبيرة 200/16 = 12.5 جرام.
+  const kiloSource = kiloAmt && !afterKam(kiloAmt) && kiloAmt.value > 0 ? kiloAmt : null;
+  const literSource = literAmt && !afterKam(literAmt) && literAmt.value > 0 ? literAmt : null;
+  const mlSource = mlNum !== null && mlNum > 0 ? mlNum : (literSource ? literSource.value * 1000 : null);
+  const gramsSource = gramsVal !== null && gramsVal > 0 && !targetGrams ? gramsVal : null;
+  const weightGrams = kiloSource ? kiloSource.value * 1000 : gramsSource;
+  const weightLabel = kiloSource
+    ? (kiloSource.minusLabel ? `${F(kiloSource.base)} كيلو إلا ${kiloSource.minusLabel} (${F(weightGrams)} جرام)` : `${F(kiloSource.value)} كيلو (${F(weightGrams)} جرام)`)
+    : (gramsSource !== null ? `${F(gramsSource)} جرام` : null);
+  if ((weightGrams !== null || mlSource !== null) && (targetCup || targetSpoonBig || targetSpoonSmall || targetSpoonAny
+      || (gramsSource !== null && ing && !(cupAmt && cupAmt.explicit && !afterKam(cupAmt))
+        && !(spoonAmt && spoonAmt.explicit && !afterKam(spoonAmt))))) {
+    if (weightGrams !== null && weightGrams <= 1000000) {
+      if (targetSpoonBig || targetSpoonSmall || targetSpoonAny) {
+        if (!ing) return clarifyIng;
+        const small = targetSpoonSmall;
+        const per = ing.grams / (small ? 48 : 16);
+        const label = small ? 'معلقة صغيرة' : 'معلقة كبيرة';
+        return `حاضر، ${weightLabel} من ${ing.name} يعني حوالي ${F(weightGrams / per)} ${label}، لأن ${small ? 'المعلقة الصغيرة' : 'المعلقة الكبيرة'} من ${ing.name} حوالي ${F(per)} جرام${targetSpoonAny ? '، وده على أساس المعلقة الكبيرة، ولو قصدك الصغيرة قولي' : ''}، ${note}.`;
       }
-      return `حاضر، ${F(count)} ${label} يعني حوالي ${F(ml)} مللي${liquid ? ` من ${liquid}` : ''}، لأن المعلقة الكبيرة 15 مللي والصغيرة 5 مللي.`;
+      if (ing) {
+        return `حاضر، ${weightLabel} من ${ing.name} يعني حوالي ${F(weightGrams / ing.grams)} كوب، لأن كوب ${ing.name} الواحد حوالي ${F(ing.grams)} جرام، ${note}.`;
+      }
+      if (liquid) {
+        return `حاضر، ${weightLabel} من ${liquid} يعني حوالي ${F(weightGrams / 240)} كوب تقريبًا، على أساس إن كثافته قريبة من المية والكوب المعياري 240 مللي، والرقم بيختلف شوية حسب الكثافة.`;
+      }
+      return clarifyIng;
+    }
+    if (mlSource !== null && mlSource <= 1000000) {
+      if (targetSpoonBig || targetSpoonSmall || targetSpoonAny) {
+        const small = targetSpoonSmall;
+        return `حاضر، ${F(mlSource)} مللي${liquid ? ` من ${liquid}` : ''} يعني حوالي ${F(mlSource / (small ? 5 : 15))} ${small ? 'معلقة صغيرة' : 'معلقة كبيرة'}، لأن المعلقة الكبيرة 15 مللي والصغيرة 5 مللي${targetSpoonAny ? '، وده على أساس المعلقة الكبيرة، ولو قصدك الصغيرة قولي' : ''}.`;
+      }
+      return `حاضر، ${F(mlSource)} مللي${liquid ? ` من ${liquid}` : ''} يعني حوالي ${F(mlSource / 240)} كوب، لأن الكوب المعياري 240 مللي.`;
     }
   }
 
-  // 5) أكواب لمكون معروف أو سائل أو عامة
-  if (/كوب|اكواب/.test(t)) {
-    const cups = amountBefore('(?:كوب|اكواب)');
-    if (cups !== null && cups > 0 && cups <= 500) {
-      if (ing) {
-        return `حاضر، ${F(cups)} كوب من ${ing.name} يعني حوالي ${F(cups * ing.grams)} جرام، لأن الكوب الواحد منه حوالي ${F(ing.grams)} جرام، ${note}.`;
-      }
-      return `حاضر، ${F(cups)} كوب${liquid ? ` من ${liquid}` : ''} يعني حوالي ${F(cups * 240)} مللي، لأن الكوب المعياري 240 مللي، و${F(cups * 16)} معلقة كبيرة. ولو قصدك مكون جاف زي الدقيق أو السكر قولي اسمه، لأن وزن الكوب بيختلف من مكون للتاني.`;
+  // مصدر الكوب أو المعلقة: ما بعد «كام» هدف لا مصدر، ومعلقة
+  // الاستثناء بعد كوب «إلا» جزء من مقدار الكوب لا مصدر مستقل.
+  const cupSource = cupAmt && cupAmt.value > 0 && !targetCup ? cupAmt : null;
+  let spoonSource = spoonAmt && spoonAmt.value > 0
+    && !(targetSpoonBig || targetSpoonSmall || targetSpoonAny) ? spoonAmt : null;
+  if (cupSource && spoonSource && spoonSource.index > cupSource.index
+      && /(?:^|\s)الا\s/.test(t.slice(cupSource.end, spoonSource.index + 1))) spoonSource = null;
+
+  // 4) أكواب ← معالق أو جرامات أو مللي أو كيلو
+  if (cupSource && cupSource.value <= 500
+      && (!spoonSource || cupSource.index <= spoonSource.index || targetSpoonBig || targetSpoonSmall || targetSpoonAny)) {
+    if (targetSpoonBig || targetSpoonSmall || targetSpoonAny) {
+      const small = targetSpoonSmall;
+      return `حاضر، ${cupLabel(cupSource)}${ing ? ` من ${ing.name}` : (liquid ? ` من ${liquid}` : '')} يعني حوالي ${F(cupSource.value * (small ? 48 : 16))} ${small ? 'معلقة صغيرة' : 'معلقة كبيرة'}، لأن الكوب الواحد 16 معلقة كبيرة أو 48 معلقة صغيرة و240 مللي${targetSpoonAny ? '، وده على أساس المعلقة الكبيرة، ولو قصدك الصغيرة قولي' : ''}.`;
     }
+    if (ing) {
+      if (targetKilo) return `حاضر، ${cupLabel(cupSource)} من ${ing.name} يعني حوالي ${F(cupSource.value * ing.grams / 1000)} كيلو، لأن الكوب الواحد منه حوالي ${F(ing.grams)} جرام، ${note}.`;
+      return `حاضر، ${cupLabel(cupSource)} من ${ing.name} يعني حوالي ${F(cupSource.value * ing.grams)} جرام، لأن الكوب الواحد منه حوالي ${F(ing.grams)} جرام، ${note}.`;
+    }
+    return `حاضر، ${cupLabel(cupSource)}${liquid ? ` من ${liquid}` : ''} يعني حوالي ${F(cupSource.value * 240)} مللي، لأن الكوب المعياري 240 مللي، و${F(cupSource.value * 16)} معلقة كبيرة. ولو قصدك مكون جاف زي الدقيق أو السكر قولي اسمه، لأن وزن الكوب بيختلف من مكون للتاني.`;
+  }
+
+  // 5) معالق ← أكواب أو جرامات أو مللي. من غير وصف كبيرة كما فوق.
+  if (spoonSource && spoonSource.value <= 500) {
+    const small = spoonKind === 'small';
+    const label = small ? 'معلقة صغيرة' : 'معلقة كبيرة';
+    const assume = spoonKind === 'any' ? '، وده على أساس المعلقة الكبيرة، ولو قصدك الصغيرة قولي وأحسبها لك' : '';
+    if (targetCup) {
+      return `حاضر، ${spoonLabel(spoonSource, label)}${ing ? ` من ${ing.name}` : (liquid ? ` من ${liquid}` : '')} يعني حوالي ${F(spoonSource.value / (small ? 48 : 16))} كوب، لأن الكوب الواحد 16 معلقة كبيرة أو 48 معلقة صغيرة${assume}.`;
+    }
+    const ml = spoonSource.value * (small ? 5 : 15);
+    if (ing) {
+      const per = ing.grams / (small ? 48 : 16);
+      return `حاضر، ${spoonLabel(spoonSource, label)} من ${ing.name} يعني حوالي ${F(spoonSource.value * per)} جرام، لأن ${small ? 'المعلقة الصغيرة' : 'المعلقة الكبيرة'} من ${ing.name} حوالي ${F(per)} جرام، وحوالي ${F(ml)} مللي${assume}، ${note}.`;
+    }
+    if (targetGrams) return clarifyIng;
+    return `حاضر، ${spoonLabel(spoonSource, label)} يعني حوالي ${F(ml)} مللي${liquid ? ` من ${liquid}` : ''}، لأن المعلقة الكبيرة 15 مللي والصغيرة 5 مللي${assume}.`;
   }
 
   // 6) قصد مطبخ صريح وبيانات ناقصة
