@@ -1966,7 +1966,7 @@ function moneyReplyText(messages) {
   const profitIntent = /(ربح|مكسب|هامش|خساره|خسرت|كسبت)/.test(t);
   const installmentIntent = /(قسط|تقسيط|اقساط)/.test(t);
   const changeIntent = /(زياده|زاد|نقص|قل|انخفض|ارتفع|تغير).{0,30}(في الميه|نسبه|كام)|نسبه (الزياده|النقص|التغير)/.test(t);
-  const shareIntent = /(كام في الميه|نسبتها|نسبته|يمثل كام)/.test(t) && /\d\s+من\s+\d/.test(t);
+  const shareIntent = /(كام في الميه|نسبتها|نسبته|يمثل كام)/.test(t) && (/\d\s+من\s+\d/.test(t) || /\d[^\d]{0,25}كام في الميه من\s*\d/.test(t));
 
   // تقسيم فاتورة (مع بقشيش اختياري): فاتورة 800 بقشيش 10% على 4 أشخاص
   if (splitIntent && plain.length >= 2) {
@@ -1982,6 +1982,30 @@ function moneyReplyText(messages) {
           ? `حاضر يا حبيبي ♥️ الفاتورة ${M(total)} والبقشيش ${P(tipPct)} يعني ${M(tip)}، الإجمالي ${M(grand)}، وكل واحد من ${fmtMoney(people)} يدفع ${M(each)}.`
           : `حاضر يا حبيبي ♥️ ${M(total)} على ${fmtMoney(people)} يعني كل واحد يدفع ${M(each)}.`;
       }
+    }
+    return null;
+  }
+
+  // قسط عكسي: «قسط 500 جنيه على 24 شهر يبقى التمن كام» الإجمالي
+  // = القسط في عدد الشهور (+المقدم)، مش تقسيم القسط نفسه.
+  if (installmentIntent && /(التمن|الثمن|الاجمالي|المجموع|دفعت كام|هدفع كام كله|كله كام)/.test(t)) {
+    const eachMatch = t.match(/(?:قسطي|قسط|بدفع|هدفع)\s*(?:الشهري\s*)?(\d+(?:\.\d+)?)/);
+    const revMonthsMatch = t.match(/(\d+(?:\.\d+)?)\s*(شهر|شهور|سنه|سنين|سنوات)/);
+    let revMonths = null;
+    if (revMonthsMatch) {
+      revMonths = Number(revMonthsMatch[1]);
+      if (/سنه|سنين|سنوات/.test(revMonthsMatch[2])) revMonths *= 12;
+    } else if (/سنتين/.test(t)) revMonths = 24;
+    else if (/سنه واحده/.test(t)) revMonths = 12;
+    if (eachMatch && revMonths && Number(eachMatch[1]) > 0
+        && Number.isInteger(revMonths) && revMonths >= 1 && revMonths <= 600) {
+      const eachRev = Number(eachMatch[1]);
+      const downRevMatch = t.match(/(?:مقدم|دفعه اولي)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
+      const downRev = downRevMatch ? Number(downRevMatch[1]) : 0;
+      const totalRev = eachRev * revMonths + downRev;
+      return downRev
+        ? `حاضر يا حبيبي ♥️ قسط ${M(eachRev)} في ${fmtMoney(revMonths)} شهر يعني ${M(eachRev * revMonths)} أقساط، ومع المقدم ${M(downRev)} يبقى التمن الإجمالي ${M(totalRev)}.`
+        : `حاضر يا حبيبي ♥️ قسط ${M(eachRev)} في ${fmtMoney(revMonths)} شهر يبقى التمن الإجمالي ${M(totalRev)}.`;
     }
     return null;
   }
@@ -3131,11 +3155,11 @@ function travelReplyText(messages) {
   if (durationMin !== null && (durationMin <= 0 || durationMin > 4320)) durationMin = null;
 
   const paceIntent = /(?:^|\s)(?:ال)?بيس(?:ي)?(?=\s|$)|\bpace\b|لكل كيلو|لكل كم|دقيقه لكل|دقائق لكل|دقايق لكل/.test(t); // «الكبيسة» مش بيس جري
-  const timeAsk = /(هياخد قد ايه|ياخد قد ايه|هياخد وقت|ياخد وقت|وقت المشوار|مده المشوار|المشوار قد ايه|هوصل امتي|هاوصل امتي|الوصول امتي|كام ساعه|قد ايه وقت|الوقت قد ايه|هياخد كام|ياخد كام)/.test(t);
+  const timeAsk = /(في قد ايه|هياخد قد ايه|ياخد قد ايه|هياخد وقت|ياخد وقت|وقت المشوار|مده المشوار|المشوار قد ايه|هوصل امتي|هاوصل امتي|الوصول امتي|كام ساعه|قد ايه وقت|الوقت قد ايه|هياخد كام|ياخد كام)/.test(t);
   const speedAsk = /(سرعتي كام|سرعته كام|السرعه كام|متوسط السرعه|احسب السرعه|السرعه قد ايه|سرعتي قد ايه)/.test(t);
   const distanceAsk = /(همشي قد ايه|امشي قد ايه|هقطع قد ايه|اقطع قد ايه|المسافه كام|المسافه قد ايه|همشي كام|هقطع كام|هوصل لكام|هاوصل لكام|امشي كام)/.test(t);
   const genericCalc = /(احسب|حساب)/.test(t) && /(سرعه|مسافه|مشوار|وقت|مده)/.test(t);
-  const travelWord = /(مشوار|سفر|هسافر|طريق|مسافه|قطعت|مشيت|سافرت|ماشي|همشي|هسوق|سايق|بجري|جريت|بمشي|عربيه|سياره)/.test(t);
+  const travelWord = /(مشوار|سفر|هسافر|طريق|مسافه|قطعت|مشيت|سافرت|ماشي|همشي|امشي|هسوق|سايق|بجري|جريت|بمشي|عربيه|سياره)/.test(t);
 
   // 1) بيس الجري/المشي: دقائق لكل كيلو، بكلمة بيس/لكل كيلو صريحة فقط.
   if (paceIntent) {
@@ -3925,7 +3949,11 @@ function salaryReplyText(messages) {
   const dailyWord = /(يوميتي|يوميه|اجر اليوم|اجره اليوم)/.test(t);
   const overtimeWord = /(اوفر تايم|ساعات اضافيه|ساعه اضافيه|اضافي)/.test(t);
   const hourlyWord = /(اجر الساعه|اجره الساعه|ساعتي ب|الساعه ب)/.test(t);
-  if (!salaryWord && !dailyWord && !overtimeWord && !hourlyWord) return null;
+  const savingsWord = /(بحوش|احوش|تحويش|ادخر|ادخار|بدخر)/.test(t)
+    || /(^|\s)حوش\s*\d/.test(t)
+    || /اوفر\s*\d/.test(t)
+    || (/اجمع/.test(t) && /(فلوس|جنيه|الف|مليون|كل شهر|معايا|مرتب|في سنتين|في سنه|في \d+\s*(شهر|سنين|سنه))/.test(t));
+  if (!salaryWord && !dailyWord && !overtimeWord && !hourlyWord && !savingsWord) return null;
   if (/(وظيفه|وظائف|شغلانه|عايز اشتغل|بدور علي شغل|سي في|cv|سيره ذاتيه|انترفيو|مقابله عمل|صوره|ارسم|سعر|بكام|صلاه|اذان|مين اللي عملك|زكاه|قسط|تقسيط|قرض|مكافاه نهايه|نهايه الخدمه|قانون العمل|اجازاتي|رصيد اجازات)/.test(t)) return null;
 
   const cur = /جنيه|جنيها/.test(t) ? ' جنيه' : /ريال/.test(t) ? ' ريال'
@@ -3939,11 +3967,46 @@ function salaryReplyText(messages) {
     ?? num(/(?:علي|على|من)\s*(\d+(?:\.\d+)?)\s*(?:يوم|ايام)/);
   const hoursPerDay = num(/(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)\s*(?:في اليوم|يوميا|شغل)/);
 
-  // ادخار هدف من المرتب: عايز أوفر 60000 في 12 شهر ومرتبي 10000
-  if (/(اوفر(?!\s*تايم)|ادخر|اجمع|احوش)/.test(t)) {
+  // تحويش وادخار: مصروف من مرتب، نسبة من المرتب، مبلغ شهري لمدة،
+  // أو هدف في مدة. «بحوش» بصيغة المضارع كانت بتفوت الأداة خالص.
+  const expense = num(/(?:بصرف|مصاريفي|مصروفي|مصاريف|مصروف)\s*(?:في الشهر\s*)?(\d+(?:\.\d+)?)/);
+  if (salary && salary > 0 && expense !== null && expense >= 0
+      && (savingsWord || /(يفضل|هيتبقي|يتبقي|الباقي|فاضل كام)/.test(t))) {
+    const saved = salary - expense;
+    if (saved >= 0) {
+      return `حاضر، مرتبك ${M(salary)} ومصاريفك ${M(expense)} يبقى بتحوش ${M(saved)} كل شهر، يعني حوالي ${M(saved * 12)} في السنة، وده حوالي ${F(saved / salary * 100)}٪ من مرتبك.`;
+    }
+    return `حاضر، مرتبك ${M(salary)} ومصاريفك ${M(expense)} يعني المصاريف أكبر من المرتب بـ${M(-saved)} كل شهر، فمفيش تحويش كده ولازم تقلل المصاريف أو تزود الدخل.`;
+  }
+  if (savingsWord) {
+    const durationMonths = () => {
+      const mm = num(/(?:في|خلال|علي|على|بعد|لمده|مدة)\s*(\d+(?:\.\d+)?)\s*(?:شهر|شهور)/);
+      if (mm) return mm;
+      const yy = num(/(?:في|خلال|علي|على|بعد|لمده|مدة)\s*(\d+(?:\.\d+)?)\s*(?:سنه|سنين|سنوات)/);
+      if (yy) return yy * 12;
+      if (/سنتين/.test(t)) return 24;
+      if (/(?:في|خلال|بعد)\s*سنه/.test(t)) return 12;
+      return null;
+    };
+    // نسبة من المرتب: مرتبي 10000 عايز احوش 20%
+    const savePct = num(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/);
+    if (salary && salary > 0 && savePct !== null && savePct >= 0 && savePct <= 100
+        && !/(زياده|علاوه|خصم|استقطاع)/.test(t)) {
+      const amount = salary * savePct / 100;
+      return `حاضر، تحويش ${F(savePct)}٪ من مرتبك ${M(salary)} يعني ${M(amount)} كل شهر، يعني حوالي ${M(amount * 12)} في السنة، وهيتبقى لك ${M(salary - amount)} كل شهر.`;
+    }
+    // مبلغ شهري لمدة: بحوش 2000 كل شهر بعد 3 سنين يبقى معايا كام
+    const monthlySave = num(/(?:بحوش|احوش|ادخر|بدخر|تحويش|حوش)\s*(\d+(?:\.\d+)?)\s*(?:جنيه|ريال|دولار|درهم)?\s*(?:كل شهر|شهريا|في الشهر)/);
+    if (monthlySave && monthlySave > 0) {
+      const monthsSave = durationMonths();
+      if (monthsSave && monthsSave >= 1 && monthsSave <= 600) {
+        return `حاضر، تحويش ${M(monthlySave)} كل شهر لمدة ${F(monthsSave)} شهر يبقى معاك ${M(monthlySave * monthsSave)}، من غير أي عائد أو فايدة.`;
+      }
+      return `حاضر، تحويش ${M(monthlySave)} كل شهر يعني حوالي ${M(monthlySave * 12)} في السنة، من غير أي عائد أو فايدة.`;
+    }
+    // هدف في مدة: عايز اجمع 100 الف في سنتين احوش كام كل شهر
     const goal = num(/(?:اوفر(?!\s*تايم)|ادخر|اجمع|احوش)\s*(\d+(?:\.\d+)?)/);
-    const months = num(/(?:في|خلال|علي|على)\s*(\d+(?:\.\d+)?)\s*(?:شهر|شهور)/)
-      ?? (/(?:في|خلال)\s*سنه/.test(t) ? 12 : null);
+    const months = durationMonths();
     if (goal && goal > 0 && months && months >= 1 && months <= 600) {
       const monthly = goal / months;
       const share = salary && salary > 0
@@ -4342,7 +4405,8 @@ function dateDiffReplyText(messages, now, timeZone) {
   if (!t) return null;
   // لا خطف: هوية، صلاة، صور وفيديو، أسعار وشراء، حجوزات وسفر حي،
   // عمر وميلاد (أداة العمر موجودة)، نوم، مرتبات، هجري ومناسباته، دوا.
-  if (/(مين اللي عملك|مين عملك|مين صنعك|انشاك|صنعك|انت مين|اسمك ايه|who made|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|صمم|سعر|اسعار|بكام|اشتري|شراء|خصم|توصيل|شحن|حجز|احجز|طيران|فندق|تذكره|تذاكر|رحله|سفر|مسافر|فيزا|تاشيره|عمري|عمره|عمرها|عندي كام سنه|كام سنه عندي|اتولدت|مولود|مواليد|تاريخ ميلاد|عيد ميلاد|انام|هنام|نوم|اصحي|قيلوله|مرتب|راتب|يوميه|اوفر تايم|قبض|معاش|هجري|رمضان|عيد الفطر|عيد الاضحي|المولد النبوي|عاشوراء|دوا|علاج)/.test(t)) return null;
+  if (/(مين اللي عملك|مين عملك|مين صنعك|انشاك|صنعك|انت مين|اسمك ايه|who made|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|صمم|سعر|اسعار|بكام|اشتري|شراء|خصم|توصيل|شحن|حجز|احجز|طيران|فندق|تذكره|تذاكر|رحله|سفر|مسافر|فيزا|تاشيره|عمري|عمره|عمرها|عندي كام سنه|كام سنه عندي|اتولدت|مولود|مواليد|تاريخ ميلاد|عيد ميلاد|انام|هنام|نوم|اصحي|قيلوله|مرتب|راتب|يوميه|اوفر تايم|قبض|معاش|هجري|رمضان|عيد الفطر|عيد الاضحي|المولد النبوي|عاشوراء|دوا|علاج|بحوش|احوش|تحويش|ادخر|ادخار)/.test(t)) return null;
+  if (/(اجمع|اوفر)/.test(t) && /(فلوس|جنيه|الف|مليون|كل شهر|معايا|مرتب)/.test(t)) return null;
   if (/(^|\s)العيد(\s|$)/.test(t)) return null;
 
   const tzRaw = typeof timeZone === 'string' ? timeZone.trim() : '';
@@ -4631,7 +4695,7 @@ function timezoneReplyText(messages, now, timeZone) {
   if (!t) return null;
   // لا خطف: صلاة وأذان، هوية، سفر وحجز فعلي، أسعار، صور وفيديو، نوم،
   // حاسبة تواريخ، طقس، أو سؤال عن مكان مش مدينة (شغل/بيت/مدرسة).
-  if (/(صلاه|اذان|مواقيت|اوقات الصلاه|مين اللي عملك|مين عملك|مين صنعك|انت مين|اسمك ايه|who made|طيران|حجز|احجز|تذكره|تذاكر|رحله|مسافر|هسافر|اسافر|فندق|فيزا|تاشيره|مطار|اقلاع|سعر|اسعار|تكلفه|اشتري|شراء|صوره|صور|فيديو|ارسم|انام|هنام|نوم|اصحي|قيلوله|فاضل كام يوم|كام يوم بين|ايام عمل|الفرق بين \d|تاريخ ميلاد|طقس|درجه الحراره|الجو في|الجو عامل|هتمطر|مطر في)/.test(t)) return null;
+  if (/(صلاه|اذان|مواقيت|اوقات الصلاه|مين اللي عملك|مين عملك|مين صنعك|انت مين|اسمك ايه|who made|طيران|حجز|احجز|تذكره|تذاكر|رحله|مسافر|هسافر|اسافر|فندق|فيزا|تاشيره|مطار|اقلاع|سعر|اسعار|تكلفه|اشتري|شراء|صوره|صور|فيديو|ارسم|انام|هنام|نوم|اصحي|قيلوله|فاضل كام يوم|كام يوم بين|ايام عمل|الفرق بين \d|تاريخ ميلاد|طقس|درجه الحراره|الجو في|الجو عامل|هتمطر|مطر في|سرعه|كيلو في الساعه|كم في الساعه|مسافه|مشوار)/.test(t)) return null;
   if (/(الفجر|الظهر|العصر|المغرب|العشاء|الشروق)\s+(امتي|الساعه كام)/.test(t) &&
       !/الساعه\s*\d/.test(t)) return null;
   if (/الساعه كام[^.]{0,30}(الشغل|البيت|المدرسه|الجامعه|المكتب|الامتحان|الاجتماع|الماتش|المباراه|الفيلم|الدرس|المحاضره)/.test(t)) return null;
@@ -7335,7 +7399,9 @@ async function handleChatRaw(cfg, request, parsed) {
   // الأدوات الفورية ردت فوق بلا D1؛ حد المعدل والجلسة لمسار المزود فقط.
   const ip = clientIp(request);
   if (await rateLimited(cfg, 'chat', ip, RATE_LIMIT)) {
-    return json(429, { error: 'طلبات كتير في وقت قصير. استنى لحظة وحاول تاني.' });
+    // حماية الإغراق تنظيم داخلي لا حد مرئي: النواة المحلية في الواجهة
+    // تكمل الرد، ولا يرى المستخدم 429 أو رسالة حد.
+    return json(200, { reply: fallbackReplyText(route), demo: false, fallback: true, busy: true, usage: null });
   }
   const user = await sessionUser(cfg, request);
   if (cfg.requireLogin && !user) {
@@ -7497,14 +7563,11 @@ async function handleChatRaw(cfg, request, parsed) {
     } catch (e) {
       if (byok) {
         await refund();
-        const status = (e && e.status) || 0;
-        return json(502, {
-          error: status === 429
-            ? 'الخدمة مشغولة دلوقتي. حاول تاني بعد شوية.'
-            : status
-              ? 'تعذّر تنفيذ طلبك بمفتاحك الخاص. راجع مفتاحك في الإعدادات.'
-              : 'تعذّر تنفيذ طلبك بمفتاحك الخاص. حاول تاني بعد شوية.',
-          usage: await usageNow(),
+        // فشل مفتاح المستخدم لا يوقف AMXO ولا يستخدم مفتاحًا آخر خلسة:
+        // رد نواة/بديل محلي في الواجهة، بلا رسالة حد أو مشغول.
+        return json(200, {
+          reply: fallbackReplyText(route), demo: false, fallback: true,
+          busy: true, byokFailed: true, usage: await usageNow(),
         });
       }
       onProviderFailure(provider, e);
@@ -7561,8 +7624,10 @@ async function handleChatRaw(cfg, request, parsed) {
 const mediaJobByRequest = new WeakMap();
 async function parseMediaRequest(cfg, request, kind, opts) {
   const ip = clientIp(request);
-  if (!(opts && opts.skipRateLimit) && await rateLimited(cfg, 'media', ip, MEDIA_RATE_LIMIT)) {
-    return { error: json(429, { error: 'طلبات وسائط كتير في وقت قصير. حاول تاني.' }) };
+  const internalJob = mediaJobByRequest.has(request);
+  if (!internalJob && !(opts && opts.skipRateLimit) &&
+      await rateLimited(cfg, 'media', ip, MEDIA_RATE_LIMIT)) {
+    return { error: json(503, { error: 'تعذّر بدء الإنشاء دلوقتي.' }) };
   }
   const user = await sessionUser(cfg, request);
   if (cfg.requireLogin && !user) {
@@ -8748,7 +8813,7 @@ async function handleTts(cfg, request) {
       const ip = clientIp(request);
       if (!ttsInflight.has(text) &&
           await rateLimited(cfg, 'tts', ip, TTS_RATE_LIMIT)) {
-        return json(429, { error: 'طلبات صوت كتير في وقت قصير. حاول تاني.' });
+        return json(429, { error: 'device_fallback' });
       }
       if (!ttsInflight.has(text)) {
         ttsInflight.set(text, generateNarrationAudio(cfg, null, text)
@@ -8774,7 +8839,7 @@ async function handleTts(cfg, request) {
   } catch (e) {
     const status = e && e.status === 429 ? 429 : 503;
     console.log('tts_failed', e && (e.status || e.name || 'error'));
-    return json(status, { error: 'الصوت مش متاح دلوقتي. حاول تاني بعد شوية.' },
+    return json(status, { error: 'device_fallback' },
       { 'X-TTS-Status': String((e && e.status) || 0) });
   }
 }
@@ -9177,9 +9242,9 @@ async function ensureMediaJobs(cfg){
     id TEXT PRIMARY KEY, user_id TEXT, kind TEXT NOT NULL, chat_id TEXT,
     prompt TEXT, status TEXT NOT NULL, error TEXT, result_mime TEXT,
     verified INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-    guest_ip TEXT, quota_date TEXT, quota_reserved INTEGER, video_job_id TEXT)`).run();
+    guest_ip TEXT, quota_date TEXT, quota_reserved INTEGER, video_job_id TEXT, retry_count INTEGER, byok INTEGER)`).run();
   if(!mediaJobColumnsReady.has(cfg.db)){
-    for(const col of ['guest_ip TEXT','quota_date TEXT','quota_reserved INTEGER','video_job_id TEXT']){
+    for(const col of ['guest_ip TEXT','quota_date TEXT','quota_reserved INTEGER','video_job_id TEXT','retry_count INTEGER','byok INTEGER']){
       try{await cfg.db.prepare(`ALTER TABLE media_jobs ADD COLUMN ${col}`).run();}
       catch{/* العمود موجود أصلًا */}
     }
@@ -9226,13 +9291,34 @@ async function settleMediaJobQuota(cfg,job){
     }catch{/* التنظيف اليومي يعيد المحاولة */}
   }
 }
-async function reconcileStaleMediaJob(cfg,job,now=Date.now()){
-  if(!job||(job.status!=='queued'&&job.status!=='running'))return job;
+async function reconcileStaleMediaJob(cfg,job,now=Date.now(),execCtx=null,request=null){
+  if(!job||(job.status!=='queued'&&job.status!=='running'&&job.status!=='queued_retry'))return job;
   const lastBeat=Number(job.updated_at)||Number(job.created_at)||0;
   if(now-lastBeat<=MEDIA_JOB_STALE_MS)return job;
   try{
+    // إحياء حقيقي: مهمة ميتة غير BYOK تُعاد جدولتها مرتين كحد أقصى
+    // وتُنفذ فورًا عند الاستطلاع؛ بلا وعد بلا مهمة حية.
+    if(!job.byok && Number(job.retry_count||0)<2){
+      const revived=await cfg.db.prepare(
+        "UPDATE media_jobs SET status='queued_retry', error=NULL, retry_count=COALESCE(retry_count,0)+1, updated_at=? WHERE id=? AND status IN ('queued','running','queued_retry') AND updated_at<?")
+        .bind(now,job.id,now-MEDIA_JOB_STALE_MS).run();
+      const rc=revived&&revived.meta?revived.meta.changes:null;
+      if(rc==null||rc>0){
+        const out={...job,status:'queued_retry',error:null,retry_count:Number(job.retry_count||0)+1,updated_at:now};
+        if(request&&execCtx&&typeof execCtx.waitUntil==='function'){
+          const req=new Request(new URL('/api/'+job.kind,request.url),{
+            method:'POST',headers:request.headers,
+            body:JSON.stringify({prompt:job.prompt||'',chatId:job.chat_id||null})});
+          mediaJobByRequest.set(req,job.id);
+          execCtx.waitUntil(runMediaJob(cfg,job.id,job.kind,req));
+        }
+        return out;
+      }
+      const fresh=await cfg.db.prepare('SELECT * FROM media_jobs WHERE id=?').bind(job.id).first();
+      return fresh||job;
+    }
     const moved=await cfg.db.prepare(
-      "UPDATE media_jobs SET status='error', error=?, updated_at=? WHERE id=? AND status IN ('queued','running') AND updated_at<?")
+      "UPDATE media_jobs SET status='error', error=?, updated_at=? WHERE id=? AND status IN ('queued','running','queued_retry') AND updated_at<?")
       .bind(MEDIA_JOB_STALE_ERROR,now,job.id,now-MEDIA_JOB_STALE_MS).run();
     const changes=moved&&moved.meta?moved.meta.changes:null;
     if(changes==null||changes>0){
@@ -9251,42 +9337,65 @@ async function runMediaJob(cfg, jobId, kind, request){
   const upd=async(status,extra={})=>{try{await cfg.db.prepare(
     'UPDATE media_jobs SET status=?, error=?, result_mime=?, verified=?, updated_at=? WHERE id=?')
     .bind(status,extra.error||null,extra.mime||null,extra.verified==null?null:(extra.verified?1:0),Date.now(),jobId).run();}catch{}};
-  // نبضة حياة طول ما المهمة شغالة، عشان تسوية الصامتة تميّز الميتة من البطيئة
   const heartbeat=setInterval(()=>{cfg.db.prepare(
-    "UPDATE media_jobs SET updated_at=? WHERE id=? AND status IN ('queued','running')")
+    "UPDATE media_jobs SET updated_at=? WHERE id=? AND status IN ('queued','running','queued_retry')")
     .bind(Date.now(),jobId).run().catch(()=>{});},MEDIA_JOB_HEARTBEAT_MS);
+  const delays=(cfg.env&&cfg.env.MEDIA_RETRY_DELAYS_MS)
+    ? String(cfg.env.MEDIA_RETRY_DELAYS_MS).split(',').map(Number).filter(n=>Number.isFinite(n)&&n>=0)
+    : [5000,15000];
+  const retryable=(status)=>!status||status===402||status===429||status>=500;
   try{
     await upd('running');
-    if(kind==='image'){
-      const res=await handleImage(cfg,request);
-      const data=await res.json().catch(()=>null);
-      if(res.ok&&data&&data.image&&data.image.dataUrl){
-        const m=data.image.dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
-        await storeBlob(cfg,'med:'+jobId,m?m[2]:data.image.dataUrl);
-        await upd('done',{mime:data.image.mimeType||(m&&m[1]),verified:data.verified});
-      } else await upd('error',{error:(data&&data.error)||'تعذّر إنشاء الصورة دلوقتي.'});
-      return;
-    }
-    const res=await handleVideo(cfg,request);
-    const data=await res.json().catch(()=>null);
-    if(!data||!data.jobId){await upd('error',{error:(data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي.'});return;}
-    try{await cfg.db.prepare('UPDATE media_jobs SET video_job_id=? WHERE id=?').bind(data.jobId,jobId).run();}catch{}
-    // نستطلع مزود الفيديو على السيرفر حتى يخلص، بلا اعتماد على العميل
-    for(let i=0;i<150;i++){
-      const st=await handleVideoStatus(cfg,new Request('https://aimo.local/api/video/status?id='+encodeURIComponent(data.jobId),{headers:request.headers}),new URL('https://aimo.local/api/video/status?id='+encodeURIComponent(data.jobId)));
-      const sd=await st.json().catch(()=>null);
-      if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){
-        const m=sd.video.dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
-        await storeBlob(cfg,'med:'+jobId,m?m[2]:sd.video.dataUrl);
-        if(sd.audio&&sd.audio.dataUrl)await storeBlob(cfg,'medaudio:'+jobId,JSON.stringify(sd.audio));
-        await upd('done',{mime:sd.video.mimeType||(m&&m[1])});
-        return;
+    let lastError='تعذّر إنشاء الوسائط دلوقتي.';
+    for(let attempt=0;attempt<=delays.length;attempt++){
+      if(attempt>0){
+        await upd('queued_retry');
+        await new Promise(r=>setTimeout(r,delays[attempt-1]));
+        await upd('running');
       }
-      if(sd&&sd.status==='error'){await upd('error',{error:sd.error||'تعذّر إنشاء الفيديو دلوقتي.'});return;}
-      await new Promise(r=>setTimeout(r,i<10?2000:5000));
+      const req=request.clone();
+      mediaJobByRequest.set(req,jobId);
+      if(kind==='image'){
+        const res=await handleImage(cfg,req);
+        const data=await res.json().catch(()=>null);
+        if(res.ok&&data&&data.image&&data.image.dataUrl){
+          const m=data.image.dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
+          await storeBlob(cfg,'med:'+jobId,m?m[2]:data.image.dataUrl);
+          await upd('done',{mime:data.image.mimeType||(m&&m[1]),verified:data.verified});
+          return;
+        }
+        lastError=(data&&data.error)||'تعذّر إنشاء الصورة دلوقتي.';
+        if(!retryable(res.status))break;
+        continue;
+      }
+      const res=await handleVideo(cfg,req);
+      const data=await res.json().catch(()=>null);
+      if(!data||!data.jobId){
+        lastError=(data&&data.error)||'تعذّر إنشاء الفيديو دلوقتي.';
+        if(!retryable(res.status))break;
+        continue;
+      }
+      try{await cfg.db.prepare('UPDATE media_jobs SET video_job_id=? WHERE id=?').bind(data.jobId,jobId).run();}catch{}
+      let videoError=null;
+      for(let i=0;i<150;i++){
+        const st=await handleVideoStatus(cfg,new Request('https://aimo.local/api/video/status?id='+encodeURIComponent(data.jobId),{headers:request.headers}),new URL('https://aimo.local/api/video/status?id='+encodeURIComponent(data.jobId)));
+        const sd=await st.json().catch(()=>null);
+        if(sd&&sd.status==='done'&&sd.video&&sd.video.dataUrl){
+          const m=sd.video.dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
+          await storeBlob(cfg,'med:'+jobId,m?m[2]:sd.video.dataUrl);
+          if(sd.audio&&sd.audio.dataUrl)await storeBlob(cfg,'medaudio:'+jobId,JSON.stringify(sd.audio));
+          await upd('done',{mime:sd.video.mimeType||(m&&m[1])});
+          return;
+        }
+        if(sd&&sd.status==='error'){videoError=sd.error||'تعذّر إنشاء الفيديو دلوقتي.';break;}
+        await new Promise(r=>setTimeout(r,i<10?2000:5000));
+      }
+      lastError=videoError||'الفيديو خد وقت طويل أوي.';
+      // خطأ وصف/محتوى لا يُعاد؛ الاستنفاد/العطل يُعاد بمهلة.
+      if(videoError&&/وصف|محتوى|مفتاحك/.test(videoError))break;
     }
-    await upd('error',{error:'الفيديو خد وقت طويل أوي، جرّب تاني.'});
-  }catch(e){await upd('error',{error:'تعذّر إنشاء الوسائط دلوقتي، جرّب تاني.'});}
+    await upd('error',{error:lastError});
+  }catch(e){await upd('error',{error:'تعذّر إنشاء الوسائط دلوقتي.'});}
   finally{clearInterval(heartbeat);}
 }
 async function handleMediaJobCreate(cfg,request,kind,execCtx){
@@ -9303,10 +9412,10 @@ async function handleMediaJobCreate(cfg,request,kind,execCtx){
   if(ctx.error)return ctx.error;
   const user=ctx.user;
   const jobId=crypto.randomUUID(); const now=Date.now();
-  await cfg.db.prepare(`INSERT INTO media_jobs (id,user_id,kind,chat_id,prompt,status,created_at,updated_at)
-    VALUES (?,?,?,?,?,'queued',?,?)`).bind(jobId,user?user.id:null,kind,
+  await cfg.db.prepare(`INSERT INTO media_jobs (id,user_id,kind,chat_id,prompt,status,created_at,updated_at,retry_count,byok)
+    VALUES (?,?,?,?,?,'queued',?,?,0,?)`).bind(jobId,user?user.id:null,kind,
     typeof body.chatId==='string'?body.chatId.slice(0,80):null,
-    ctx.prompt.slice(0,500),now,now).run();
+    ctx.prompt.slice(0,500),now,now,body&&body.byok?1:0).run();
   mediaJobByRequest.set(request,jobId);
   const task=runMediaJob(cfg,jobId,kind,request);
   if(execCtx&&typeof execCtx.waitUntil==='function')execCtx.waitUntil(task);
@@ -9314,18 +9423,18 @@ async function handleMediaJobCreate(cfg,request,kind,execCtx){
   return json(202,{jobId,kind,status:'queued',background:true,
     message:'طلبك شغال في الخلفية، تقدر تفتح دردشة جديدة أو تقفل النت وترجع تلاقي النتيجة.'});
 }
-async function handleMediaJobStatus(cfg,request,url){
+async function handleMediaJobStatus(cfg,request,url,execCtx){
   if(!(await ensureMediaJobs(cfg).catch(()=>false)))return json(404,{error:'المهمة مش موجودة.'});
   const user=await sessionUser(cfg,request).catch(()=>null);
   const id=url.searchParams.get('id')||'';
   let job=await cfg.db.prepare('SELECT * FROM media_jobs WHERE id=?').bind(id).first();
   if(!job||Date.now()-job.created_at>VIDEO_JOB_TTL_MS||(job.user_id&&(!user||user.id!==job.user_id)))
     return json(404,{status:'error',error:'المهمة مش موجودة أو انتهت.'});
-  job=await reconcileStaleMediaJob(cfg,job);
+  job=await reconcileStaleMediaJob(cfg,job,Date.now(),execCtx,request);
   const base={jobId:job.id,kind:job.kind,chatId:job.chat_id,prompt:job.prompt,
     status:job.status,elapsedSec:Math.floor((Date.now()-job.created_at)/1000)};
   if(job.status==='error')return json(200,{...base,error:job.error});
-  if(job.status!=='done')return json(200,{...base,progress:job.status==='queued'?5:50});
+  if(job.status!=='done')return json(200,{...base,progress:(job.status==='queued'||job.status==='queued_retry')?5:50});
   const data=await loadBlob(cfg,'med:'+job.id);
   if(!data)return json(200,{...base,status:'error',error:'النتيجة انتهت، اطلبها تاني.'});
   const mime=job.result_mime||(job.kind==='image'?'image/png':'video/mp4');
@@ -9336,7 +9445,7 @@ async function handleMediaJobStatus(cfg,request,url){
     if(raw){try{out.audio=JSON.parse(raw);out.hasAudio=true;}catch{}}}
   return json(200,out);
 }
-async function handleMediaJobsList(cfg,request,url){
+async function handleMediaJobsList(cfg,request,url,execCtx){
   if(!(await ensureMediaJobs(cfg).catch(()=>false)))return json(200,{jobs:[]});
   const user=await sessionUser(cfg,request).catch(()=>null);
   const chatId=url.searchParams.get('chatId')||'';
@@ -9352,7 +9461,7 @@ async function handleMediaJobsList(cfg,request,url){
     FROM media_jobs WHERE created_at>? AND ((?<>'' AND user_id=?)${idClause}) AND (?='' OR chat_id=?)
     ORDER BY created_at DESC LIMIT 20`).bind(...binds).all();
   const now=Date.now();
-  const jobs=await Promise.all((rows.results||[]).map(j=>reconcileStaleMediaJob(cfg,j,now)));
+  const jobs=await Promise.all((rows.results||[]).map(j=>reconcileStaleMediaJob(cfg,j,now,execCtx,request)));
   return json(200,{jobs:jobs.map(j=>({jobId:j.id,kind:j.kind,chatId:j.chat_id,prompt:j.prompt,status:j.status,error:j.error,createdAt:j.created_at}))});
 }
 
@@ -9420,11 +9529,11 @@ async function handleApi(cfg, request, url, execCtx) {
   }
   if (path === '/api/media/status') {
     if (method !== 'GET') return json(405, { error: 'استخدم GET.' });
-    return handleMediaJobStatus(cfg, request, url);
+    return handleMediaJobStatus(cfg, request, url, execCtx);
   }
   if (path === '/api/media/jobs') {
     if (method !== 'GET') return json(405, { error: 'استخدم GET.' });
-    return handleMediaJobsList(cfg, request, url);
+    return handleMediaJobsList(cfg, request, url, execCtx);
   }
   if (path === '/api/video/status') {
     if (method !== 'GET') return json(405, { error: 'استخدم GET.' });
@@ -9472,7 +9581,7 @@ export default {
     try {
       await ensureMediaJobs(cfg);
       const stale = await cfg.db.prepare(
-        "SELECT * FROM media_jobs WHERE status IN ('queued','running') AND updated_at<? LIMIT 50")
+        "SELECT * FROM media_jobs WHERE status IN ('queued','running','queued_retry') AND updated_at<? LIMIT 50")
         .bind(now - MEDIA_JOB_STALE_MS).all();
       for (const j of (stale.results || [])) await reconcileStaleMediaJob(cfg, j, now);
       // مهام انتهت بخطأ وعلامة حجزها باقية: العملية ماتت قبل ردّ الحد
