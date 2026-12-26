@@ -990,8 +990,15 @@ function languageGreetingReplyText(messages) {
   const code = detectLanguage(raw);
   if (!code || code === 'ar') return null;
   const low = raw.toLowerCase();
-  const greet = /(hello|hi|hey|bonjour|hola|olá|hallo|ciao|здравствуйте|добрий|cześć|merhaba|سلام|السلام|नमस्ते|হ্যালো|வணக்கம்|నమస్కారం|ഹലോ|你好|こんにちは|안녕하세요|halo|helo|สวัสดี|xin chào|kamusta|habari|sannu|bawo|salaam|ሰላም|שלום|γεια|salut|ahoj|hej|hei|szia|how are you|comment allez|como|wie geht|come stai|hoe gaat|как дела|як справи|jak się|nasılsın|apa kabar|khỏe không|unaendeleaje|lafiya|sidee tahay|מה שלומך|πώς είσαι|ce mai faci|jak se|hur mår|hvordan|mitä kuuluu|hogy vagy|สบายดี|كيف حالك|حال شما|آپ کیسے|कैसे हैं|কেমন আছেন|எப்படி|ఎలా ఉన్నారు|സുഖമാണോ|你怎么样|元気ですか|어떻게 지내세요|እንዴት ነህ)/.test(low);
-  return greet ? LANG_GREETINGS[code] : null;
+  const greet = /(hello|hi|hey|bonjour|hola|olá|hallo|ciao|здравствуйте|добрий|cześć|merhaba|سلام|السلام|नमस्ते|হ্যালো|வணக்கம்|నమస్కారం|ഹലോ|你好|こんにちは|안녕하세요|halo|helo|สวัสดี|xin chào|kamusta|habari|sannu|bawo|salaam|ሰላም|שלום|γεια|salut|ahoj|hej|hei|szia|how are you|comment allez|comment vas|como estás|como estas|como vai|como está|apa khabar|kumusta|kamusta ka|lafiya lau|bawo ni|como|wie geht|come stai|hoe gaat|как дела|як справи|jak się|nasılsın|apa kabar|khỏe không|unaendeleaje|lafiya|sidee tahay|מה שלומך|πώς είσαι|ce mai faci|jak se|hur mår|hvordan|mitä kuuluu|hogy vagy|สบายดี|كيف حالك|حال شما|آپ کیسے|कैसे हैं|কেমন আছেন|எப்படி|ఎలా ఉన్నారు|സുഖമാണോ|你怎么样|元気ですか|어떻게 지내세요|እንዴት ነህ)/.test(low);
+  if (!greet) return null;
+  // تحية + سؤال حقيقي («Bonjour, quelle est la capitale...») لا تُخطف
+  // برد التحية الجاهز؛ تمر للمزود. سؤال الحال وحده يفضل تحية.
+  const rest = low.replace(/(hello|hi|hey|bonjour|hola|olá|hallo|ciao|salut|how are you|comment allez-vous|comment vas-tu|como estás|como estas|como vai|wie geht es dir|wie geht's|come stai|hoe gaat het|apa kabar|apa khabar|kumusta|kamusta|lafiya|bawo ni)/g, ' ')
+    .replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const questionWord = /(^|[\s,¿?])(quelle|quel|quels|quelles|what|where|when|who|why|which|cuál|cual|qual|quais|was|wo|wann|wer|warum|capitale|capital|hauptstadt|combien|cuánto|quanto|wie viel)(?=[\s,?.!]|$)/.test(low);
+  if (questionWord && rest.split(' ').filter(Boolean).length >= 3) return null;
+  return LANG_GREETINGS[code];
 }
 const THANKS_PHRASES = ['thank you very much','merci beaucoup','muchas gracias','muito obrigado','vielen dank','grazie mille','hartelijk dank','большое спасибо','дуже дякую','bardzo dziękuję','çok teşekkür ederim','خیلی ممنون','بہت شکریہ','बहुत धन्यवाद','অনেক ধন্যবাদ','மிக்க நன்றி','చాలా ధన్యవాదాలు','വളരെ നന്ദി','非常感谢','ありがとうございます','대단히 감사합니다','terima kasih banyak','ขอบคุณมาก','cảm ơn rất nhiều','maraming salamat','asante sana','na gode sosai','ese pupo','አመሰግናለሁ','aad baad u mahadsan tahay','תודה רבה','ευχαριστώ πολύ','mulțumesc mult','moc děkuji','tack så mycket','tusen takk','mange tak','kiitos paljon','nagyon köszönöm'];
 function translationReplyText(messages) {
@@ -2510,6 +2517,9 @@ function moneyReplyText(messages) {
     if (eachMatch && revMonths && Number(eachMatch[1]) > 0
         && Number.isInteger(revMonths) && revMonths >= 1 && revMonths <= 600) {
       const eachRev = Number(eachMatch[1]);
+      // مقدم بالنسبة من غير سعر معروف («قسط 1500 سنتين ومقدم 10%
+      // إجمالي كام») ما يتجمعش 10 جنيه على الأقساط؛ يروح للموديل.
+      if (/(?:مقدم|دفعه اولي)\s*(?:ب|قدره|قدرها|نسبته|نسبتها)?\s*\d+(?:\.\d+)?\s*(?:%|في الميه|في المايه|بالميه|بالمايه)/.test(t)) return null;
       const downRevMatch = t.match(/(?:مقدم|دفعه اولي)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
       const downRev = downRevMatch ? Number(downRevMatch[1]) : 0;
       const totalRev = eachRev * revMonths + downRev;
@@ -2534,17 +2544,32 @@ function moneyReplyText(messages) {
     else if (/سنه واحده/.test(t)) months = 12;
     if (months === null) return null;
     if (!(price > 0 && Number.isInteger(months) && months >= 1 && months <= 600)) return null;
-    const downMatch = t.match(/(?:مقدم|دفعه اولي)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
-    const down = downMatch ? Number(downMatch[1]) : 0;
+    // مقدم بالنسبة («عربية بـ500000 مقدم 20% والباقي قسط على 36
+    // شهر») كان بيتقرأ مقدم 20 جنيه والباقي 499,980، ولو الفايدة
+    // مذكورة بعدها كانت بتخطف نسبة المقدم نفسها (فايدة 20٪ بدل
+    // 15٪). النسبة هنا من سعر الحاجة، ونسبة الفايدة هي اللي بعدها.
+    const downPctMatch = t.match(/(?:مقدم|دفعه اولي)\s*(?:ب|قدره|قدرها|نسبته|نسبتها)?\s*(\d+(?:\.\d+)?)\s*(?:%|في الميه|في المايه|بالميه|بالمايه)/);
+    const downPct = downPctMatch ? Number(downPctMatch[1]) : 0;
+    if (downPctMatch && !(downPct > 0 && downPct < 100)) return null;
+    const downMatch = downPctMatch ? null
+      : t.match(/(?:مقدم|دفعه اولي)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
+    const down = downPctMatch ? price * downPct / 100
+      : downMatch ? Number(downMatch[1]) : 0;
     if (down < 0 || down >= price) return null;
-    const interestPct = /(فايده|فائده|فوائد)/.test(t) && pcts.length ? pcts[0].v : 0;
+    const downPctAt = downPctMatch
+      ? downPctMatch.index + downPctMatch[0].indexOf(downPctMatch[1]) : -1;
+    const interestCandidates = pcts.filter((n) => n.at !== downPctAt);
+    const interestPct = /(فايده|فائده|فوائد)/.test(t) && interestCandidates.length
+      ? interestCandidates[0].v : 0;
     if (interestPct < 0 || interestPct > 500) return null;
     const rest = price - down;
     const interest = rest * interestPct / 100;
     const totalPay = rest + interest;
     const each = totalPay / months;
     const parts = [`حاضر يا حبيبي ♥️ سعر الحاجة ${M(price)}`];
-    if (down) parts.push(`المقدم ${M(down)} والباقي ${M(rest)}`);
+    if (down) parts.push(downPctMatch
+      ? `المقدم ${P(downPct)} يعني ${M(down)} والباقي ${M(rest)}`
+      : `المقدم ${M(down)} والباقي ${M(rest)}`);
     if (interestPct) parts.push(`الفايدة ${P(interestPct)} على الباقي يعني ${M(interest)}، وإجمالي اللي هيتدفع بعد المقدم ${M(totalPay)}`);
     parts.push(`القسط الشهري على ${fmtMoney(months)} شهر يبقى ${M(each)} كل شهر.`);
     return parts.join('، ');
@@ -2872,8 +2897,11 @@ function numBaseReplyText(messages) {
     const nameToBase = { 'الثنائي': 2, 'الثماني': 8, 'الست عشري': 16, 'العشري': 10 };
     if (fromM) fromBase = nameToBase[fromM[1]];
     else if (mentioned.length === 1 && mentioned[0].base !== 10 &&
-      (/(?:^|\s)ل(?:ل)?(?:النظام )?(?:ثنائي|ثماني|ست عشري)(?=\s|$)|الي (?:النظام )?(?:الثنائي|الثماني|الست عشري)/.test(t) ||
-       /\bto (?:binary|octal|hexadecimal|hex)\b/.test(src))) fromBase = 10; // «حول 255 لثنائي» هدف لا مصدر
+      (/(?:^|\s)ل(?:ل)?(?:(?:ال)?نظام )?(?:ال)?(?:ثنائي|ثماني|ست عشري)(?=\s|$)|الي (?:النظام )?(?:الثنائي|الثماني|الست عشري)/.test(t) ||
+       // «اكتب/عايز 25 في النظام الثنائي» هدف لا مصدر؛ «العدد 1010 في
+       // النظام الثنائي يعني كام عشري» نظامان مذكوران فلا تدخل هنا
+       /(?:اكتب|عايز|عاوز)\s+(?:العدد\s+)?-?\d+\s+(?:في النظام|بالنظام)\s+(?:ال)?(?:ثنائي|ثماني|ست عشري)/.test(t) ||
+       /\bto (?:binary|octal|hexadecimal|hex)\b/.test(src))) fromBase = 10; // «حول 255 لثنائي/للنظام الثنائي» هدف لا مصدر
     else if (mentioned.length) fromBase = mentioned[0].base;
     if (!fromBase) return null;
     const tokens = src.match(/-?[0-9a-f]+/g) || [];
@@ -3572,7 +3600,7 @@ function fuelReplyText(messages) {
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
   src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
   const t = normalizeAr(src).replace(/\u066b/g, '.');
-  const fuelWord = /(بنزين|سولار|ديزل|تفويله|تفويلة|استهلاك العربيه|استهلاك عربيت|استهلاك السياره|استهلاك سيارت|لتر لكل|كيلو لكل لتر|كيلو في اللتر|اللتر بيمشي|بيمشيني)/.test(t);
+  const fuelWord = /(بنزين|سولار|ديزل|تفويله|تفويلة|استهلاك العربيه|استهلاك عربيت|استهلاك السياره|استهلاك سيارت|لتر لكل|كيلو لكل لتر|كيلو في اللتر|كيلو باللتر|كيلو للتر|كيلو\s*\/\s*لتر|اللتر بيمشي|بيمشيني)/.test(t);
   if (!fuelWord) return null;
   // سعر حي أو صورة أو شراء عربية: ليس حسابًا، يروح للموديل/الصور
   if (/(سعر البنزين|سعر السولار).*(النهارده|اليوم|دلوقتي|الحالي|كام)/.test(t) &&
@@ -3587,15 +3615,15 @@ function fuelReplyText(messages) {
 
   // استهلاك معلن: لتر لكل 100 كم، أو كيلو لكل لتر
   let per100 = num(/(\d+(?:\.\d+)?)\s*لتر\s*(?:لكل|في|\/)\s*100/)
-    ?? num(/استهلاك[^0-9]{0,20}(\d+(?:\.\d+)?)/);
-  const kmPerLiter = num(/(\d+(?:\.\d+)?)\s*(?:كيلو|كم)\s*(?:في اللتر|لكل لتر|باللتر)/)
+    ?? num(/استهلاك[^0-9]{0,20}(\d+(?:\.\d+)?)(?!\d|\.\d)(?!\s*(?:كيلو|كم)\s*(?:في اللتر|لكل لتر|باللتر|للتر|\/\s*لتر))/);
+  const kmPerLiter = num(/(\d+(?:\.\d+)?)\s*(?:كيلو|كم)\s*(?:في اللتر|لكل لتر|باللتر|للتر|\/\s*لتر)/)
     ?? num(/اللتر\s*(?:بيعمل|يعمل|يمشي|بيمشي)\S*\s*(\d+(?:\.\d+)?)/);
   if (!sane(per100, 60) && sane(kmPerLiter, 60)) per100 = 100 / kmPerLiter;
   if (!sane(per100, 60)) per100 = null;
 
   // المسافة: أول رقم كيلو مش هو الـ100 بتاعة «لتر لكل 100 كيلو».
   let distance = null;
-  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:كيلو متر|كيلومتر|كيلو|كم)(?!\s*(?:في اللتر|لكل لتر))/g)) {
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:كيلو متر|كيلومتر|كيلو|كم)(?!\s*(?:في اللتر|لكل لتر|باللتر|للتر|\/\s*لتر))/g)) {
     const before = t.slice(Math.max(0, m.index - 14), m.index);
     if (Number(m[1]) === 100 && /(لكل|في|\/)\s*$/.test(before)) continue;
     if (/(بيمشيني|يمشيني|بيمشي|يمشي|بيعمل|يعمل)\s*$/.test(before)) continue; // كيلو لكل لتر مش مسافة
