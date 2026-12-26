@@ -6923,7 +6923,7 @@ function geminiParts(content) {
   }
   return parts;
 }
-function geminiChatBody(model, messages) {
+function geminiChatBody(model, messages, maxTokens) {
   const systemTexts = [];
   const contents = [];
   for (const m of messages) {
@@ -6939,7 +6939,7 @@ function geminiChatBody(model, messages) {
     else contents.push({ role, parts });
   }
   while (contents.length && contents[0].role === 'model') contents.shift();
-  const generationConfig = { temperature: 0.7, maxOutputTokens: 1200 };
+  const generationConfig = { temperature: 0.7, maxOutputTokens: maxTokens || 1200 };
   // إيقاف التفكير في flash لرد أسرع (ثوانٍ قليلة كما طلب صاحب التطبيق)
   if (model === 'gemini-2.5-flash') generationConfig.thinkingConfig = { thinkingBudget: 0 };
   return {
@@ -7533,7 +7533,9 @@ async function handleChatRaw(cfg, request, parsed) {
     return json(401, { error: 'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.' });
   }
   // تعليمات الهوية في بداية سياق النظام ونهايته معًا.
-  const messages = [cfg.identity, cfg.style, nowContextMessage(cfg, data && data.timezone, clientNowDate(data)), ...sanitized, cfg.identityReminder];
+  const voiceMode = !!(data && data.voice === true);
+  const voiceHint = { role: 'system', content: 'المستخدم في محادثة صوتية: رد قصير منطوق بجمل قصيرة واضحة، بلا قوائم طويلة أو رموز، وبلغة المستخدم.' };
+  const messages = [cfg.identity, cfg.style, nowContextMessage(cfg, data && data.timezone, clientNowDate(data)), ...(voiceMode ? [voiceHint, ...sanitized.slice(-8)] : sanitized), cfg.identityReminder];
   const byok = sanitizeByok(cfg, data && data.byok);
   if (byok && byok.invalid) {
     return json(400, { error: 'مفتاحك الخاص غير صالح. راجع المفتاح في الإعدادات.' });
@@ -7603,8 +7605,8 @@ async function handleChatRaw(cfg, request, parsed) {
               Authorization: `Bearer ${provider.apiKey}`,
             },
           body: JSON.stringify(gemini
-            ? geminiChatBody(provider.model, useMsgs)
-            : { model: provider.model, messages: useMsgs, temperature: 0.7, max_tokens: 1200 }),
+            ? geminiChatBody(provider.model, useMsgs, voiceMode ? 350 : 1200)
+            : { model: provider.model, messages: useMsgs, temperature: 0.7, max_tokens: voiceMode ? 350 : 1200 }),
           signal: controller.signal,
         });
       if (!upstream.ok) {
@@ -8833,15 +8835,20 @@ async function fishTts(cfg, text) {
   const { buffer, mimeType } = await fetchProviderBinary('https://api.fish.audio/v1/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.fishKey, model: 's3-pro' },
-    body: JSON.stringify({ text, reference_id: cfg.fishVoiceId, format: 'mp3', normalize: true, latency: 'normal' }),
-  }, 15000, 12 * 1024 * 1024);
+    body: JSON.stringify({ text, reference_id: cfg.fishVoiceId, format: 'mp3', normalize: true, latency: 'balanced' }),
+  }, 8000, 12 * 1024 * 1024);
   return { mimeType: mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg', data: bytesToBase64(buffer) };
 }
 async function generateNarrationAudio(cfg, apiKey, text) {
   const attempts = [];
+  // الصوت المستنسخ يبدأ أولًا بمهلة قصيرة، وبعد 2.5 ثانية تدخل البدائل
+  // الرجالية السباق حتى لا يعلّق تعليقُه كل رد. بلا سر: البدائل مباشرة.
+  let fishPromise = null;
   if (cfg.fishKey && cfg.fishVoiceId) {
-    try { return await fishTts(cfg, text); }
-    catch (e) { console.log('tts_route_failed', 'cloned', e && (e.status || e.name || 'error')); }
+    fishPromise = fishTts(cfg, text).catch((e) => {
+      console.log('tts_route_failed', 'cloned', e && (e.status || e.name || 'error'));
+      throw e;
+    });
   }
   if (cfg.openaiKey) attempts.push(() => openaiTts(cfg, text));
   if (cfg.pollinationsKey) attempts.push(() => pollinationsTts(cfg, text));
@@ -8856,7 +8863,18 @@ async function generateNarrationAudio(cfg, apiKey, text) {
       !cfg.fishKey && !cfg.openaiKey && !cfg.pollinationsKey) {
     throw Object.assign(new Error('tts_quota_cooldown'), { status: 429 });
   }
-  if (!attempts.length) throw Object.assign(new Error('tts_unavailable'), { status: 503 });
+  if (!attempts.length && !fishPromise) throw Object.assign(new Error('tts_unavailable'), { status: 503 });
+  if (fishPromise && !attempts.length) return fishPromise;
+  if (fishPromise) {
+    const delayed = new Promise((resolve) => setTimeout(resolve, 2500))
+      .then(() => Promise.any(attempts.map(run => run())));
+    try { return await Promise.any([fishPromise, delayed]); }
+    catch (e) {
+      const errors = (e && e.errors) || [];
+      throw errors[errors.length - 1] ||
+        Object.assign(new Error('tts_unavailable'), { status: 503 });
+    }
+  }
   if (attempts.length === 1) return attempts[0]();
   // سباق متوازٍ: أول صوت جاهز يكسب. التسلسل القديم كان قد يستهلك
   // مهلات النموذجين ثم البديل (~30 ثانية) فيسكت الهاتف تمامًا.
