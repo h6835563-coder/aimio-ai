@@ -52,7 +52,7 @@ function fakeDb(job, videoJob) {
           }
           if (/UPDATE media_jobs SET status='error'/.test(sql)) {
             const [error, now, id, cutoff] = this.binds;
-            if (db.job.id === id && ['queued', 'running'].includes(db.job.status) && db.job.updated_at < cutoff) {
+            if (db.job.id === id && ['queued', 'running', 'queued_retry'].includes(db.job.status) && db.job.updated_at < cutoff) {
               db.job = { ...db.job, status: 'error', error, updated_at: now };
               return { meta: { changes: 1 } };
             }
@@ -87,7 +87,7 @@ const cfgOf = (db) => ({ db, imageDailyLimit: 10, videoDailyLimit: 5, timeZone: 
 const base = (over) => ({
   id: 'job-xo-789', user_id: 'u1', kind: 'image', status: 'running',
   created_at: Date.now() - 600000, updated_at: Date.now() - 600000,
-  guest_ip: null, quota_date: '2026-12-26', quota_reserved: 1, video_job_id: null, ...over,
+  guest_ip: null, quota_date: '2026-12-26', quota_reserved: 1, video_job_id: null, retry_count: 2, ...over,
 });
 
 // 1) فشل مزود صورة مسجّل: رد واحد ومسح العلامة، والتسوية بعدها لا تردّ

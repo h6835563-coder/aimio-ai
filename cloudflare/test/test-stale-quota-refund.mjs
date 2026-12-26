@@ -27,7 +27,7 @@ function fakeDb(job, videoJob) {
         async run() {
           if (/UPDATE media_jobs SET status='error'/.test(sql)) {
             const [error, now, id, cutoff] = this.binds;
-            if (db.job.id === id && ['queued', 'running'].includes(db.job.status) && db.job.updated_at < cutoff) {
+            if (db.job.id === id && ['queued', 'running', 'queued_retry'].includes(db.job.status) && db.job.updated_at < cutoff) {
               db.job = { ...db.job, status: 'error', error, updated_at: now };
               return { meta: { changes: 1 } };
             }
@@ -64,7 +64,7 @@ const base = (over) => ({
   id: 'job-stale-456', user_id: 'u1', kind: 'image', chat_id: 'c1', prompt: 'قطة',
   status: 'running', error: null, result_mime: null, verified: null,
   created_at: Date.now() - 600000, updated_at: Date.now() - 600000,
-  guest_ip: null, quota_date: '2026-12-26', quota_reserved: 1, video_job_id: null, ...over,
+  guest_ip: null, quota_date: '2026-12-26', quota_reserved: 1, video_job_id: null, retry_count: 2, ...over,
 });
 
 // 1) صورة مسجّل ماتت بعد الخصم: خطأ + رد صور مرة واحدة بتاريخ الخصم

@@ -19,9 +19,17 @@ function fakeDb(job) {
         async first() { return /SELECT \* FROM media_jobs/.test(sql) ? { ...db.job } : null; },
         async all() { return { results: [{ ...db.job }] }; },
         async run() {
+          if (/status='queued_retry'/.test(sql)) {
+            const [now, id, cutoff] = this.binds;
+            if (db.job.id === id && ['queued', 'running', 'queued_retry'].includes(db.job.status) && db.job.updated_at < cutoff) {
+              db.job = { ...db.job, status: 'queued_retry', error: null, retry_count: (db.job.retry_count || 0) + 1, updated_at: now };
+              return { meta: { changes: 1 } };
+            }
+            return { meta: { changes: 0 } };
+          }
           if (/UPDATE media_jobs SET status='error'/.test(sql)) {
             const [error, now, id, cutoff] = this.binds;
-            if (db.job.id === id && ['queued', 'running'].includes(db.job.status) && db.job.updated_at < cutoff) {
+            if (db.job.id === id && ['queued', 'running', 'queued_retry'].includes(db.job.status) && db.job.updated_at < cutoff) {
               db.job = { ...db.job, status: 'error', error, updated_at: now };
               return { meta: { changes: 1 } };
             }
@@ -44,10 +52,13 @@ const base = (over) => ({
 {
   const db = fakeDb(base());
   const out = await reconcileStaleMediaJob({ db }, { ...db.job });
-  ok('مهمة صامتة تتحول لخطأ', out.status === 'error' && out.error === MEDIA_JOB_STALE_ERROR);
-  ok('الصف في القاعدة اتحدّث فعلًا', db.job.status === 'error');
-  // 2) استطلاع تاني بعدها: يفضل خطأ، لا انتقال مكرر
-  const again = await reconcileStaleMediaJob({ db }, { ...db.job });
+  ok('مهمة صامتة تُحيا لإعادة مجدولة', out.status === 'queued_retry' && out.retry_count === 1);
+  ok('الصف في القاعدة اتحدّث فعلًا', db.job.status === 'queued_retry');
+  // بعد استنفاد محاولات الإحياء: خطأ واضح نهائي
+  const db2 = fakeDb(base({ retry_count: 2 }));
+  const dead = await reconcileStaleMediaJob({ db: db2 }, { ...db2.job });
+  ok('بعد استنفاد الإحياء خطأ واضح', dead.status === 'error' && dead.error === MEDIA_JOB_STALE_ERROR);
+  const again = await reconcileStaleMediaJob({ db: db2 }, { ...db2.job });
   ok('لا انتقال مكرر بعد الخطأ', again.status === 'error' && again.error === MEDIA_JOB_STALE_ERROR);
 }
 
@@ -79,8 +90,8 @@ for (const status of ['done', 'error']) {
   const res = await worker.fetch(
     new Request('https://x.test/api/media/status?id=job-stale-123'), { DB: db });
   const data = await res.json();
-  ok('حالة المهمة الصامتة خطأ واضح عبر الواجهة',
-    res.status === 200 && data.status === 'error' && data.error === MEDIA_JOB_STALE_ERROR);
+  ok('حالة المهمة الصامتة إعادة مجدولة عبر الواجهة',
+    res.status === 200 && data.status === 'queued_retry');
 }
 
 // 7) عبر /api/media/status: الحية ترجع شغالة بتقدمها
