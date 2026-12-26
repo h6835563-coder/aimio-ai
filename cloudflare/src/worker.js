@@ -1901,6 +1901,14 @@ function ageReplyText(messages, now, timeZone) {
       const approx = today.y - by;
       return `لو اتولدت سنة ${by} يبقى عمرك حوالي ${approx} سنة يا حبيبي ♥️ (حسب عيد ميلادك السنة دي عدى ولا لسه). اكتب تاريخ ميلادك كامل زي 15/3/${by} وأحسب لك العمر باليوم.`;
     }
+    // سنة ميلاد برقمين: «مواليد 90» يعني 1990، و«مواليد 05» يعني 2005.
+    const shortYear = ageIntent && t.match(/(?:مواليد|اتولدت|مولود)(?:\s*سنه)?\s*'?(\d{2})(?!\d)/);
+    if (shortYear) {
+      const yy = Number(shortYear[1]);
+      const by = yy > today.y % 100 ? 1900 + yy : 2000 + yy;
+      const approx = today.y - by;
+      return `لو انت مواليد ${by} يبقى عمرك حوالي ${approx} سنة يا حبيبي ♥️ (حسب عيد ميلادك السنة دي عدى ولا لسه). ولو قصدك سنة تانية اكتبها كاملة زي 15/3/${by} وأحسب لك العمر باليوم.`;
+    }
     return null; // قصد بلا تاريخ: يروح للموديل يكمل معاه
   }
   if (!valid.length) {
@@ -2593,7 +2601,7 @@ function sizeReplyText(messages) {
   const t = normalizeAr(src).replace(/\u066b/g, '.');
   // لا خطف: سعر/شراء/طلب/صورة/هوية/صلاة/موضة/مقاسات غير ملابس وأحذية
   if (/(بكام|سعر|اسعار|اشتري|شراء|اطلب|اوردر|طلب منتج|عايز اطلب|صوره|صور|ارسم|فيديو|مين اللي عملك|مين عملك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|البس ايه|البس اي|يليق عليا|يليق على|موضه|شيك|ستايل|تنسيق الوان|خصم|تخفيض|عرض خاص|لينك|رابط الشراء|متوفر عندك|عندك مقاس|فيه مقاس|شاشه|موبايل|تلفزيون|خاتم|مقاس الورق|ورق a4|مقاس السرير|مقاس المرتبه)/.test(t)) return null;
-  const shoeWord = /(حذاء|جزمه|كوتشي|شوز|صندل|شبشب|سنيكر|بوت)/.test(t);
+  const shoeWord = /(حذاء|حذاي|جزمه|جزمت|كوتشي|شوز|صندل|شبشب|سنيكر|بوت)/.test(t);
   const clothesWord = /(ملابس|هدوم|تيشرت|تي شيرت|قميص|بنطلون|فستان|بلوزه|جاكيت|هودي|سويت شيرت|عبايه|جيبه|شورت|بدله|بلوفر|ترنج)/.test(t);
   const sizeWord = /(مقاس|مقاسات|سايز|size)/.test(t);
   const footWord = /(طول القدم|طول قدمي|قدمي طولها|رجلي طولها|طول رجلي|طول الرجل)/.test(t);
@@ -2658,8 +2666,12 @@ function sizeReplyText(messages) {
     return best && best.d <= tol ? best.row : null;
   };
 
-  // طول القدم بالسم أو البوصة لمقاس حذاء
-  if (footWord) {
+  // طول القدم بالسم أو البوصة لمقاس حذاء، ومنه «مقاس جزمتي 27 سم»
+  // فالرقم بالسم هنا طول قدم مش مقاس أوروبي.
+  const impliedFootCm = (shoeWord || sizeWord)
+    ? numNear(/(\d+(?:\.\d+)?)\s*(?:سم|سنتيمتر|cm)/) : null;
+  if (footWord || (impliedFootCm !== null && impliedFootCm >= 15 && impliedFootCm <= 33
+      && !chestWord && !waistWord && !clothesWord)) {
     let v = numNear(/(?:طول القدم|طول قدمي|قدمي طولها|رجلي طولها|طول رجلي|طول الرجل)\s*(?:هو|هي|يساوي)?\s*(\d+(?:\.\d+)?)/)
       ?? numNear(/(\d+(?:\.\d+)?)\s*(?:سم|سنتيمتر|بوصه|انش|inch|cm)/);
     if (v === null) return null;
@@ -2941,7 +2953,10 @@ function healthReplyText(messages) {
   const wantsIdeal = /(الوزن المثالي|وزن مثالي|وزني مثالي|الوزن الصحي|وزن صحي)/.test(t);
   const wantsCal = /(سعراتي|سعرات يوميه|احسب سعرات|محتاج كام سعر|محتاجه كام سعر|سعرات الثبات|حرق جسمي|معدل الحرق)/.test(t);
   const wantsLose = /(محتاج اخس كام|محتاجه اخس كام|اخس كام كيلو|انزل كام كيلو|ازود كام كيلو|محتاج ازود كام)/.test(t);
-  if (!wantsBmi && !wantsIdeal && !wantsCal && !wantsLose) return null;
+  const wantsWater = /(اشرب[^.]{0,25}ميه|شرب الميه|كام لتر ميه|ميه[^.]{0,20}في اليوم|احتياجي[^.]{0,15}ميه)/.test(t);
+  // «وزني 80 وطولي 175» أو «انا تخين ولا لا» مع الوزن والطول قصد صريح كفاية.
+  const implicitBmi = /(وزني|الوزن)/.test(t) && /(طولي|الطول)/.test(t);
+  if (!wantsBmi && !wantsIdeal && !wantsCal && !wantsLose && !wantsWater && !implicitBmi) return null;
   if (/(طفل|طفله|رضيع|ابني|بنتي|حامل|حمل)/.test(t)) return null; // حالات خاصة للموديل/الطبيب
 
   const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
@@ -2962,6 +2977,13 @@ function healthReplyText(messages) {
   const saneW = weight !== null && weight >= 25 && weight <= 400;
   const saneH = heightCm !== null && heightCm >= 100 && heightCm <= 250;
 
+  // شرب الميه حسب الوزن: تقدير عام 30 إلى 35 مللي لكل كيلو في اليوم.
+  if (wantsWater && !wantsBmi && !wantsIdeal && !wantsCal && !wantsLose) {
+    if (!saneW) return 'حاضر يا حبيبي ♥️ قولي وزنك بالكيلو وأحسب لك تشرب ميه قد إيه في اليوم. مثال: وزني 80 كيلو أشرب ميه قد إيه؟';
+    const loL = weight * 30 / 1000, hiL = weight * 35 / 1000;
+    const cups = Math.round((loL + hiL) / 2 / 0.25);
+    return `حاضر يا حبيبي ♥️ على وزن ${fmtMoney(weight)} كيلو، احتياجك التقريبي من الميه حوالي ${fmtMoney(Math.round(loL * 100) / 100)} لحد ${fmtMoney(Math.round(hiL * 100) / 100)} لتر في اليوم، يعني حوالي ${cups} كوباية (الكوباية 250 مللي) متوزعة على اليوم. في الحر أو مع الرياضة هتحتاج أكتر، وده تقدير عام؛ لو عندك مشكلة في الكلى أو القلب اسأل طبيبك عن الكمية المناسبة ليك.`;
+  }
   if (!saneW || !saneH) {
     const missing = !saneW && !saneH ? 'وزنك بالكيلو وطولك بالسم'
       : !saneW ? 'وزنك بالكيلو' : 'طولك بالسم';
@@ -3038,8 +3060,18 @@ function fuelReplyText(messages) {
   if (!sane(per100, 60) && sane(kmPerLiter, 60)) per100 = 100 / kmPerLiter;
   if (!sane(per100, 60)) per100 = null;
 
-  const distance = num(/(\d+(?:\.\d+)?)\s*(?:كيلو متر|كيلومتر|كيلو|كم)(?!\s*(?:في اللتر|لكل لتر))/)
-    ?? num(/(?:مشوار|مسافه|مسافة|طريق)\s*(?:حوالي|تقريبا)?\s*(\d+(?:\.\d+)?)/);
+  // المسافة: أول رقم كيلو مش هو الـ100 بتاعة «لتر لكل 100 كيلو».
+  let distance = null;
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:كيلو متر|كيلومتر|كيلو|كم)(?!\s*(?:في اللتر|لكل لتر))/g)) {
+    const before = t.slice(Math.max(0, m.index - 14), m.index);
+    if (Number(m[1]) === 100 && /(لكل|في|\/)\s*$/.test(before)) continue;
+    if (/(بيمشيني|يمشيني|بيمشي|يمشي|بيعمل|يعمل)\s*$/.test(before)) continue; // كيلو لكل لتر مش مسافة
+    distance = Number(m[1]);
+    break;
+  }
+  if (distance === null) {
+    distance = num(/(?:مشوار|مسافه|مسافة|طريق)\s*(?:حوالي|تقريبا)?\s*(\d+(?:\.\d+)?)/);
+  }
   const price = num(/(?:سعر اللتر|اللتر ب|لتر البنزين ب|لتر السولار ب)\s*(\d+(?:\.\d+)?)/);
   const tank = num(/(?:تانك|خزان)[^0-9]{0,15}(\d+(?:\.\d+)?)\s*لتر/)
     ?? num(/(\d+(?:\.\d+)?)\s*لتر\s*(?:تانك|خزان)/);
@@ -3154,6 +3186,29 @@ function travelReplyText(messages) {
   const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
   const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
   const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+
+  // حساب ساعة: «الساعة 3 دلوقتي بعد ساعتين ونص تبقى كام» و«قبلها بساعة».
+  const clockM = t.match(/الساعه\s*(\d{1,2})(?!\d)(?::(\d{2}))?\s*(الصبح|صباحا|الضهر|ظهرا|العصر|عصرا|المغرب|مغربا|مساء|بالليل|ليلا)?[^0-9]{0,20}?(بعدها|قبلها|بعد|قبل)\s*(?:ب)?\s*(.+)$/)
+    || t.match(/(بعدها|قبلها|بعد|قبل)\s*(?:ب)?\s*(.+?)\s+(?:من\s+)?الساعه\s*(\d{1,2})(?!\d)(?::(\d{2}))?\s*(الصبح|صباحا|الضهر|ظهرا|العصر|عصرا|المغرب|مغربا|مساء|بالليل|ليلا)?/);
+  if (clockM && /(تبقي كام|تبقى كام|هتبقي كام|هتبقى كام|كام الساعه|الساعه كام|يبقي كام|يبقى كام)/.test(t)) {
+    const rev = /^(بعد|قبل)/.test(clockM[1] || '');
+    const dir = (rev ? clockM[1] : clockM[4]).startsWith('بعد') ? 'بعد' : 'قبل';
+    const durTxt = rev ? clockM[2] : clockM[5];
+    let h = Number(rev ? clockM[3] : clockM[1]);
+    const mm = Number((rev ? clockM[4] : clockM[2]) || 0);
+    const per = (rev ? clockM[5] : clockM[3]) || '';
+    let dur = travelDurationMinutes(durTxt);
+    if (dur === null && /(^|\s)ساعه(\s|$)/.test(durTxt)) dur = 60; // «بعد ساعة»
+    if (h <= 23 && mm <= 59 && dur !== null && dur > 0 && dur <= 10080) {
+      if (h < 12 && /(الضهر|ظهرا|العصر|عصرا|المغرب|مغربا|مساء|بالليل|ليلا)/.test(per)) h += 12;
+      if (h === 12 && /(الصبح|صباحا)/.test(per)) h = 0;
+      const base = h * 60 + mm;
+      const total = base + (dir === 'بعد' ? dur : -dur);
+      const dayNote = total >= 1440 ? ' تاني يوم' : total < 0 ? ' اليوم اللي قبله' : '';
+      const wrapped = ((total % 1440) + 1440) % 1440;
+      return `حاضر يا حبيبي ♥️ الساعة ${travelFmtClock(base)} ${dir} ${travelFmtDuration(dur)} تبقى ${travelFmtClock(wrapped)}${dayNote}.`;
+    }
+  }
 
   const speed = num(/(?:بسرعه|سرعتي|سرعته|السرعه|سرعه)\s*(?:حوالي|تقريبا)?\s*(\d+(?:\.\d+)?)/)
     ?? num(/(\d+(?:\.\d+)?)\s*(?:كيلو|كم)\s*(?:في الساعه|\/ساعه|بالساعه)/)
@@ -3770,6 +3825,30 @@ function kitchenReplyText(messages) {
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
   const t = normalizeAr(src);
   const kitchenWord = /(كوب|اكواب|معلقه|معالق|ملعقه|ملاعق|فرن|وصفه|مقادير|مطبخ|كيكه|عجينه)/.test(t);
+  // تخفيف مركز بنسبة: «اخفف 1 لتر مركز بنسبة 1 الى 4» على أساس جزء
+  // مركز قصاد 4 أجزاء ميه، وبنقول الأساس صراحة لأن النسب بتتكتب بكذا معنى.
+  if (/(اخفف|تخفيف|مركز)/.test(t) && !/(اشتري|سعر|بكام|صوره|ارسم|مين اللي عملك)/.test(t)) {
+    const ratio = t.match(/(\d+(?:\.\d+)?)\s*(?:الى|الي|إلى|:)\s*(\d+(?:\.\d+)?)/);
+    const amtM = t.match(/(\d+(?:\.\d+)?)\s*(لتر|مللي|مل)(?![ء-ي])/);
+    const Fd = (v) => fmtMoney(Math.round(v * 100) / 100);
+    if (ratio && amtM) {
+      const a = Number(ratio[1]), b = Number(ratio[2]);
+      const amt = Number(amtM[1]), unit = amtM[2] === 'لتر' ? 'لتر' : 'مللي';
+      if (a > 0 && b > 0 && amt > 0 && amt <= 100000) {
+        if (/(عايز اعمل|عاوز اعمل|اعمل|محلول|اجمالي|الإجمالي|الاجمالي)/.test(t)
+            && t.indexOf(amtM[0]) < t.indexOf(ratio[0])
+            && /(محلول|اجمالي|الإجمالي|الاجمالي)/.test(t)) {
+          const conc = amt * a / (a + b), water = amt - conc;
+          return `حاضر، عشان تعمل ${Fd(amt)} ${unit} محلول بنسبة ${Fd(a)} الى ${Fd(b)} (جزء مركز قصاد ${Fd(b)} أجزاء ميه) حط ${Fd(conc)} ${unit} مركز و${Fd(water)} ${unit} ميه. واتبع تعليمات عبوة المنتج نفسه لو مكتوب عليها نسبة مختلفة.`;
+        }
+        const water = amt * b / a;
+        return `حاضر، تخفيف ${Fd(amt)} ${unit} مركز بنسبة ${Fd(a)} الى ${Fd(b)} على أساس جزء مركز قصاد ${Fd(b)} أجزاء ميه يعني تضيف ${Fd(water)} ${unit} ميه، ويبقى الإجمالي ${Fd(amt + water)} ${unit}. واتبع تعليمات عبوة المنتج نفسه لو مكتوب عليها نسبة مختلفة.`;
+      }
+    }
+    if (/(اخفف|تخفيف)/.test(t) && /(كام|قد ايه)/.test(t)) {
+      return 'حاضر، قولي عندك مركز قد إيه والنسبة المكتوبة عليه، وأحسب لك الميه على طول. مثال: اخفف 1 لتر مركز بنسبة 1 الى 4 يبقى ميه قد ايه؟';
+    }
+  }
   if (!kitchenWord) return null;
   // شراء/سعر/صورة/مطعم/صلاة/صانع: ليس حساب مطبخ
   if (/(اشتري|سعر|بكام|صوره|ارسم|مطعم|دليفري|صلاه|اذان|مين اللي عملك|زكاه|خصم)/.test(t)) return null;
@@ -8026,6 +8105,7 @@ function sanitizeImageOptions(o) {
   if (IMAGE_ASPECTS[o.aspect]) out.aspect = o.aspect;
   if (['add', 'remove', 'background', 'transparent', 'style', 'enhance', 'denoise', 'colorize', 'restore', 'crop', 'rotate', 'filter'].includes(o.editMode)) out.editMode = o.editMode;
   if (o.transparent === true) out.transparent = true;
+  if (o.iterative === true) out.iterative = true;
   return out;
 }
 function imageOptionsFromPrompt(prompt, options) {
@@ -8053,8 +8133,16 @@ function hasRequestedPerson(text) {
     .replace(new RegExp('(?:بدون|من غير|بلا|مش عايز|لا)\\s+' + person, 'g'), ' ');
   return new RegExp('\\b' + person + '\\b|' + person, 'i').test(t);
 }
+function identityLockText(style) {
+  const base = '. IDENTITY LOCK: this is a style transformation of the exact same subject and character from the reference/previous image. Preserve the same identity, face, age, hair style and color, skin tone, body, clothing and its colors, accessories, pose, expression, composition, camera angle and background layout. Change ONLY the rendering style to ' + style + '. Do not invent a different person, do not change gender, age, outfit or scene';
+  if (style === 'photoreal') return base + '. Result must look like a real photograph of that same character: no cartoon, no anime, no illustration, no CGI, no plastic skin';
+  if (style === 'anime') return base + '. Result must be Japanese anime of that same character: no photorealism, no 3D render, keep hair/clothes/accessory colors recognizable';
+  if (style === 'stickman') return base + '. Result must be a clean stickman of that same character: big round head, stick arms and legs, keep hair shape, clothing colors and accessories as simple color cues, same pose and scene, no photorealism, no detailed face';
+  return base;
+}
 function enrichImagePrompt(english, options) {
   let out = english;
+  const iterative = /نفس الموضوع والشخصية|same subject|same character|identity lock/i.test(out) || (options && options.iterative === true);
   const st=(options&&options.style)||'';
   if(!st||st==='photoreal'){
     const graphic=/\b(logo|icon|diagram|infographic|chart|poster|book cover)\b|شعار|لوجو|مخطط|انفوجرافيك/i.test(out);
@@ -8082,6 +8170,8 @@ function enrichImagePrompt(english, options) {
   if (options && options.editMode === 'denoise') out += '. Remove noise and grain, clean smooth result';
   if (options && options.editMode === 'colorize') out += '. Colorize this old photo with natural realistic colors';
   if (options && options.editMode === 'restore') out += '. Restore this damaged photo, repair scratches and fading';
+  if (options && options.editMode === 'style') out += identityLockText(st || 'photoreal');
+  else if (iterative) out += identityLockText(st || 'photoreal');
   return out;
 }
 function aspectDims(options, maxSide) {
@@ -8975,6 +9065,8 @@ function sanitizeVideoOptions(raw) {
       aspect: ['story', 'wide', 'square'].includes(r.aspect) ? r.aspect : null,
     };
   }
+    if (raw.iterative === true) out.iterative = true;
+  if (typeof raw.referenceCharacter === 'string') out.referenceCharacter = raw.referenceCharacter.slice(0, 300);
   return out;
 }
 function videoOptionsFromPrompt(prompt, given) {
@@ -9009,6 +9101,11 @@ function enrichVideoPrompt(prompt, options) {
   if (!o.genre || o.genre === 'realistic' || o.genre === 'cinematic') out += ', ultra photorealistic, real camera footage look, professional quality, ultra detailed, stable subject identity, no morphing, no flicker';
   if (o.genre === 'stickman') out += ', stick figure only with round head and stick arms and legs in every frame';
   if (o.genre === 'anime-film') out += ', consistent anime character design in every frame';
+  if (o.iterative === true || /نفس الموضوع والشخصية|same subject|same character/i.test(out)) {
+    const style = o.genre === 'stickman' ? 'stickman' : o.genre === 'anime-film' ? 'anime' : 'photoreal';
+    out += identityLockText(style) + '. TEMPORAL IDENTITY LOCK: the exact same character in every frame and shot, same face, hair, clothes and colors, no identity drift, no morphing into another person, no flicker, stable background and lighting continuity';
+  }
+  if (o.referenceCharacter && typeof o.referenceCharacter === 'string') out += ', character reference (keep exactly): ' + o.referenceCharacter.slice(0, 300);
   if (o.camera) out += ', camera: ' + o.camera.replace(/-/g, ' ');
   const f = o.features || [];
   if (f.includes('consistency')) out += ', keep the same main character design consistent in every shot';
@@ -9693,4 +9790,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
