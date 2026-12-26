@@ -1,6 +1,6 @@
-# AIMIO AI على Cloudflare Workers
+# AMXO AI على Cloudflare Workers
 
-نسخة مجانية برابط قصير دائم `https://aimio.<subdomain-حسابك>.workers.dev`
+نسخة مجانية برابط قصير دائم `https://ai.amxo.workers.dev`
 — بلا فترة تجربة تنتهي وبلا بطاقة ائتمان على الخطة المجانية.
 نفس واجهة `../public/` ونفس API نسخة Node (`/api/config`, `/api/me`,
 `/api/auth/google`, `/api/auth/logout`, `/api/state`, `/api/chat`,
@@ -10,7 +10,7 @@
 ## خطوات النشر (مرة واحدة)
 
 1. اعمل حساب Cloudflare مجاني، واختار **subdomain قصير** لحساب Workers
-   (هو الجزء اللي بعد `aimio.` في الرابط، فاختره قصيرًا من أول مرة).
+   (هو الجزء اللي بعد `ai.` في الرابط الحالي، فاختره قصيرًا من أول مرة).
 2. من مجلد `cloudflare/`:
    ```bash
    npm install
@@ -24,7 +24,7 @@
    npx wrangler d1 migrations apply aimio-db --remote
    ```
 4. حط `GOOGLE_CLIENT_ID` في `[vars]` داخل `wrangler.toml` (معرّف عام)،
-   وضيف رابط `https://aimio.<subdomain>.workers.dev` في
+   وضيف رابط `https://ai.amxo.workers.dev` في
    **Authorized JavaScript origins** لعميل OAuth عند جوجل.
 5. اضبط الأسرار (أسماؤها في `.dev.vars.example`، والقيم لا تدخل الكود أبدًا):
    ```bash
@@ -36,7 +36,7 @@
    ```bash
    npx wrangler deploy
    ```
-   هيطلع الرابط النهائي `https://aimio.<subdomain>.workers.dev`.
+   الرابط النهائي الحالي `https://ai.amxo.workers.dev`.
 
 للتجربة المحلية: انسخ `.dev.vars.example` إلى `.dev.vars` واملأ القيم، ثم
 `npx wrangler d1 migrations apply aimio-db --local` وبعدها `npm run dev`.

@@ -1,5 +1,5 @@
 # AMXO AI — Cloudflare Workers (مجاني، رابط workers.dev دائم بلا تجربة تنتهي)
-# الرابط النهائي: https://aimio.<subdomain-حسابك>.workers.dev
+# الرابط النهائي الحالي: https://ai.amxo.workers.dev
 # غيّر name لو عايز اسمًا أقصر/مختلفًا قبل أول نشر (الاسم جزء من الرابط).
 
 name = "aimio"
