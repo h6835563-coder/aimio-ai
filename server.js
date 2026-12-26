@@ -964,7 +964,9 @@ async function handleChat(req, res) {
     });
   }
   // تعليمات الهوية في بداية سياق النظام ونهايته معًا.
-  const messages = [IDENTITY_SYSTEM, DIALECT_SYSTEM, ...sanitized, IDENTITY_REMINDER];
+  const voiceMode = !!(data && data.voice === true);
+  const voiceHint = { role: 'system', content: 'المستخدم في محادثة صوتية: رد قصير منطوق بجمل قصيرة واضحة، بلا قوائم طويلة أو رموز، وبلغة المستخدم.' };
+  const messages = [IDENTITY_SYSTEM, DIALECT_SYSTEM, ...(voiceMode ? [voiceHint, ...sanitized.slice(-8)] : sanitized), IDENTITY_REMINDER];
   const byok = sanitizeByok(data && data.byok);
   if (byok && byok.invalid) {
     return sendJson(res, 400, { error: 'مفتاحك الخاص غير صالح. راجع المفتاح في الإعدادات.' });
@@ -1048,8 +1050,8 @@ async function handleChat(req, res) {
               Authorization: `Bearer ${provider.apiKey}`,
             },
           body: JSON.stringify(gemini
-            ? geminiChatBody(provider.model, messages)
-            : { model: provider.model, messages, temperature: 0.7, max_tokens: 1200 }),
+            ? geminiChatBody(provider.model, messages, voiceMode ? 350 : 1200)
+            : { model: provider.model, messages, temperature: 0.7, max_tokens: voiceMode ? 350 : 1200 }),
           signal: controller.signal,
         });
       if (!upstream.ok) {
