@@ -2,7 +2,7 @@
 /* AMXO PWA: هيكل التطبيق على الجهاز لفتح سريع، والنت دائمًا للمعلومات الحالية.
    الصفحة: شبكة أولًا (تحديث فوري) ثم نسخة الجهاز عند انقطاع النت.
    الأيقونات والمانيفست: نسخة الجهاز أولًا. بحث النت والـAPI: شبكة فقط بلا تخزين. */
-const CACHE = "aimo-pwa-v10";
+const CACHE = "aimo-pwa-v11";
 const SHELL = ["./", "index.html", "core.html", "manifest.webmanifest", "icon.png", "icon-192.png", "apple-touch-icon.png", "voice/greeting.mp3"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting()));
