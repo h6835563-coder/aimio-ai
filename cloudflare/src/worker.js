@@ -170,9 +170,12 @@ function config(env) {
       ? Math.min(Math.floor(timeoutRaw), 12000) : 12000,
     googleClientId: String(env.GOOGLE_CLIENT_ID || '').trim(),
     requireLogin: truthy(env.REQUIRE_LOGIN),
-    freeDailyLimit: envLimit(env, 'FREE_DAILY_LIMIT', 30, 10000),
-    imageDailyLimit: envLimit(env, 'FREE_IMAGE_DAILY_LIMIT', 10, 1000),
-    videoDailyLimit: envLimit(env, 'FREE_VIDEO_DAILY_LIMIT', 5, 1000),
+    // AMXO بلا حدود يومية من التطبيق: الدردشة والصور والفيديو للضيف
+    // والمسجّل بلا سقف يومي. null تعني بلا حد (وليس صفرًا).
+    unlimited: true,
+    freeDailyLimit: null,
+    imageDailyLimit: null,
+    videoDailyLimit: null,
     mediaOff,
     mediaEnabled: !mediaOff && (ownerImageReady || ownerVideoReady || Boolean(geminiImageModel) || Boolean(geminiVideoModel)),
     ownerImageReady,
@@ -348,10 +351,11 @@ function usageShape(cfg, row) {
   return {
     date: todayKey(cfg),
     used: count,
-    limit: cfg.freeDailyLimit,
-    remaining: Math.max(0, cfg.freeDailyLimit - count),
-    images: { used: images, limit: cfg.imageDailyLimit, remaining: Math.max(0, cfg.imageDailyLimit - images) },
-    videos: { used: videos, limit: cfg.videoDailyLimit, remaining: Math.max(0, cfg.videoDailyLimit - videos) },
+    unlimited: true,
+    limit: null,
+    remaining: null,
+    images: { used: images, unlimited: true, limit: null, remaining: null },
+    videos: { used: videos, unlimited: true, limit: null, remaining: null },
   };
 }
 async function getUsage(cfg, userId) {
@@ -361,16 +365,15 @@ async function getUsage(cfg, userId) {
     .bind(userId, todayKey(cfg)).first();
   return usageShape(cfg, row);
 }
-/* استهلاك ذرّي من حد يومي: يرجع true لو اتخصم، false لو الحد خلص. */
+/* عدّ الاستخدام للإحصاء فقط بلا أي سقف يومي: دائمًا ينجح. */
 async function consumeUsage(cfg, userId, field, limit) {
   const col = { count: 'count', images: 'images', videos: 'videos' }[field];
   if (!col) return false;
   const row = await cfg.db.prepare(
     `INSERT INTO usage (user_id, date, ${col}) VALUES (?, ?, 1)
      ON CONFLICT(user_id, date) DO UPDATE SET ${col} = ${col} + 1
-     WHERE usage.${col} < ?
      RETURNING ${col} AS value`)
-    .bind(userId, todayKey(cfg), limit).first();
+    .bind(userId, todayKey(cfg)).first();
   return Boolean(row);
 }
 async function refundUsage(cfg, userId, field, date) {
@@ -382,17 +385,15 @@ async function refundUsage(cfg, userId, field, date) {
       .bind(userId, date || todayKey(cfg)).run();
   } catch { /* الاسترداد لا يعطل الرد */ }
 }
-/* حدود وسائط الضيف لكل IP في اليوم (الضيف بلا حفظ لدردشاته، لكن حد
- * الوسائط لازم يتحسب حتى لا تُستنزف الحصة المجانية). */
+/* عدّ وسائط الضيف للإحصاء فقط بلا سقف يومي. */
 async function consumeGuestMedia(cfg, ip, field, limit) {
   const col = field === 'images' ? 'images' : 'videos';
   if (!cfg.db) return true;
   const row = await cfg.db.prepare(
     `INSERT INTO guest_usage (ip, date, ${col}) VALUES (?, ?, 1)
      ON CONFLICT(ip, date) DO UPDATE SET ${col} = ${col} + 1
-     WHERE guest_usage.${col} < ?
      RETURNING ${col} AS value`)
-    .bind(ip, todayKey(cfg), limit).first();
+    .bind(ip, todayKey(cfg)).first();
   return Boolean(row);
 }
 async function refundGuestMedia(cfg, ip, field, date) {
@@ -471,7 +472,7 @@ async function handleGoogleAuth(cfg, request) {
        picture = excluded.picture, last_login_at = excluded.last_login_at`)
     .bind(id, info.email, name, picture, now, now).run();
   const user = { id, email: info.email, name, picture };
-  return json(200, { user: publicUser(user), usage: await getUsage(cfg, id), freeDailyLimit: cfg.freeDailyLimit }, {
+  return json(200, { user: publicUser(user), usage: await getUsage(cfg, id), unlimited: true, freeDailyLimit: null }, {
     'Set-Cookie': sessionCookieHeader(request, await signSession(cfg, id), SESSION_MAX_AGE_SEC),
   });
 }
@@ -479,12 +480,13 @@ async function handleGoogleAuth(cfg, request) {
 async function handleMe(cfg, request) {
   const user = await sessionUser(cfg, request);
   if (!user) {
-    return json(200, { user: null, usage: null, freeDailyLimit: cfg.freeDailyLimit, requireLogin: cfg.requireLogin });
+    return json(200, { user: null, usage: null, unlimited: true, freeDailyLimit: null, requireLogin: cfg.requireLogin });
   }
   return json(200, {
     user: publicUser(user),
     usage: await getUsage(cfg, user.id),
-    freeDailyLimit: cfg.freeDailyLimit,
+    unlimited: true,
+    freeDailyLimit: null,
     requireLogin: cfg.requireLogin,
   });
 }
@@ -7302,17 +7304,10 @@ async function handleChatRaw(cfg, request, parsed) {
   if (byok && byok.invalid) {
     return json(400, { error: 'مفتاحك الخاص غير صالح. راجع المفتاح في الإعدادات.' });
   }
-  // الحد اليومي لكل حساب؛ BYOK لا يُحسب على حد صاحب التطبيق.
+  // بلا حد يومي: نعدّ الاستخدام للإحصاء فقط ولا نرفض أي رسالة بسببه.
   let consumedQuota = false;
   if (user && !byok && cfg.db) {
-    const ok = await consumeUsage(cfg, user.id, 'count', cfg.freeDailyLimit);
-    if (!ok) {
-      return json(429, {
-        error: `وصلت لحد رسايلك النهاردة (${cfg.freeDailyLimit} رسالة). حدك بيتجدد بكرة.`,
-        usage: await getUsage(cfg, user.id),
-      });
-    }
-    consumedQuota = true;
+    consumedQuota = await consumeUsage(cfg, user.id, 'count', null).catch(() => false);
   }
   const refund = async () => {
     if (consumedQuota && user) {
@@ -7625,17 +7620,17 @@ async function reserveMediaJobQuotaAtomic(cfg, ctx, field, limit) {
   const token = ctx.mediaJobId + ':' + crypto.randomUUID();
   const consumeStmt = ctx.user
     ? cfg.db.prepare(
-        `INSERT INTO usage (user_id, date, ${field}, last_quota_token) SELECT ?, ?, 1, ? WHERE ? > 0
+        `INSERT INTO usage (user_id, date, ${field}, last_quota_token) SELECT ?, ?, 1, ?
          ON CONFLICT(user_id, date) DO UPDATE SET ${field} = ${field} + 1,
            last_quota_token = excluded.last_quota_token
-         WHERE usage.${field} < ?`)
-        .bind(ctx.user.id, date, token, limit, limit)
+`)
+        .bind(ctx.user.id, date, token)
     : cfg.db.prepare(
-        `INSERT INTO guest_usage (ip, date, ${field}, last_quota_token) SELECT ?, ?, 1, ? WHERE ? > 0
+        `INSERT INTO guest_usage (ip, date, ${field}, last_quota_token) SELECT ?, ?, 1, ?
          ON CONFLICT(ip, date) DO UPDATE SET ${field} = ${field} + 1,
            last_quota_token = excluded.last_quota_token
-         WHERE guest_usage.${field} < ?`)
-        .bind(ctx.ip, date, token, limit, limit);
+`)
+        .bind(ctx.ip, date, token);
   const markStmt = ctx.user
     ? cfg.db.prepare(
         `UPDATE media_jobs SET quota_reserved = 1, quota_date = ?, guest_ip = NULL WHERE id = ?
@@ -7702,19 +7697,8 @@ async function reserveMediaQuota(cfg, ctx, kind) {
  * يبان طلب فوق الحد مقبولًا ثم يفشل بصمت في الخلفية. الخصم الفعلي
  * الذرّي يفضل في reserveMediaQuota وقت التنفيذ. */
 async function mediaQuotaExhausted(cfg, ctx, kind) {
-  if (ctx.byok || !cfg.db) return false;
-  const field = kind === 'image' ? 'images' : 'videos';
-  const limit = kind === 'image' ? cfg.imageDailyLimit : cfg.videoDailyLimit;
-  try {
-    if (ctx.user) {
-      const usage = await getUsage(cfg, ctx.user.id);
-      return Boolean(usage && usage[field] && usage[field].remaining <= 0);
-    }
-    const row = await cfg.db.prepare(
-      `SELECT ${field} AS value FROM guest_usage WHERE ip = ? AND date = ?`)
-      .bind(ctx.ip, todayKey(cfg)).first();
-    return Boolean(row && row.value >= limit);
-  } catch { return false; }
+  // بلا حدود يومية من التطبيق: لا تُرفض مهمة وسائط بسبب عدد اليوم.
+  return false;
 }
 
 function mediaProviderError(e, kind, byok, usage) {
@@ -8228,12 +8212,6 @@ async function handleImage(cfg, request) {
   // لا كاش صور إطلاقًا: الكاش بالوصف كان يرجّع صورة طلب سابق/محتوى غلط
   // بثقة. كل طلب توليد جديد ببذرة عشوائية جديدة.
   const quota = await reserveMediaQuota(cfg, ctx, 'image');
-  if (!quota.ok) {
-    return json(429, {
-      error: `وصلت لحد صورك النهاردة (${cfg.imageDailyLimit} صورة). حدك بيتجدد بكرة.`,
-      usage: await usageNow(),
-    });
-  }
   const apiKey = ctx.byok ? ctx.byok.apiKey : null;
   const imgOptions = imageOptionsFromPrompt(ctx.prompt, ctx.options);
   const englishPrompt = enrichImagePrompt(await translateMediaPrompt(cfg, ctx.prompt, 'image', apiKey), imgOptions);
@@ -8973,12 +8951,6 @@ async function handleVideo(cfg, request) {
   const guestIp = !ctx.user && !ctx.byok ? ctx.ip : null;
   const quotaDate = ctx.byok ? null : todayKey(cfg);
   const usageNow = async () => (ctx.user ? getUsage(cfg, ctx.user.id) : null);
-  if (!quota.ok) {
-    return json(429, {
-      error: `وصلت لحد فيديوهاتك النهاردة (${cfg.videoDailyLimit} فيديو). حدك بيتجدد بكرة.`,
-      usage: await usageNow(),
-    });
-  }
   const jobId = crypto.randomUUID();
   const now = Date.now();
   const narration = videoNarrationText(ctx.prompt);
@@ -9286,13 +9258,6 @@ async function handleMediaJobCreate(cfg,request,kind,execCtx){
   // التنفيذ الخلفي يعيد التحقق ويخصم مرة واحدة كما كان.
   const ctx=await parseMediaRequest(cfg,request.clone(),kind,{skipRateLimit:true});
   if(ctx.error)return ctx.error;
-  if(await mediaQuotaExhausted(cfg,ctx,kind)){
-    const limit=kind==='image'?cfg.imageDailyLimit:cfg.videoDailyLimit;
-    const label=kind==='image'?'صورك':'فيديوهاتك';
-    const unit=kind==='image'?'صورة':'فيديو';
-    return json(429,{error:`وصلت لحد ${label} النهاردة (${limit} ${unit}). حدك بيتجدد بكرة.`,
-      usage:ctx.user?await getUsage(cfg,ctx.user.id):null});
-  }
   const user=ctx.user;
   const jobId=crypto.randomUUID(); const now=Date.now();
   await cfg.db.prepare(`INSERT INTO media_jobs (id,user_id,kind,chat_id,prompt,status,created_at,updated_at)
@@ -9358,14 +9323,16 @@ function handleConfig(cfg) {
     providersConfigured: cfg.providers.length > 0,
     googleClientId: cfg.googleClientId || null,
     requireLogin: cfg.requireLogin,
-    freeDailyLimit: cfg.freeDailyLimit,
+    unlimited: true,
+    freeDailyLimit: null,
     byokEnabled: true,
     media: {
       enabled: cfg.mediaEnabled,
       imageReady: cfg.ownerImageReady,
       videoReady: cfg.ownerVideoReady,
-      imageDailyLimit: cfg.imageDailyLimit,
-      videoDailyLimit: cfg.videoDailyLimit,
+      unlimited: true,
+      imageDailyLimit: null,
+      videoDailyLimit: null,
       videoDurationSec: cfg.videoDurationSec,
       freeClassicImage: cfg.pollinationsEnabled && !cfg.pollinationsKey,
     },
