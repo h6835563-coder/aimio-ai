@@ -7391,45 +7391,71 @@ async function parseMediaRequest(cfg, request, kind, opts) {
   return { ip, user, prompt, byok, options, videoOptions, imageDataUrl, mediaJobId: mediaJobByRequest.get(request) || null };
 }
 
+/* ردّ حد مهمة وسائط مرة واحدة بالضبط: الرد ومسح علامة الحجز في
+ * معاملة واحدة (batch)، والرد مشروط بوجود العلامة، فلو فشل المزود
+ * وردّينا الحد ثم ماتت العملية قبل تسجيل خطأ المهمة لا تردّ تسوية
+ * الصامتة مرة تانية، ولو ماتت قبل الرد تفضل العلامة فيردّه التنظيف.
+ * بلا مهمة خلفية (طلب مباشر) الرد عادي كما كان. */
+async function refundMediaJobQuota(cfg, jobId, userId, guestIp, field, date) {
+  const col = field === 'images' ? 'images' : 'videos';
+  if (!jobId || !cfg.db) {
+    if (userId) await refundUsage(cfg, userId, field, date);
+    else await refundGuestMedia(cfg, guestIp, field, date);
+    return;
+  }
+  const refundStmt = userId
+    ? cfg.db.prepare(
+        `UPDATE usage SET ${col} = MAX(${col} - 1, 0) WHERE user_id = ? AND date = ?
+         AND EXISTS (SELECT 1 FROM media_jobs WHERE id = ? AND quota_reserved = 1)`)
+        .bind(userId, date || todayKey(cfg), jobId)
+    : cfg.db.prepare(
+        `UPDATE guest_usage SET ${col} = MAX(${col} - 1, 0) WHERE ip = ? AND date = ?
+         AND EXISTS (SELECT 1 FROM media_jobs WHERE id = ? AND quota_reserved = 1)`)
+        .bind(guestIp, date || todayKey(cfg), jobId);
+  await cfg.db.batch([
+    refundStmt,
+    cfg.db.prepare('UPDATE media_jobs SET quota_reserved = 0 WHERE id = ? AND quota_reserved = 1')
+      .bind(jobId),
+  ]);
+}
+
 /* حجز حصة وسائط قبل نداء المزود، مع استرداد عند الفشل. */
 async function reserveMediaQuota(cfg, ctx, kind) {
   const field = kind === 'image' ? 'images' : 'videos';
   const limit = kind === 'image' ? cfg.imageDailyLimit : cfg.videoDailyLimit;
   if (ctx.byok) return { ok: true, refund: async () => {} };
+  let marked = false;
   const markReserved = async () => {
     if (!ctx.mediaJobId || !cfg.db) return;
     try {
       await cfg.db.prepare(
         'UPDATE media_jobs SET quota_reserved = 1, quota_date = ?, guest_ip = ? WHERE id = ?')
         .bind(todayKey(cfg), ctx.user ? null : ctx.ip, ctx.mediaJobId).run();
+      marked = true;
     } catch { /* التسجيل لا يعطل الإنشاء */ }
+  };
+  const makeRefund = (userId, guestIp) => {
+    let refunded = false;
+    return async () => {
+      if (refunded) return;
+      refunded = true;
+      try {
+        // لو العلامة ما اتسجلتش أصلًا الرد العادي هو الصح، لأن الرد
+        // المشروط بالعلامة لن يجدها فيضيع الحد على صاحبه.
+        await refundMediaJobQuota(cfg, marked ? ctx.mediaJobId : null, userId, guestIp, field);
+      } catch { /* العلامة باقية: التنظيف اليومي يردّ الحد لاحقًا */ }
+    };
   };
   if (ctx.user && cfg.db) {
     const ok = await consumeUsage(cfg, ctx.user.id, field, limit);
     if (!ok) return { ok: false };
     await markReserved();
-    let refunded = false;
-    return {
-      ok: true,
-      refund: async () => {
-        if (refunded) return;
-        refunded = true;
-        await refundUsage(cfg, ctx.user.id, field);
-      },
-    };
+    return { ok: true, refund: makeRefund(ctx.user.id, null) };
   }
   const ok = await consumeGuestMedia(cfg, ctx.ip, field, limit);
   if (!ok) return { ok: false };
   await markReserved();
-  let refunded = false;
-  return {
-    ok: true,
-    refund: async () => {
-      if (refunded) return;
-      refunded = true;
-      await refundGuestMedia(cfg, ctx.ip, field);
-    },
-  };
+  return { ok: true, refund: makeRefund(null, ctx.ip) };
 }
 
 /* فحص حد الوسائط اليومي بلا خصم: يُستخدم قبل قبول مهمة خلفية حتى لا
@@ -8827,6 +8853,31 @@ async function ensureMediaJobs(cfg){
  * بدل ما تفضل «شغالة» والعميل يستطلعها نص ساعة. الانتقال ذرّي بشرط
  * الحالة ووقت آخر نبضة، فاستطلاعان متزامنان لا يحوّلانها مرتين،
  * ومهمة حية بتنبض كل MEDIA_JOB_HEARTBEAT_MS لا تُلمس. */
+/* تسوية حد مهمة منتهية بخطأ وعلامة حجزها لسه موجودة: تردّ الحد مرة
+ * واحدة بالضبط، إلا لو وظيفة الفيديو الداخلية انتهت أصلًا (الرد حصل
+ * هناك أو الفيديو اتعمل) فتمسح العلامة بس بلا رد مزدوج. */
+async function settleMediaJobQuota(cfg,job){
+  if(!job||!job.quota_reserved||!cfg.db)return;
+  let mayRefund=true;
+  if(job.kind==='video'&&job.video_job_id){
+    try{
+      const vm=await cfg.db.prepare(
+        "UPDATE video_jobs SET status='error', error=? WHERE id=? AND status NOT IN ('error','done')")
+        .bind(MEDIA_JOB_STALE_ERROR,job.video_job_id).run();
+      const vc=vm&&vm.meta?vm.meta.changes:null;
+      if(vc!=null&&vc===0)mayRefund=false;
+    }catch{/* جدول وظائف الفيديو غير موجود: نردّ عادي */}
+  }
+  if(mayRefund){
+    const field=job.kind==='image'?'images':'videos';
+    await refundMediaJobQuota(cfg,job.id,job.user_id||null,job.guest_ip||null,field,job.quota_date);
+  }else{
+    try{
+      await cfg.db.prepare('UPDATE media_jobs SET quota_reserved=0 WHERE id=? AND quota_reserved=1')
+        .bind(job.id).run();
+    }catch{/* التنظيف اليومي يعيد المحاولة */}
+  }
+}
 async function reconcileStaleMediaJob(cfg,job,now=Date.now()){
   if(!job||(job.status!=='queued'&&job.status!=='running'))return job;
   const lastBeat=Number(job.updated_at)||Number(job.created_at)||0;
@@ -8837,28 +8888,10 @@ async function reconcileStaleMediaJob(cfg,job,now=Date.now()){
       .bind(MEDIA_JOB_STALE_ERROR,now,job.id,now-MEDIA_JOB_STALE_MS).run();
     const changes=moved&&moved.meta?moved.meta.changes:null;
     if(changes==null||changes>0){
-      // اللي كسب الانتقال الذرّي وحده يردّ حد اليوم لو كان اتخصم فعلًا
-      // (quota_reserved مسجل لحظة الخصم)، فلا رد مكرر ولا حد غير مستحق.
-      if(job.quota_reserved){
-        let mayRefund=true;
-        if(job.kind==='video'&&job.video_job_id){
-          // وظيفة الفيديو الداخلية تردّ الحصة بنفسها عند خطأ المزود:
-          // نحوّلها لخطأ ذرّيًا أولًا، ولو كانت منتهية أصلًا فالرد حصل
-          // هناك أو الفيديو اتعمل فعلًا، فلا نردّ مرة تانية.
-          try{
-            const vm=await cfg.db.prepare(
-              "UPDATE video_jobs SET status='error', error=? WHERE id=? AND status NOT IN ('error','done')")
-              .bind(MEDIA_JOB_STALE_ERROR,job.video_job_id).run();
-            const vc=vm&&vm.meta?vm.meta.changes:null;
-            if(vc!=null&&vc===0)mayRefund=false;
-          }catch{/* جدول وظائف الفيديو غير موجود: نردّ عادي */}
-        }
-        if(mayRefund){
-          const field=job.kind==='image'?'images':'videos';
-          if(job.user_id)await refundUsage(cfg,job.user_id,field,job.quota_date);
-          else if(job.guest_ip)await refundGuestMedia(cfg,job.guest_ip,field,job.quota_date);
-        }
-      }
+      // اللي كسب الانتقال الذرّي وحده يسوّي حد اليوم لو كان اتخصم
+      // فعلًا (quota_reserved مسجل لحظة الخصم)، والتسوية نفسها مشروطة
+      // بالعلامة ومسحها مع الرد في معاملة واحدة، فلا رد مكرر أبدًا.
+      await settleMediaJobQuota(cfg,job);
       return {...job,status:'error',error:MEDIA_JOB_STALE_ERROR,updated_at:now};
     }
     // استطلاع تاني سبقنا: نقرا الحالة الحقيقية بدل ما نرجّع قديمة
@@ -9099,6 +9132,12 @@ export default {
         "SELECT * FROM media_jobs WHERE status IN ('queued','running') AND updated_at<? LIMIT 50")
         .bind(now - MEDIA_JOB_STALE_MS).all();
       for (const j of (stale.results || [])) await reconcileStaleMediaJob(cfg, j, now);
+      // مهام انتهت بخطأ وعلامة حجزها باقية: العملية ماتت قبل ردّ الحد
+      // أو فشل الرد وقتها، فنسوّيها هنا مرة واحدة بالضبط بدل ضياع الحد.
+      const unsettled = await cfg.db.prepare(
+        "SELECT * FROM media_jobs WHERE status='error' AND quota_reserved=1 AND updated_at<? LIMIT 50")
+        .bind(now - MEDIA_JOB_STALE_MS).all();
+      for (const j of (unsettled.results || [])) await settleMediaJobQuota(cfg, j);
     } catch { /* التنظيف لا يعطل شيئًا */ }
     const statements = [
       cfg.db.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(oldWindow),
@@ -9128,4 +9167,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, refundMediaJobQuota, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
