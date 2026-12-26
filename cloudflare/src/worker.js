@@ -162,7 +162,7 @@ function config(env) {
     },
     style: {
       role: 'system',
-      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية واللهجة المصرية، ورد بلغة المستخدم وبالمصري الدافئ غالبًا مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، ومجالات متخصصة داخلية)؛ إذا سُئلت عن عدد مساعديك فقل فقط إنك AMXO، مساعد واحد، ولا تذكر أي رقم أو عدد للمجالات الداخلية أبدًا. أنت تقدر تنشئ صورًا وفيديوهات فعلًا لما يطلب المستخدم بالكلام، فلا تنفِ ذلك أبدًا ولا تقل إن إمكانياتك نصوص فقط. استخدم Markdown خفيفًا عند الحاجة فقط.',
+      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية وجميع اللهجات العربية (المصري والخليجي والشامي والمغاربي والعراقي والسوداني واليمني والليبي والجزائري والتونسي والموريتاني وغيرها)، ورد بلهجة المستخدم نفسها قدر الإمكان؛ والمصري الدافئ هو الافتراضي فقط لو اللهجة مش واضحة. انتبه للنفي بكل صيغه (مش/ما...ش/لا/ما بدي/ما أبغى/ما بغيتش) فلا تنشئ صورة أو فيديو منفيًا، وافهم كلمات مثل باجر وغدوة والحين وهسي وتوا وهلق وبزونة وكديسة من سياقها مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، ومجالات متخصصة داخلية)؛ إذا سُئلت عن عدد مساعديك فقل فقط إنك AMXO، مساعد واحد، ولا تذكر أي رقم أو عدد للمجالات الداخلية أبدًا. أنت تقدر تنشئ صورًا وفيديوهات فعلًا لما يطلب المستخدم بالكلام، فلا تنفِ ذلك أبدًا ولا تقل إن إمكانياتك نصوص فقط. استخدم Markdown خفيفًا عند الحاجة فقط.',
     },
     providers: buildProviders(env),
     pollinationsIntervalMs: (() => { const v = Number(env.POLLINATIONS_INTERVAL_MS); return Number.isFinite(v) && v >= 0 ? Math.floor(v) : POLLINATIONS_INTERVAL_MS; })(),
@@ -611,6 +611,7 @@ function greetingReplyText(messages) {
   if (new RegExp(`^(?:صباح الخير|صباح النور|صباح الفل|صباح الورد)${name}(?: عامل ايه| اخبارك ايه)?$`).test(t)) return 'صباح النور حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
   if (new RegExp(`^(?:مساء الخير|مساء النور|مساء الفل|مساء الورد)${name}(?: عامل ايه| اخبارك ايه)?$`).test(t)) return 'مساء النور حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
   if (new RegExp(`^(?:اهلا وسهلا|اهلا|هلا|مرحبا|هاي|سلام|ازيك|ازياك|عامل ايه|عامله ايه|اخبارك ايه|اخبارك|hello|hi|hey)${name}(?: عامل ايه| اخبارك ايه| عاملين ايه)?$`).test(t)) return 'أهلًا بيك حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (/^(?:شلونك|شخبارك|شلونك شخبارك|شحالك|اشحالك|كيف حالك|كيفك|شو الاخبار|شنو خبارك|شن حالك|شنوه احوالك|واش راك|لاباس|لاباس شنو خبارك|كيفك يا زول|شو حالك|كيفك شو الاخبار|كيفك شو اخبارك|شلونك شو اخبارك)(?: يا (?:امكسو|amxo))?$/.test(t)) return 'هلا بيك، أنا تمام الحمد لله. إنت شلونك؟ وش تحب نبدأ فيه؟';
   if (new RegExp(`^(?:شكرا|متشكر|تسلم|تسلم ايدك|ربنا يخليك|thanks|thank you)(?: جدا| اوي| كتير| ليك| لك)*${name}$`).test(t)) return 'العفو حبيبي ♥️ أنا في خدمتك دايمًا.';
   if (/^(?:مع السلامه|باي|bye|goodbye|اشوفك بعدين|سلامات)$/.test(t)) return 'مع السلامة حبيبي ♥️ أنا هنا وقت ما تحتاجني.';
   return null;
@@ -690,6 +691,12 @@ function isCreatorQuestion(messages) {
     /(?:من|مين) (?:اللي |يلي )?(?:عمل|صنع|طور|انشا|برمج|صمم)(?:ك| التطبيق| aimo| ايمو| amxo| امكسو| aimio| ايميو)(?: يا (?:amxo|امكسو))?$/,
     /(?:عملك|صنعك|طورك|انشاك|برمجك|صممك) (?:مين|من)(?: يا (?:amxo|امكسو))?$/,
     /who are you(?: |$)/, /what(?:'s| is) your name(?: |$)/
+  );
+  patterns.push(
+    /^(?:منو|شكون|مين|من) (?:سواك|سويك|عملك|صنعك|طورك|انشاك|برمجك|صممك|خلقك)(?: يا (?:amxo|امكسو))?$/,
+    /^(?:شكون|منو) انت(?: يا (?:amxo|امكسو))?$/, /^(?:انت|انتي) (?:شكون|منو)(?: يا (?:amxo|امكسو))?$/,
+    /^(?:شنو|شو|واش|ايش|شن) اسمك(?: يا (?:amxo|امكسو))?$/,
+    /^(?:عرفنا بنفسك|عرفني عليك|كلمنا عن نفسك)(?: يا (?:amxo|امكسو))?$/
   );
   return patterns.some((re) => re.test(t));
 }
@@ -861,6 +868,38 @@ function attachedBlockText(messages) {
   const m = full.match(/\n\n\[نص مرفق\]\n([\s\S]*?)(?=\n\n\[سياق موثوق|\n\n\(فكّر بعمق|$)/);
   return m ? m[1].trim() : '';
 }
+
+/* فهم اللهجات العربية: نية الوسائط والنفي والشرح البسيط بكل الصيغ
+ * الشائعة، حتى لا يعتمد الفهم على المصري وحده. الإنشاء الفعلي في
+ * الواجهة، وهنا نمنع الخطف ونرد على النفي/الشرح بلا موضوع فورًا. */
+const DIALECT_WANT = '(?:عايز|عاوز|ابغى|ابي|ابا|بدي|بغيت|اريد|داير|اشتي|نبي|حبيت|نحب|نبغي|ودي|ابغي)';
+const DIALECT_MAKE = '(?:اعمل|اصنع|انشئ|انشاء|ارسم|سوي|سو|دير|عدل|اعملها|سويها|سوها|ديرها|خليها|خليه)';
+function dialectMediaIntentText(messages) {
+  const t = normalizeAr(stripInjectedSuffix(lastUserText(messages)));
+  if (!t || t.length > 180) return null;
+  const media = /(صوره|صور|فيديو|فيديوهات|مقطع)/.test(t);
+  const negated = new RegExp(`(?:مش|ما|لا|بلاش|مو)\\s*(?:${DIALECT_WANT}|${DIALECT_MAKE}|تعمل|تسوي|تدير|تعدل)?\\s*(?:ش)?[^.]{0,18}(?:صوره|فيديو|مقطع)|(?:متعملش|ما تعملش|ما تسويش|ما تديرش|لا تعمل|لا تسوي|لا تعدل|ما بديش|ما بغيتش|ما اشتيش|ما نبيش|ما حبيتش|ما نحبش|ما نبغي|ما ابغى|ما ابي|ما ابا|ما اريد|ما داير|ما بدي)`).test(t);
+  if (media && negated) return 'negated_media';
+  if (new RegExp(`^(?:خليها|خليه|سوها|سويها|ديرها|اعملها|عدلها|حولها|غيرها|بدلها)\\s+(?:واقعيه|واقعي|انمي|ستيك ?مان|كرتون)`).test(t)) return 'iterative_media';
+  if (media && new RegExp(`(?:${DIALECT_WANT}|${DIALECT_MAKE}|هات|جيب|وريني)`).test(t)) return /فيديو|مقطع/.test(t) ? 'create_video' : 'create_image';
+  return null;
+}
+function dialectReplyText(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages));
+  const t = normalizeAr(raw);
+  if (!t || t.length > 180) return null;
+  const intent = dialectMediaIntentText(messages);
+  if (intent === 'negated_media') {
+    if (/(اشرح|شرح|فسر)/.test(t)) return 'تمام، ما راح أنشئ فيديو ولا صورة. قولي وش تبغى أشرح لك بالضبط وأشرحه لك نصيًا.';
+    return 'تمام، فهمت عليك: ما راح أنشئ صورة ولا فيديو. قولي وش تبغى بدالها وأنا أساعدك.';
+  }
+  // شرح بسيط بلا موضوع: نسأل عن الموضوع بلهجة قريبة بدل اختراع شرح.
+  if (new RegExp(`^(?:${DIALECT_WANT}\\s+)?(?:شرح|اشرحلي|اشرح لي|فسرلي|وضحلي)\\s+(?:بسيط+|سهل|ساهل|مبسط)(?: بس)?$`).test(t)
+      || /^(?:اشرح|فسر|وضح)\s+(?:ببساطه|بشكل بسيط|بشكل سهل)$/.test(t)) {
+    return 'حاضر، أشرح لك ببساطة. بس قولي: وش الموضوع اللي تبغى أشرحه؟';
+  }
+  return null;
+}
 const ASSISTANTS_TOTAL_FORMULA = 'ℵ0 (لا نهائي قابل للعد)'; // countably infinite layer N (aleph-0) absorbs finite 5R+G+pre-Graham
 function assistantsReplyText(messages) {
   const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0]
@@ -869,7 +908,7 @@ function assistantsReplyText(messages) {
   if (!t || t.length > 120) return null;
   // كل الصيغ: «كام مساعد عندك» كانت بتفلت للموديل فيخترع 300 (بلاغ حي 2026-12-25)
   if (/(في الشركه|في الفريق|في المدرسه|في المكتب|في المستشفي|في النادي|في الشغل|في العمل)/.test(t)) return null;
-  if (!/(كم|كام) (عدد|عد) (المساعدين|مساعدينك|مساعداتك)|(عدد|عد) (المساعدين|مساعدينك) (لديك|عندك|كام|كم|ايه)|(عندك|لديك) (كام|كم) مساعد|(كم|كام) مساعد (لديك|عندك|معاك)|(كام|كم) (عندك|لديك) مساعد|(مساعدينك|المساعدين) (كم|كام|عددهم كام|عددهم كم|عددهم ايه)|عندك مساعدين (كام|كم)|(عندك|لديك) مساعدين قد ايه|قد ايه مساعد (عندك|لديك)|(كم|كام) واحد مساعد (عندك|لديك)|(كم|كام) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have|انت (?:كام|كم) واحد|(?:فيه|في|عندك|جواك) (?:كام|كم) مساعد جواك|(?:كام|كم) مساعد جواك|(?:كام|كم) (?:اداه|أداة|ادوات) عندك|عندك (?:كام|كم) (?:اداه|ادوات)|انت مساعد واحد ولا (?:كتير|كثير|اكتر)|مساعد واحد ولا (?:كتير|كثير)|(?:انت|انتي|انتو|انتوا|هو انت|هي انتي) (?:عباره عن )?(?:كام|كم) (?:مساعد|مساعده|مساعدين|واحد)|(?:كام|كم) (?:مساعد|مساعده) انت|عددك (?:كام|كم|ايه)|انت واحد ولا (?:كذا|اكتر|كتير|كثير)|(?:في |فيه )?(?:كام|كم) نسخه منك|are you one assistant or many|how many of you/.test(t)) return null;
+  if (!/(كم|كام) (عدد|عد) (المساعدين|مساعدينك|مساعداتك)|(عدد|عد) (المساعدين|مساعدينك) (لديك|عندك|كام|كم|ايه)|(عندك|لديك) (كام|كم) مساعد|(كم|كام) مساعد (لديك|عندك|معاك)|(كام|كم) (عندك|لديك) مساعد|(مساعدينك|المساعدين) (كم|كام|عددهم كام|عددهم كم|عددهم ايه)|عندك مساعدين (كام|كم)|(عندك|لديك) مساعدين قد ايه|قد ايه مساعد (عندك|لديك)|(كم|كام) واحد مساعد (عندك|لديك)|(كم|كام) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have|انت (?:كام|كم) واحد|(?:فيه|في|عندك|جواك) (?:كام|كم) مساعد جواك|(?:كام|كم) مساعد جواك|(?:كام|كم) (?:اداه|أداة|ادوات) عندك|عندك (?:كام|كم) (?:اداه|ادوات)|انت مساعد واحد ولا (?:كتير|كثير|اكتر)|مساعد واحد ولا (?:كتير|كثير)|(?:انت|انتي|انتو|انتوا|هو انت|هي انتي) (?:عباره عن )?(?:كام|كم) (?:مساعد|مساعده|مساعدين|واحد)|(?:كام|كم) (?:مساعد|مساعده) انت|عددك (?:كام|كم|ايه)|انت واحد ولا (?:كذا|اكتر|كتير|كثير)|(?:في |فيه )?(?:كام|كم) نسخه منك|are you one assistant or many|how many of you|(?:قديش|شحال|شقد|جم|كم|كام) (?:عندك|معاك|لديك) (?:من )?(?:مساعد|مساعدين)|(?:شحال|قديش|شقد) (?:من )?(?:مساعد|مساعدين) (?:عندك|معاك)|انت (?:قديش|شحال) واحد/.test(t)) return null;
   return 'أنا AMXO، مساعد واحد ذكي. اسألني على طول وأنا أستخدم الأدوات والمصادر المناسبة لسؤالك بنفسي.';
 }
 /* قدرات AMXO تُجاب محليًا: مساعد واحد بلا أرقام، ويقدر صور وفيديو بالطلب
@@ -877,13 +916,13 @@ function assistantsReplyText(messages) {
 function capabilitiesReplyText(messages) {
   const t = normalizeAr(stripInjectedSuffix(lastUserText(messages)));
   if (!t || t.length > 140) return null;
-  const mediaQ = /(تقدر|تعرف|تستطيع|ممكن|هل|ينفع).{0,35}(صور|صوره|فيديو|فيديوهات|ترسم|رسم)|(صور وفيديوهات|فيديوهات وصور)/.test(t)
-    && /(تقدر|تعرف|تستطيع|تعمل|تصنع|تنشي|تنشئ|انشاء|تولد|ترسم|رسم)/.test(t);
+  const mediaQ = /(تقدر|تعرف|تستطيع|ممكن|هل|ينفع|فيك).{0,35}(صور|صوره|فيديو|فيديوهات|ترسم|رسم|تسوي|تدير)|(صور وفيديوهات|فيديوهات وصور)/.test(t)
+    && /(تقدر|تعرف|تستطيع|تعمل|تصنع|تنشي|تنشئ|انشاء|تولد|ترسم|رسم|تسوي|تدير|فيك)/.test(t);
   if (mediaQ) return 'أيوه أقدر. أنا AMXO، مساعد واحد ذكي، قولي بالكلام بس «اعمل صورة كذا» أو «اعمل فيديو كذا» وأعمله لك، ولو قلت بعدها «واقعية أكثر» أو «خليها أنمي» أو «خليها ستيك مان» أكمل على نفس العمل.';
   if (/(تقدر|تعرف|تستطيع|ممكن|هل|ينفع).{0,35}(تتكلم صوت|ترد صوت|محادثه صوتيه|دردشه صوتيه|تسمعني|صوت)/.test(t)) return 'أيوه أقدر أتكلم معاك صوت. افتح زر الموجات الصوتية واتكلم، وأنا أرد عليك صوت جوه شاشة المحادثة الصوتية.';
   if (/(تقدر|تعرف|تستطيع|ممكن|هل|ينفع).{0,35}(تبحث|تدور|بحث).{0,20}(النت|الانترنت|الويب|مصدر|مصادر)?/.test(t) && /(نت|انترنت|ويب|مصدر)/.test(t)) return 'أيوه أقدر أبحث في النت عن المعلومات الحديثة وأقولك المصدر. اسألني على طول، زي «ابحث عن آخر أخبار كذا».';
   if (/(تقدر|تعرف|تستطيع|ممكن|هل|ينفع).{0,35}(تقرا|تقرأ|تحلل|تشوف).{0,20}(ملف|ملفات|صوره|صور|مرفق)/.test(t)) return 'أيوه أقدر أقرأ الملفات والصور اللي ترفعها وأحللها وألخصها. ارفعها من علامة الزائد واسألني عنها.';
-  if (/^(?:انت |انتي |يا امكسو )?(تقدر تعمل ايه|تعمل ايه|تقدر تعمل اي|ايه اللي تقدر تعمله|ما هي قدراتك|قدراتك ايه|امكانياتك ايه|ايه امكانياتك|بتعرف تعمل ايه|تعرف تعمل ايه|ماذا تستطيع|what can you do)/.test(t)) {
+  if (/^(?:انت |انتي |يا امكسو )?(تقدر تعمل ايه|تعمل ايه|تقدر تعمل اي|ايه اللي تقدر تعمله|ما هي قدراتك|قدراتك ايه|امكانياتك ايه|ايه امكانياتك|بتعرف تعمل ايه|تعرف تعمل ايه|ماذا تستطيع|شنو تقدر تسوي|شو تقدر تعمل|شو فيك تعمل|واش تقدر تدير|شن تقدر تدير|ايش تقدر تسوي|شنو تعرف تسوي|what can you do)/.test(t)) {
     return 'أنا AMXO، مساعد واحد ذكي أستخدم أدوات ومصادر مخصصة بنفسي. أقدر أرد وأشرح وأبحث في النت بمصدر، وأحسب وأحوّل وحدات وأفتكر مهامك، وأعمل صور وفيديوهات لما تطلب بالكلام، وأقرأ ملفات وصور ترفعها، وأتكلم معاك صوت. قولي تحب نبدأ بإيه؟';
   }
   return null;
@@ -894,16 +933,19 @@ function isDateTimeQuestion(messages) {
   if (/(تاريخ ميلاد|عيد ميلاد|تاريخ انتهاء|تاريخ صلاحيه|من تاريخ|الي تاريخ|بين تاريخ)/.test(t)) return false;
   // قصد تاريخ/ساعة صريح فقط ومثبّت: مجرد ذكر «النهارده/اليوم» في سؤال
   // تاني (سعر، مرتب، وحدات، تحية) لا يخطف الرسالة لرد التاريخ.
-  return /^(?:النهارده|اليوم|تاريخ اليوم|تاريخ النهارده|التاريخ النهارده|التاريخ اليوم)(?: كام| ايه| كم| تاريخه ايه| تاريخه كام)?$|^(?:كام|ايه|كم) (?:تاريخ )?(?:النهارده|اليوم)$|^(?:ايه|كام|كم) التاريخ(?: النهارده| اليوم)?$|^(?:بكره|غدا|امبارح|امس)(?: ايه| كام| كم| كان ايه| كان كام| تاريخه ايه| تاريخه كام| اليوم ايه)?$|^(?:ايه|كام|كم) تاريخ (?:بكره|غدا|امبارح|امس)$|^(?:بعد بكره|اول امبارح)(?: ايه| كام| كم| كان ايه| كان كام| كان التاريخ كام| كان التاريخ ايه| تاريخه ايه| تاريخه كام| التاريخ كام| التاريخ ايه)?$|^(?:ايه|كام|كم) تاريخ (?:بعد بكره|اول امبارح)$|^(?:الساعه كام|كام الساعه|الوقت دلوقتي|الوقت ايه|الساعه دلوقتي كام)(?: دلوقتي)?$|^what(?:'s| is) (?:today|the date|the time)$|^what day is (?:it|today|tomorrow|yesterday)$/.test(t);
+  const tomorrow = '(?:بكره|بكرا|باجر|غدا|غدوه|باكر|tomorrow)';
+  const yesterday = '(?:امبارح|امس|البارح|yesterday)';
+  const q = '(?:ايه|كام|كم|شنو|شو|واش|ايش|شن|شنوه|اش)';
+  return new RegExp(`^(?:النهارده|اليوم|تاريخ اليوم|تاريخ النهارده|التاريخ النهارده|التاريخ اليوم)(?: كام| ايه| كم| تاريخه ايه| تاريخه كام)?$|^(?:كام|ايه|كم) (?:تاريخ )?(?:النهارده|اليوم)$|^(?:ايه|كام|كم) التاريخ(?: النهارده| اليوم)?$|^${tomorrow}(?: ${q}| التاريخ ${q}| تاريخه ${q}| شنو التاريخ| شو التاريخ| واش التاريخ| ايش التاريخ| شن التاريخ| شنوه التاريخ| اش التاريخ)?$|^${q} (?:تاريخ )?${tomorrow}$|^${tomorrow} ${q} التاريخ$|^${yesterday}(?: ${q}| كان ${q}| التاريخ ${q})?$|^(?:بعد بكره|اول امبارح)(?: ايه| كام| كم| كان ايه| كان كام| كان التاريخ كام| كان التاريخ ايه| تاريخه ايه| تاريخه كام| التاريخ كام| التاريخ ايه)?$|^(?:ايه|كام|كم) تاريخ (?:بعد بكره|اول امبارح)$|^(?:الساعه كام|كام الساعه|الوقت دلوقتي|الوقت ايه|الساعه دلوقتي كام)(?: دلوقتي)?$|^(?:كم|كام|قديش|قدي|شحال|شكد|جم|قداش) الساعه(?: الحين| هلا| هلق| هلأ| هسا| هسه| هسي| توا| دابا| دروك| ذلحين| ظرك| دلوقتي)?$|^الساعه (?:كم|كام|قديش|شحال|شكد|جم|قداش)(?: الحين| هلا| هلق| هسا| هسه| هسي| توا| دابا| دروك| ذلحين| ظرك| دلوقتي)?$|^what(?:'s| is) (?:today|the date|the time)$|^what day is (?:it|today|tomorrow|yesterday)$`).test(t);
 }
 function dateTimeReply(cfg, clientTz, when, messages) {
   const t = messages ? normalizeAr(stripInjectedSuffix(lastUserText(messages))) : '';
   const offset = /اول امبارح/.test(t) ? -2 : /بعد بكره/.test(t) ? 2
-    : /(بكره|غدا|tomorrow)/.test(t) ? 1 : /(امبارح|امس|yesterday)/.test(t) ? -1 : 0;
+    : /(بكره|بكرا|باجر|غدا|غدوه|باكر|tomorrow)/.test(t) ? 1 : /(امبارح|امس|البارح|yesterday)/.test(t) ? -1 : 0;
   const target = new Date((when instanceof Date ? when : new Date()).getTime() + offset * 24 * 3600 * 1000);
   const n = nowParts(cfg, clientTz, target);
   const label = offset === 2 ? 'بعد بكرة' : offset === -2 ? 'أول امبارح كان'
-    : offset === 1 ? 'بكرة' : offset === -1 ? 'امبارح كان' : 'النهارده';
+    : offset === 1 ? (/باجر/.test(t) ? 'باجر' : /غدوه/.test(t) ? 'غدوة' : /باكر/.test(t) ? 'باكر' : 'بكرة') : offset === -1 ? 'امبارح كان' : 'النهارده';
   if (offset !== 0) return `${label} ${n.date} يا حبيبي ♥️` + (n.hijri ? ` ويوافق هجريًا ${n.hijri} تقريبًا.` : '');
   const tzLabel = n.timeZone === 'Africa/Cairo' ? 'بتوقيت القاهرة' : `بتوقيت ${n.timeZone}`;
   return `النهارده ${n.date} يا حبيبي ♥️ والساعة ${n.time} ${tzLabel}.` +
@@ -7109,6 +7151,10 @@ async function handleChatRaw(cfg, request, parsed) {
   if (capabilitiesReply) {
     return json(200, { reply: capabilitiesReply, demo: false, usage: null });
   }
+  const dialectReply = dialectReplyText(route);
+  if (dialectReply) {
+    return json(200, { reply: dialectReply, demo: false, usage: null });
+  }
   const teaReply = teaReplyText(route);
   if (teaReply) {
     return json(200, { reply: teaReply, demo: false, usage: null });
@@ -9647,4 +9693,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
