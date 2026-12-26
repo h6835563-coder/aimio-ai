@@ -26,6 +26,9 @@ const MAX_IMAGE_B64_CHARS = 12 * 1024 * 1024;
 const MAX_VIDEO_B64_CHARS = 40 * 1024 * 1024;
 const POLLINATIONS_INTERVAL_MS = 45 * 1000;
 const VIDEO_JOB_TTL_MS = 7 * 24 * 60 * 60 * 1000; // نتيجة الخلفية تفضل أسبوع
+const MEDIA_JOB_STALE_MS = 90 * 1000; // مهمة خلفية بلا نبضة أطول من كده = العملية ماتت
+const MEDIA_JOB_HEARTBEAT_MS = 20 * 1000;
+const MEDIA_JOB_STALE_ERROR = 'المهمة وقفت في النص، اطلبها تاني وهتتعمل من جديد.';
 const IMAGE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const PAID_LAST_IDS = new Set(['meta', 'openai']);
 
@@ -8797,10 +8800,34 @@ async function ensureMediaJobs(cfg){
     verified INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`).run();
   return true;
 }
+/* مهمة queued/running سكتت أطول من MEDIA_JOB_STALE_MS معناها عملية
+ * الخلفية ماتت (waitUntil اتقطع) ومش هتكمل أبدًا: نحوّلها لخطأ واضح
+ * بدل ما تفضل «شغالة» والعميل يستطلعها نص ساعة. الانتقال ذرّي بشرط
+ * الحالة ووقت آخر نبضة، فاستطلاعان متزامنان لا يحوّلانها مرتين،
+ * ومهمة حية بتنبض كل MEDIA_JOB_HEARTBEAT_MS لا تُلمس. */
+async function reconcileStaleMediaJob(cfg,job,now=Date.now()){
+  if(!job||(job.status!=='queued'&&job.status!=='running'))return job;
+  const lastBeat=Number(job.updated_at)||Number(job.created_at)||0;
+  if(now-lastBeat<=MEDIA_JOB_STALE_MS)return job;
+  try{
+    const moved=await cfg.db.prepare(
+      "UPDATE media_jobs SET status='error', error=?, updated_at=? WHERE id=? AND status IN ('queued','running') AND updated_at<?")
+      .bind(MEDIA_JOB_STALE_ERROR,now,job.id,now-MEDIA_JOB_STALE_MS).run();
+    const changes=moved&&moved.meta?moved.meta.changes:null;
+    if(changes==null||changes>0)return {...job,status:'error',error:MEDIA_JOB_STALE_ERROR,updated_at:now};
+    // استطلاع تاني سبقنا: نقرا الحالة الحقيقية بدل ما نرجّع قديمة
+    const fresh=await cfg.db.prepare('SELECT * FROM media_jobs WHERE id=?').bind(job.id).first();
+    return fresh||job;
+  }catch{return job;}
+}
 async function runMediaJob(cfg, jobId, kind, request){
   const upd=async(status,extra={})=>{try{await cfg.db.prepare(
     'UPDATE media_jobs SET status=?, error=?, result_mime=?, verified=?, updated_at=? WHERE id=?')
     .bind(status,extra.error||null,extra.mime||null,extra.verified==null?null:(extra.verified?1:0),Date.now(),jobId).run();}catch{}};
+  // نبضة حياة طول ما المهمة شغالة، عشان تسوية الصامتة تميّز الميتة من البطيئة
+  const heartbeat=setInterval(()=>{cfg.db.prepare(
+    "UPDATE media_jobs SET updated_at=? WHERE id=? AND status IN ('queued','running')")
+    .bind(Date.now(),jobId).run().catch(()=>{});},MEDIA_JOB_HEARTBEAT_MS);
   try{
     await upd('running');
     if(kind==='image'){
@@ -8832,6 +8859,7 @@ async function runMediaJob(cfg, jobId, kind, request){
     }
     await upd('error',{error:'الفيديو خد وقت طويل أوي، جرّب تاني.'});
   }catch(e){await upd('error',{error:'تعذّر إنشاء الوسائط دلوقتي، جرّب تاني.'});}
+  finally{clearInterval(heartbeat);}
 }
 async function handleMediaJobCreate(cfg,request,kind,execCtx){
   if(!(await ensureMediaJobs(cfg).catch(()=>false))){
@@ -8868,9 +8896,10 @@ async function handleMediaJobStatus(cfg,request,url){
   if(!(await ensureMediaJobs(cfg).catch(()=>false)))return json(404,{error:'المهمة مش موجودة.'});
   const user=await sessionUser(cfg,request).catch(()=>null);
   const id=url.searchParams.get('id')||'';
-  const job=await cfg.db.prepare('SELECT * FROM media_jobs WHERE id=?').bind(id).first();
+  let job=await cfg.db.prepare('SELECT * FROM media_jobs WHERE id=?').bind(id).first();
   if(!job||Date.now()-job.created_at>VIDEO_JOB_TTL_MS||(job.user_id&&(!user||user.id!==job.user_id)))
     return json(404,{status:'error',error:'المهمة مش موجودة أو انتهت.'});
+  job=await reconcileStaleMediaJob(cfg,job);
   const base={jobId:job.id,kind:job.kind,chatId:job.chat_id,prompt:job.prompt,
     status:job.status,elapsedSec:Math.floor((Date.now()-job.created_at)/1000)};
   if(job.status==='error')return json(200,{...base,error:job.error});
@@ -8900,7 +8929,9 @@ async function handleMediaJobsList(cfg,request,url){
   const rows=await cfg.db.prepare(`SELECT id,kind,chat_id,prompt,status,error,created_at,updated_at
     FROM media_jobs WHERE created_at>? AND ((?<>'' AND user_id=?)${idClause}) AND (?='' OR chat_id=?)
     ORDER BY created_at DESC LIMIT 20`).bind(...binds).all();
-  return json(200,{jobs:(rows.results||[]).map(j=>({jobId:j.id,kind:j.kind,chatId:j.chat_id,prompt:j.prompt,status:j.status,error:j.error,createdAt:j.created_at}))});
+  const now=Date.now();
+  const jobs=await Promise.all((rows.results||[]).map(j=>reconcileStaleMediaJob(cfg,j,now)));
+  return json(200,{jobs:jobs.map(j=>({jobId:j.id,kind:j.kind,chatId:j.chat_id,prompt:j.prompt,status:j.status,error:j.error,createdAt:j.created_at}))});
 }
 
 /* ---------------- التوجيه ---------------- */
@@ -9013,6 +9044,10 @@ export default {
     const now = Date.now();
     const oldWindow = Math.floor(now / 60000) - 24 * 60;
     const statements = [
+      // مهام خلفية ميتة بلا نبضة: خطأ واضح حتى لو محدش استطلعها
+      cfg.db.prepare(
+        "UPDATE media_jobs SET status='error', error=?, updated_at=? WHERE status IN ('queued','running') AND updated_at<?")
+        .bind(MEDIA_JOB_STALE_ERROR, now, now - MEDIA_JOB_STALE_MS),
       cfg.db.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(oldWindow),
       cfg.db.prepare('DELETE FROM guest_usage WHERE date < ?').bind(todayKey(cfg)),
       cfg.db.prepare('DELETE FROM video_jobs WHERE created_at < ?').bind(now - VIDEO_JOB_TTL_MS),
@@ -9040,4 +9075,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
