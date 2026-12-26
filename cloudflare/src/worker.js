@@ -7624,12 +7624,26 @@ function imageOptionsFromPrompt(prompt, options) {
   if (/خلفيه شفافه|خلفية شفافة/.test(t)) out.transparent = true;
   return out;
 }
+function hasRequestedPerson(text) {
+  // شخص منفي (بدون بنت / no girl / without people) لا يُحسب شخصًا مطلوبًا،
+  // وإلا أُضيف جلد/تشريح بشري لصورة قطة أو شعار (تدقيق الوسائط P2-13).
+  const person = '(?:man|woman|girl|boy|child|person|people|portrait|face|model|رجل|شاب|امرأة|فتاة|بنت|ولد|طفل|شخص|ناس)';
+  const t = String(text || '')
+    .replace(new RegExp('\\b(?:no|not|without|never)\\s+(?:any\\s+)?' + person + '\\b', 'gi'), ' ')
+    .replace(new RegExp('(?:بدون|من غير|بلا|مش عايز|لا)\\s+' + person, 'g'), ' ');
+  return new RegExp('\\b' + person + '\\b|' + person, 'i').test(t);
+}
 function enrichImagePrompt(english, options) {
   let out = english;
   const st=(options&&options.style)||'';
   if(!st||st==='photoreal'){
-    const person=/\b(man|woman|girl|boy|child|person|people|portrait|face|model)\b|رجل|شاب|امرأة|فتاة|بنت|ولد|طفل|شخص|ناس/i.test(out);
-    out+=person?', ultra photorealistic, shot on a full-frame camera, 85mm lens, natural skin texture with visible pores, realistic anatomy and hands, cinematic natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look':', ultra photorealistic detailed photograph, shot on a full-frame camera, natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look';
+    const graphic=/\b(logo|icon|diagram|infographic|chart|poster|book cover)\b|شعار|لوجو|مخطط|انفوجرافيك/i.test(out);
+    if(graphic && !st){
+      out+=', clean flat graphic design, bold simple shapes, crisp vector edges, balanced composition, no photograph, no skin texture';
+    } else {
+      const person=hasRequestedPerson(out);
+      out+=person?', ultra photorealistic, shot on a full-frame camera, 85mm lens, natural skin texture with visible pores, realistic anatomy and hands, cinematic natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look':', ultra photorealistic detailed photograph, shot on a full-frame camera, natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look';
+    }
   }
   if(st==='anime')out+=', high quality Japanese anime, clean line art, vibrant cel shading, detailed background, studio quality';
   if(st==='stickman')out+=', clean stickman cartoon, big round head, simple bold black lines, colorful painterly background';
@@ -8538,7 +8552,12 @@ function videoOptionsFromPrompt(prompt, given) {
 function enrichVideoPrompt(prompt, options) {
   const o = options || {};
   let out = String(prompt || '');
-  if (o.genre && VIDEO_GENRES[o.genre]) out += ', ' + VIDEO_GENRES[o.genre];
+  if (o.genre && VIDEO_GENRES[o.genre]) {
+    // واقعي بلا شخص مطلوب: بلا جلد/تشريح بشري حتى لا يظهر إنسان غير مطلوب.
+    out += ', ' + (o.genre === 'realistic' && !hasRequestedPerson(out)
+      ? 'ultra photorealistic high quality video, cinema camera, cinematic natural lighting, sharp focus, no cartoon, no CGI look, no people'
+      : VIDEO_GENRES[o.genre]);
+  }
   if (!o.genre || o.genre === 'realistic' || o.genre === 'cinematic') out += ', ultra photorealistic, real camera footage look, professional quality, ultra detailed, stable subject identity, no morphing, no flicker';
   if (o.genre === 'stickman') out += ', stick figure only with round head and stick arms and legs in every frame';
   if (o.genre === 'anime-film') out += ', consistent anime character design in every frame';
@@ -8987,4 +9006,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
