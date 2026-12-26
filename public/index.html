@@ -1752,7 +1752,7 @@ await new Promise(r=>setTimeout(r,i<20?2000:5000));
 if(!navigator.onLine)continue;
 try{const sr=await fetch('/api/media/status?id='+encodeURIComponent(jobId));
 const sd=await sr.json().catch(()=>null);
-if(sd&&sd.status==='done'){removeMediaJob(jobId);cacheMediaResult(jobId,kind,sd);
+if(sd&&sd.status==='done'){removeMediaJob(jobId);cacheMediaResult(jobId,kind,sd);saveLastMedia(kind,prompt,styleOf(prompt),chatId,jobId,sd.image&&sd.image.dataUrl);
 try{store.updateMediaByJob(jobId,{status:'done'});}catch(e){}
 const live=document.querySelector('[data-job-id="'+jobId+'"]');
 const target=(live&&live.isConnected)?live:((bubble&&bubble.isConnected)?bubble:null);
@@ -1793,8 +1793,8 @@ a.forEach(j=>{const b=document.querySelector('[data-job-id="'+j.jobId+'"]');poll
 window.addEventListener('online',resumeMediaJobs);
 setTimeout(resumeMediaJobs,1500);
 function mediaSubjectOf(prompt){return String(prompt||'').split(' — نفس الموضوع')[0].trim();}
-function lastMediaCtx(chatId){try{const c=JSON.parse(localStorage.getItem('aimoLastMedia')||'null');if(!c||!c.prompt)return null;if(c.chatId!==undefined&&c.chatId!==null&&chatId!==undefined&&c.chatId!==chatId)return null;if(c.chatId===undefined)return null;if(c.at&&Date.now()-c.at>86400000)return null;return c;}catch(e){return null;}}
-function saveLastMedia(kind,prompt,style,chatId,jobId){try{const subject=mediaSubjectOf(prompt);localStorage.setItem('aimoLastMedia',JSON.stringify({kind,prompt:subject,subject,style:style||'',chatId:chatId===undefined?null:chatId,jobId:jobId||'',at:Date.now()}));}catch(e){}}
+function lastMediaCtx(chatId){try{const map=JSON.parse(localStorage.getItem('aimoLastMediaByChat')||'{}');let c=(chatId!==undefined&&chatId!==null)?map[String(chatId)]:null;if(!c){c=JSON.parse(localStorage.getItem('aimoLastMedia')||'null');if(c&&c.chatId!==undefined&&c.chatId!==null&&chatId!==undefined&&c.chatId!==chatId)return null;if(c&&c.chatId===undefined)return null;}if(!c||!c.prompt)return null;if(c.at&&Date.now()-c.at>86400000)return null;return c;}catch(e){return null;}}
+function saveLastMedia(kind,prompt,style,chatId,jobId,refDataUrl){try{const subject=mediaSubjectOf(prompt);const prev=lastMediaCtx(chatId);const ref=(typeof refDataUrl==='string'&&/^data:image\/(png|jpe?g|webp);base64,/.test(refDataUrl)&&refDataUrl.length<=900000)?refDataUrl:((prev&&prev.jobId===jobId&&prev.refDataUrl)||'');const entry={kind,prompt:subject,subject,style:style||'',chatId:chatId===undefined?null:chatId,jobId:jobId||'',refDataUrl:ref,at:Date.now()};localStorage.setItem('aimoLastMedia',JSON.stringify(entry));if(chatId!==undefined&&chatId!==null){const map=JSON.parse(localStorage.getItem('aimoLastMediaByChat')||'{}');map[String(chatId)]=entry;const keys=Object.keys(map);if(keys.length>30)keys.slice(0,keys.length-30).forEach(k=>delete map[k]);localStorage.setItem('aimoLastMediaByChat',JSON.stringify(map));}}catch(e){}}
 function isIterativeMediaRequest(msg){const t=String(msg||'').trim();if(!t||/(مش عايز|مش عاوز|بلاش|لا تعمل|لا تسوي|لا تعدل|متعملش|ما تعملش|ما تسويش|ما تديرش|ما بدي|ما بديش|ما ابغى|ما ابي|ما ابا|ما اريد|ما بغيتش|ما اشتيش|ما نبيش|ما حبيتش|ما نحبش|ما نبغي|ما داير)/.test(t))return false;if(/(اشرح|فسّر|فسر|لخّص|لخص|ترجم|عدل الجملة|عدّل الجملة|صحح الجملة|صحّح الجملة)/.test(t)&&!/(الصورة|الفيديو|نفسها|نفسه)/.test(t))return false;if(/^(واقعي|واقعية|انمي|أنمي|ستيك ?مان|كرتون|ثلاثي( الأبعاد)?|realistic|anime|stickman|cartoon|3d)[.!؟?]*$/i.test(t))return true;if(/(خليها|خليه|خليهم|سوها|سويها|ديرها|اعملها|غيرها|غيّرها|غيره|غيّره|حولها|حوّلها|حوله|حوّله|عدلها|عدّلها|عدله|عدّله|بدلها|نفسها|نفسه|نفس الصورة|نفس الفيديو|نفس الموضوع|زيها بالضبط|زيه بالضبط)/.test(t))return true;if(/(خلي|خلّي|سو|سوي|دير|غير|غيّر|حول|حوّل|عدل|عدّل|اعملها|اعمله|اجعلها|بدّل|بدل)[^.؟?]{0,30}(واقعي|واقعية|انمي|أنمي|ستيك ?مان|كرتون|ثلاثي|الأسلوب|الاسلوب|الستايل)/.test(t))return true;if(/(غيّر|غير|حوّل|حول|بدّل|بدل)\s+(الأسلوب|الاسلوب|الستايل)/.test(t))return true;if(/(كمان|واحدة تانية|واحده تانيه|نسخة تانية|نسخه تانيه)[^.؟?]{0,20}(زيها|زيه|نفسها|نفسه|نفس الموضوع)/.test(t))return true;return false;}
 function noSvgStyle(prompt){const st=styleOf(prompt);return st==='photoreal'||st==='anime'||st==='stickman'||/فتاه|فتاة|بنت|امرأه|امرأة|رجل|شخص|انسان|إنسان|girl|woman|man|person|people/i.test(prompt);}
 function styleOf(t){t=String(t||'');if(/ستيك ?مان|stickman/i.test(t))return 'stickman';if(/انمي|أنمي|anime/i.test(t))return 'anime';if(/واقعي|فوتوغرافي|حقيقي|realistic|photoreal/i.test(t))return 'photoreal';if(/كرتون|cartoon/i.test(t))return 'cartoon';if(/ثلاثي|3d/i.test(t))return '3d';return '';}
@@ -1802,7 +1802,7 @@ function styleOf(t){t=String(t||'');if(/ستيك ?مان|stickman/i.test(t))retu
    وبعدها تظهر نسخة سريعة/بطاقة خلفية والمهمة تكمل في الخلفية. */
 const MEDIA_FOREGROUND_MS=8000;
 function mediaForegroundLeftMs(t0,now){return Math.max(0,MEDIA_FOREGROUND_MS-(now-t0));}
-async function aimioMedia(kind,prompt,bubble,fallbackSvg,signal,localVideo){
+async function aimioMedia(kind,prompt,bubble,fallbackSvg,signal,localVideo,iterativeCtx){
 const mediaT0=Date.now();
 const mediaProgress=(label)=>{bubble.innerHTML='<div class="circle"></div><div>'+label+'</div>';};
 const mediaTimer=setInterval(()=>{if(bubble.isConnected)mediaProgress(kind==='image'?'برسم صورتك':'بصنع فيديوك بالصوت');},1000);
@@ -1821,9 +1821,10 @@ if(localUrl){const lid='local-'+Date.now();bubble.dataset.jobId=lid;renderMediaR
 const mediaBody={prompt,chatId:(store.active()?store.active().id:null)};mediaChatId=mediaBody.chatId;
 if(kind==='video'){const parsed=window.AimioVideoStudio?AimioVideoStudio.parseOptions(prompt):{};
 mediaBody.videoOptions=Object.assign({},parsed,window.__aimoVideoOptions||{});
-mediaBody.videoOptions.features=[...new Set([...(parsed.features||[]),...((window.__aimoVideoOptions||{}).features||[])])];}
+mediaBody.videoOptions.features=[...new Set([...(parsed.features||[]),...((window.__aimoVideoOptions||{}).features||[])])];if(iterativeCtx){mediaBody.videoOptions.iterative=true;mediaBody.videoOptions.referenceCharacter=String(iterativeCtx.subject||iterativeCtx.prompt||'').slice(0,300);if(!mediaBody.videoOptions.features.includes('consistency'))mediaBody.videoOptions.features.push('consistency');}}
 if(kind==='image'){mediaBody.options=imgOptions;if(!imgOptions.style)imgOptions.style=styleOf(prompt)||'photoreal';
-if(window.__aimoAttachedImageUrl&&imgOptions.editMode)mediaBody.imageDataUrl=await attachedImageDataUrl();}
+if(iterativeCtx){imgOptions.iterative=true;imgOptions.editMode='style';if(iterativeCtx.refDataUrl)mediaBody.imageDataUrl=iterativeCtx.refDataUrl;}
+if(!mediaBody.imageDataUrl&&window.__aimoAttachedImageUrl&&imgOptions.editMode)mediaBody.imageDataUrl=await attachedImageDataUrl();}
 mediaProgress(kind==='image'?'برسم صورتك':'بصنع فيديوك بالصوت');
 const res=await mediaFetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(mediaBody)},15000);
 const data=await res.json().catch(()=>null);
@@ -1840,7 +1841,7 @@ if(Date.now()>=fgDeadline)break;
 try{
 const sr=await mediaFetch('/api/media/status?id='+encodeURIComponent(data.jobId),{},Math.max(500,Math.min(5000,fgDeadline-Date.now())));
 const sd=await sr.json().catch(()=>null);
-if(sd&&sd.status==='done'){clearInterval(mediaTimer);renderMediaResult(bubble,kind,sd,data.jobId);removeMediaJob(data.jobId);return {text:kind==='image'?'دي صورتك':'ده فيديوك بالصوت',media:{jobId:data.jobId,kind,status:'done',prompt,chatId:mediaBody.chatId}};}
+if(sd&&sd.status==='done'){clearInterval(mediaTimer);renderMediaResult(bubble,kind,sd,data.jobId);removeMediaJob(data.jobId);saveLastMedia(kind,prompt,styleOf(prompt),mediaBody.chatId,data.jobId,sd.image&&sd.image.dataUrl);return {text:kind==='image'?'دي صورتك':'ده فيديوك بالصوت',media:{jobId:data.jobId,kind,status:'done',prompt,chatId:mediaBody.chatId}};}
 if(sd&&sd.status==='error')throw new Error(sd.error||'تعذّر الإنشاء دلوقتي.');
 }catch(e){if(e&&e.message&&!/AbortError/.test(e.name||''))throw e;}
 }
@@ -1870,13 +1871,13 @@ if(mediaIntent&&window.AimioCore&&AimioCore.__loading&&window.AimoReady){wait.in
 const lastCtx=lastMediaCtx(convAtSend);
 const iterative=!!lastCtx&&isIterativeMediaRequest(msg);
 const attachedForLocal=attachedText;let local={}; try{local=AimioCore.reply(msg,{session,text:attachedForLocal})||{};}catch(err){local={};}if(negatedMedia){delete local.svg;delete local.video;delete local.mediaPrompt;delete local.iterativePrompt;}
-if(iterative&&!local.svg&&!local.video){const st=styleOf(msg);const base=mediaSubjectOf(lastCtx.subject||lastCtx.prompt);const full=base+' — نفس الموضوع والشخصية بالضبط، حوّل الأسلوب إلى '+(st==='photoreal'?'واقعي فوتوغرافي عالي الجودة':st==='anime'?'أنمي عالي الجودة':st==='stickman'?'ستيك مان':msg);local=lastCtx.kind==='video'?{video:(AimioCore.planVideo?AimioCore.planVideo(full):{title:full})}:{mediaPrompt:full,iterativePrompt:full};}
+if(iterative&&!local.svg&&!local.video){const st=styleOf(msg);const base=mediaSubjectOf(lastCtx.subject||lastCtx.prompt);const full=base+' — نفس الموضوع والشخصية بالضبط، حوّل الأسلوب إلى '+(st==='photoreal'?'واقعي فوتوغرافي عالي الجودة':st==='anime'?'أنمي عالي الجودة':st==='stickman'?'ستيك مان':msg);local=lastCtx.kind==='video'?{video:(AimioCore.planVideo?AimioCore.planVideo(full):{title:full})}:{mediaPrompt:full,iterativePrompt:full};local.iterativeCtx=lastCtx;}
 if(mediaIntent&&!local.svg&&!local.video){const wantVideo=/فيديو|مقطع|\b(video|clip)\b/i.test(msg);local=wantVideo?{video:(AimioCore.planVideo?AimioCore.planVideo(msg):null)}:{svg:((AimioCore.svgImage&&AimioCore.svgImage(msg))||{}).svg};if(!local.video&&!local.svg)local=wantVideo?{video:{title:msg}}:{mediaPrompt:msg};}
 let extra='';
 if(local.svg||local.video||local.mediaPrompt){
 const kind=local.video?'video':'image';
 const prompt=local.iterativePrompt||((local.video&&local.video.title)?(msg+' — '+local.video.title):(AimioCore.norm?AimioCore.norm(msg):msg));
-const mediaRes=await aimioMedia(kind,prompt,wait,local.svg||null,null,local.video||null);
+const mediaRes=await aimioMedia(kind,prompt,wait,local.svg||null,null,local.video||null,local.iterativeCtx||null);
 const doneText=(mediaRes&&mediaRes.text)||String(mediaRes||'');
 const mediaMeta=mediaRes&&mediaRes.media?{media:Object.assign({chatId:convAtSend},mediaRes.media)}:null;
 if(store.addMessageTo&&convAtSend)store.addMessageTo(convAtSend,'ai',doneText,mediaMeta);else store.addMessage('ai',doneText,mediaMeta);
