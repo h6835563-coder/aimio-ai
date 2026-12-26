@@ -300,12 +300,8 @@ function renderModeHint() {
     hint.textContent = `إنشاء ${label} مش متاح دلوقتي.`;
   } else if (activeByok()) {
     hint.textContent = 'بمفتاحك الخاص: الاستخدام على حسابك انت.';
-  } else if (currentUser && currentUsage) {
-    const u = currentMode === 'image' ? currentUsage.images : currentUsage.videos;
-    hint.textContent = u ? `المتبقي النهاردة: ${u.remaining} من ${u.limit}` : '';
-  } else if (media) {
-    const limit = currentMode === 'image' ? media.imageDailyLimit : media.videoDailyLimit;
-    hint.textContent = `حدك اليومي: ${limit} ${currentMode === 'image' ? 'صورة' : 'فيديو'} في اليوم.`;
+  } else {
+    hint.textContent = `اوصف ${label} اللي عايزها، من غير حد يومي.`;
   }
 }
 
@@ -537,12 +533,7 @@ function renderAuth() {
     else pic.hidden = true;
     usageBox.textContent = activeByok()
       ? 'بتستخدم مفتاحك الخاص، والاستخدام بيتحسب على حسابك انت.'
-      : currentUsage
-        ? `المتبقي النهاردة: ${currentUsage.remaining} رسالة` +
-          (currentUsage.images ? ` · ${currentUsage.images.remaining} صورة` : '') +
-          (currentUsage.videos ? ` · ${currentUsage.videos.remaining} فيديو` : '') +
-          ''
-        : '';
+      : 'AMXO من غير حد يومي للدردشة والصور والفيديو.';
     renderModeHint();
     return;
   }
@@ -559,9 +550,7 @@ function renderAuth() {
     note.textContent = appConfig.requireLogin
       ? 'سجل دخول بحساب جوجل عشان تستخدم المحادثة وتتزامن محادثاتك.'
       : 'سجل دخول بحساب جوجل عشان محادثاتك تتزامن وتتحفظ في حسابك.';
-    const media = appConfig.media;
-    usageBox.textContent = `حدك اليومي: ${appConfig.freeDailyLimit} رسالة` +
-      (media ? ` و${media.imageDailyLimit} صورة و${media.videoDailyLimit} فيديو` : '') + ' في اليوم.';
+    usageBox.textContent = 'AMXO من غير حد يومي للدردشة والصور والفيديو.';
   }
   renderModeHint();
 }

@@ -379,7 +379,7 @@ var CATEGORIES = [
 ['i-edit','image',801,850,'صور متقدمة وتحرير','تعديل صوره|ازاله خلفيه صوره|تغيير خلفيه صوره|ترميم صوره|تلوين صوره قديمه|تحويل صوره انمي','image editing by instruction: add/remove elements, replace background, restore, colorize, restyle',{editMode:'background'},'التعديل الدلالي حسب النموذج؛ الشفافية المحلية تقريبية بمفتاح لون.'],
 ['i-pro','image',851,900,'قدرات احترافية للصور','صوره 4k|نسبه ابعاد صوره|png شفاف|صور متعدده|نسخ صوره|شخصيه ثابته صور','professional image controls: resolution, aspect ratios, transparent PNG, consistent character across a set',{transparent:true},'الدقة العالية عند دعم النموذج؛ الافتراضي حتى 1024 تقريبًا.'],
 ['i-creative','image',901,950,'صور إبداعية وخيالية','عالم خيالي صوره|سايبربانك|لوحه زيتيه|قصص مصوره|شخصيه خياليه صوره','original fantasy world art, imaginative creatures and places, painterly detail',{style:'scifi'},'عوالم وشخصيات أصلية؛ لا تقليد أسلوب فنان حي بعينه.'],
-['i-manage','image',951,1000,'إدارة الصور والتوليد الذكي','مكتبه صور|برومبت صوره|تحسين برومبت|تنزيل صوره|مشاركه صوره|مقارنه نماذج صور','smart generation management: prompt improvement, reference analysis, library, export PNG/JPG/WEBP',{style:'photoreal'},'المكتبة على الجهاز/حسابك؛ حدود يومية للتوليد.']
+['i-manage','image',951,1000,'إدارة الصور والتوليد الذكي','مكتبه صور|برومبت صوره|تحسين برومبت|تنزيل صوره|مشاركه صوره|مقارنه نماذج صور','smart generation management: prompt improvement, reference analysis, library, export PNG/JPG/WEBP',{style:'photoreal'},'المكتبة على الجهاز/حسابك؛ توليد من غير حد يومي من التطبيق.']
 ];
 var TOTAL = 1000, VIDEO_TOTAL = 500, IMAGE_TOTAL = 500;
 function categoryByNumber(n) {
@@ -1602,7 +1602,7 @@ res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/
 if(signal&&signal.aborted)return null;
 const data=res?await res.json().catch(()=>null):null;
 if(res&&(res.status===401||res.status===429)){
-return (data&&typeof data.error==='string'&&data.error.trim())?data.error.trim():(res.status===401?'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.':'وصلت لحد رسايلك النهاردة، وحدك بيتجدد بكرة.');
+return (data&&typeof data.error==='string'&&data.error.trim())?data.error.trim():(res.status===401?'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.':'طلبات كتير في وقت قصير. استنى لحظة وحاول تاني.');
 }
 if(!res||!res.ok){await new Promise(r=>setTimeout(r,300));continue;}
 let reply=data&&typeof data.reply==='string'?data.reply.trim():'';
