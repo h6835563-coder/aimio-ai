@@ -2254,7 +2254,7 @@ function moneyReplyText(messages) {
   // و«نص التمن سعرها 500» كذلك، فلا يوقفهما شرط الرقمين؛ الفحص
   // الدقيق للكسر والسعر تحت، وباقي الفروع محروسة بعدد أرقامها.
   if (nums.length < 2 && !/(سنتين|سنه واحده|سنه ونص)/.test(t)
-      && !/(خصم|تخفيض|تنزيل|التمن|الثمن|تمنها|ثمنها|ضريبه|قيمه مضافه|بقشيش|خدمه|فاتوره)/.test(t)) return null;
+      && !/(خصم|تخفيض|تنزيل|التمن|الثمن|تمنها|ثمنها|ضريبه|قيمه مضافه|بقشيش|خدمه|فاتوره|كل واحد|كل شخص|نصيب الفرد|حساب الفرد|للفرد|قسم|تقسيم|نقسم)/.test(t)) return null;
   if (nums.some((n) => !Number.isFinite(n.v) || n.v > 1e12)) return null;
   const pcts = nums.filter((n) => n.pct);
   const plain = nums.filter((n) => !n.pct);
@@ -2463,28 +2463,82 @@ function moneyReplyText(messages) {
   // في سياق تقسيم عادي («كل واحد يدفع كام») لا يخطف الفرع.
   // بقشيش/معزوم/نسبة/رقم زائد بلا دور = ملتبس، يرجع null
   // بدل حساب جزئي، وغياب العدد أو النصيب null بلا اختراع.
+  /* عدد الناس بالحروف في موضع عدد صريح فقط («احنا اربعه» و
+   * «عددنا ستة» و«اربعة اشخاص» و«كل واحد من خمسة»، والأمامي
+   * «على تلاتة»): كان يرجع null عكسيًا، وأماميًا «قسم فاتورة
+   * 900 على تلاتة» كانت تقسم على 900 نفسها. الكلمة وحدها في
+   * سياق غير تقسيم لا تفعل شيئًا، لأن الالتقاط مشروط بموضع
+   * العدد وبقصد التقسيم/سؤال الإجمالي في الفرعين. الإملاءات
+   * نفس خرائط expandMagnitudes بعد normalizeAr (ة←ه، أ←ا).
+   * المركب آحاد+عشرات بأي ترتيب («خمسة وعشرين»/«عشرين
+   * وخمسة») يُجمع، وأي تركيب آخر («اربعه واتنين معزومين»)
+   * يرجع null بدل قراءة طرفه الأول عددًا للناس. */
+  const PEOPLE_WORDS = { 'اتنين': 2, 'اثنين': 2, 'اثنان': 2,
+    'تلاته': 3, 'ثلاثه': 3, 'تلات': 3, 'ثلاث': 3, 'اربعه': 4, 'اربع': 4,
+    'خمسه': 5, 'خمس': 5, 'سته': 6, 'ست': 6, 'سبعه': 7, 'سبع': 7,
+    'تمانيه': 8, 'ثمانيه': 8, 'تمان': 8, 'ثمان': 8, 'تسعه': 9, 'تسع': 9,
+    'عشره': 10, 'عشر': 10, 'حداشر': 11, 'اتناشر': 12, 'تلتاشر': 13,
+    'اربعتاشر': 14, 'خمستاشر': 15, 'ستاشر': 16, 'سبعتاشر': 17,
+    'تمنتاشر': 18, 'تسعتاشر': 19, 'عشرين': 20, 'تلاتين': 30,
+    'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60,
+    'سبعين': 70, 'تمانين': 80, 'ثمانين': 80, 'تسعين': 90 };
+  const peopleWordAlt = Object.keys(PEOPLE_WORDS)
+    .sort((a, b) => b.length - a.length).join('|');
+  const peoplePhrase = '(' + peopleWordAlt + ')(?:\\s+و\\s*('
+    + peopleWordAlt + '))?(?![ء-ي])';
+  const peoplePhraseValue = (m) => {
+    if (!m) return null;
+    const a = PEOPLE_WORDS[m[1]];
+    if (!m[2]) return a;
+    const b = PEOPLE_WORDS[m[2]];
+    const pair = (x, y) => x >= 2 && x <= 9 && y >= 20 && y % 10 === 0;
+    return pair(a, b) || pair(b, a) ? a + b : null;
+  };
+  const wordPeople = () => {
+    const m = t.match(new RegExp('(?:احنا|نحن|عددنا|عدد\\s+(?:الافراد|الاشخاص))\\s*(?:ال)?' + peoplePhrase))
+      || t.match(new RegExp('(?<![ء-ي])و?(?:ال)?' + peoplePhrase + '\\s+(?:اشخاص|افراد|نفر|صحاب)(?![ء-ي])'))
+      || t.match(new RegExp('(?:كل واحد|كل شخص)\\s+من\\s+(?:ال)?' + peoplePhrase));
+    return peoplePhraseValue(m);
+  };
+  // سؤال شرح («اشرح لي يعني ايه فاتورة» مع نصيب وعدد) مش طلب
+  // حساب، فلا العكسي ولا الأمامي يخطفانه.
+  const explainAsked = /(اشرح|شرح|فسر|يعني ايه|ايه معني|ما معني|معني كلمه)/.test(t);
+  // سؤال موضوع آخر صريح (سعر عملة/دهب/طقس/هوية) مع نصيب وعدد
+  // بالحروف مش طلب تقسيم، فلا يخطفانه؛ النصيب بالدولار نفسه
+  // («كل واحد 150 دولار») يفضل شغال لأن الحارس على «سعر» بس.
+  const otherTopicAsked = /(سعر (الدولار|اليورو|الدهب|الذهب|الفضه|الريال|الدرهم|الجنيه الاسترليني)|جرام (الدهب|الذهب)|الطقس|انت مين|من انت)/.test(t);
   const totalAsked = /(الاجمالي|اجمالي|المجموع|مجموعهم|الكل كام|كله كام|كام كله|الحساب كله|الفاتوره كلها|المبلغ كله)/.test(t);
-  const perMatch = totalAsked && t.match(/(?:كل واحد|كل شخص|لكل واحد|لكل شخص|نصيب الفرد|حساب الفرد|للفرد|الفرد)(?:\s+الواحد)?\s*(?:يدفع|هيدفع|دفع|عليه|حسابه|نصيبه)?\s*(?:ب)?\s*(\d+(?:\.\d+)?)/);
+  const perMatch = totalAsked && !explainAsked && !otherTopicAsked && (t.match(/(?:كل واحد|كل شخص|لكل واحد|لكل شخص|نصيب الفرد|حساب الفرد|للفرد|الفرد)(?:\s+الواحد)?\s*(?:يدفع|هيدفع|دفع|عليه|حسابه|نصيبه)?\s*(?:ب)?\s*(\d+(?:\.\d+)?)/)
+    || t.match(new RegExp('(?:كل واحد|كل شخص)\\s+من\\s+(?:\\d+|(?:ال)?(?:' + peopleWordAlt + ')(?:\\s+و\\s*(?:' + peopleWordAlt + '))?)\\s*(?:يدفع|هيدفع|دفع|عليه|حسابه|نصيبه)?\\s*(?:ب)?\\s*(\\d+(?:\\.\\d+)?)')));
   if (perMatch) {
     const per = Number(perMatch[1]);
     const peopleRevMatch = t.match(/(?:احنا|عددنا)\s*(\d+)/)
       || t.match(/(\d+)\s*(?:اشخاص|افراد|نفر|صحاب)(?![ء-ي])/)
       || t.match(/(?:كل واحد|كل شخص)\s+من\s*(\d+)/);
-    const peopleRev = peopleRevMatch ? Number(peopleRevMatch[1]) : null;
+    const peopleRevWord = peopleRevMatch ? null : wordPeople();
+    const peopleRev = peopleRevMatch ? Number(peopleRevMatch[1]) : peopleRevWord;
     if (tipIntent || pcts.length || /(معزوم|مش هيدفع|مش دافع)/.test(t)) return null;
     if (!peopleRev || !(per > 0) || !Number.isInteger(peopleRev)
         || peopleRev < 1 || peopleRev > 1000) return null;
-    // الرقمان العاديان لازم يكونا النصيب والعدد بس، أي رقم
-    // ثالث (إجمالي مذكور/بقشيش ثابت) يجعل المعنى ملتبسًا.
+    // الأرقام العادية لازم تكون النصيب والعدد بس (أو النصيب
+    // وحده لو العدد بالحروف)، أي رقم زائد بلا دور (إجمالي
+    // مذكور/بقشيش ثابت) يجعل المعنى ملتبسًا.
     const vals = plain.map((n) => n.v).sort((a, b) => a - b);
-    const want = [per, peopleRev].sort((a, b) => a - b);
-    if (vals.length !== 2 || vals[0] !== want[0] || vals[1] !== want[1]) return null;
+    const want = (peopleRevWord ? [per] : [per, peopleRev])
+      .sort((a, b) => a - b);
+    if (vals.length !== want.length
+        || vals.some((v, i) => v !== want[i])) return null;
     return `حاضر يا حبيبي ♥️ كل واحد ${M(per)} واحنا ${fmtMoney(peopleRev)}، يبقى الإجمالي ${M(per * peopleRev)}.`;
   }
 
   // تقسيم فاتورة (مع بقشيش اختياري): فاتورة 800 بقشيش 10% على 4 أشخاص
-  if (splitIntent && (plain.length >= 2
-      || (plain.length === 1 && wordPricePhrase() !== null))) {
+  // عدد الناس بالحروف هنا أيضًا («على تلاتة»/«احنا اربعه»)،
+  // وإلا وقع العدد على رقم الإجمالي نفسه وقسم عليه.
+  const splitPeopleWord = wordPeople() ?? peoplePhraseValue(
+    t.match(new RegExp('(?:علي|بين)\\s+(?:ال)?' + peoplePhrase)));
+  if (splitIntent && !explainAsked && !otherTopicAsked && (plain.length >= 2
+      || (plain.length === 1
+        && (wordPricePhrase() !== null || splitPeopleWord !== null)))) {
     // الإجمالي وعدد الناس بأدوارهم لا بترتيبهم: «احنا 5 والفاتورة 1000»
     // كان بيقلبهم. والمعزوم/اللي مش هيدفع يتنقص من عدد الدافعين.
     // وصف بين الفاتورة والمبلغ («فاتورة الأكل 600» و«حساب العشا
@@ -2514,10 +2568,12 @@ function moneyReplyText(messages) {
       : (wordPricePhrase() ?? poundTotal()); // «فاتورة خمسمية وخمسين على 4»
     const peopleMatch = t.match(/(?:علي|بين)\s*(\d+)\s*(?:اشخاص|افراد|نفر|واحد)?/);
     let people = groupMatch ? Number(groupMatch[1])
-      : peopleMatch ? Number(peopleMatch[1]) : plain[plain.length - 1].v;
+      : splitPeopleWord ?? (peopleMatch ? Number(peopleMatch[1])
+        : plain[plain.length - 1].v);
     const guestMatch = t.match(/(\d+)\s*(?:معزوم|مش هيدفع|مش دافع)/);
     const guests = guestMatch ? Number(guestMatch[1])
-      : /(واحد\s*(?:معزوم|مش هيدفع|مش دافع)|معزوم)/.test(t) && groupMatch ? 1 : 0;
+      : /(واحد\s*(?:معزوم|مش هيدفع|مش دافع)|معزوم)/.test(t)
+        && (groupMatch || splitPeopleWord !== null) ? 1 : 0;
     if (guests > 0 && guests < people) people -= guests;
     if (total > 0 && Number.isInteger(people) && people >= 1 && people <= 1000) {
       const tipPct = tipIntent && pcts.length ? pcts[0].v : 0;
@@ -8124,7 +8180,7 @@ function currencyIntent(messages) {
   const t = expandMagnitudes(normalizeAr(westernDigits(raw)));
   // لا خطف: دهب/فضة مش عملة، وفاتورة/تقسيط/خصم/قرض شغل أدوات تانية،
   // والشرح العام مش طلب سعر حي.
-  if (/(دهب|ذهب|فضه|فضة|gold|silver|فاتوره|فاتورة|تقسيم|نقسم|قسط|تقسيط|خصم|بقشيش|قرض|فايده|فائدة|زكاه|زكاة|راتب|مرتب)/.test(t)) return null;
+  if (/(دهب|ذهب|فضه|فضة|gold|silver|فاتوره|فاتورة|تقسيم|نقسم|قسط|تقسيط|خصم|بقشيش|قرض|فايده|فائدة|زكاه|زكاة|راتب|مرتب|كل واحد|كل شخص|نصيب الفرد|حساب كل|الاجمالي)/.test(t)) return null;
   if (/(اشرح|يعني ايه|ما هو|ما هي|تاريخ الدولار|تاريخ الجنيه|نشاه|نشأة|ليه|لماذا|ازاي بيتحدد|كيف يتحدد)/.test(t)) return null;
   const hits = [];
   for (const cur of CURRENCIES) {
