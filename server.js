@@ -406,6 +406,56 @@ async function readJson(req, res, maxBytes) {
   }
 }
 
+/* تفريغ كلام مسجل (STT) لنسخة Node — نفس عقد Worker: الـAPK/WebView
+ * بلا SpeechRecognition، فيسجل العميل ويرسل الصوت هنا. */
+async function handleStt(req, res) {
+  const data = await readJson(req, res, 8 * 1024 * 1024 + 64 * 1024);
+  if (!data) return;
+  const mimeType = String(data.mimeType || '').split(';')[0].trim().toLowerCase();
+  const audio = String(data.audio || '').replace(/\s/g, '');
+  const okMime = ['audio/webm','audio/ogg','audio/mp4','audio/mpeg','audio/wav',
+    'audio/x-wav','audio/aac','audio/flac','audio/3gpp','audio/amr'].includes(mimeType);
+  if (!okMime || !audio || audio.length > 8 * 1024 * 1024 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(audio)) {
+    return sendJson(res, 400, { error: 'التسجيل فاضي أو صيغته مش مدعومة.' });
+  }
+  if (!GEMINI_MEDIA_KEY) {
+    return sendJson(res, 503, { error: 'سماع الكلام مش متاح دلوقتي. اكتب رسالتك وأنا أرد عليك.' });
+  }
+  try {
+    const model = encodeURIComponent((process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim());
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 30000);
+    let upstream;
+    try {
+      upstream = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_MEDIA_KEY },
+          signal: ctl.signal,
+          body: JSON.stringify({
+            contents: [{ parts: [
+              { text: 'فرّغ الكلام اللي في التسجيل الصوتي ده لنص حرفيًا كما قيل بالضبط، بنفس لغة ولهجة المتكلم (غالبًا عربي مصري). اكتب النص المفرغ فقط من غير أي شرح أو تعليق أو علامات اقتباس. لو مفيش كلام مفهوم في التسجيل اكتب: —' },
+              { inlineData: { mimeType, data: audio } },
+            ] }],
+            generationConfig: { temperature: 0, maxOutputTokens: 1024 },
+          }),
+        });
+    } finally { clearTimeout(timer); }
+    const body = await upstream.json().catch(() => null);
+    const parts = (((body && body.candidates || [])[0] || {}).content || {}).parts || [];
+    const text = parts.map(part => (part && typeof part.text === 'string') ? part.text : '')
+      .join(' ').replace(/\s+/g, ' ').trim();
+    if (!upstream.ok) throw new Error('stt_http_' + upstream.status);
+    if (!text || /^[—\-–.]+$/.test(text)) {
+      return sendJson(res, 422, { error: 'ما سمعتش كلام واضح. قرّب من المايك وحاول تاني.' });
+    }
+    return sendJson(res, 200, { text: text.slice(0, 4000) });
+  } catch (e) {
+    return sendJson(res, 503, { error: 'حصلت مشكلة وأنا بسمعك. حاول تاني أو اكتب رسالتك.' });
+  }
+}
+
 /* ---------------- تسجيل دخول جوجل ----------------
  * التحقق على الخادم فقط عبر tokeninfo، مع فحص aud و iss و exp
  * و email_verified. لا نثق أبدًا بفك التوكن في المتصفح. */
@@ -2080,6 +2130,10 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/chat') {
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'استخدم POST.' });
     return handleChat(req, res);
+  }
+  if (url.pathname === '/api/stt') {
+    if (req.method !== 'POST') return sendJson(res, 405, { error: 'استخدم POST.' });
+    return handleStt(req, res);
   }
   if (url.pathname === '/api/tts') {
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'استخدم POST.' });
