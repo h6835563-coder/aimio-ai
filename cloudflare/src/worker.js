@@ -7419,43 +7419,101 @@ async function refundMediaJobQuota(cfg, jobId, userId, guestIp, field, date) {
   ]);
 }
 
+/* عمود رمز آخر حجز على صفوف الحدود: بيخلي تسجيل علامة المهمة مشروطًا
+ * بنجاح خصم المحاولة دي بالذات جوه نفس المعاملة (انظر تحت). */
+const quotaTokenColumnsReady = new WeakSet();
+async function ensureQuotaTokenColumns(cfg) {
+  if (!cfg.db || quotaTokenColumnsReady.has(cfg.db)) return;
+  for (const table of ['usage', 'guest_usage']) {
+    try { await cfg.db.prepare(`ALTER TABLE ${table} ADD COLUMN last_quota_token TEXT`).run(); }
+    catch { /* العمود موجود أصلًا */ }
+  }
+  quotaTokenColumnsReady.add(cfg.db);
+}
+
+/* حجز حد مهمة خلفية ذرّيًا: الخصم وتسجيل علامة الحجز على صف المهمة في
+ * معاملة واحدة (batch)، فلا توجد لحظة ماتت فيها العملية بعد الخصم وقبل
+ * التسجيل فيضيع الرد. الخصم بيكتب رمزًا فريدًا للمحاولة على صف الحد،
+ * والعلامة مشروطة بوجود الرمز ده: لو الحد خلص والخصم ما حصلش لا
+ * تُسجَّل علامة (فلا رد لحد لم يُخصم)، ولو خصم متزامن تاني كسب آخر
+ * مكان رمزه مختلف فلا يعلّم مهمتنا بالغلط. */
+async function reserveMediaJobQuotaAtomic(cfg, ctx, field, limit) {
+  await ensureQuotaTokenColumns(cfg);
+  const date = todayKey(cfg);
+  const token = ctx.mediaJobId + ':' + crypto.randomUUID();
+  const consumeStmt = ctx.user
+    ? cfg.db.prepare(
+        `INSERT INTO usage (user_id, date, ${field}, last_quota_token) SELECT ?, ?, 1, ? WHERE ? > 0
+         ON CONFLICT(user_id, date) DO UPDATE SET ${field} = ${field} + 1,
+           last_quota_token = excluded.last_quota_token
+         WHERE usage.${field} < ?`)
+        .bind(ctx.user.id, date, token, limit, limit)
+    : cfg.db.prepare(
+        `INSERT INTO guest_usage (ip, date, ${field}, last_quota_token) SELECT ?, ?, 1, ? WHERE ? > 0
+         ON CONFLICT(ip, date) DO UPDATE SET ${field} = ${field} + 1,
+           last_quota_token = excluded.last_quota_token
+         WHERE guest_usage.${field} < ?`)
+        .bind(ctx.ip, date, token, limit, limit);
+  const markStmt = ctx.user
+    ? cfg.db.prepare(
+        `UPDATE media_jobs SET quota_reserved = 1, quota_date = ?, guest_ip = NULL WHERE id = ?
+         AND EXISTS (SELECT 1 FROM usage WHERE user_id = ? AND date = ? AND last_quota_token = ?)`)
+        .bind(date, ctx.mediaJobId, ctx.user.id, date, token)
+    : cfg.db.prepare(
+        `UPDATE media_jobs SET quota_reserved = 1, quota_date = ?, guest_ip = ? WHERE id = ?
+         AND EXISTS (SELECT 1 FROM guest_usage WHERE ip = ? AND date = ? AND last_quota_token = ?)`)
+        .bind(date, ctx.ip, ctx.mediaJobId, ctx.ip, date, token);
+  const results = await cfg.db.batch([consumeStmt, markStmt]);
+  const changes = (r) => (r && r.meta && typeof r.meta.changes === 'number' ? r.meta.changes : null);
+  let consumed = changes(results && results[0]);
+  let marked = changes(results && results[1]);
+  if (consumed == null || marked == null) {
+    // احتياطي لو meta مش متاحة: الرمز على صف الحد دليل الخصم،
+    // والعلامة على صف المهمة دليل التسجيل.
+    const row = ctx.user
+      ? await cfg.db.prepare('SELECT last_quota_token FROM usage WHERE user_id = ? AND date = ?')
+          .bind(ctx.user.id, date).first()
+      : await cfg.db.prepare('SELECT last_quota_token FROM guest_usage WHERE ip = ? AND date = ?')
+          .bind(ctx.ip, date).first();
+    consumed = row && row.last_quota_token === token ? 1 : 0;
+    const job = await cfg.db.prepare('SELECT quota_reserved FROM media_jobs WHERE id = ?')
+      .bind(ctx.mediaJobId).first();
+    marked = job && job.quota_reserved ? 1 : 0;
+  }
+  return { ok: consumed > 0, marked: marked > 0 };
+}
+
 /* حجز حصة وسائط قبل نداء المزود، مع استرداد عند الفشل. */
 async function reserveMediaQuota(cfg, ctx, kind) {
   const field = kind === 'image' ? 'images' : 'videos';
   const limit = kind === 'image' ? cfg.imageDailyLimit : cfg.videoDailyLimit;
   if (ctx.byok) return { ok: true, refund: async () => {} };
-  let marked = false;
-  const markReserved = async () => {
-    if (!ctx.mediaJobId || !cfg.db) return;
-    try {
-      await cfg.db.prepare(
-        'UPDATE media_jobs SET quota_reserved = 1, quota_date = ?, guest_ip = ? WHERE id = ?')
-        .bind(todayKey(cfg), ctx.user ? null : ctx.ip, ctx.mediaJobId).run();
-      marked = true;
-    } catch { /* التسجيل لا يعطل الإنشاء */ }
-  };
-  const makeRefund = (userId, guestIp) => {
+  const makeRefund = (marked, userId, guestIp) => {
     let refunded = false;
     return async () => {
       if (refunded) return;
       refunded = true;
       try {
-        // لو العلامة ما اتسجلتش أصلًا الرد العادي هو الصح، لأن الرد
-        // المشروط بالعلامة لن يجدها فيضيع الحد على صاحبه.
+        // لو العلامة ما اتسجلتش أصلًا (صف المهمة مش موجود مثلًا) الرد
+        // العادي هو الصح، لأن الرد المشروط بالعلامة لن يجدها فيضيع
+        // الحد على صاحبه.
         await refundMediaJobQuota(cfg, marked ? ctx.mediaJobId : null, userId, guestIp, field);
       } catch { /* العلامة باقية: التنظيف اليومي يردّ الحد لاحقًا */ }
     };
   };
+  if (ctx.mediaJobId && cfg.db) {
+    const { ok, marked } = await reserveMediaJobQuotaAtomic(cfg, ctx, field, limit);
+    if (!ok) return { ok: false };
+    return { ok: true, refund: makeRefund(marked, ctx.user ? ctx.user.id : null, ctx.user ? null : ctx.ip) };
+  }
   if (ctx.user && cfg.db) {
     const ok = await consumeUsage(cfg, ctx.user.id, field, limit);
     if (!ok) return { ok: false };
-    await markReserved();
-    return { ok: true, refund: makeRefund(ctx.user.id, null) };
+    return { ok: true, refund: makeRefund(false, ctx.user.id, null) };
   }
   const ok = await consumeGuestMedia(cfg, ctx.ip, field, limit);
   if (!ok) return { ok: false };
-  await markReserved();
-  return { ok: true, refund: makeRefund(null, ctx.ip) };
+  return { ok: true, refund: makeRefund(false, null, ctx.ip) };
 }
 
 /* فحص حد الوسائط اليومي بلا خصم: يُستخدم قبل قبول مهمة خلفية حتى لا
@@ -9167,4 +9225,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, refundMediaJobQuota, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
