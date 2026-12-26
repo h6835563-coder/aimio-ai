@@ -2118,9 +2118,9 @@ function moneyReplyText(messages) {
   let src = westernDigits(raw).replace(/٪/g, '%');
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
   src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
-  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.'));
+  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.')).replace(/ـ/g, ''); // بـ500: التطويل لا يكسر الالتقاط
   const nums = moneyNumbers(t);
-  if (nums.length < 2 && !/(سنتين|سنه واحده)/.test(t)) return null;
+  if (nums.length < 2 && !/(سنتين|سنه واحده|سنه ونص)/.test(t)) return null;
   if (nums.some((n) => !Number.isFinite(n.v) || n.v > 1e12)) return null;
   const pcts = nums.filter((n) => n.pct);
   const plain = nums.filter((n) => !n.pct);
@@ -2129,6 +2129,7 @@ function moneyReplyText(messages) {
   const M = (v) => fmtMoney(v) + cur;
   const P = (v) => fmtMoney(v) + '٪';
 
+  if (/(اعلان|بوست|اكتب|صياغه|منشور)/.test(t)) return null; // طلب كتابة لا حساب
   const discountIntent = /(خصم|تخفيض|تنزيل|سيل|اوفر)/.test(t);
   const taxIntent = /(ضريبه|قيمه مضافه|vat)/.test(t);
   const tipIntent = /(بقشيش|تيبس|اكراميه|خدمه)/.test(t);
@@ -2141,16 +2142,29 @@ function moneyReplyText(messages) {
 
   // تقسيم فاتورة (مع بقشيش اختياري): فاتورة 800 بقشيش 10% على 4 أشخاص
   if (splitIntent && plain.length >= 2) {
-    const total = plain[0].v;
-    const people = plain[plain.length - 1].v;
-    if (total > 0 && Number.isInteger(people) && people >= 2 && people <= 1000) {
+    // الإجمالي وعدد الناس بأدوارهم لا بترتيبهم: «احنا 5 والفاتورة 1000»
+    // كان بيقلبهم. والمعزوم/اللي مش هيدفع يتنقص من عدد الدافعين.
+    const totalMatch = t.match(/(?:فاتوره|حساب|مبلغ)\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)/);
+    const total = totalMatch ? Number(totalMatch[1]) : plain[0].v;
+    const groupMatch = t.match(/(?:احنا|عددنا)\s*(\d+)/);
+    const peopleMatch = t.match(/(?:علي|بين)\s*(\d+)\s*(?:اشخاص|افراد|نفر|واحد)?/);
+    let people = groupMatch ? Number(groupMatch[1])
+      : peopleMatch ? Number(peopleMatch[1]) : plain[plain.length - 1].v;
+    const guestMatch = t.match(/(\d+)\s*(?:معزوم|مش هيدفع|مش دافع)/);
+    const guests = guestMatch ? Number(guestMatch[1])
+      : /(واحد\s*(?:معزوم|مش هيدفع|مش دافع)|معزوم)/.test(t) && groupMatch ? 1 : 0;
+    if (guests > 0 && guests < people) people -= guests;
+    if (total > 0 && Number.isInteger(people) && people >= 1 && people <= 1000) {
       const tipPct = tipIntent && pcts.length ? pcts[0].v : 0;
+      const tipFixedMatch = tipIntent && !pcts.length
+        ? t.match(/(?:بقشيش|تيبس|اكراميه|خدمه)\s*(\d+(?:\.\d+)?)\s*(?:جنيه|جنيها)/) : null;
+      const tipFixed = tipFixedMatch ? Number(tipFixedMatch[1]) : 0;
       if (tipPct >= 0 && tipPct <= 200) {
-        const tip = total * tipPct / 100;
+        const tip = tipFixed || total * tipPct / 100;
         const grand = total + tip;
         const each = grand / people;
-        return tipPct
-          ? `حاضر يا حبيبي ♥️ الفاتورة ${M(total)} والبقشيش ${P(tipPct)} يعني ${M(tip)}، الإجمالي ${M(grand)}، وكل واحد من ${fmtMoney(people)} يدفع ${M(each)}.`
+        return tip
+          ? `حاضر يا حبيبي ♥️ الفاتورة ${M(total)} والبقشيش ${tipPct ? P(tipPct) + ' يعني ' : ''}${M(tip)}، الإجمالي ${M(grand)}، وكل واحد من ${fmtMoney(people)} يدفع ${M(each)}.`
           : `حاضر يا حبيبي ♥️ ${M(total)} على ${fmtMoney(people)} يعني كل واحد يدفع ${M(each)}.`;
       }
     }
@@ -2166,7 +2180,9 @@ function moneyReplyText(messages) {
     if (revMonthsMatch) {
       revMonths = Number(revMonthsMatch[1]);
       if (/سنه|سنين|سنوات/.test(revMonthsMatch[2])) revMonths *= 12;
-    } else if (/سنتين/.test(t)) revMonths = 24;
+    } else if (/سنتين ونص/.test(t)) revMonths = 30;
+    else if (/سنه ونص/.test(t)) revMonths = 18;
+    else if (/سنتين/.test(t)) revMonths = 24;
     else if (/سنه واحده/.test(t)) revMonths = 12;
     if (eachMatch && revMonths && Number(eachMatch[1]) > 0
         && Number.isInteger(revMonths) && revMonths >= 1 && revMonths <= 600) {
@@ -2189,7 +2205,9 @@ function moneyReplyText(messages) {
     if (monthsMatch) {
       months = Number(monthsMatch[1]);
       if (/سنه|سنين|سنوات/.test(monthsMatch[2])) months *= 12;
-    } else if (/سنتين/.test(t)) months = 24;
+    } else if (/سنتين ونص/.test(t)) months = 30;
+    else if (/سنه ونص/.test(t)) months = 18;
+    else if (/سنتين/.test(t)) months = 24;
     else if (/سنه واحده/.test(t)) months = 12;
     if (months === null) return null;
     if (!(price > 0 && Number.isInteger(months) && months >= 1 && months <= 600)) return null;
@@ -2211,7 +2229,10 @@ function moneyReplyText(messages) {
 
   // ربح/خسارة: اشتريت بـ300 وبعت بـ450
   if (profitIntent && plain.length >= 2 && !discountIntent) {
-    const cost = plain[0].v;
+    // مصاريف إضافية معلنة (شحن/توصيل) جزء من التكلفة لا تُتجاهل.
+    const extraMatch = t.match(/(?:شحن|توصيل|مصاريف|مصروفات)\s*(?:ب|قدرها)?\s*(\d+(?:\.\d+)?)/);
+    const extra = extraMatch ? Number(extraMatch[1]) : 0;
+    const cost = plain[0].v + extra;
     const sell = plain[1].v;
     if (cost > 0 && sell >= 0) {
       const diff = sell - cost;
@@ -2236,7 +2257,10 @@ function moneyReplyText(messages) {
 
   // نسبة زيادة/نقص سعر: كان 200 بقى 250
   if (changeIntent && plain.length >= 2 && !discountIntent && !taxIntent) {
-    const [oldV, newV] = [plain[0].v, plain[1].v];
+    // سلسلة أسعار «كان 200 بقى 250 وبعدين بقى 300»: الزيادة كلها من
+    // أول سعر لآخر سعر، لا لأول خطوة بس.
+    const chain = plain.length >= 3 && ((t.match(/بقي/g) || []).length >= 2 || /كلها|الاجماليه|من الاول/.test(t));
+    const [oldV, newV] = [plain[0].v, chain ? plain[plain.length - 1].v : plain[1].v];
     if (oldV > 0) {
       const diff = newV - oldV;
       const pct = diff / oldV * 100;
@@ -2247,9 +2271,52 @@ function moneyReplyText(messages) {
     return null;
   }
 
+  // عدد القطع × سعر الواحدة: «3 قطع القطعة بـ500» سعرها 1500 لا 3.
+  const qtyMatch = t.match(/(\d+)\s*(?:قطع|قطعه|حبات|حبه)/)
+    || (/(?:قطعتين|حبتين)/.test(t) ? [null, '2'] : null);
+  const unitMatch = t.match(/(?:القطعه|الواحده|الحبه|الواحد)\s*(?:ب|سعرها|سعره)?\s*(\d+(?:\.\d+)?)/);
+  const qtyTotal = qtyMatch && unitMatch
+    ? Number(qtyMatch[1]) * Number(unitMatch[1]) : null;
+
+  // خصم أو بقشيش بمبلغ ثابت بالجنيه لا بنسبة: خصم 20 جنيه على 500.
+  if (!pcts.length && plain.length >= 2 && (discountIntent || tipIntent) && !taxIntent) {
+    const amtMatch = t.match(/(?:خصم|تخفيض|تنزيل|بقشيش|تيبس|اكراميه|خدمه)\s*(?:مبلغ\s*)?(\d+(?:\.\d+)?)\s*(?:جنيه|جنيها)/);
+    if (amtMatch) {
+      const amt = Number(amtMatch[1]);
+      const base = qtyTotal ?? plain.find((n) => n.v !== amt)?.v;
+      if (base > 0 && amt > 0 && amt < base) {
+        return discountIntent
+          ? `حاضر يا حبيبي ♥️ السعر ${M(base)} وخصم ${M(amt)}، والسعر النهائي ${M(base - amt)}، وانت كده وفرت ${M(amt)}.`
+          : `حاضر يا حبيبي ♥️ الفاتورة ${M(base)} وبقشيش ${M(amt)}، والإجمالي ${M(base + amt)}.`;
+      }
+      return null;
+    }
+  }
+
   if (!pcts.length || !plain.length) return null;
-  const price = plain[0].v;
+  const price = qtyTotal ?? plain[0].v;
   if (!(price > 0)) return null;
+
+  // نسب مختلطة مسماة (خصم ثم ضريبة، أو خدمة ثم ضريبة): كل نسبة
+  // بإشارتها وبالترتيب المذكور، لا كلها خصومات ولا أول واحدة بس.
+  const labelled = pcts.map((p) => {
+    const before = t.slice(Math.max(0, p.at - 30), p.at);
+    const label = /(خصم|تخفيض|تنزيل)(?![\s\S]*(?:ضريبه|قيمه مضافه|خدمه|بقشيش))/.test(before) ? 'خصم'
+      : /(ضريبه|قيمه مضافه|vat)(?![\s\S]*(?:خصم|خدمه|بقشيش))/.test(before) ? 'ضريبة'
+      : /(خدمه|بقشيش|تيبس|اكراميه)/.test(before) ? 'خدمة وبقشيش' : null;
+    return { ...p, label };
+  });
+  const labels = new Set(labelled.map((p) => p.label).filter(Boolean));
+  if (labelled.length >= 2 && labels.size >= 2 && labelled.every((p) => p.label)) {
+    if (labelled.some((p) => p.v < 0 || p.v > 200 || (p.label === 'خصم' && p.v > 100))) return null;
+    let running = price;
+    const steps = labelled.map((p) => {
+      const delta = running * p.v / 100;
+      running += p.label === 'خصم' ? -delta : delta;
+      return `${p.label} ${P(p.v)} ${p.label === 'خصم' ? 'ينقص' : 'يزود'} ${M(delta)}`;
+    });
+    return `حاضر يا حبيبي ♥️ السعر ${M(price)}، ${steps.join(' وبعدين ')}، والإجمالي النهائي ${M(running)} (كل نسبة على الإجمالي اللي قبلها بالترتيب اللي قلته).`;
+  }
 
   // خصم (ممكن خصمين ورا بعض) أو السعر الأصلي قبل الخصم
   if (discountIntent) {
