@@ -7721,35 +7721,69 @@ function mediaNegativeConstraints(original, english) {
   }
   return out;
 }
+function acceptTranslatedPrompt(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  const ascii = (clean.match(/[\x20-\x7E]/g) || []).length;
+  return clean.length >= 8 && ascii / Math.max(1, clean.length) > 0.9
+    ? clean.slice(0, 900) : '';
+}
 async function translateMediaPrompt(cfg, prompt, kind, apiKey) {
   const clean = cleanMediaRequest(prompt, kind);
   const key = apiKey || cfg.geminiKey;
-  if (!/[\u0600-\u06FF]/.test(clean) || !key || !cfg.geminiTextModel) {
+  if (!/[\u0600-\u06FF]/.test(clean)) {
     return mediaNegativeConstraints(prompt, mediaFallbackEnglish(prompt, kind));
   }
-  try {
-    const res = await fetchProviderJson(
-      `${GEMINI_NATIVE_BASE}/models/${encodeURIComponent(cfg.geminiTextModel)}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text:
-            'Translate this Arabic media request into ONE precise English prompt for an image/video generator. ' +
-            'Preserve the exact main subject, count, colors, action, setting, style, time, and every negation. ' +
-            'Do not add people, faces, text, or objects that were not requested. ' +
-            'Start with the main subject and make it unmistakable and centered. Output only the English prompt, no explanation.\n\n' +
-            clean }] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 220 },
-        }),
-      }, 30000, 1024 * 1024);
-    const text = geminiReplyText(res).replace(/\s+/g, ' ').trim();
-    const ascii = (text.match(/[\x20-\x7E]/g) || []).length;
-    if (text.length >= 8 && ascii / Math.max(1, text.length) > 0.9) {
-      return mediaNegativeConstraints(prompt, text.slice(0, 900));
+  const instruction =
+    'Translate this Arabic media request into ONE precise English prompt for an image/video generator. ' +
+    'Preserve the exact main subject, count, colors, action, setting, style, time, and every negation. ' +
+    'Do not add people, faces, text, or objects that were not requested. ' +
+    'Start with the main subject and make it unmistakable and centered. Output only the English prompt, no explanation.\n\n' +
+    clean;
+  if (key && cfg.geminiTextModel) {
+    try {
+      const res = await fetchProviderJson(
+        `${GEMINI_NATIVE_BASE}/models/${encodeURIComponent(cfg.geminiTextModel)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: instruction }] }],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 220 },
+          }),
+        }, 30000, 1024 * 1024);
+      const text = acceptTranslatedPrompt(geminiReplyText(res));
+      if (text) return mediaNegativeConstraints(prompt, text);
+    } catch (e) {
+      console.error(`[media] prompt translation failed: HTTP ${e.status || 'network'}`);
     }
-  } catch (e) {
-    console.error(`[media] prompt translation failed: HTTP ${e.status || 'network'}`);
+  }
+  // مسار ترجمة ثانٍ قبل القاموس المحدود: أول مزودين نصيين مجانيين
+  // متوافقين مع OpenAI من المتصلين أصلًا (المدفوع لا يُلمس للترجمة).
+  const backups = (cfg.providers || [])
+    .filter((pr) => pr && !PAID_LAST_IDS.has(pr.id) && !isGeminiNative(pr) &&
+      pr.baseUrl && pr.apiKey && pr.model)
+    .slice(0, 2);
+  for (const provider of backups) {
+    try {
+      const res = await fetchProviderJson(`${provider.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + provider.apiKey,
+        },
+        body: JSON.stringify({
+          model: provider.model,
+          messages: [{ role: 'user', content: instruction }],
+          temperature: 0.1, max_tokens: 220,
+        }),
+      }, 12000, 1024 * 1024);
+      const reply = res && res.choices && res.choices[0] && res.choices[0].message
+        ? res.choices[0].message.content : '';
+      const text = acceptTranslatedPrompt(reply);
+      if (text) return mediaNegativeConstraints(prompt, text);
+    } catch (e) {
+      console.error(`[media] backup prompt translation failed: HTTP ${e.status || 'network'}`);
+    }
   }
   return mediaNegativeConstraints(prompt, mediaFallbackEnglish(prompt, kind));
 }
@@ -9006,4 +9040,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
