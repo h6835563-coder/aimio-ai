@@ -744,6 +744,48 @@ function normalizeAr(text) {
     .replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
     .replace(/[؟?!.،,؛:«»"'']/g, ' ').replace(/\s+/g, ' ').trim();
 }
+/* كلمات المقادير العربية: «100 الف» و«2 مليون» و«مليون جنيه» و«الفين»
+ * و«نص مليون» و«مليون ونص» و«ميت الف» كانت تُقرأ برقمها الصغير فقط
+ * (زكاة 100 الف تطلع 2.5 بدل 2500). التوسيع هنا على نص مطبّع
+ * (normalizeAr/calcNormalize) قبل استخراج الأرقام في أدوات الفلوس
+ * والحاسبة. الصيغة المفردة بلا رقم قبلها لا تتوسع إلا بسياق مبلغ
+ * صريح بعدها (عملة/فايدة/قسط/زكاة/نهاية الجملة) حتى لا تخطف كلامًا
+ * عامًا زي «الف مبروك». */
+function expandMagnitudes(t) {
+  const MAG = { 'الف': 1e3, 'الاف': 1e3, 'مليون': 1e6, 'ملايين': 1e6, 'مليار': 1e9, 'مليارات': 1e9 };
+  const M = '(الف|الاف|مليون|ملايين|مليار|مليارات)';
+  const fmt = (v) => String(Math.round(v * 100) / 100);
+  let out = String(t || '');
+  // مركّب جمعي: «2 مليون و500 الف» و«مليون و200 الف» مبلغ واحد لا رقمان
+  out = out.replace(new RegExp('(\\d+(?:\\.\\d+)?)\\s*' + M + '\\s+و\\s*(\\d+(?:\\.\\d+)?)\\s*' + M + '(?![ء-ي])', 'g'),
+    (m, a, ma, b, mb) => fmt(Number(a) * MAG[ma] + Number(b) * MAG[mb]));
+  out = out.replace(new RegExp('(?<![ء-ي\\d])' + M + '\\s+و\\s*(\\d+(?:\\.\\d+)?)\\s*' + M + '(?![ء-ي])', 'g'),
+    (m, ma, b, mb) => fmt(MAG[ma] + Number(b) * MAG[mb]));
+  // «2 مليون ونص» = 2.5 مليون
+  out = out.replace(new RegExp('(\\d+(?:\\.\\d+)?)\\s*' + M + '\\s+ونص(?![ء-ي])', 'g'),
+    (m, a, ma) => fmt((Number(a) + 0.5) * MAG[ma]));
+  // رقم بالحروف قبل المقدار: «ميت الف» و«خمسين الف» و«ميتين مليون»
+  const WORD = { 'ميتين': 200, 'مائتين': 200, 'ميت': 100, 'ميه': 100, 'مايه': 100, 'مائه': 100,
+    'عشرين': 20, 'تلاتين': 30, 'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60,
+    'سبعين': 70, 'تمانين': 80, 'ثمانين': 80, 'تسعين': 90, 'عشره': 10, 'عشر': 10 };
+  out = out.replace(new RegExp('(?<![ء-ي])(' + Object.keys(WORD).join('|') + ')\\s+' + M + '(?![ء-ي])', 'g'),
+    (m, w, ma) => fmt(WORD[w] * MAG[ma]));
+  // رقم صريح قبل المقدار: «100 الف» و«1.5 مليون» و«5 الاف»
+  out = out.replace(new RegExp('(\\d+(?:\\.\\d+)?)\\s*' + M + '(?![ء-ي])', 'g'),
+    (m, a, ma) => fmt(Number(a) * MAG[ma]));
+  // مفرد/مثنى/نص/ربع بلا رقم قبلها، بسياق مبلغ صريح فقط
+  const FOLLOW = '(?=\\s+(?:جنيه|جنيها|ريال|دولار|درهم|دينار|بفايده|علي|قسط|زكاتها|زكاته|زكاتهم|زكاه|في الشهر|في السنه|شهريا|سنويا)(?![ء-ي])|\\s*$)';
+  out = out.replace(new RegExp('(?<![ء-ي\\d])[بل]?(نص|ربع)\\s+' + M + FOLLOW, 'g'),
+    (m, frac, ma) => fmt((frac === 'نص' ? 0.5 : 0.25) * MAG[ma]));
+  out = out.replace(new RegExp('(?<![ء-ي\\d])[بل]?' + M + '\\s+ونص' + FOLLOW, 'g'),
+    (m, ma) => fmt(1.5 * MAG[ma]));
+  const DUAL = { 'الفين': 2000, 'مليونين': 2e6, 'مليارين': 2e9 };
+  out = out.replace(new RegExp('(?<![ء-ي\\d])[بل]?(الفين|مليونين|مليارين)' + FOLLOW, 'g'),
+    (m, d) => fmt(DUAL[d]));
+  out = out.replace(new RegExp('(?<![ء-ي\\d])[بل]?' + M + FOLLOW, 'g'),
+    (m, ma) => fmt(MAG[ma]));
+  return out;
+}
 function lastUserText(messages) {
   const last = [...messages].reverse().find((m) => m.role === 'user');
   if (!last) return '';
@@ -1046,9 +1088,13 @@ function calcNormalize(text) {
     if (/^\d+,\d+$/.test(s)) return s.replace(',', '.');
     return s;
   });
+  // مقادير: «100 الف في 2» و«مليون على 4» قبل تحويل الحروف،
+  // ثم «خمسين الف» بعد تحويل خمسين لرقم
+  t = expandMagnitudes(t);
   // أرقام بالحروف الشائعة (واحد زائد واحد، خمسين في المية)
   t = t.replace(/(?<![ء-ي])(صفر|واحده|واحد|اتنين|اثنين|اثنان|تلاته|ثلاثه|اربعه|اربع|خمسه|خمس|سته|ست|سبعه|سبع|تمانيه|ثمانيه|تمان|تسعه|تسع|عشره|عشر|عشرين|تلاتين|ثلاثين|اربعين|خمسين|ستين|سبعين|تمانين|ثمانين|تسعين|ميه|مايه|الف)(?![ء-ي])/g,
     (m) => String(CALC_WORD_NUMBERS[m]));
+  t = expandMagnitudes(t);
   return t;
 }
 /* كلمات تمنع الخطف نهائيًا: سعر/شراء، ساعة/صلاة، وحدات، شرح، كلام عام. */
@@ -1357,7 +1403,7 @@ function calcReplyText(messages) {
     const r = evaluateCalcExpression(symbolExpr);
     return calcSuccessReply(displayOverride || r.display, { text: r.resultText, approx: r.approx });
   };
-  const prepare = (part) => calcWordsToSymbols(calcStripFillers(part)).trim();
+  const prepare = (part) => calcWordsToSymbols(calcStripFillers(part).replace(/\s+(?:كام|كم)$/, '')).trim();
   try {
     // «احسب مجموع...» و«كام يساوي الفرق بين...»: إزالة مقدمة الطلب أولًا
     for (let i = 0; i < 4; i++) {
@@ -1368,6 +1414,8 @@ function calcReplyText(messages) {
       if (t === before) break;
     }
     let m = t.match(/^الفرق بين\s+(.+?)\s+و\s*(.+)$/);
+    // «الفرق بين جافا وبايثون» مقارنة لا طرح: بلا رقم في الطرفين للمزود
+    if (m && !(/(?:^|\s)-?\d/.test(m[1]) && /(?:^|\s)-?\d/.test(m[2]))) return null;
     if (m) {
       const a = evaluateCalcExpression(prepare(m[1]));
       const b = evaluateCalcExpression(prepare(m[2]));
@@ -1375,6 +1423,7 @@ function calcReplyText(messages) {
       return calcSuccessReply(`الفرق بين ${a.display} و${b.display}`, fmt);
     }
     m = t.match(/^(?:اطرح|طرح)\s+(.+?)\s+من\s*(.+)$/);
+    if (m && !/\d/.test(m[1] + m[2])) return null;
     if (m) {
       const sub = evaluateCalcExpression(prepare(m[1]));
       const from = evaluateCalcExpression(prepare(m[2]));
@@ -1383,13 +1432,16 @@ function calcReplyText(messages) {
       return calcSuccessReply(`${wrap(from.display)} - ${wrap(sub.display)}`, fmt);
     }
     m = t.match(/^(اجمع|جمع|مجموع|حاصل جمع)\s+(.+)$/);
+    if (m && !/\d/.test(m[2])) return null; // «اجمع الناس» ليست حسابًا
     if (m) {
       const rest = m[2].replace(/\s+و\s*/g, ' + ').replace(/([\d)%])\s*علي\s*(?=[\d(√-])/g, '$1 + ');
       return finish(prepare(rest));
     }
     m = t.match(/^(اضرب|ضرب|حاصل ضرب)\s+(.+)$/);
+    if (m && !/\d/.test(m[2])) return null;
     if (m) return finish(prepare(m[2].replace(/\s+و\s*/g, ' * ')));
     m = t.match(/^(اقسم|قسم|قسمه|حاصل قسمه)\s+(.+)$/);
+    if (m && !/\d/.test(m[2])) return null; // «اقسم بالله» ليست قسمة
     if (m) return finish(prepare(m[2]));
     // إزالة عبارات الطلب الصريح و«كام/يساوي» من الطرفين
     let s = t
@@ -1806,7 +1858,7 @@ function moneyReplyText(messages) {
   let src = westernDigits(raw).replace(/٪/g, '%');
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
   src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
-  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.'));
   const nums = moneyNumbers(t);
   if (nums.length < 2 && !/(سنتين|سنه واحده)/.test(t)) return null;
   if (nums.some((n) => !Number.isFinite(n.v) || n.v > 1e12)) return null;
@@ -1971,7 +2023,7 @@ function loanReplyText(messages) {
   let src = westernDigits(raw).replace(/٪/g, '%');
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
   src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2');
-  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.'));
   // لا خطف: هوية/صلاة/صورة/زكاة/خصم/ضريبة/مرتب/حكم شرعي/عروض حية
   if (/(مين اللي عملك|مين عملك|مين صنعك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|زكاه|خصم|تخفيض|ضريبه|مرتب|راتب|حلال|حرام|ربا|احسن بنك|افضل بنك|عروض البنوك|اسعار الفايده في البنوك|سعر الفايده دلوقتي|اشتري|شراء|بكام|سعر الدولار|سعر الذهب)/.test(t)) return null;
   const loanIntent = /(قرض|تمويل|سلفيه|سلفه|استلف|اقترض)/.test(t);
@@ -2592,7 +2644,7 @@ function zakatReplyText(messages) {
   let src = westernDigits(raw).replace(/٪/g, '%');
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
   src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
-  const t = normalizeAr(src).replace(/\u066b/g, '.');
+  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.'));
   if (!/زكا(ه|تي|ته|تها|تنا|ة)/.test(t) && !/زكاه/.test(t)) return null;
   const cur = /جنيه|جنيها/.test(t) ? ' جنيه' : /ريال/.test(t) ? ' ريال'
     : /دولار/.test(t) ? ' دولار' : /درهم/.test(t) ? ' درهم' : /دينار/.test(t) ? ' دينار' : '';
@@ -3779,7 +3831,7 @@ function salaryReplyText(messages) {
   if (!raw || raw.length > 400) return null;
   let src = westernDigits(raw).replace(/٪/g, '%');
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
-  const t = normalizeAr(src);
+  const t = expandMagnitudes(normalizeAr(src));
   const salaryWord = /(مرتب|راتب|معاشي الشهري)/.test(t);
   const dailyWord = /(يوميتي|يوميه|اجر اليوم|اجره اليوم)/.test(t);
   const overtimeWord = /(اوفر تايم|ساعات اضافيه|ساعه اضافيه|اضافي)/.test(t);
@@ -5029,6 +5081,18 @@ function geometryReplyText(messages) {
     t = t.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
   }
 
+  // مساحة مكان بأبعاد «4 في 5» بلا اسم شكل: «مساحة اوضة 4 في 5»
+  // كانت تخطفها الحاسبة العامة برد «التعبير ناقص»
+  const roomArea = t.match(/مساحه\s+(?:ال)?(اوضه|غرفه|ارض|شقه|حيطه|سطح|مكتب|محل)\s+(?:ابعادها\s+|ابعاده\s+)?(\d+(?:\.\d+)?)\s*(?:متر\s*)?(?:في|×|x|\*)\s*(\d+(?:\.\d+)?)/);
+  if (roomArea) {
+    const a = Number(roomArea[2]); const b = Number(roomArea[3]);
+    if (a > 0 && b > 0 && a <= 1e6 && b <= 1e6) {
+      const unit = /متر/.test(t) ? 'متر مربع' : 'وحدة مربعة';
+      const fmtG = (v) => formatCalcNumber(Math.round(v * 100) / 100).text;
+      return `حاضر يا حبيبي ♥️ مساحة ${roomArea[1] === 'اوضه' ? 'الأوضة' : roomArea[1]} ${fmtG(a)} في ${fmtG(b)} = ${fmtG(a)} × ${fmtG(b)} = ${fmtG(a * b)} ${unit}.`;
+    }
+    return null;
+  }
   // كشف الشكل بعد تجريد وحدات المساحة/الحجم حتى لا يُقرأ «متر مربع» مربعًا
   const tShape = t
     .replace(/(متر|سم|سنتيمتر|كيلومتر|مم|ملليمتر|cm|mm|km)\s+(مربع|مكعب)/g, 'وحده')
@@ -9366,4 +9430,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
