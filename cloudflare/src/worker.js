@@ -9821,6 +9821,71 @@ function staticTtsKey(text) {
     .replace(/[^\u0600-\u06FF0-9 ]/g, ' ')
     .replace(/\s+/g, ' ').trim();
 }
+/* تفريغ كلام مسجل لنص (STT) — ضروري داخل APK/WebView لأن أندرويد
+ * WebView لا يدعم SpeechRecognition أصلًا، فكان المستخدم يتكلم ولا
+ * يصل كلامه ولا يأتي رد. العميل يسجل بـ MediaRecorder ويرسل الصوت
+ * هنا، والتفريغ بنفس مفتاح الخادم الموجود بلا أي تكلفة إضافية معلنة
+ * للمستخدم ولا ذكر لأي مزود في الرد. */
+const STT_MIME_TYPES = new Set([
+  'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav',
+  'audio/x-wav', 'audio/aac', 'audio/flac', 'audio/3gpp', 'audio/amr',
+]);
+const STT_MAX_B64_CHARS = 8 * 1024 * 1024; // ~6MB صوت، يكفي دقائق كلام مضغوط
+function validateSttInput(data) {
+  const mimeType = String((data && data.mimeType) || '').split(';')[0].trim().toLowerCase();
+  const audio = String((data && data.audio) || '').replace(/\s/g, '');
+  if (!STT_MIME_TYPES.has(mimeType)) return { error: 'صيغة الصوت دي مش مدعومة.' };
+  if (!audio || audio.length > STT_MAX_B64_CHARS ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(audio)) {
+    return { error: 'التسجيل فاضي أو كبير زيادة.' };
+  }
+  return { mimeType, audio };
+}
+function parseSttText(res) {
+  const parts = (((res && res.candidates || [])[0] || {}).content || {}).parts || [];
+  const text = parts.map(part => (part && typeof part.text === 'string') ? part.text : '')
+    .join(' ').replace(/\s+/g, ' ').trim();
+  // النموذج مأمور يرجع «—» لو مفيش كلام مفهوم؛ لا نرسلها كرسالة مستخدم.
+  if (!text || /^[—\-–.]+$/.test(text)) return '';
+  return text.slice(0, 4000);
+}
+async function handleStt(cfg, request) {
+  const { data, error } = await readJson(request, STT_MAX_B64_CHARS + 64 * 1024);
+  if (error) return error;
+  const input = validateSttInput(data);
+  if (input.error) return json(400, { error: input.error });
+  if (!cfg.geminiKey) {
+    return json(503, { error: 'سماع الكلام مش متاح دلوقتي. اكتب رسالتك وأنا أرد عليك.' });
+  }
+  if (await rateLimited(cfg, 'stt', clientIp(request), TTS_RATE_LIMIT)) {
+    return json(429, { error: 'استنى لحظة وحاول تتكلم تاني.' });
+  }
+  try {
+    const model = encodeURIComponent(cfg.geminiTextModel || 'gemini-3.5-flash-lite');
+    const res = await fetchProviderJson(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
+        body: JSON.stringify({
+          contents: [{ parts: [
+            { text: 'فرّغ الكلام اللي في التسجيل الصوتي ده لنص حرفيًا كما قيل بالضبط، بنفس لغة ولهجة المتكلم (غالبًا عربي مصري). اكتب النص المفرغ فقط من غير أي شرح أو تعليق أو علامات اقتباس. لو مفيش كلام مفهوم في التسجيل اكتب: —' },
+            { inlineData: { mimeType: input.mimeType, data: input.audio } },
+          ] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 1024 },
+        }),
+      },
+      30000, 256 * 1024,
+    );
+    const text = parseSttText(res);
+    if (!text) return json(422, { error: 'ما سمعتش كلام واضح. قرّب من المايك وحاول تاني.' });
+    return json(200, { text });
+  } catch (e) {
+    console.log('stt_failed', e && (e.status || e.name || 'error'));
+    return json(503, { error: 'حصلت مشكلة وأنا بسمعك. حاول تاني أو اكتب رسالتك.' });
+  }
+}
+
 async function handleTts(cfg, request) {
   // الثابت والمخزّن قبل حد المعدل: لا يستهلكان حصة ولا يُحجبان بـ429.
   const { data, error } = await readJson(request, 16 * 1024);
@@ -10564,6 +10629,10 @@ async function handleApi(cfg, request, url, execCtx) {
     if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
     return handleTts(cfg, request);
   }
+  if (path === '/api/stt') {
+    if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
+    return handleStt(cfg, request);
+  }
   if (path === '/api/image') {
     if (method !== 'POST') return json(405, { error: 'استخدم POST.' });
     return handleMediaJobCreate(cfg, request, 'image', execCtx);
@@ -10692,4 +10761,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, weatherReplyText, weatherIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, timezoneReplyText, weatherReplyText, weatherIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
