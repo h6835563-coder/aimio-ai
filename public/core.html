@@ -1601,9 +1601,10 @@ res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/
 }finally{clearTimeout(timer);if(signal)signal.removeEventListener('abort',onAbort);}
 if(signal&&signal.aborted)return null;
 const data=res?await res.json().catch(()=>null):null;
-if(res&&(res.status===401||res.status===429)){
-return (data&&typeof data.error==='string'&&data.error.trim())?data.error.trim():(res.status===401?'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.':'طلبات كتير في وقت قصير. استنى لحظة وحاول تاني.');
+if(res&&res.status===401){
+return (data&&typeof data.error==='string'&&data.error.trim())?data.error.trim():'لازم تسجل دخول بحساب جوجل الأول عشان تستخدم المحادثة.';
 }
+if(res&&res.status===429)return null;
 if(!res||!res.ok){await new Promise(r=>setTimeout(r,300));continue;}
 let reply=data&&typeof data.reply==='string'?data.reply.trim():'';
 if(data&&(data.demo||data.fallback))return reply&&!isFallbackText(reply)?reply:null;
@@ -1847,7 +1848,7 @@ throw Object.assign(new Error('background'),{backgroundJob:data.jobId});
 }catch(e){clearInterval(mediaTimer);const bgJob=e&&e.backgroundJob?e.backgroundJob:null;if(bgJob){pollMediaJob(bgJob,kind,bubble,prompt,mediaChatId);bubble.innerHTML='<div>طلبك شغال في الخلفية، ودي نسخة سريعة على طول لحد ما تجهز الأصلية</div>';}
 if(window.AimoReady){try{await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,bgJob?3000:8000))]);}catch(err){}}
 if(kind==='image'&&bgJob&&noSvgStyle(prompt)){bubble.innerHTML='<div class="circle"></div><div>برسمها بجودة عالية في الخلفية، هتظهر هنا أول ما تجهز</div>';return {text:'دي صورتك',media:{jobId:bgJob,kind:'image',status:'pending',prompt}};}
-if(kind==='image'&&noSvgStyle(prompt)){bubble.innerHTML='<div class="circle"></div><div>برسمها بجودة عالية، هتظهر هنا أول ما تجهز</div>';return {text:'دي صورتك',media:bgJob?{jobId:bgJob,kind:'image',status:'pending',prompt}:null};}
+if(kind==='image'&&noSvgStyle(prompt)){bubble.textContent='تعذّر بدء رسم الصورة بجودة عالية دلوقتي، اطلبها تاني وهبدأها من جديد.';return {text:bubble.textContent,media:null};}
 if(kind==='image'){let svg=fallbackSvg;if(!svg&&window.AimioCore&&AimioCore.svgImage){try{const g=AimioCore.svgImage(prompt);svg=g&&g.svg;}catch(err){}}
 if(svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+svg+'<a class="media-dl" download="aimo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">تنزيل الصورة</a>';if(!bgJob){const lid='local-'+Date.now();bubble.dataset.jobId=lid;cacheMediaResult(lid,'image',{svg});saveLastMedia(kind,prompt,styleOf(prompt),mediaChatId,lid);return {text:'دي صورتك',media:{jobId:lid,kind:'image',status:'done'}};}return {text:'دي صورتك',media:{jobId:bgJob,kind:'image',status:'pending',prompt}};}}
 if(kind==='video'){let plan=localVideo;if(!plan&&window.AimioCore&&AimioCore.planVideo){try{plan=AimioCore.planVideo(prompt);}catch(err){}}

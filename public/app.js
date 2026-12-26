@@ -449,9 +449,10 @@ async function send(text) {
       data = await res.json().catch(() => ({}));
       if (data.usage) { currentUsage = data.usage; renderAuth(); }
       if (res.ok) break;
-      const busy = data.busy || /مشغولة/.test(data.error || '');
-      if (!busy || attempt === 8) throw new Error(busy ? 'تعذّر الرد دلوقتي. حاول تاني.' : (data.error || 'حصل خطأ غير متوقع. حاول تاني.'));
-      await new Promise((r) => setTimeout(r, 3000));
+      const busy = data.busy || res.status === 429 || /مشغولة/.test(data.error || '');
+      if (busy && attempt < 2) { await new Promise((r) => setTimeout(r, 1500)); continue; }
+      if (busy) { data = { reply: 'وصلتني رسالتك. اكتبها تاني بصياغة أبسط أو قسّمها لسؤال واحد، وأرد عليك على طول. وأقدر فورًا أحسب وأحوّل وحدات وأقولك التاريخ ومواقيت الصلاة.' }; break; }
+      throw new Error(data.error || 'حصل خطأ غير متوقع. حاول تاني.');
     }
     chat.messages.push({ role: 'assistant', content: data.reply });
   } catch (e) {
