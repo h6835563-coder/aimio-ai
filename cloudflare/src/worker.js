@@ -2456,6 +2456,32 @@ function moneyReplyText(messages) {
     }
   }
 
+  // عكس تقسيم الفاتورة: نصيب الفرد معروف والمطلوب الإجمالي
+  // («حساب كل واحد 150 جنيه واحنا 4، الإجمالي كام؟» كانت تقسم
+  // 150 على 4 = 37.5 لأن فرع التقسيم يفترض الرقم إجماليًا).
+  // يشترط سؤالًا صريحًا عن الإجمالي/المجموع/الكل، فنصيب مذكور
+  // في سياق تقسيم عادي («كل واحد يدفع كام») لا يخطف الفرع.
+  // بقشيش/معزوم/نسبة/رقم زائد بلا دور = ملتبس، يرجع null
+  // بدل حساب جزئي، وغياب العدد أو النصيب null بلا اختراع.
+  const totalAsked = /(الاجمالي|اجمالي|المجموع|مجموعهم|الكل كام|كله كام|كام كله|الحساب كله|الفاتوره كلها|المبلغ كله)/.test(t);
+  const perMatch = totalAsked && t.match(/(?:كل واحد|كل شخص|لكل واحد|لكل شخص|نصيب الفرد|حساب الفرد|للفرد|الفرد)(?:\s+الواحد)?\s*(?:يدفع|هيدفع|دفع|عليه|حسابه|نصيبه)?\s*(?:ب)?\s*(\d+(?:\.\d+)?)/);
+  if (perMatch) {
+    const per = Number(perMatch[1]);
+    const peopleRevMatch = t.match(/(?:احنا|عددنا)\s*(\d+)/)
+      || t.match(/(\d+)\s*(?:اشخاص|افراد|نفر|صحاب)(?![ء-ي])/)
+      || t.match(/(?:كل واحد|كل شخص)\s+من\s*(\d+)/);
+    const peopleRev = peopleRevMatch ? Number(peopleRevMatch[1]) : null;
+    if (tipIntent || pcts.length || /(معزوم|مش هيدفع|مش دافع)/.test(t)) return null;
+    if (!peopleRev || !(per > 0) || !Number.isInteger(peopleRev)
+        || peopleRev < 1 || peopleRev > 1000) return null;
+    // الرقمان العاديان لازم يكونا النصيب والعدد بس، أي رقم
+    // ثالث (إجمالي مذكور/بقشيش ثابت) يجعل المعنى ملتبسًا.
+    const vals = plain.map((n) => n.v).sort((a, b) => a - b);
+    const want = [per, peopleRev].sort((a, b) => a - b);
+    if (vals.length !== 2 || vals[0] !== want[0] || vals[1] !== want[1]) return null;
+    return `حاضر يا حبيبي ♥️ كل واحد ${M(per)} واحنا ${fmtMoney(peopleRev)}، يبقى الإجمالي ${M(per * peopleRev)}.`;
+  }
+
   // تقسيم فاتورة (مع بقشيش اختياري): فاتورة 800 بقشيش 10% على 4 أشخاص
   if (splitIntent && (plain.length >= 2
       || (plain.length === 1 && wordPricePhrase() !== null))) {
@@ -2468,9 +2494,24 @@ function moneyReplyText(messages) {
     // كلمتين وصف، بس مش «على/بين/كل/احنا» لأن الرقم بعدها عدد
     // ناس لا إجمالي، ولا رقم بعده وحدة ناس (أشخاص/صحاب...).
     const totalMatch = t.match(/(?:فاتوره|حساب|مبلغ)(?:\s+(?!علي(?![ء-ي])|بين(?![ء-ي])|كل(?![ء-ي])|و?احنا(?![ء-ي])|عددنا(?![ء-ي]))[ء-ي]+){0,2}?\s*(?:ب|قدره)?\s*(\d+(?:\.\d+)?)(?!\s*(?:اشخاص|افراد|نفر|صحاب|واحد)(?![ء-ي]))/);
-    const total = totalMatch ? Number(totalMatch[1])
-      : (wordPricePhrase() ?? plain[0].v); // «فاتورة خمسمية وخمسين على 4»
     const groupMatch = t.match(/(?:احنا|عددنا)\s*(\d+)/);
+    // بلا كلمة فاتورة/حساب/مبلغ («احنا 4 صحاب أكلنا بـ860 جنيه
+    // وبقشيش 10%» ← كل واحد 1.1 في تدقيق 15:57 الحي) كان
+    // البديل plain[0] وهو عدد الناس لو اتقال الأول. الرقم اللي
+    // بعده جنيه هو الإجمالي (مش اللي قبله بقشيش/خدمة)، ولو
+    // مفيش جنيه فأول رقم مش هو عدد الناس نفسه.
+    const poundTotal = () => {
+      for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:جنيه|جنيها)(?![ء-ي])/g)) {
+        const before = t.slice(Math.max(0, m.index - 14), m.index);
+        if (/(بقشيش|تيبس|اكراميه|خدمه)/.test(before)) continue;
+        return Number(m[1]);
+      }
+      const peopleVal = groupMatch ? Number(groupMatch[1]) : null;
+      const rest = plain.filter((n) => n.v !== peopleVal);
+      return rest.length ? rest[0].v : plain[0].v;
+    };
+    const total = totalMatch ? Number(totalMatch[1])
+      : (wordPricePhrase() ?? poundTotal()); // «فاتورة خمسمية وخمسين على 4»
     const peopleMatch = t.match(/(?:علي|بين)\s*(\d+)\s*(?:اشخاص|افراد|نفر|واحد)?/);
     let people = groupMatch ? Number(groupMatch[1])
       : peopleMatch ? Number(peopleMatch[1]) : plain[plain.length - 1].v;
