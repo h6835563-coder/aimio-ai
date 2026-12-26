@@ -1,4 +1,4 @@
--- AIMIO AI على Cloudflare D1 — المخطط الأولي
+-- AMXO AI على Cloudflare D1 — المخطط الأولي
 -- التطبيق: npx wrangler d1 migrations apply aimio-db --remote
 -- (وللتجربة المحلية: نفس الأمر مع --local)
 
