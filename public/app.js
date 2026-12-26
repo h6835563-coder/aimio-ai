@@ -224,7 +224,7 @@ function messageEl(m) {
       const dl = document.createElement('a');
       dl.textContent = m.video ? 'تحميل الفيديو' : 'تحميل الصورة';
       dl.href = m.video || m.generatedImage;
-      dl.download = m.video ? 'aimo-video.mp4' : 'aimo-image.png';
+      dl.download = m.video ? 'amxo-video.mp4' : 'amxo-image.png';
       actions.appendChild(dl);
     }
     const copy = document.createElement('button');
