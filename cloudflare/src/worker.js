@@ -9556,6 +9556,378 @@ function logicReplyText(messages) {
   const head = vars.length ? vars.join(' | ') + ' | ' + exprTxt : exprTxt;
   return `حاضر، جدول صدق التعبير ${exprTxt} (ص = صواب، خ = خطأ):\n${head}\n${rows.join('\n')}\n${classTxt(ast, vars)}`;
 }
+/* حاسبة المجموعات الفورية: اتحاد وتقاطع وفرق وفرق متماثل ومتممة
+ * (بشاملة معطاة) وجزئية وانتماء وتساوي وعدد عناصر ومجموعات جزئية
+ * وشمول واستبعاد بالأعداد، بقصد صريح فقط ومجموعات مكتوبة فعلًا
+ * بين قوسين { } أو معرّفة بالاسم، فلا تخطف مجموعات التمرين ولا
+ * توزيع المجموعات المتساوية ولا شرحًا نظريًا ولا اتحاد كرة. */
+function setReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 700) return null;
+  if (/\{\s*\{/.test(raw0)) return null; // مجموعات متداخلة: للعام
+  const t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/٫/g, '.').replace(/−/g, '-')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  if (/(مين اللي عملك|مين عملك|انت مين|اسمك ايه|كام مساعد|صلاه|مواقيت|اذان|ارسم|اعمل صوره|اعمل صور|صوره ل|صور ل|فيديو|فيلم|اشتري|بكام|ايفون|iphone|متجه|مصفوف|عدد مركب|اعداد مركبه|تخيلي|جدول صدق|كالستانكس|كاليسثينكس|تمرين|تمارين|اتمرن|جيم|عضل|قاسم مشترك|مضاعف مشترك|ترجم|translate)/.test(t)) return null;
+  if (t.includes('[[')) return null;
+  const theory = /(اشرح|شرح|يعني ايه|تعريف|درس|امتحان|اهميه|ما هي المجموعه|ما هو الاتحاد|ما هو التقاطع|what is a set|explain|ليه بندرس|فايده)/.test(t);
+  if (theory) return null;
+  if (/(مجموعات متساويه|مجموعات متساوية)/.test(t) && !t.includes('{')) return null;
+  if (/(الاعداد الطبيعيه|الاعداد الصحيحه|الاعداد الحقيقيه|الاعداد النسبيه)/.test(t) && !t.includes('{')) return null;
+
+  const setWord = /(مجموعه|مجموعتين|مجموعات|اتحاد|تقاطع|متممه|فرق|متماثل|جزييه|ينتمي|عناصر|عنصر|شامله|union|intersection|complement|subset|power set|cardinality)/.test(t);
+  const opSym = /[∪∩∈∉⊆⊂⊄△∅′]/.test(t) || (t.includes('{') && /(?:^|\s)[a-z\u0621-\u064a]\s*-\s*[a-z\u0621-\u064a](?:\s|$)/.test(t));
+  if (!setWord && !opSym) return null;
+
+  /* عناصر: أرقام كسرية دقيقة المفتاح (2/4 = 1/2)، وحروف وكلمات */
+  const gcd2 = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const r = a % b; a = b; b = r; } return a || 1; };
+  const parseElem = (tok) => {
+    const s = tok.trim().replace(/^[«"']|[»"']$/g, '');
+    if (!s) return null;
+    let m = s.match(/^(-?\d+)\/(\d+)$/);
+    if (m) {
+      let n = Number(m[1]); let d = Number(m[2]);
+      if (d === 0) return { bad: s };
+      const g = gcd2(n, d); n /= g; d /= g;
+      return { key: 'n:' + n + '/' + d, disp: d === 1 ? String(n) : n + '/' + d };
+    }
+    m = s.match(/^(-?)(\d+)(?:\.(\d+))?$/);
+    if (m) {
+      const sign = m[1] === '-' ? -1 : 1;
+      const frac = m[3] || '';
+      let n = sign * Number(m[2] + frac);
+      let d = 10 ** frac.length;
+      const g = gcd2(n, d); n /= g; d /= g;
+      const disp = d === 1 ? String(n) : String(Math.round((n / d) * 10000) / 10000);
+      return { key: 'n:' + n + '/' + d, disp };
+    }
+    if (/^[a-z]$/.test(s)) return { key: 'e:' + s, disp: s };
+    if (/^[\u0621-\u064a]+$/.test(s) || /^[a-z]+$/.test(s)) return { key: 'e:' + s, disp: s };
+    return { bad: s };
+  };
+  const parseSetBody = (body) => {
+    const inner = body.trim();
+    if (!inner || inner === '∅') return { elems: [], dup: 0 };
+    if (/[|:]/.test(inner) || /(اكبر من|اصغر من|يقبل القسمه)/.test(inner)) return null; // صورة وصفية: للعام
+    const toks = inner.split(/[,،;؛]+|\s+/).filter(Boolean);
+    const seen = new Map(); let dup = 0;
+    for (const tok of toks) {
+      const e = parseElem(tok);
+      if (!e || e.bad) return { bad: tok };
+      if (seen.has(e.key)) dup++; else seen.set(e.key, e);
+    }
+    return { elems: [...seen.values()], dup };
+  };
+  const fmtSet = (elems) => elems.length
+    ? '{' + elems.map((e) => e.disp).join('، ') + '}'
+    : '{} (المجموعة الخالية ∅)';
+  const keySet = (elems) => new Set(elems.map((e) => e.key));
+  const byKey = (elems) => new Map(elems.map((e) => [e.key, e]));
+  const nameDisp = (n) => (/^[a-z]$/.test(n) ? n.toUpperCase() : n);
+
+  /* تعريفات مسماة A = {...} ومجموعات عارية {...} بالترتيب */
+  const defs = new Map(); const bare = [];
+  let rest = t;
+  const defRe = /(?:المجموعه\s+|مجموعه\s+)?([a-z\u0621-\u064a])\s*=\s*\{([^}]*)\}/g;
+  rest = rest.replace(defRe, (m0, name, body) => {
+    const p = parseSetBody(body);
+    defs.set(name, p);
+    return ' ' + name + ' ';
+  });
+  rest = rest.replace(/\{([^}]*)\}/g, (m0, body) => {
+    bare.push(parseSetBody(body));
+    return ' §' + (bare.length - 1) + ' ';
+  });
+  const allParsed = [...defs.values(), ...bare];
+  if (allParsed.some((p) => p === null)) return null;
+  const badOne = allParsed.find((p) => p && p.bad);
+  const hasSets = allParsed.length > 0;
+  if (badOne && hasSets) {
+    return `حاضر، بس العنصر «${badOne.bad}» مش واضح لي جوه المجموعة. اكتب العناصر مفصولة بفواصل زي {1، 2، 3} أو {أ، ب، ج} وأحسبها لك على طول.`;
+  }
+  if (allParsed.some((p) => p.elems.length > 30)) {
+    return 'حاضر، بس المجموعة دي عناصرها كتير عليّا في الحساب الفوري (أكتر من 30 عنصر). قلّلها شوية أو ابعتها على أجزاء وأكمل معاك.';
+  }
+  const dupNote = allParsed.some((p) => p.dup > 0)
+    ? ' وخلي بالك: العنصر المكرر في المجموعة بيتحسب مرة واحدة بس.' : '';
+  const universalName = [...defs.keys()].find((n) => n === 'u' || n === 'ش') ||
+    (/(الشامله|الكليه)/.test(t) && defs.size ? [...defs.keys()][0] : null);
+  const resolveRef = (ref) => {
+    if (ref === '∅') return { elems: [], label: '∅' };
+    if (ref.startsWith('§')) {
+      const p = bare[Number(ref.slice(1))];
+      return p ? { elems: p.elems, label: fmtSet(p.elems) } : null;
+    }
+    const p = defs.get(ref);
+    return p ? { elems: p.elems, label: nameDisp(ref) } : null;
+  };
+
+  /* المجموعات الجزئية كلها / عددها */
+  const powerIntent = /(كل المجموعات الجزييه|المجموعات الجزييه كلها|عدد المجموعات الجزييه|كام مجموعه جزييه|power set|مجموعه القوه)/.test(t);
+  if (powerIntent) {
+    const proper = /(فعليه|حقيقيه|غير خاليه|proper)/.test(t);
+    let elems = null; let n = null; let label = '';
+    const named = t.match(/(?:للمجموعه|المجموعه)\s+([a-z\u0621-\u064a])(?![\u0621-\u064a-z])/);
+    if (named && defs.has(named[1])) { elems = defs.get(named[1]).elems; label = nameDisp(named[1]); }
+    else if (bare.length) { elems = bare[0].elems; label = fmtSet(elems); }
+    else if (defs.size === 1) { const [k, p] = [...defs.entries()][0]; elems = p.elems; label = nameDisp(k); }
+    if (elems) n = elems.length;
+    else {
+      const m = t.match(/(?:فيها|عدد عناصرها|عناصرها)\s*(\d+)|(\d+)\s*(?:عنصر|عناصر)/);
+      if (m) n = Number(m[1] || m[2]);
+    }
+    if (n === null) return null;
+    if (n > 60) return 'حاضر، بس عدد العناصر كبير جدًا وعدد المجموعات الجزئية هيبقى رقم ضخم. جرّب بعدد أصغر وأحسبه لك فورًا.';
+    const total = 2n ** BigInt(n);
+    const count = proper ? total - 1n : total;
+    let out = `حاضر، عدد المجموعات الجزئية${label ? ' للمجموعة ' + label : ''} = 2^${n} = ${total.toString()}${proper ? '، والفعلية منها (من غير المجموعة نفسها) = ' + count.toString() : ''}، لأن كل عنصر له اختيارين: يدخل أو ما يدخلش.${dupNote}`;
+    if (elems && n <= 4 && /(كلها|اكتب|اوجد|هات|list)/.test(t)) {
+      const subs = [];
+      for (let mask = 0; mask < 2 ** n; mask++) {
+        subs.push(fmtSet(elems.filter((_, i) => mask & (1 << i))));
+      }
+      out += `\nوهي كلها: ${subs.join('، ')}.`;
+    }
+    return out;
+  }
+
+  /* شمول واستبعاد بالأعداد من غير عناصر مكتوبة */
+  if (!hasSets) {
+    const counts = {}; const pairCounts = {};
+    let m;
+    const nRe = /n\(\s*([a-z])\s*([∪∩])\s*([a-z])\s*\)\s*=\s*(\d+)/g;
+    while ((m = nRe.exec(t))) pairCounts[m[2]] = Number(m[4]);
+    const n1Re = /n\(\s*([a-z])\s*\)\s*=\s*(\d+)/g;
+    while ((m = n1Re.exec(t))) counts[m[1]] = Number(m[2]);
+    const arCountRe = /(?:عدد عناصر|عناصر)\s+(?:المجموعه\s+)?([a-z\u0621-\u064a])(?![\u0621-\u064a-z])\s*(?:يساوي|=|هو)?\s*(\d+)/g;
+    while ((m = arCountRe.exec(t))) counts[m[1]] = Number(m[2]);
+    const interM = t.match(/تقاطعهما\s*(?:يساوي|=|هو)?\s*(\d+)/);
+    if (interM) pairCounts['∩'] = Number(interM[1]);
+    const unionM = t.match(/اتحادهما\s*(?:يساوي|=|هو)?\s*(\d+)/);
+    if (unionM) pairCounts['∪'] = Number(unionM[1]);
+    const univM = t.match(/(?:الشامله|الكليه)\s*(?:عدد عناصرها|عناصرها)?\s*(?:يساوي|=|هو)?\s*(\d+)/);
+    const names = Object.keys(counts).filter((k) => k !== 'u' && k !== 'ش');
+    const univ = counts.u ?? counts['ش'] ?? (univM ? Number(univM[1]) : null);
+    const askUnion = /(عدد عناصر الاتحاد|n\(\s*[a-z]\s*∪|الاتحاد كام|عناصر الاتحاد)/.test(t);
+    const askInter = /(عدد عناصر التقاطع|n\(\s*[a-z]\s*∩|التقاطع كام|عناصر التقاطع)/.test(t);
+    const askComp = /متممه/.test(t);
+    const askOnly = /(بس|فقط|لوحدها|لوحده)/.test(t) && /(عدد|كام|n\()/.test(t);
+    if (names.length >= 2 && (askUnion || askInter || askComp || askOnly)) {
+      const [a, b] = names;
+      const na = counts[a]; const nb = counts[b];
+      let inter = pairCounts['∩']; let union = pairCounts['∪'];
+      if (inter === undefined && union !== undefined) inter = na + nb - union;
+      if (union === undefined && inter !== undefined) union = na + nb - inter;
+      if (inter === undefined || union === undefined) {
+        return 'حاضر، بس ناقصني عدد عناصر التقاطع (أو الاتحاد) عشان أكمل بقانون الشمول والاستبعاد من غير تخمين. ابعته وأحسبها لك على طول.';
+      }
+      if (inter < 0 || inter > Math.min(na, nb)) {
+        return `حاضر، بس الأرقام دي مش راكبة مع بعض: التقاطع ${inter} ما ينفعش يكون أكبر من أصغر المجموعتين (${Math.min(na, nb)}). راجع الأرقام وابعتها تاني.`;
+      }
+      if (union < Math.max(na, nb) || union > na + nb) {
+        return `حاضر، بس الأرقام دي مش راكبة مع بعض: الاتحاد ${union} ما ينفعش مع عددين ${na} و${nb}، لأنه ما يقلش عن الأكبر ولا يزيد عن مجموعهما. راجع الأرقام وابعتها تاني.`;
+      }
+      const A = nameDisp(a); const B = nameDisp(b);
+      if (askComp) {
+        if (univ === null) return 'حاضر، بس المتممة محتاجة عدد عناصر المجموعة الشاملة. ابعته وأحسبها لك على طول.';
+        const comp = univ - union;
+        if (comp < 0) return 'حاضر، بس عدد عناصر الشاملة أصغر من الاتحاد، وده ما ينفعش. راجع الأرقام وابعتها تاني.';
+        return `حاضر، عدد عناصر الاتحاد = ${na} + ${nb} − ${inter} = ${union}، والمتممة = الشاملة ${univ} − الاتحاد ${union} = ${comp}.`;
+      }
+      if (askOnly) {
+        return `حاضر، اللي في ${A} بس = ${na} − ${inter} = ${na - inter}، واللي في ${B} بس = ${nb} − ${inter} = ${nb - inter}، والمشترك بينهم ${inter}.`;
+      }
+      if (askInter && pairCounts['∩'] === undefined) {
+        return `حاضر، بقانون الشمول والاستبعاد: عدد عناصر التقاطع = ${na} + ${nb} − ${union} = ${inter}.`;
+      }
+      return `حاضر، بقانون الشمول والاستبعاد: عدد عناصر الاتحاد = ${na} + ${nb} − ${inter} = ${union}.`;
+    }
+    if (names.length === 1 && askComp && univ !== null) {
+      const a = names[0];
+      if (univ < counts[a]) return 'حاضر، بس عدد عناصر الشاملة أصغر من المجموعة نفسها، وده ما ينفعش. راجع الأرقام وابعتها تاني.';
+      return `حاضر، عدد عناصر متممة ${nameDisp(a)} = الشاملة ${univ} − ${counts[a]} = ${univ - counts[a]}.`;
+    }
+    /* عملية بأسماء من غير تعريف: تصحيح بدل تخمين */
+    if (/[∪∩△]/.test(t) || /(اتحاد|تقاطع|متممه)\s+(?:المجموعتين\s+|المجموعه\s+)?[a-z\u0621-\u064a](?![\u0621-\u064a-z])/.test(t)) {
+      return 'حاضر، بس محتاج عناصر المجموعات نفسها مكتوبة زي A = {1، 2} وB = {2، 3} عشان أحسبها لك صح من غير تخمين.';
+    }
+    return null;
+  }
+
+  /* انتماء عنصر */
+  const memberM = rest.match(/(?:هل\s+)?(-?\d+(?:\.\d+)?(?:\/\d+)?|[a-z\u0621-\u064a]+)\s*(?:ينتمي\s+(?:الي|إلى|ل)?|∈|∉|عنصر\s+(?:في|من))\s*(?:المجموعه\s+)?([a-z\u0621-\u064a]|§\d+|∅)(?![\u0621-\u064a-z])/);
+  if (memberM && !/(اتحاد|تقاطع)/.test(t)) {
+    const e = parseElem(memberM[1]);
+    const target = resolveRef(memberM[2]);
+    if (e && !e.bad && target) {
+      const inside = keySet(target.elems).has(e.key);
+      return inside
+        ? `أيوه، ${e.disp} ينتمي للمجموعة ${target.label} لأنها موجودة بين عناصرها ${fmtSet(target.elems)}.${dupNote}`
+        : `لأ، ${e.disp} ما ينتميش للمجموعة ${target.label} لأن عناصرها ${fmtSet(target.elems)} ومفيهاش ${e.disp}.${dupNote}`;
+    }
+  }
+
+  /* جزئية وتساوي */
+  const subsetM = rest.match(/([a-z\u0621-\u064a]|§\d+|∅)\s*(?:⊆|⊂|⊄|جزييه\s+(?:من|في)|محتواه\s+في)\s*(?:المجموعه\s+)?([a-z\u0621-\u064a]|§\d+|∅)(?![\u0621-\u064a-z])/);
+  if (subsetM) {
+    const left = resolveRef(subsetM[1]); const right = resolveRef(subsetM[2]);
+    if (left && right) {
+      const rk = keySet(right.elems);
+      const outside = left.elems.filter((e) => !rk.has(e.key));
+      const properSym = t.includes('⊂') && !t.includes('⊆');
+      const equal = outside.length === 0 && left.elems.length === right.elems.length;
+      if (outside.length) {
+        return `لأ، ${left.label} مش جزئية من ${right.label}، لأن العنصر ${outside[0].disp} موجود في ${left.label} ومش موجود في ${right.label} ${fmtSet(right.elems)}.${dupNote}`;
+      }
+      if (equal) {
+        return properSym
+          ? `هي جزئية من ${right.label} بس مش جزئية فعلية، لأن ${left.label} تساوي ${right.label} بالظبط ${fmtSet(left.elems)}، والفعلية لازم تكون أصغر منها.${dupNote}`
+          : `أيوه، ${left.label} جزئية من ${right.label}، بل تساويها بالظبط ${fmtSet(left.elems)}، وكل مجموعة جزئية من نفسها.${dupNote}`;
+      }
+      return `أيوه، ${left.label} جزئية فعلية من ${right.label}، لأن كل عناصرها ${fmtSet(left.elems)} موجودة في ${right.label} ${fmtSet(right.elems)} وهي أصغر منها.${dupNote}`;
+    }
+  }
+  if (/(متساويتين|متساويتان|تساوي المجموعتين|هل تساوي|equal)/.test(t) && defs.size >= 2) {
+    const [[na, pa], [nb, pb]] = [...defs.entries()];
+    const ka = keySet(pa.elems); const kb = keySet(pb.elems);
+    const eq = ka.size === kb.size && [...ka].every((k) => kb.has(k));
+    return eq
+      ? `أيوه، ${nameDisp(na)} تساوي ${nameDisp(nb)} لأن لهما نفس العناصر ${fmtSet(pa.elems)}، وترتيب العناصر وتكرارها ما بيفرقش في المجموعة.${dupNote}`
+      : `لأ، ${nameDisp(na)} ما تساويش ${nameDisp(nb)}: الأولى ${fmtSet(pa.elems)} والتانية ${fmtSet(pb.elems)}.${dupNote}`;
+  }
+
+  /* عدد عناصر مجموعة معرّفة */
+  const cardM = rest.match(/(?:عدد عناصر|كام عنصر|cardinality)\s*(?:في\s+)?(?:المجموعه\s+)?([a-z\u0621-\u064a]|§\d+)(?![\u0621-\u064a-z])/)
+    || rest.match(/\|\s*([a-z])\s*\|/) || rest.match(/n\(\s*([a-z])\s*\)(?!\s*=)/);
+  if (cardM && !/(اتحاد|تقاطع|∪|∩)/.test(t)) {
+    const target = resolveRef(cardM[1]);
+    if (target) {
+      return `حاضر، عدد عناصر ${target.label} = ${target.elems.length}، وعناصرها ${fmtSet(target.elems)}.${dupNote}`;
+    }
+  }
+
+  /* تعبير عمليات: عبارات عربي/إنجليزي ثم رموز */
+  const REF = '([a-z\\u0621-\\u064a]|§\\d+|∅)';
+  let expr = ' ' + rest + ' ';
+  expr = expr.replace(new RegExp('الفرق المتماثل بين\\s+(?:المجموعتين\\s+)?' + REF + '\\s+(?:و\\s*|مع\\s+)' + REF, 'g'), ' $1 △ $2 ');
+  expr = expr.replace(new RegExp('(?:اتحاد|union of)\\s+(?:المجموعتين\\s+|المجموعه\\s+)?' + REF + '\\s+(?:و\\s*|مع\\s+|and\\s+)' + REF, 'g'), ' $1 ∪ $2 ');
+  expr = expr.replace(new RegExp('(?:تقاطع|intersection of)\\s+(?:المجموعتين\\s+|المجموعه\\s+)?' + REF + '\\s+(?:و\\s*|مع\\s+|and\\s+)' + REF, 'g'), ' $1 ∩ $2 ');
+  expr = expr.replace(new RegExp('(?:الفرق بين|فرق)\\s+(?:المجموعتين\\s+)?' + REF + '\\s+(?:و\\s*|عن\\s+)' + REF, 'g'), ' $1 - $2 ');
+  expr = expr.replace(new RegExp('(?:متممه|complement of)\\s+(?:المجموعه\\s+)?' + REF, 'g'), ' $1′ ');
+  expr = expr.replace(/اتحاد/g, ' ∪ ').replace(/تقاطع/g, ' ∩ ')
+    .replace(/الفرق المتماثل/g, ' △ ').replace(/فرق متماثل/g, ' △ ')
+    .replace(/\bunion\b/g, ' ∪ ').replace(/\bintersection\b/g, ' ∩ ')
+    .replace(/\bsymmetric difference\b/g, ' △ ')
+    .replace(/\\/g, ' - ');
+  const FILLER = new Set(('و حيث اوجد احسب حساب هل ما ماذا كام ايه ناتج الناتج نتيجه النتيجه المجموعه المجموعتين المجموعات مجموعه اذا اذا كانت كان كانت تكون هي هو بين مع عن من في علي الي ل لل ثم بعد كده لو سمحت فضلك من فضلك الاتيه الاتي التاليه التالي الاتيين الاولي الاولى الثانيه الثاني الفرق فرق المتممه متممه الشامله الكليه عناصر عدد find calculate compute what is the of and or a an result given sets set please if when where').split(' '));
+  const toks = [];
+  let unknownRef = null; let garbage = false;
+  for (const w0 of expr.replace(/[؟?!.،,؛:«»"']/g, ' ').split(/\s+/).filter(Boolean)) {
+    let w = w0;
+    const compM = w.match(/^([a-z\u0621-\u064a]|§\d+)(?:′|'|ᶜ|\^c)$/);
+    if (compM) { toks.push(compM[1], '′'); continue; }
+    if (/^[∪∩△\-()′]$/.test(w)) { toks.push(w); continue; }
+    if (/^§\d+$/.test(w) || w === '∅') { toks.push(w); continue; }
+    if (/^[a-z\u0621-\u064a]$/.test(w)) {
+      if (defs.has(w)) toks.push(w);
+      else if (!FILLER.has(w)) unknownRef = w;
+      continue;
+    }
+    if (FILLER.has(w)) continue;
+    garbage = true;
+  }
+  const hasOp = toks.some((x) => '∪∩△-′'.includes(x));
+  if (hasOp && unknownRef) {
+    return `حاضر، بس المجموعة ${nameDisp(unknownRef)} مش معرّفة في سؤالك. اكتب عناصرها زي ${nameDisp(unknownRef)} = {1، 2} وأحسبها لك على طول.`;
+  }
+  if (hasOp && !garbage && toks.length >= 2) {
+    let i = 0;
+    const peek = () => toks[i];
+    const parseUnion = () => {
+      let a = parseDiff();
+      while (peek() === '∪') { i++; a = { op: '∪', a, b: parseDiff() }; }
+      return a;
+    };
+    const parseDiff = () => {
+      let a = parseInter();
+      while (peek() === '-' || peek() === '△') { const o = toks[i++]; a = { op: o, a, b: parseInter() }; }
+      return a;
+    };
+    const parseInter = () => {
+      let a = parseAtom();
+      while (peek() === '∩') { i++; a = { op: '∩', a, b: parseAtom() }; }
+      return a;
+    };
+    const parseAtom = () => {
+      const tk = toks[i++];
+      if (!tk) throw new Error('eof');
+      let node;
+      if (tk === '(') { node = parseUnion(); if (toks[i++] !== ')') throw new Error('paren'); }
+      else if (resolveRef(tk)) node = { ref: tk };
+      else throw new Error('atom');
+      while (peek() === '′') { i++; node = { op: '′', a: node }; }
+      return node;
+    };
+    let ast = null;
+    for (let start = 0; start < toks.length && !ast; start++) {
+      if (!(resolveRef(toks[start]) || toks[start] === '(')) continue;
+      i = start;
+      try {
+        const cand = parseUnion();
+        if (i === toks.length || toks.slice(i).every((x) => resolveRef(x))) ast = cand;
+      } catch { /* جرّب بداية تانية */ }
+    }
+    if (ast) {
+      const show = (node) => {
+        if (node.ref) return resolveRef(node.ref).label;
+        if (node.op === '′') return show(node.a) + '′';
+        return show(node.a) + ' ' + node.op + ' ' + show(node.b);
+      };
+      let needUniversal = false;
+      const ev = (node) => {
+        if (node.ref) return resolveRef(node.ref).elems;
+        if (node.op === '′') {
+          if (!universalName || !defs.has(universalName)) { needUniversal = true; return []; }
+          const inner = keySet(ev(node.a));
+          return defs.get(universalName).elems.filter((e) => !inner.has(e.key));
+        }
+        const A = ev(node.a); const B = ev(node.b);
+        const ka = keySet(A); const kb = keySet(B); const map = byKey([...A, ...B]);
+        if (node.op === '∪') return [...map.values()];
+        if (node.op === '∩') return A.filter((e) => kb.has(e.key));
+        if (node.op === '-') return A.filter((e) => !kb.has(e.key));
+        return [...A.filter((e) => !kb.has(e.key)), ...B.filter((e) => !ka.has(e.key))];
+      };
+      const result = ev(ast);
+      if (needUniversal) {
+        return 'حاضر، بس المتممة ما تتحسبش من غير المجموعة الشاملة. ابعتها زي الشاملة U = {1، 2، 3، 4} وأحسبها لك على طول من غير تخمين.';
+      }
+      const defsTxt = [...defs.entries()]
+        .map(([n, p]) => `${nameDisp(n)} = ${fmtSet(p.elems)}`).join('، ');
+      const bareTxt = bare.length && !defs.size
+        ? bare.map((p) => fmtSet(p.elems)).join(' و') : '';
+      const explain = /∪/.test(show(ast)) && /∩/.test(show(ast)) ? 'حسبتها خطوة خطوة والتقاطع قبل الاتحاد'
+        : ast.op === '∪' ? 'الاتحاد بيجمع عناصر المجموعتين من غير تكرار'
+        : ast.op === '∩' ? 'التقاطع هو العناصر المشتركة بس'
+        : ast.op === '-' ? 'الفرق هو اللي في الأولى ومش في التانية'
+        : ast.op === '△' ? 'الفرق المتماثل هو اللي في واحدة بس مش في الاتنين'
+        : ast.op === '′' ? 'المتممة هي اللي في الشاملة ومش في المجموعة'
+        : 'حسبتها خطوة خطوة والتقاطع قبل الاتحاد';
+      return `حاضر، ${defsTxt || bareTxt}. ${explain}، فالناتج ${show(ast)} = ${fmtSet(result)}، وعدد عناصره ${result.length}.${dupNote}`;
+    }
+  }
+
+  /* مجموعة واحدة مكتوبة: عناصرها وعددها بعد حذف التكرار */
+  if (allParsed.length === 1 && /(عناصر|عدد|اوجد|اكتب|المجموعه)/.test(t)) {
+    const p = allParsed[0];
+    const label = defs.size ? nameDisp([...defs.keys()][0]) : 'المجموعة';
+    return `حاضر، ${label} = ${fmtSet(p.elems)}، وعدد عناصرها ${p.elems.length}.${dupNote}`;
+  }
+  return null;
+}
 function complexReplyText(messages) {
   const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw0 || raw0.length > 600) return null;
@@ -10452,7 +10824,9 @@ function cleanLatexText(input) {
   return s.replace(/\u0001/g, '$');
 }
 function cleanReplyText(reply) {
-  return cleanLatexText(String(reply || ''))
+  // مسافة الهوية: رد نموذج قد يلصق «أنا» بـAMXO («أناAMXO») في مسار
+  // لا يمر بحارس الهوية؛ التطبيع هنا يغطي كل رد منظّف.
+  return cleanLatexText(String(reply || '').replace(/(أنا|انا)(AMXO)/g, '$1 $2'))
     .replace(/```[a-zA-Z0-9_-]*\n?/g, '').replace(/```/g, '')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1: $2')
     .replace(/\*\*\*([^*]+)\*\*\*/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1')
@@ -10672,6 +11046,7 @@ async function handleChat(cfg, request) {
           data.reply.startsWith(IDENTITY_REPLY) && data.reply.length > IDENTITY_REPLY.length + 10) {
         data.reply = data.reply.slice(IDENTITY_REPLY.length).replace(/^\s+/, '');
       }
+      if (typeof data.reply === 'string') data.reply = data.reply.replace(/(أنا|انا)(AMXO)/g, '$1 $2');
       if (typeof data.reply === 'string') data.reply = balanceEndearment(data.reply, messages);
       if (typeof data.error === 'string') data.error = stripEndearments(data.error, false);
       return json(res.status, data);
@@ -11501,6 +11876,17 @@ async function handleChatRaw(cfg, request, parsed) {
   if (logicReply) {
     return json(200, {
       reply: logicReply,
+      demo: false,
+      usage: null,
+    });
+  }
+  // حاسبة المجموعات الفورية: بعد المنطق وقبل الهندسة والجبر
+  // والحاسبة حتى لا تُقرأ الأقواس كعمليات مجردة، وبقصد صريح فقط
+  // ومجموعات مكتوبة فعلًا فلا تخطف مجموعات التمرين ولا الشرح.
+  const setReply = setReplyText(route);
+  if (setReply) {
+    return json(200, {
+      reply: setReply,
       demo: false,
       usage: null,
     });
@@ -12544,17 +12930,22 @@ function classicImageRetryDelayMs(e) {
     ? e.retryAfterSec : 45;
   return Math.min(sec, 55) * 1000 + 2000;
 }
-async function pollinationsClassicImage(cfg, prompt, seed, options, maxWaitMs = 55000) {
+async function pollinationsClassicImage(cfg, prompt, seed, options, maxWaitMs = 55000, maxAttempts = 2) {
   // حد المسار المجاني صورة كل 45 ثانية لكل شبكة، وIP الخادم مشترك:
-  // 402 هنا معناها «استنى دورك» مش فشل نهائي. ننتظر المدة المطلوبة
-  // ونعيد المحاولة بدل رسالة تعذّر (اختبار أحمد 2026-12-27).
+  // 402 هنا معناها «استنى دورك» مش فشل نهائي (اختبار أحمد 2026-12-27).
+  // تشخيص 0757: النوم 47 ثانية × محاولات متداخلة (سباق + جولتين +
+  // إعادة مهمة الخلفية) كان يعدّي عمر waitUntil فتموت المهمة قبل
+  // النجاح. في سياق مهمة خلفية maxAttempts=1 وmaxWaitMs=0: لا نوم
+  // إطلاقًا، والانتظار يُجدول في D1 ويُعاد تشغيله عند الاستطلاع.
+  // pacerReserve داخل try: queue_full (429) قابل لإعادة الجدولة مثل
+  // 402، بدل ما كان يرمي فورًا خارج الحلقة فيفشل المسار كله.
   let lastError = null;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    await pacerReserve(cfg, 'classic-image', maxWaitMs);
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const useSeed = (Number.isFinite(seed) ? seed : Math.floor(Math.random() * 10001000000)) + attempt;
     const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
       `?width=${aspectDims(options, 768)[0]}&height=${aspectDims(options, 768)[1]}&seed=${useSeed}&safe=true&model=turbo`;
     try {
+      await pacerReserve(cfg, 'classic-image', maxWaitMs);
       const { buffer, mimeType } = await fetchProviderBinary(url, {}, 60000, 8 * 1024 * 1024);
       if (!mimeType.startsWith('image/')) {
         throw Object.assign(new Error('provider_no_image'), { status: 502 });
@@ -12563,8 +12954,9 @@ async function pollinationsClassicImage(cfg, prompt, seed, options, maxWaitMs = 
     } catch (e) {
       lastError = e;
       if (e.status !== 402 && e.status !== 429) throw e;
-      await pacerBlock(cfg, 'classic-image', e.retryAfterSec || 45);
-      if (attempt < 3) await sleep(classicImageRetryDelayMs(e));
+      if (!e.retryAfterSec) e.retryAfterSec = 45;
+      await pacerBlock(cfg, 'classic-image', Math.min(e.retryAfterSec, 60));
+      if (attempt < maxAttempts - 1) await sleep(classicImageRetryDelayMs(e));
     }
   }
   throw lastError;
@@ -12578,7 +12970,7 @@ async function pollinationsGenImage(cfg, prompt, seed, options) {
   const { buffer, mimeType } = await fetchProviderBinary(
     'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) + '?' + params.toString(),
     { headers: { Authorization: `Bearer ${cfg.pollinationsKey}` } },
-    180000, 12 * 1024 * 1024,
+    60000, 12 * 1024 * 1024,
   );
   if (!mimeType.startsWith('image/')) {
     throw Object.assign(new Error('provider_no_image'), { status: 502 });
@@ -12686,7 +13078,7 @@ async function handleImage(cfg, request) {
           ? [{ id: 'gemini', run: (prompt) => ctx.imageDataUrl ? geminiImageEdit(cfg, cfg.geminiKey, prompt, ctx.imageDataUrl) : geminiImage(cfg, cfg.geminiKey, prompt) }] : []),
         ...(genReady ? [{ id: 'pollinations-gen', run: (prompt, seed) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : pollinationsGenImage(cfg, prompt, seed, imgOptions) }] : []),
         ...(cfg.pollinationsEnabled
-          ? [{ id: 'pollinations-classic', run: (prompt, seed, maxWaitMs) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : pollinationsClassicImage(cfg, prompt, seed, imgOptions, maxWaitMs) }] : []),
+          ? [{ id: 'pollinations-classic', run: (prompt, seed) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : pollinationsClassicImage(cfg, prompt, seed, imgOptions, ctx.mediaJobId ? 0 : 55000, ctx.mediaJobId ? 1 : 2) }] : []),
         ...(cfg.openaiKey && cfg.openaiImageModel
           ? [{ id: 'openai', run: (prompt) => ctx.imageDataUrl ? Promise.reject(Object.assign(new Error('edit_needs_gemini'), { status: 400 })) : openaiImage(cfg, cfg.openaiKey, prompt, imgOptions) }] : []),
       ];
@@ -12698,9 +13090,13 @@ async function handleImage(cfg, request) {
   let generation = 0;
   // سباق متوازٍ: المسارات بالتوازي وأول نجاح يكسب، بدل تجربتها ورا بعض
   // (سكرين شوت: 86 ثانية). التحرير/المفتاح الخاص يفضل متسلسلًا.
-  if (!ctx.byok && !ctx.imageDataUrl && providerRuns.length > 1) {
+  // المسار المجاني المُيقَّع خارج السباق: إدخاله كان يستهلك دوره
+  // ويحجب (pacerBlock) حتى لو كسب غيره، لأن Promise.any لا يلغي
+  // الخاسرين، وانتظاراته تطيل السباق دقائق عند فشل الباقين.
+  const raceRuns = providerRuns.filter((a) => a.id !== 'pollinations-classic');
+  if (!ctx.byok && !ctx.imageDataUrl && raceRuns.length > 1) {
     try {
-      const won = await Promise.any(providerRuns.map(async (attempt) => {
+      const won = await Promise.any(raceRuns.map(async (attempt) => {
         const image = await attempt.run(englishPrompt, Math.floor(Math.random() * 10001000000));
         return { image, attempt };
       }));
@@ -12722,13 +13118,16 @@ async function handleImage(cfg, request) {
   }
   outer:
   for (let round = 0; round < 2; round++) {
+    // الجولة الثانية لإعادة توليد محتوى غير مطابق فقط؛ تكرار كل
+    // المسارات بعد فشلها (402 مثلًا) كان يضاعف الانتظار بلا فائدة.
+    if (round === 1 && !(lastError && lastError.message === 'image_content_mismatch')) break;
     for (const attempt of providerRuns) {
       if (generation >= 2) break outer;
       const seed = Math.floor(Math.random() * 10001000000);
       const prompt = round === 0 ? englishPrompt
         : englishPrompt + ' Retry: the exact requested main subject must dominate the center of the image; do not substitute any other subject.';
       try {
-        const image = await attempt.run(prompt, seed, 55000);
+        const image = await attempt.run(prompt, seed);
         generation += 1;
         const verdict = await verifyGeneratedImage(cfg, image, ctx.prompt, englishPrompt, apiKey);
         if (verdict && !verdict.match) {
@@ -12767,6 +13166,16 @@ async function handleImage(cfg, request) {
     });
   }
   await quota.refund();
+  // انتظار دور المسار المجاني داخل مهمة خلفية: نتيجة مجدولة لا خطأ
+  // نهائي؛ runMediaJob يحفظ موعد المحاولة التالية في D1.
+  if (ctx.mediaJobId && lastError && (lastError.status === 402 || lastError.status === 429)) {
+    return json(502, {
+      error: 'تعذّر إنشاء الصورة دلوقتي. حاول تاني.',
+      queueWait: true,
+      retryAfterSec: Math.min(Math.max(Number(lastError.retryAfterSec) || 45, 5), 90),
+      usage: await usageNow(),
+    });
+  }
   if (lastError && lastError.message === 'image_content_mismatch') {
     return json(502, {
       error: 'الصورة اللي رجعت مكانتش مطابقة لوصفك، فمرضيتش أعرضها عليك. جرّب تاني أو وضّح الوصف أكتر.',
@@ -13685,7 +14094,7 @@ async function ensureMediaJobs(cfg){
     verified INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
     guest_ip TEXT, quota_date TEXT, quota_reserved INTEGER, video_job_id TEXT, retry_count INTEGER, byok INTEGER)`).run();
   if(!mediaJobColumnsReady.has(cfg.db)){
-    for(const col of ['guest_ip TEXT','quota_date TEXT','quota_reserved INTEGER','video_job_id TEXT','retry_count INTEGER','byok INTEGER']){
+    for(const col of ['guest_ip TEXT','quota_date TEXT','quota_reserved INTEGER','video_job_id TEXT','retry_count INTEGER','byok INTEGER','next_attempt_at INTEGER','queue_waits INTEGER']){
       try{await cfg.db.prepare(`ALTER TABLE media_jobs ADD COLUMN ${col}`).run();}
       catch{/* العمود موجود أصلًا */}
     }
@@ -13735,6 +14144,7 @@ async function settleMediaJobQuota(cfg,job){
 async function reconcileStaleMediaJob(cfg,job,now=Date.now(),execCtx=null,request=null){
   if(!job||(job.status!=='queued'&&job.status!=='running'&&job.status!=='queued_retry'))return job;
   const lastBeat=Number(job.updated_at)||Number(job.created_at)||0;
+  if(job.status==='queued_retry'&&job.next_attempt_at&&job.next_attempt_at>now)return job;
   if(now-lastBeat<=MEDIA_JOB_STALE_MS)return job;
   try{
     // إحياء حقيقي: مهمة ميتة غير BYOK تُعاد جدولتها مرتين كحد أقصى
@@ -13806,6 +14216,20 @@ async function runMediaJob(cfg, jobId, kind, request){
           return;
         }
         lastError=(data&&data.error)||'تعذّر إنشاء الصورة دلوقتي.';
+        if(data&&data.queueWait){
+          // انتظار الدور يُجدول في D1 بدل النوم داخل waitUntil
+          // (النوم الطويل كان يقتل المهمة قبل اكتمالها). الاستطلاع
+          // من الواجهة يعيد تشغيلها عند حلول الموعد، حتى 8 مرات.
+          let waits=0;
+          try{const row=await cfg.db.prepare('SELECT queue_waits FROM media_jobs WHERE id=?').bind(jobId).first();waits=Number(row&&row.queue_waits)||0;}catch{}
+          if(waits<8){
+            const waitMs=Math.min(Math.max(Number(data.retryAfterSec)||45,5),90)*1000+2000;
+            try{await cfg.db.prepare("UPDATE media_jobs SET status='queued_retry', error=NULL, queue_waits=COALESCE(queue_waits,0)+1, next_attempt_at=?, updated_at=? WHERE id=?")
+              .bind(Date.now()+waitMs,Date.now(),jobId).run();}catch{}
+            return;
+          }
+          break;
+        }
         if(!retryable(res.status))break;
         continue;
       }
@@ -13871,6 +14295,22 @@ async function handleMediaJobStatus(cfg,request,url,execCtx){
   let job=await cfg.db.prepare('SELECT * FROM media_jobs WHERE id=?').bind(id).first();
   if(!job||Date.now()-job.created_at>VIDEO_JOB_TTL_MS||(job.user_id&&(!user||user.id!==job.user_id)))
     return json(404,{status:'error',error:'المهمة مش موجودة أو انتهت.'});
+  // مهمة مجدولة حلّ موعدها: ادّعِها ذرّيًا وشغّلها في waitUntil
+  // هذا الاستطلاع؛ كل تشغيل محاولة واحدة قصيرة بلا نوم طويل.
+  if(job.status==='queued_retry'&&job.next_attempt_at&&job.next_attempt_at<=Date.now()&&execCtx&&typeof execCtx.waitUntil==='function'){
+    try{
+      const claimed=await cfg.db.prepare("UPDATE media_jobs SET status='running', next_attempt_at=NULL, updated_at=? WHERE id=? AND status='queued_retry' AND next_attempt_at<=?")
+        .bind(Date.now(),job.id,Date.now()).run();
+      if(claimed&&claimed.meta&&claimed.meta.changes>0){
+        const req=new Request(new URL('/api/'+job.kind,request.url),{
+          method:'POST',headers:request.headers,
+          body:JSON.stringify({prompt:job.prompt||'',chatId:job.chat_id||null})});
+        mediaJobByRequest.set(req,job.id);
+        execCtx.waitUntil(runMediaJob(cfg,job.id,job.kind,req));
+        job={...job,status:'running',next_attempt_at:null};
+      }
+    }catch{/* الاستطلاع التالي يعيد المحاولة */}
+  }
   job=await reconcileStaleMediaJob(cfg,job,Date.now(),execCtx,request);
   const base={jobId:job.id,kind:job.kind,chatId:job.chat_id,prompt:job.prompt,
     status:job.status,elapsedSec:Math.floor((Date.now()-job.created_at)/1000)};
@@ -14092,4 +14532,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
