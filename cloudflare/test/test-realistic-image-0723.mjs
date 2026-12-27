@@ -23,10 +23,11 @@ ok(T.classicImageRetryDelayMs({ retryAfterSec: 9999 }) === 57000, 'retry delay c
 // مصدر الـworker: إعادة محاولة داخل المسار المجاني، وفشل السباق يكمل
 // جولات متسلسلة بانتظار 55 ثانية، وتأخيرات مهمة الخلفية أطول من الدور.
 const src = fs.readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
-ok(/for \(let attempt = 0; attempt < 4; attempt\+\+\)/.test(src), 'classic retries 4x');
-ok(/await sleep\(classicImageRetryDelayMs\(e\)\)/.test(src), 'classic sleeps then retries');
+// 0757: الانتظار يُجدول في D1 بدل النوم داخل waitUntil (كان يقتل المهمة).
+ok(/maxAttempts = 2/.test(src), 'classic direct retries capped 2x');
+ok(/ctx\.mediaJobId \? 0 : 55000, ctx\.mediaJobId \? 1 : 2/.test(src), 'job mode single no-sleep classic');
 ok(!/فشل السباق[\s\S]{0,200}mediaProviderError/.test(src), 'race failure falls through');
-ok(/attempt\.run\(prompt, seed, 55000\)/.test(src), 'sequential waits for free slot');
-ok(/\[20000,45000\]/.test(src), 'background retry delays cover 45s slot');
+ok(/raceRuns = providerRuns\.filter/.test(src), 'classic excluded from race');
+ok(/queueWait/.test(src) && /next_attempt_at/.test(src), 'queue wait scheduled in D1');
 
 console.log(`test-realistic-image-0723: ${n}/${n} passed`);
