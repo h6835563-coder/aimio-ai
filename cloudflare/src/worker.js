@@ -2450,6 +2450,54 @@ function moneyReplyText(messages) {
   const shareIntent = /(كام في الميه|كام بالميه|كام بالمايه|كام بالمائه|قد ايه في الميه|نسبتها|نسبته|يمثل كام|تمثل كام|النسبه المئويه.{0,20}كام|النسبه كام)/.test(t)
     && (/\d\s+من\s+\d/.test(t) || /\d[^\d]{0,25}كام في الميه من\s*\d/.test(t));
 
+  /* عدد × سعر الوحدة بصياغة مصرية طبيعية، لا «قطع/القطعة» بس:
+   * «4 قمصان القميص بـ450 خصم 15%» و«3 كتب الكتاب بـ200» و
+   * «5 تيشيرتات الواحد بـ300» و«4 قمصان بـ450 الواحد» كانت
+   * كلها تتحسب بسعر = العدد نفسه (3.4 بدل 1,530 حيًا)، لأن
+   * qtyTotal القديم لا يعرف إلا قطع/حبات. قصد صريح فقط: عدد
+   * + اسم + (الواحد/الواحدة/سعر الواحد أو اسم معرّف للوحدة)
+   * + سعر الوحدة، أو سعر وبعده «الواحد». كمية + اسم + بـسعر
+   * بلا علامة وحدة ملتبسة (إجمالي ولا للواحد؟) فلا حساب
+   * جزئي: ambiguousQtyPrice يوقف فروع الخصم/القسط بدل 3.4. */
+  const QTY_WORDS = { 'اتنين': 2, 'اثنين': 2, 'تنين': 2, 'تلات': 3,
+    'تلاته': 3, 'ثلاثه': 3, 'اربع': 4, 'اربعه': 4, 'خمس': 5, 'خمسه': 5,
+    'ست': 6, 'سته': 6, 'سبع': 7, 'سبعه': 7, 'تمان': 8, 'تمانيه': 8,
+    'تسع': 9, 'تسعه': 9, 'عشر': 10, 'عشره': 10 };
+  const qtyUnitInfo = (() => {
+    const mk = (qty, unit, qtyNumeric) => {
+      qty = Number(qty); unit = Number(unit);
+      return Number.isInteger(qty) && qty >= 2 && qty <= 10000
+        && unit > 0 && unit <= 1e12 && qty * unit <= 1e12
+        ? { qty, unit, total: qty * unit, qtyNumeric: Boolean(qtyNumeric) }
+        : null;
+    };
+    const stopItem = /^(اليوم|الشهر|السنه|الخصم|الضريبه|الخدمه|المدرسه|البيت|الشغل|الواحد|الواحده|القطعه|الحبه|الفاتوره|الحساب)$/;
+    let m = t.match(/(\d+)\s*(?:قطع|قطعه|حبات|حبه)/);
+    const unitWordM = t.match(/(?:القطعه|الواحده|الحبه|الواحد)\s*(?:ب|سعرها|سعره)?\s*(\d+(?:\.\d+)?)/);
+    if (m && unitWordM) return mk(m[1], unitWordM[1], true);
+    if (/(?:قطعتين|حبتين)/.test(t) && unitWordM) return mk(2, unitWordM[1], false);
+    // سعر وبعده علامة الوحدة: «4 قمصان بـ450 الواحد»
+    m = t.match(/(?<!\d)(\d{1,5})\s+(?:[ء-ي]+\s+){0,2}?ب\s*(\d+(?:\.\d+)?)\s*(?:جنيه|جنيها)?\s*(?:الواحد|الواحده|للواحد|للواحده|للقطعه|القطعه)(?![ء-ي])/);
+    if (m) return mk(m[1], m[2], true);
+    // عدد + اسم + الواحد/سعر الواحد + سعر: «5 تيشيرتات الواحد بـ300»
+    m = t.match(/(?<!\d)(\d{1,5})\s+((?:[ء-ي]+\s+){0,2}?)(?:سعر\s+|تمن\s+)?(?:الواحد|الواحده|القطعه|الحبه)\s*(?:ب|سعرها|سعره|تمنها|تمنه)?\s*(\d+(?:\.\d+)?)/);
+    if (m && !/(خصم|ضريبه|قسم|فاتوره|حساب|شهر|يوم|سنه)/.test(m[2])) return mk(m[1], m[3], true);
+    // عدد + اسم + اسم الوحدة المعرّف + بـسعر: «4 قمصان القميص بـ450»
+    m = t.match(/(?<!\d)(\d{1,5})\s+([ء-ي]{2,})\s+(ال[ء-ي]{2,})\s*(?:ب|سعرها|سعره|تمنها|تمنه)\s*(\d+(?:\.\d+)?)/);
+    if (m && !stopItem.test(m[3])) return mk(m[1], m[4], true);
+    // عدد بالحروف: «أربع قمصان القميص بـ450» / «تلات كتب الواحد بـ200»
+    const qw = Object.keys(QTY_WORDS).sort((a, b) => b.length - a.length).join('|');
+    m = t.match(new RegExp('(?<![ء-ي])(' + qw + ')\\s+[ء-ي]{2,}\\s+(ال[ء-ي]{2,}|الواحد|الواحده)\\s*(?:ب|سعرها|سعره|تمنها|تمنه)\\s*(\\d+(?:\\.\\d+)?)'));
+    if (m && !stopItem.test(m[2])) return mk(QTY_WORDS[m[1]], m[3], false);
+    // مثنى: «قميصين القميص بـ450» / «شنطتين الواحدة بـ700»
+    m = t.match(/(?<![ء-ي])([ء-ي]{3,}ين)\s+(ال[ء-ي]{2,}|الواحد|الواحده)\s*(?:ب|سعرها|سعره|تمنها|تمنه)\s*(\d+(?:\.\d+)?)/);
+    if (m && !/^(يومين|شهرين|سنتين|سنين|مرتين|ساعتين|دقيقتين|اتنين|اثنين)$/.test(m[1])
+        && !stopItem.test(m[2])) return mk(2, m[3], false);
+    return null;
+  })();
+  const ambiguousQtyPrice = !qtyUnitInfo
+    && /(?<!\d)(?:[2-9]|\d{2,5})\s+[ء-ي]{2,}\s+ب\s*\d/.test(t);
+
   // خصم بكسر بالكلام: «خصم النص على 500» و«خصم ربع التمن على 800»
   // و«خصم التلت على 900» و«خصم تلت أرباع التمن» و«خصم خمس التمن»
   // كانت ترجع null لأنها بلا نسبة ٪ ولا مبلغ ثابت بالجنيه. الكسر
@@ -2515,10 +2563,13 @@ function moneyReplyText(messages) {
         const unitM = t.match(/(?:القطعه|الواحده|الحبه|الواحد)\s*(?:ب|سعرها|سعره)?\s*(\d+(?:\.\d+)?)/);
         const candidates = plain.filter((n) => !(n.at >= f.at && n.at < f.end));
         let price = null;
-        if (qtyM && unitM) {
+        if (qtyUnitInfo) {
+          if (candidates.length !== (qtyUnitInfo.qtyNumeric ? 2 : 1)) return null;
+          price = qtyUnitInfo.total;
+        } else if (qtyM && unitM) {
           if (candidates.length > 2) return null;
           price = Number(qtyM[1]) * Number(unitM[1]);
-        } else if (qtyM) {
+        } else if (qtyM || ambiguousQtyPrice) {
           return null; // كمية بلا سعر وحدة: الإجمالي ملتبس
         } else {
           const markerM = t.match(/(?:علي|سعرها|سعره|تمنها|ثمنها|سعر|تمن|ثمن)\s*(?:ب)?\s*(\d+(?:\.\d+)?)/)
@@ -2783,7 +2834,8 @@ function moneyReplyText(messages) {
 
   // أقساط: 12000 على 12 شهر، مع مقدم وفايدة إجمالية اختيارية
   if (installmentIntent && plain.length >= 1) {
-    const price = plain[0].v;
+    if (ambiguousQtyPrice) return null; // كمية بلا علامة وحدة: الإجمالي ملتبس
+    const price = qtyUnitInfo ? qtyUnitInfo.total : plain[0].v;
     const monthsMatch = t.match(/(\d+(?:\.\d+)?)\s*(شهر|شهور|سنه|سنين|سنوات)/);
     let months = null;
     if (monthsMatch) {
@@ -2904,17 +2956,17 @@ function moneyReplyText(messages) {
     return null;
   }
 
-  // عدد القطع × سعر الواحدة: «3 قطع القطعة بـ500» سعرها 1500 لا 3.
-  const qtyMatch = t.match(/(\d+)\s*(?:قطع|قطعه|حبات|حبه)/)
-    || (/(?:قطعتين|حبتين)/.test(t) ? [null, '2'] : null);
-  const unitMatch = t.match(/(?:القطعه|الواحده|الحبه|الواحد)\s*(?:ب|سعرها|سعره)?\s*(\d+(?:\.\d+)?)/);
-  const qtyTotal = qtyMatch && unitMatch
-    ? Number(qtyMatch[1]) * Number(unitMatch[1]) : null;
+  // عدد × سعر الوحدة (qtyUnitInfo فوق): «3 قطع القطعة بـ500»
+  // و«4 قمصان القميص بـ450» سعرها الإجمالي لا العدد نفسه.
+  const qtyTotal = qtyUnitInfo ? qtyUnitInfo.total : null;
 
   // خصم أو بقشيش بمبلغ ثابت بالجنيه لا بنسبة: خصم 20 جنيه على 500.
   if (!pcts.length && plain.length >= 2 && (discountIntent || tipIntent) && !taxIntent) {
     const amtMatch = t.match(/(?:خصم|تخفيض|تنزيل|بقشيش|تيبس|اكراميه|خدمه)\s*(?:مبلغ\s*)?(\d+(?:\.\d+)?)\s*(?:جنيه|جنيها)/);
     if (amtMatch) {
+      if (ambiguousQtyPrice) return null;
+      // أرقام زائدة بلا دور مع عدد×وحدة (توصيل مثلًا): لا حساب جزئي
+      if (qtyUnitInfo && plain.length !== (qtyUnitInfo.qtyNumeric ? 3 : 2)) return null;
       const amt = Number(amtMatch[1]);
       const base = qtyTotal ?? plain.find((n) => n.v !== amt)?.v;
       if (base > 0 && amt > 0 && amt < base) {
@@ -2932,6 +2984,8 @@ function moneyReplyText(messages) {
   let wordPrice = null;
   if (pcts.length && !plain.length) wordPrice = wordPricePhrase();
   if (!pcts.length || (!plain.length && wordPrice === null)) return null;
+  if (ambiguousQtyPrice) return null; // «4 قمصان بـ1800» إجمالي ولا للواحد؟ ملتبس
+  if (qtyUnitInfo && plain.length !== (qtyUnitInfo.qtyNumeric ? 2 : 1)) return null;
   let price = qtyTotal ?? (plain.length ? plain[0].v : wordPrice);
   if (qtyTotal === null && plain.length === 1) {
     const wp2 = wordPricePhrase();
