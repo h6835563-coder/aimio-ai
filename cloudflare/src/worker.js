@@ -4897,6 +4897,100 @@ function utilityBillReplyText(messages) {
   }
   return null;
 }
+// حاسبة الجمعية المصرية الفورية: عدد الأفراد × القسط الشهري = مبلغ
+// القبض، والعكس (قسط من مبلغ قبض وعدد، وعدد من قبض وقسط)، ومدة
+// الدورة ودور القبض وسهمين/نص سهم، بأرقام المستخدم فقط.
+// قبل حاسبة الفلوس حتى لا تُقرأ «1000 على 1000» تقسيمًا مجردًا
+// (خطف حي: جمعية 10 أفراد × 1000 ردت «كل واحد يدفع 1 جنيه»).
+// حراس: جمعية خيرية/تبرع/عمومية وشرح وفتوى وهوية وصورة لا تُخطف.
+function gam3eyaReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 340) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2');
+  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.')).replace(/ـ/g, '');
+  if (!/(جمعيه|الجمعيه)/.test(t)) return null;
+  if (/(خيريه|تبرع|صدقه|زكاه|عموميه|تعاونيه|استهلاكيه|زراعيه|سكنيه|اهليه|رساله|الاورمان|مصر الخير|يعني ايه|اشرح|شرح|ما هي|ما هو|حلال|حرام|فتوي|مين اللي عملك|مين عملك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|صوره|ارسم|فيديو)/.test(t)) return null;
+
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const M = (v) => F(v) + ' جنيه';
+
+  // عدد الأفراد/الأسهم في الدورة
+  let members = num(/(\d+(?:\.\d+)?)\s*(?:فرد|افراد|شخص|اشخاص|عضو|اعضاء|اسم|اسامي|واحد)(?![ء-ي])/)
+    ?? num(/(?:عددنا|احنا|عدد الافراد|عدد الاعضاء|الاعضاء|الافراد)\s*(?:هو|هي)?\s*(\d+(?:\.\d+)?)/)
+    ?? num(/جمعيه\s*(?:من|فيها|عددها)?\s*(\d+(?:\.\d+)?)\s*(?:شهر|شهور)/);
+  if (!sane(members, 10000) || !Number.isInteger(members) || members < 2) members = null;
+  // مدة الدورة بالشهور لو مكتوبة (في الجمعية الشهرية = عدد الأفراد)
+  let months = num(/(?:علي|على|لمده|لمدة|مدتها|مدته)\s*(\d+(?:\.\d+)?)\s*(?:شهر|شهور)/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:شهر|شهور)\b/);
+  if (!sane(months, 1200) || !Number.isInteger(months) || months < 2) months = null;
+  if (members === null && months !== null) members = months;
+  // القسط الشهري للفرد
+  let monthly = num(/(?:كل واحد|الواحد|الفرد|كل فرد|كل عضو)\s*(?:بيدفع|يدفع|هيدفع|بيحط|يحط|هيدفع في الشهر)?\s*(\d+(?:\.\d+)?)/)
+    ?? num(/(?:القسط|قسطها|قسط الجمعيه|سهمي|بدفع|هدفع|بيدفع|يدفع|هيدفع|بحط|هحط)\s*(?:ب|هو|هي)?\s*(\d+(?:\.\d+)?)(?!\s*(?:فرد|شهر|شهور|%))/)
+    ?? num(/(\d+(?:\.\d+)?)\s*(?:جنيه)?\s*(?:كل شهر|في الشهر|شهريا)/);
+  if (!sane(monthly, 1e9)) monthly = null;
+  // مبلغ القبض
+  let pot = num(/(?:بقبض|هقبض|اقبض|القبض|قبضها|قبضه|مبلغ القبض|مبلغ الجمعيه|قيمه الجمعيه)\s*(?:ب|هو|هي)?\s*(\d+(?:\.\d+)?)/)
+    ?? num(/جمعيه\s*(?:ب|قيمتها|مبلغها)\s*(\d+(?:\.\d+)?)(?!\s*(?:فرد|افراد|شهر|شهور))/);
+  if (!sane(pot, 1e10)) pot = null;
+  // دوري في القبض
+  let turn = num(/(?:دوري|انا|ترتيبي|رقمي)\s*(?:رقم|في الشهر|الشهر)?\s*(\d+(?:\.\d+)?)/)
+    ?? num(/(?:هقبض|اقبض|بقبض)\s*(?:في\s*)?(?:الشهر\s*)?(?:رقم\s*)?(\d+(?:\.\d+)?)\s*(?:شهر|شهور)?(?![ء-ي])(?!\s*(?:جنيه|الف))/);
+  if (!sane(turn, 10000) || !Number.isInteger(turn)) turn = null;
+  if (pot !== null && turn !== null && pot === turn) turn = null;
+  // أسهمي: سهمين أو عدد أسهم أو نص سهم
+  let myShares = 1;
+  const sh = num(/(?:واخد|اخدت|معايا|ليا|عندي)\s*(\d+(?:\.\d+)?)\s*(?:سهم|اسهم)/);
+  if (sane(sh, 1000)) myShares = sh;
+  else if (/(سهمين)/.test(t)) myShares = 2;
+  else if (/(نص سهم|نصف سهم)/.test(t)) myShares = 0.5;
+  const sharesTxt = () => myShares !== 1
+    ? ` وانت واخد ${myShares === 0.5 ? 'نص سهم' : F(myShares) + ' سهم'}، فقسطك الشهري ${monthly !== null ? M(monthly * myShares) : 'على قد أسهمك'} وقبضك ${pot !== null ? M(pot * myShares) : 'على قد أسهمك'}.`
+    : '';
+
+  // 1) أفراد + قسط => مبلغ القبض والمدة وإجمالي ما يدفعه الفرد
+  if (members !== null && monthly !== null) {
+    pot = members * monthly;
+    let turnTxt = '';
+    if (turn !== null && turn >= 1 && turn <= members) {
+      turnTxt = ` ودورك رقم ${F(turn)} يعني تقبض في الشهر رقم ${F(turn)} من الدورة، وقبلها تكون دفعت ${F(turn - 1)} قسط، وبعد القبض تكمل ${F(members - turn)} قسط لحد آخر الدورة.`;
+    }
+    return `حاضر يا حبيبي ♥️ الجمعية دي: ${F(members)} فرد × قسط ${M(monthly)} في الشهر = مبلغ القبض ${M(pot)}، والدورة ${F(members)} شهر، وكل فرد هيدفع في الإجمالي ${M(pot)} على مدار الدورة زي ما هيقبض بالظبط.${sharesTxt()}${turnTxt}`;
+  }
+  // 2) مبلغ قبض + أفراد => القسط الشهري
+  if (pot !== null && members !== null) {
+    monthly = pot / members;
+    let turnTxt = '';
+    if (turn !== null && turn >= 1 && turn <= members) {
+      turnTxt = ` ودورك رقم ${F(turn)} يعني تقبض في الشهر رقم ${F(turn)} من الدورة.`;
+    }
+    return `حاضر يا حبيبي ♥️ جمعية قبضها ${M(pot)} وعددكم ${F(members)} فرد، يبقى القسط الشهري لكل واحد ${M(monthly)}، والدورة ${F(members)} شهر.${sharesTxt()}${turnTxt}`;
+  }
+  // 3) مبلغ قبض + قسط => عدد الأفراد والمدة
+  if (pot !== null && monthly !== null) {
+    const n = pot / monthly;
+    if (Number.isInteger(n) && n >= 2 && n <= 10000) {
+      return `حاضر يا حبيبي ♥️ جمعية قبضها ${M(pot)} والقسط ${M(monthly)} في الشهر، يبقى عددكم ${F(n)} فرد والدورة ${F(n)} شهر.${sharesTxt()}`;
+    }
+    return `حاضر يا حبيبي ♥️ مبلغ القبض ${M(pot)} على قسط ${M(monthly)} يطلع ${F(n)}، وده مش عدد أفراد صحيح، فغالبًا رقم من الاتنين محتاج مراجعة: اتأكد من مبلغ القبض والقسط الشهري وقولي الصح وأحسبها لك.`;
+  }
+  // 4) قسط + مدة بس (الأفراد = الشهور اتظبطت فوق) — لو وصلنا هنا
+  // فالبيانات ناقصة فعلًا.
+  if (/(احسب|حساب|كام|اقبض|هقبض|ادفع|هدفع|القسط|دوري)/.test(t)) {
+    const known = [
+      members !== null ? `عددكم ${F(members)} فرد` : null,
+      monthly !== null ? `القسط ${M(monthly)}` : null,
+      pot !== null ? `مبلغ القبض ${M(pot)}` : null,
+    ].filter(Boolean).join(' و');
+    return `حاضر يا حبيبي ♥️ ${known ? 'اللي وصلني: ' + known + '. ' : ''}عشان أحسب الجمعية محتاج رقمين من دول: عدد الأفراد، والقسط الشهري لكل واحد، ومبلغ القبض. مثال: جمعية 10 أفراد كل واحد بيدفع 1000 جنيه في الشهر أقبض كام؟`;
+  }
+  return null;
+}
 // حاسبة استهلاك الكهرباء الفورية: قدرة الجهاز بالوات × ساعات التشغيل
 // والأيام = كيلو وات ساعة، وتكلفة بسعر كيلو وات يكتبه المستخدم (لا سعر
 // شريحة حي مخترع)، وفرق قراءتي عداد، وقدرة من فولت × أمبير.
@@ -12640,6 +12734,16 @@ async function handleChatRaw(cfg, request, parsed) {
       usage: null,
     });
   }
+  // حاسبة الجمعية المصرية الفورية: أفراد × قسط = قبض، قبل الفلوس
+  // العامة حتى لا تُقرأ أرقام الجمعية تقسيمًا مجردًا.
+  const gam3eyaReply = gam3eyaReplyText(route);
+  if (gam3eyaReply) {
+    return json(200, {
+      reply: gam3eyaReply,
+      demo: false,
+      usage: null,
+    });
+  }
   // حاسبة استهلاك الكهرباء الفورية: وات وساعات وعداد،
   // بقصد صريح فقط وبسعر كيلو وات من المستخدم حتى لا تُخترع شرايح حية.
   const electricityReply = electricityReplyText(route);
@@ -15241,4 +15345,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, electricityBillReplyText, utilityBillReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, handleMediaJobStatus, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, MEDIA_JOB_MAX_WAIT_MS, MEDIA_JOB_MAX_QUEUE_WAITS, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, electricityBillReplyText, utilityBillReplyText, gam3eyaReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, handleMediaJobStatus, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, MEDIA_JOB_MAX_WAIT_MS, MEDIA_JOB_MAX_QUEUE_WAITS, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
