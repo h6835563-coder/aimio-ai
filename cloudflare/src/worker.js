@@ -4765,6 +4765,138 @@ function electricityBillReplyText(messages) {
   }
   return null;
 }
+// حاسبة فاتورة المياه والغاز الفورية (1142): استهلاك بالمتر المكعب
+// × سعر المتر اللي كتبه المستخدم + صرف صحي (مبلغ أو نسبة) ورسوم
+// ودمغة، وقراءتا عداد، وتقسيم على شقق/أفراد، ومقارنة استهلاكين.
+// بأرقام المستخدم فقط: لا سعر رسمي ولا تعريفة حية مخترعة أبدًا.
+function utilityBillReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 340) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2'); // 1,5 جنيه
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
+  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.')).replace(/ـ/g, '');
+
+  const isWater = /(ميه|مياه|مايه|صرف صحي)/.test(t);
+  const isGas = /(غاز)/.test(t);
+  if (!isWater && !isGas) return null;
+  const kind = isGas && !isWater ? 'الغاز' : 'المياه';
+  const billWord = /(فاتوره|فاتورة|عداد|استهلاك|متر مكعب|متر|صرف صحي|شريحه|شريحة)/.test(t);
+  if (!billWord) return null;
+  // حراس لا-خطف: هوية/صلاة/صورة/فيديو/شرح نظري/عطل وتسريب/شراء/كهربا
+  if (/(مين اللي عملك|مين عملك|مين صنعك|انت مين|اسمك ايه|انشاك|صنعك|صلاه|مواقيت|اذان|الفجر|المغرب|صوره|صور|ارسم|فيديو|اشرح|شرح|يعني ايه|ما هو|ما هي|تسريب|بيتسرب|تسرب|عطلان|قطعت|انقطعت|مقطوعه|ضعيفه|اشتري|شراء|للبيع|سخان|بوتاجاز|حلال|حرام|زكاه|كهربا|كهرباء)/.test(t)) return null;
+  if (/(ليه|لماذا)/.test(t) && !/(احسب|حساب)/.test(t)) return null;
+  // نسبة من المرتب/الدخل شغل أداة المرتب
+  if (/(مرتب|راتب|دخل)/.test(t) && /(كام في الميه|نسبته|نسبتها|النسبه)/.test(t)) return null;
+
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const M = (v) => F(v) + ' جنيه';
+  const NOTE = ' والسعر ده من فاتورتك زي ما كتبته، أنا ما اخترعتش تعريفة رسمية.';
+
+  // سعر المتر المكعب من المستخدم فقط: جنيه أو قرش (القرش = 0.01 جنيه)
+  const priceRe = /(?:سعر المتر(?: المكعب)?|سعر متر (?:الميه|المياه|الغاز)|المتر المكعب ب|المتر ب|متر الميه ب|متر المياه ب|متر الغاز ب|سعر الشريحه|الشريحه ب|شريحتي ب)\s*(?:ب|هو|هي|يساوي)?\s*(\d+(?:\.\d+)?)\s*(قرش|قروش)?/;
+  const priceMatch = t.match(priceRe);
+  let price = priceMatch ? Number(priceMatch[1]) : null;
+  if (priceMatch && priceMatch[2]) price = price / 100;
+  if (!sane(price, 10000)) price = null;
+  // سؤال سعر/تعريفة حي بلا سعر مكتوب: لا خطف، يروح للمسار العام
+  if (price === null && /(سعر|اسعار|شريحه|تعريفه)/.test(t) &&
+      /(النهارده|اليوم|دلوقتي|الحالي|الجديده|كام)/.test(t) &&
+      !/(استهلكت|استهلاك|احسب|حساب|قارن|مقارنه|الفرق|عداد)/.test(t)) return null;
+
+  // صرف صحي: نسبة من قيمة الاستهلاك أو مبلغ ثابت، كما كتبه المستخدم
+  let sewerPct = num(/(?:صرف صحي|الصرف الصحي|نسبه الصرف|نسبة الصرف)\s*(?:بنسبه|بنسبة|نسبته|نسبتها)?\s*(\d+(?:\.\d+)?)\s*(?:%|في الميه|في المايه)/);
+  if (!sane(sewerPct, 1000)) sewerPct = null;
+  let sewerAmt = sewerPct === null
+    ? num(/(?:صرف صحي|الصرف الصحي)\s*(?:ب|هو)?\s*(\d+(?:\.\d+)?)(?!\s*(?:%|في الميه|متر))/) : null;
+  if (!sane(sewerAmt, 1e7)) sewerAmt = null;
+
+  // رسوم ثابتة/دمغة/خدمة عملاء لو كتبها (كل واحدة مرة واحدة)
+  let fees = 0; const feeParts = [];
+  for (const [label, re] of [
+    ['رسوم ثابتة', /(?:رسوم ثابته|رسم ثابت|الرسوم|رسوم)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/],
+    ['دمغة', /(?:دمغه|الدمغه)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/],
+    ['خدمة عملاء', /(?:خدمه عملاء|خدمة عملاء)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/],
+  ]) {
+    const v = num(re);
+    if (sane(v, 1e7)) { fees += v; feeParts.push({ label, v }); }
+  }
+  const feesTxt = feeParts.length
+    ? ' + ' + feeParts.map((p) => `${p.label} ${M(p.v)}`).join(' + ') : '';
+
+  // استهلاكات بالمتر المكعب بالترتيب
+  const m3s = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:متر مكعب|متر ميه|متر مياه|متر غاز|م3|متر)(?![ء-ي])/g)]
+    .map((m) => Number(m[1])).filter((v) => v > 0 && v <= 1e7);
+  // قراءتا عداد: كان X وبقى Y / قراءة قديمة X وحالية Y
+  let readingDiff = null, readingTxt = '';
+  const rd = t.match(/(?:(?:ال)?عداد (?:الميه |المياه |الغاز )?كان|قراءه قديمه|قراءة قديمة|القراءه القديمه|القراءة القديمة|القديمه|القديمة)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)[^0-9]{0,40}?(?:وبقي|وبقى|بقي|بقى|قراءه حاليه|قراءة حالية|القراءه الحاليه|القراءة الحالية|الحاليه|الحالية|دلوقتي)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/);
+  if (rd) {
+    const a = Number(rd[1]), b = Number(rd[2]);
+    if (b >= a && a >= 0 && b <= 1e9) {
+      readingDiff = b - a;
+      readingTxt = `قراءة العداد من ${F(a)} ل${F(b)} يعني الاستهلاك ${F(readingDiff)} متر مكعب. `;
+    }
+  }
+  // «استهلكت 25» بلا وحدة مع فاتورة/ميه/غاز صريحة
+  let bare = null;
+  if (!m3s.length && readingDiff === null) {
+    bare = num(/(?:استهلكت|استهلاكي|استهلاكنا|استهلاك)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)(?!\s*(?:جنيه|قرش|%|يوم|شهر))/);
+    if (!sane(bare, 1e7)) bare = null;
+  }
+  // تقسيم على شقق/أفراد/أسر
+  let shares = num(/(?:علي|على|بين|تقسيم(?:ها)? علي|اقسم(?:ها)? علي)\s*(\d+(?:\.\d+)?)\s*(?:شقه|شقق|فرد|افراد|أفراد|اسره|اسر|أسر|شخص|اشخاص|أشخاص)/);
+  if (!sane(shares, 100000) || !Number.isInteger(shares)) shares = null;
+  const shareTxt = (total) => shares && shares > 1
+    ? ` ولو متقسمة على ${F(shares)} بالتساوي يبقى نصيب الواحد ${M(total / shares)}.` : '';
+
+  const totalFor = (m3) => {
+    const base = m3 * price;
+    const sewer = sewerPct !== null ? base * sewerPct / 100 : (sewerAmt || 0);
+    return { base, sewer, total: base + sewer + fees };
+  };
+  const sewerTxtFor = (m3) => {
+    if (price === null) return '';
+    if (sewerPct !== null) return ` + صرف صحي ${F(sewerPct)}% من قيمة الاستهلاك = ${M(totalFor(m3).sewer)}`;
+    if (sewerAmt !== null) return ` + صرف صحي ${M(sewerAmt)}`;
+    return '';
+  };
+
+  // 1) مقارنة استهلاكين
+  const compareIntent = /(قارن|مقارنه|مقارنة|الفرق بين|فرق الاستهلاك|الشهر ده|الشهر اللي فات|زاد|نقص|قل عن|اكتر من|أكتر من)/.test(t);
+  if (m3s.length >= 2 && compareIntent) {
+    const [a, b] = m3s;
+    const diff = Math.abs(a - b);
+    const pct = Math.min(a, b) > 0 ? diff / Math.min(a, b) * 100 : 0;
+    const bigger = a === b ? 'الاستهلاكين قد بعض بالظبط'
+      : `${F(Math.max(a, b))} أكبر من ${F(Math.min(a, b))} بفرق ${F(diff)} متر مكعب، يعني حوالي ${F(pct)}% زيادة عن الأقل`;
+    let moneyTxt = '';
+    if (price !== null) {
+      moneyTxt = ` وبسعر المتر ${M(price)} زي ما كتبت، فاتورة ${F(a)} متر تبقى ${M(totalFor(a).total)} وفاتورة ${F(b)} متر تبقى ${M(totalFor(b).total)}، والفرق في الفلوس ${M(Math.abs(totalFor(a).total - totalFor(b).total))}.${NOTE}`;
+    } else {
+      moneyTxt = ' وقولي سعر المتر من فاتورتك وأحسب لك فرق الفلوس كمان، لأني مش هخترع تعريفة رسمية.';
+    }
+    return `حاضر يا حبيبي ♥️ مقارنة استهلاك ${kind}: ${bigger}.${moneyTxt}`;
+  }
+
+  // 2) فاتورة كاملة: استهلاك × سعر المتر + صرف صحي + رسوم/دمغة
+  const m3 = readingDiff !== null ? readingDiff : (m3s.length === 1 ? m3s[0] : bare);
+  if (m3 !== null && m3 !== undefined && (/(فاتوره|فاتورة|شريحه|شريحة|رسوم|دمغه|احسب|حساب|كام|تكلفه|تكلفة|عداد)/.test(t) || price !== null || fees > 0)) {
+    if (price !== null) {
+      const { base, total } = totalFor(m3);
+      return `حاضر يا حبيبي ♥️ ${readingTxt}فاتورة ${kind}: استهلاك ${F(m3)} متر مكعب × سعر المتر ${M(price)} اللي كتبته = ${M(base)}${sewerTxtFor(m3)}${feesTxt}، والإجمالي ${M(total)}.${shareTxt(total)}${NOTE}`;
+    }
+    return `حاضر يا حبيبي ♥️ ${readingTxt}استهلاكك ${F(m3)} متر مكعب${feesTxt ? '، والرسوم اللي كتبتها' + feesTxt : ''}. قولي سعر المتر من فاتورتك كام وأحسب لك الإجمالي على طول، لأني مش هخترع تعريفة رسمية من عندي. مثال: استهلاكي 25 متر مكعب ميه وسعر المتر 4 جنيه وصرف صحي 50% ورسوم ثابتة 10 جنيه فاتورتي كام؟`;
+  }
+
+  // 3) قصد فاتورة صريح وبيانات ناقصة: يطلبها بدل ما يخترع
+  if (/(فاتوره|فاتورة)/.test(t) && /(احسب|حساب|كام|عايز اعرف)/.test(t)) {
+    return `حاضر يا حبيبي ♥️ قولي استهلاكك كام متر مكعب وسعر المتر من فاتورة ${kind} كام، وأي صرف صحي أو رسوم ثابتة أو دمغة مكتوبة فيها، وأحسب لك الإجمالي على طول. مثال: استهلاكي 25 متر مكعب ميه وسعر المتر 4 جنيه وصرف صحي 50% ورسوم ثابتة 10 جنيه فاتورتي كام؟`;
+  }
+  return null;
+}
 // حاسبة استهلاك الكهرباء الفورية: قدرة الجهاز بالوات × ساعات التشغيل
 // والأيام = كيلو وات ساعة، وتكلفة بسعر كيلو وات يكتبه المستخدم (لا سعر
 // شريحة حي مخترع)، وفرق قراءتي عداد، وقدرة من فولت × أمبير.
@@ -12489,6 +12621,17 @@ async function handleChatRaw(cfg, request, parsed) {
   // حاسبة فاتورة الكهرباء المصرية الفورية: استهلاك × سعر شريحة
   // المستخدم + رسوم/دمغة، ومقارنة استهلاكين، قبل حاسبة الاستهلاك
   // العامة حتى لا تضيع الرسوم والمقارنة، وبلا سعر رسمي مخترع.
+  // حاسبة فاتورة المياه والغاز الفورية: متر مكعب × سعر متر
+  // المستخدم + صرف صحي ورسوم، قبل فاتورة الكهرباء والفلوس العامة
+  // حتى لا تُقرأ الأمتار كأرقام مجردة، وبلا تعريفة رسمية مخترعة.
+  const utilityBillReply = utilityBillReplyText(route);
+  if (utilityBillReply) {
+    return json(200, {
+      reply: utilityBillReply,
+      demo: false,
+      usage: null,
+    });
+  }
   const electricityBillReply = electricityBillReplyText(route);
   if (electricityBillReply) {
     return json(200, {
@@ -15098,4 +15241,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, electricityBillReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, handleMediaJobStatus, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, MEDIA_JOB_MAX_WAIT_MS, MEDIA_JOB_MAX_QUEUE_WAITS, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, electricityBillReplyText, utilityBillReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, handleMediaJobStatus, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, MEDIA_JOB_MAX_WAIT_MS, MEDIA_JOB_MAX_QUEUE_WAITS, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
