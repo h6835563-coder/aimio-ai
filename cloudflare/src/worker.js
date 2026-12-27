@@ -6088,35 +6088,57 @@ function salaryReplyText(messages) {
     }
   }
 
-  // خصم بنسبة يقولها المستخدم: مرتبي 10000 خصم تأمينات 11٪ الصافي كام
+  // خصم يقوله المستخدم بنسبة و/أو مبلغ ثابت: مرتبي 10000 خصم
+  // تأمينات 11٪ الصافي كام، و«مرتبي 9000 خصم 10% وبعدين خصم
+  // 1000 جنيه» كانت ترد 8,100 وتسقط الثابت (الصح 7,100).
   if (salary && salary > 0 && /(خصم|استقطاع|يتخصم)/.test(t) && !/(غبت|غياب|اجازه بدون)/.test(t)) {
     const allPcts = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/g)];
-    if (allPcts.length > 1) {
-      // خصمان أو أكتر («خصم تأمينات 11% وخصم تاني 5%») كان بياخد
-      // أول نسبة ويسقط الباقي. كل نسبة لازم كلمة خصم/استقطاع قبلها
-      // (أو «خصمين» قبل الأولى لنسبتين بالظبط)، وتتطبق بالترتيب على
-      // المبلغ الجاري؛ نسبة بلا دور أو فوق 100٪ = null، لا تجاهل.
+    // مبلغ ثابت بعد كلمة خصم/استقطاع (ووصف اختياري زي تأمينات)،
+    // لا نسبة ولا وحدة زمن («خصم 3 ايام» مش مبلغ).
+    const fixed = [...t.matchAll(/(?:خصومات|استقطاعات|خصم|استقطاع|يتخصم)(?:\s+(?:تاني|ثاني|اخر))?(?:\s+(?!(?:و)?خصم(?![ء-ي])|استقطاع)[ء-ي]+){0,2}?\s*(\d+(?:\.\d+)?)(?!\d|\.\d)(?!\s*(?:%|في الميه|بالمائه|يوم|ايام|ساعه|ساعات|شهر|شهور|سنه|سنين))/g)];
+    // مبلغ/مصروف إضافي بلا كلمة خصم («خصم 10% و1000 جنيه» أو
+    // إيجار) لا يُسقط بحساب جزئي؛ للعام بدل تجاهله.
+    if (!fixed.length
+        && [...t.matchAll(/\d+(?:\.\d+)?/g)].length > 1 + allPcts.length
+        && (/(ايجار|مصاريف|مصروف|فاتوره)/.test(t)
+          || [...t.matchAll(/\d+(?:\.\d+)?\s*(?:جنيه|ريال|دولار|درهم)/g)].length
+            > (/(?:مرتبي|مرتب|راتبي|راتب)\s*(?:الشهري\s*)?(?:هو\s*)?\d+(?:\.\d+)?\s*(?:جنيه|ريال|دولار|درهم)/.test(t) ? 1 : 0))) return null;
+    if (allPcts.length > 1 || fixed.length) {
+      // خطوات نسبة/ثابت بترتيب ذكرها على المبلغ الجاري. كل نسبة
+      // لازم كلمة خصم/استقطاع قبلها (أو «خصمين» قبل الأولى
+      // لنسبتين)؛ نسبة بلا دور أو فوق 100٪ = null، لا تجاهل.
+      // ومع مبلغ ثابت، أي رقم تاني غير المرتب والخطوات (إيجار
+      // مثلًا) = null بدل حساب جزئي يسقطه.
+      if (fixed.length
+          && [...t.matchAll(/\d+(?:\.\d+)?/g)].length !== 1 + allPcts.length + fixed.length) return null;
       const dual = allPcts.length === 2
         && /(خصمين|استقطاعين)/.test(t.slice(0, allPcts[0].index));
-      const pcts = [];
-      let prevEnd = 0;
-      for (const m of allPcts) {
-        const seg = t.slice(prevEnd, m.index);
-        prevEnd = m.index + m[0].length;
-        if (!/(خصم|استقطاع)/.test(seg)
-            && !(dual && pcts.length === 1
-              && !/(ضريبه|مصروف|مصاريف|زياده|علاوه|نقص|احوش|تحويش)/.test(seg))) return null;
-        const pct = Number(m[1]);
-        if (!(pct >= 0 && pct <= 100)) return null;
-        pcts.push(pct);
+      const steps = [
+        ...allPcts.map((m) => ({ pct: Number(m[1]), index: m.index, end: m.index + m[0].length })),
+        ...fixed.map((m) => ({ amt: Number(m[1]), index: m.index, end: m.index + m[0].length })),
+      ].sort((a, b) => a.index - b.index);
+      let cur = salary, prevEnd = 0, pctSeen = 0;
+      const parts = [];
+      for (const s of steps) {
+        if (s.pct !== undefined) {
+          const seg = t.slice(prevEnd, s.index);
+          if (!/(خصم|استقطاع)/.test(seg)
+              && !(dual && pctSeen === 1
+                && !/(ضريبه|مصروف|مصاريف|زياده|علاوه|نقص|احوش|تحويش)/.test(seg))) return null;
+          if (!(s.pct >= 0 && s.pct <= 100)) return null;
+          pctSeen++;
+          const cut = cur * s.pct / 100;
+          cur -= cut;
+          parts.push(`خصم ${F(s.pct)}٪ يعني يتخصم ${M(cut)} يبقى ${M(cur)}`);
+        } else {
+          if (!(s.amt >= 0)) return null;
+          cur -= s.amt;
+          parts.push(`خصم ثابت ${M(s.amt)} يبقى ${M(cur)}`);
+        }
+        prevEnd = s.end;
       }
-      let cur = salary;
-      const parts = pcts.map((pct) => {
-        const cut = cur * pct / 100;
-        cur -= cut;
-        return `خصم ${F(pct)}٪ يعني يتخصم ${M(cut)} يبقى ${M(cur)}`;
-      });
-      return `حاضر، مرتبك ${M(salary)} و${parts[0]}، وبعدين ${parts.slice(1).join('، وبعدين ')}، والصافي اللي يقبض يبقى ${M(cur)}. الحساب ده على النسب اللي انت قلتها بالظبط، فراجع مفردات مرتبك لو فيه خصومات تانية.`;
+      const tail = fixed.length ? 'الخصومات' : 'النسب';
+      return `حاضر، مرتبك ${M(salary)} و${parts[0]}${parts.length > 1 ? `، وبعدين ${parts.slice(1).join('، وبعدين ')}` : ''}، والصافي اللي يقبض يبقى ${M(cur)}. الحساب ده على ${tail} اللي انت قلتها بالظبط، فراجع مفردات مرتبك لو فيه خصومات تانية.`;
     }
     const pct = num(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/);
     if (pct !== null && pct >= 0 && pct <= 100) {
