@@ -8934,6 +8934,311 @@ function matrixReplyText(messages) {
  * وقسمة ومرافق ومقياس وسعة وصور قطبية/مثلثية/أسية وقوى i وجذر
  * السالب، بحساب كسري دقيق وخطوات، وبصيغتي i والتاء «ت» المصرية.
  * قصد صريح فقط: شرح نظري بلا عدد يروح للمسار العام. */
+/* حاسبة المتجهات الفورية: جمع وطرح وضرب قياسي واتجاهي ومقدار ومتجه
+ * وحدة وزاوية بين متجهين وإسقاط وتعامد وتوازي وتساوي وضرب في عدد
+ * ومعكوس ومتجه بين نقطتين، بحساب كسري دقيق وخطوات. قصد صريح فقط:
+ * كلمة «متجه» أو ضرب قياسي/اتجاهي مع متجه مكتوب فعلًا؛ الشرح النظري
+ * بلا عملية يروح للمسار العام، والهوية والصلاة والصور والفيديو
+ * والمصفوفات لا تُخطف أبدًا. */
+function vectorReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 600) return null;
+  const t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/٫/g, '.').replace(/−/g, '-')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  if (/(مين اللي عملك|مين عملك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|ارسم|اعمل صوره|اعمل لي صوره|اعمل صور|صوره ل|صور ل|فيديو|فيلم|اشتري|بكام|ايفون|iphone|مصفوف)/.test(t)) return null;
+  if (t.includes('[[')) return null; // مصفوفات: لعائلتها
+  const hasWord = /(متجه|vector|ضرب قياسي|ضرب نقطي|ضرب اتجاهي|dot product|cross product)/.test(t);
+  if (!hasWord) return null;
+
+  /* حساب كسري دقيق */
+  const bgcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { const r = a % b; a = b; b = r; } return a || 1n; };
+  const rat = (n, d = 1n) => { if (d < 0n) { n = -n; d = -d; } const g = bgcd(n, d); return { n: n / g, d: d / g }; };
+  const parseNum = (tok) => {
+    const m = String(tok).trim().match(/^(-?)(\d+)(?:\.(\d+))?(?:\/(\d+))?$/);
+    if (!m || m[2].length > 9) return null;
+    let v;
+    if (m[4]) { if (BigInt(m[4]) === 0n) return null; v = rat(BigInt(m[2]), BigInt(m[4])); }
+    else if (m[3]) v = rat(BigInt(m[2] + m[3]), 10n ** BigInt(m[3].length));
+    else v = rat(BigInt(m[2]));
+    return m[1] ? rat(-v.n, v.d) : v;
+  };
+  const rAdd = (a, b) => rat(a.n * b.d + b.n * a.d, a.d * b.d);
+  const rSub = (a, b) => rat(a.n * b.d - b.n * a.d, a.d * b.d);
+  const rMul = (a, b) => rat(a.n * b.n, a.d * b.d);
+  const rDiv = (a, b) => rat(a.n * b.d, a.d * b.n);
+  const rNeg = (a) => rat(-a.n, a.d);
+  const rZero = (a) => a.n === 0n;
+  const rEq = (a, b) => a.n === b.n && a.d === b.d;
+  const fmtR = (a) => (a.d === 1n ? String(a.n) : `${a.n}/${a.d}`);
+  const toNum = (a) => Number(a.n) / Number(a.d);
+  const fmtDec = (x, p = 4) => {
+    const r = Math.round(x * 10 ** p) / 10 ** p;
+    return String(Object.is(r, -0) ? 0 : r);
+  };
+  const fmtV = (v) => `(${v.map(fmtR).join(', ')})`;
+  const fmtF = (a) => (a.n < 0n ? `(${fmtR(a)})` : fmtR(a));
+  const isZeroV = (v) => v.every(rZero);
+  const dotR = (a, b) => a.reduce((s, x, i) => rAdd(s, rMul(x, b[i])), rat(0n));
+  const normSq = (v) => dotR(v, v);
+  /* مقدار دقيق: جذر مربع كامل، أو √(ن) مبسّط بسحب المربعات، أو تقريبي معلّم */
+  const isqrt = (n) => { let r = BigInt(Math.floor(Math.sqrt(Number(n)))); while ((r + 1n) * (r + 1n) <= n) r++; while (r * r > n) r--; return r; };
+  const magInfo = (v) => {
+    const sq = normSq(v);
+    const rn = isqrt(sq.n < 0n ? -sq.n : sq.n); const rd = isqrt(sq.d);
+    if (rn * rn === sq.n && rd * rd === sq.d) {
+      const exact = rat(rn, rd);
+      return { sq, exact, txt: fmtR(exact), num: toNum(exact) };
+    }
+    let txt;
+    if (sq.d === 1n) {
+      let rest = sq.n; let out = 1n;
+      for (let p = 2n; p * p <= rest; p++) { while (rest % (p * p) === 0n) { rest /= p * p; out *= p; } }
+      txt = out === 1n ? `√${rest}` : `${out}√${rest}`;
+    } else txt = `√(${fmtR(sq)})`;
+    const num = Math.sqrt(toNum(sq));
+    return { sq, exact: null, txt: `${txt} ≈ ${fmtDec(num)}`, num };
+  };
+
+  /* استخراج المتجهات: (a, b) أو (a, b, c) أو <a, b> أو صورة الوحدة 3i+4j-2k */
+  const NUM = '-?\\d+(?:\\.\\d+)?(?:/\\d+)?';
+  const found = []; const spans = [];
+  const pushV = (v, start, end) => { found.push({ v, start, end }); spans.push([start, end]); };
+  let m;
+  const reParen = new RegExp(`[(<]\\s*(${NUM})\\s*[,،;]\\s*(${NUM})(?:\\s*[,،;]\\s*(${NUM}))?\\s*[)>]`, 'g');
+  while ((m = reParen.exec(t))) {
+    const parts = [m[1], m[2], m[3]].filter((x) => x !== undefined).map(parseNum);
+    if (parts.some((x) => !x)) continue;
+    pushV(parts, m.index, m.index + m[0].length);
+  }
+  const reUnit = new RegExp(`(?<![a-z0-9])(${NUM})?\\s*([ijk])(?![a-z])((?:\\s*[+-]\\s*(?:${NUM})?\\s*[ijk](?![a-z]))*)`, 'g');
+  while ((m = reUnit.exec(t))) {
+    if (spans.some(([a, b]) => m.index < b && m.index + m[0].length > a)) continue;
+    const comps = { i: rat(0n), j: rat(0n), k: rat(0n) };
+    const seen = new Set();
+    const first = m[1] ? parseNum(m[1]) : rat(1n);
+    if (!first) continue;
+    comps[m[2]] = first; seen.add(m[2]);
+    let bad = false;
+    const termRe = new RegExp(`([+-])\\s*(${NUM})?\\s*([ijk])(?![a-z])`, 'g');
+    let tm;
+    while ((tm = termRe.exec(m[3] || ''))) {
+      if (seen.has(tm[3])) { bad = true; break; }
+      seen.add(tm[3]);
+      const val = tm[2] ? parseNum(tm[2]) : rat(1n);
+      if (!val) { bad = true; break; }
+      comps[tm[3]] = tm[1] === '-' ? rNeg(val) : val;
+    }
+    if (bad) continue;
+    const v = seen.has('k') ? [comps.i, comps.j, comps.k] : [comps.i, comps.j];
+    pushV(v, m.index, m.index + m[0].length);
+  }
+  found.sort((a, b) => a.start - b.start);
+  const vecs = found.map((f) => f.v);
+  if (!vecs.length) return null; // كلام عن المتجهات بلا متجه مكتوب: للعام
+
+  /* أعداد حرة خارج المتجهات (لعدد قياسي مضروب فيه) */
+  let masked = t;
+  for (const [a, b] of [...spans].sort((x, y) => y[0] - x[0])) {
+    masked = masked.slice(0, a) + ' '.repeat(b - a) + masked.slice(b);
+  }
+  const freeNums = [...masked.matchAll(new RegExp(`(?<![\\d./])(${NUM})(?![\\d./])`, 'g'))]
+    .map((x) => parseNum(x[1])).filter(Boolean);
+  if (!freeNums.length && /(^|\s)صفر(\s|$)/.test(masked)) freeNums.push(rat(0n));
+
+  const theory = /(اشرح|شرح|يعني ايه|تعريف|درس|المقصود|امتحان|اهميه|ما هو المتجه|ما هي المتجهات)/.test(t);
+  const dimErr = (a, b) => `حاضر، بس خلي بالك: المتجه الأول ${fmtV(a)} بُعده ${a.length} والتاني ${fmtV(b)} بُعده ${b.length}، والعملية دي لازم المتجهين يكونوا من نفس البُعد، فمش هينفع تتعمل كده. اكتبهم بنفس عدد المركبات وأحسبها لك على طول.`;
+  const need2 = (what) => `حاضر، ${what} محتاجة متجهين مكتوبين، وأنا شايف متجه واحد بس ${fmtV(vecs[0])}. اكتب التاني زي (1, 2) وأحسبها لك على طول.`;
+  const pairSteps = (a, b, op) => a.map((x, i) => {
+    const y = b[i];
+    return op === '+'
+      ? `${fmtR(x)} ${y.n < 0n ? '-' : '+'} ${fmtR(y.n < 0n ? rNeg(y) : y)}`
+      : `${fmtR(x)} ${y.n < 0n ? '+' : '-'} ${fmtR(y.n < 0n ? rNeg(y) : y)}`;
+  }).join(', ');
+
+  /* متجه بين نقطتين */
+  if (/(بين النقطتين|من النقطه|من نقطه)/.test(t) && vecs.length >= 2) {
+    const [a, b] = vecs;
+    if (a.length !== b.length) return dimErr(a, b);
+    const d = b.map((x, i) => rSub(x, a[i]));
+    return `حاضر، المتجه من النقطة ${fmtV(a)} للنقطة ${fmtV(b)} هو نهاية ناقص بداية: (${pairSteps(b, a, '-')}) = ${fmtV(d)}، ومقداره ${magInfo(d).txt}.`;
+  }
+
+  /* ضرب اتجاهي */
+  if (/(ضرب اتجاهي|cross product|اتجاهي)/.test(t)) {
+    if (vecs.length < 2) return need2('الضرب الاتجاهي');
+    const [a, b] = vecs;
+    if (a.length !== b.length) return dimErr(a, b);
+    if (a.length === 2) {
+      const z = rSub(rMul(a[0], b[1]), rMul(a[1], b[0]));
+      return `حاضر، بس خلي بالك: الضرب الاتجاهي بيُعرّف في ثلاثة أبعاد، والمتجهين ${fmtV(a)} و${fmtV(b)} في بُعدين. لو كملناهم بمركبة تالتة صفر يبقى الناتج (0, 0, ${fmtR(a[0])}×${fmtR(b[1])} - ${fmtR(a[1])}×${fmtR(b[0])}) = (0, 0, ${fmtR(z)})، ومقداره ${fmtR(z.n < 0n ? rNeg(z) : z)}.`;
+    }
+    const c = [
+      rSub(rMul(a[1], b[2]), rMul(a[2], b[1])),
+      rSub(rMul(a[2], b[0]), rMul(a[0], b[2])),
+      rSub(rMul(a[0], b[1]), rMul(a[1], b[0])),
+    ];
+    return `حاضر، الضرب الاتجاهي ${fmtV(a)} × ${fmtV(b)} مركباته: (${fmtR(a[1])}×${fmtR(b[2])} - ${fmtR(a[2])}×${fmtR(b[1])}, ${fmtR(a[2])}×${fmtR(b[0])} - ${fmtR(a[0])}×${fmtR(b[2])}, ${fmtR(a[0])}×${fmtR(b[1])} - ${fmtR(a[1])}×${fmtR(b[0])}) = ${fmtV(c)}، وهو عمودي على المتجهين ومقداره ${magInfo(c).txt}.`;
+  }
+
+  /* ضرب قياسي / نقطي */
+  if (/(ضرب قياسي|ضرب نقطي|dot product|قياسي)/.test(t) && !/(العدد القياسي|عدد قياسي|في عدد|في العدد)/.test(t)) {
+    if (vecs.length < 2) return need2('الضرب القياسي');
+    const [a, b] = vecs;
+    if (a.length !== b.length) return dimErr(a, b);
+    const d = dotR(a, b);
+    const steps = a.map((x, i) => `${fmtF(x)}×${fmtF(b[i])}`).join(' + ');
+    const note = rZero(d) && !isZeroV(a) && !isZeroV(b) ? '، وده معناه إن المتجهين متعامدين' : '';
+    return `حاضر، الضرب القياسي ${fmtV(a)} · ${fmtV(b)} = ${steps} = ${fmtR(d)}${note}.`;
+  }
+
+  /* إسقاط */
+  if (/(اسقاط|projection)/.test(t)) {
+    if (vecs.length < 2) return need2('الإسقاط');
+    const [a, b] = vecs;
+    if (a.length !== b.length) return dimErr(a, b);
+    if (isZeroV(b)) return `حاضر، بس خلي بالك: الإسقاط على المتجه الصفري ${fmtV(b)} غير معرّف، لأن ما لوش اتجاه أصلًا وبنقسم على مربع مقداره وهو صفر. اكتب متجه تاني غير صفري وأحسبه لك.`;
+    const d = dotR(a, b); const bb = normSq(b);
+    const k = rDiv(d, bb);
+    const proj = b.map((x) => rMul(k, x));
+    return `حاضر، إسقاط ${fmtV(a)} على ${fmtV(b)} = ((الضرب القياسي ${fmtR(d)}) ÷ (مربع مقدار التاني ${fmtR(bb)})) × ${fmtV(b)} = ${fmtR(k)} × ${fmtV(b)} = ${fmtV(proj)}، ومركبته القياسية في اتجاه التاني ${fmtDec(toNum(d) / magInfo(b).num)} تقريبًا.`;
+  }
+
+  /* زاوية بين متجهين */
+  if (/(زاويه بين|الزاويه بين|angle between)/.test(t)) {
+    if (vecs.length < 2) return need2('الزاوية بين متجهين');
+    const [a, b] = vecs;
+    if (a.length !== b.length) return dimErr(a, b);
+    if (isZeroV(a) || isZeroV(b)) return `حاضر، بس خلي بالك: الزاوية مع المتجه الصفري غير معرّفة، لأن المتجه الصفري ما لوش اتجاه أصلًا. اكتب متجهين غير صفريين وأحسب الزاوية بينهم.`;
+    const d = dotR(a, b); const ma = magInfo(a); const mb = magInfo(b);
+    const cos = toNum(d) / (ma.num * mb.num);
+    const specials = [[1, 0], [Math.sqrt(3) / 2, 30], [Math.SQRT1_2, 45], [0.5, 60], [0, 90], [-0.5, 120], [-Math.SQRT1_2, 135], [-Math.sqrt(3) / 2, 150], [-1, 180]];
+    const hit = specials.find(([c]) => Math.abs(cos - c) < 1e-9);
+    const angTxt = hit ? `${hit[1]}° بالظبط` : `${fmtDec(Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI, 2)}° تقريبًا`;
+    return `حاضر، جتا الزاوية بين ${fmtV(a)} و${fmtV(b)} = الضرب القياسي ${fmtR(d)} ÷ (المقدارين ${ma.txt} × ${mb.txt}) ≈ ${fmtDec(cos)}، فالزاوية بينهم ${angTxt}.`;
+  }
+
+  /* تعامد / توازي / تساوي */
+  if (/(متعامد|عمودي|تعامد|perpendicular)/.test(t)) {
+    if (vecs.length < 2) return need2('فحص التعامد');
+    const [a, b] = vecs;
+    if (a.length !== b.length) return dimErr(a, b);
+    const d = dotR(a, b);
+    if (isZeroV(a) || isZeroV(b)) return `حاضر، الضرب القياسي لـ${fmtV(a)} و${fmtV(b)} بصفر، بس خلي بالك: واحد منهم متجه صفري ما لوش اتجاه، فوصف التعامد هنا اصطلاحي بس مش زاوية قائمة حقيقية.`;
+    return rZero(d)
+      ? `حاضر، أيوه متعامدين: الضرب القياسي ${fmtV(a)} · ${fmtV(b)} = ${a.map((x, i) => `${fmtF(x)}×${fmtF(b[i])}`).join(' + ')} = 0، وصفر الضرب القياسي معناه الزاوية بينهم 90°.`
+      : `حاضر، لأ مش متعامدين: الضرب القياسي ${fmtV(a)} · ${fmtV(b)} = ${fmtR(d)} مش صفر، والتعامد شرطه الضرب القياسي يبقى صفر بالظبط.`;
+  }
+  if (/(متوازي|توازي|parallel)/.test(t)) {
+    if (vecs.length < 2) return need2('فحص التوازي');
+    const [a, b] = vecs;
+    if (a.length !== b.length) return dimErr(a, b);
+    if (isZeroV(a) || isZeroV(b)) return `حاضر، واحد من ${fmtV(a)} و${fmtV(b)} متجه صفري ما لوش اتجاه، فالتوازي معاه وصف اصطلاحي بس. اكتب متجهين غير صفريين وأفحص لك التوازي بنسبة مركباتهم.`;
+    let k = null; let okPar = true;
+    for (let i = 0; i < a.length; i++) {
+      if (rZero(b[i])) { if (!rZero(a[i])) okPar = false; continue; }
+      const ratio = rDiv(a[i], b[i]);
+      if (k === null) k = ratio; else if (!rEq(k, ratio)) okPar = false;
+    }
+    return okPar && k !== null
+      ? `حاضر، أيوه متوازيين: ${fmtV(a)} = ${fmtR(k)} × ${fmtV(b)}، يعني مركبات الأول كلها مضروبة في نفس العدد ${fmtR(k)} من مركبات التاني${k.n < 0n ? '، والإشارة السالبة معناها اتجاههم عكس بعض' : ' واتجاههم واحد'}.`
+      : `حاضر، لأ مش متوازيين: مركبات ${fmtV(a)} مش كلها مضروبة في نفس العدد من مركبات ${fmtV(b)}، والتوازي شرطه نسبة المركبات المتناظرة تبقى ثابتة.`;
+  }
+  if (/(متساوي|تساوي|equal)/.test(t) && vecs.length >= 2) {
+    const [a, b] = vecs;
+    if (a.length !== b.length) return dimErr(a, b);
+    const eq = a.every((x, i) => rEq(x, b[i]));
+    return eq
+      ? `حاضر، أيوه متساويين: مركبات ${fmtV(a)} هي نفس مركبات ${fmtV(b)} بالترتيب، فالمقدار والاتجاه واحد.`
+      : `حاضر، لأ مش متساويين: مركبات ${fmtV(a)} مش هي مركبات ${fmtV(b)}، وتساوي متجهين شرطه كل مركبة تساوي نظيرتها.`;
+  }
+
+  /* متجه الوحدة */
+  if (/(متجه الوحده|وحده الاتجاه|unit vector)/.test(t)) {
+    const a = vecs[0];
+    if (isZeroV(a)) return `حاضر، بس خلي بالك: المتجه الصفري ${fmtV(a)} ما لوش متجه وحدة، لأننا بنقسم على مقداره وهو صفر، وهو أصلًا ما لوش اتجاه. اكتب متجه غير صفري وأجيب لك وحدته.`;
+    const ma = magInfo(a);
+    if (ma.exact) {
+      const u = a.map((x) => rDiv(x, ma.exact));
+      return `حاضر، مقدار ${fmtV(a)} هو ${ma.txt}، فمتجه الوحدة في اتجاهه = ${fmtV(a)} ÷ ${ma.txt} = ${fmtV(u)}، ومقداره واحد واتجاهه نفس اتجاه الأصلي.`;
+    }
+    const u = a.map((x) => fmtDec(toNum(x) / ma.num));
+    return `حاضر، مقدار ${fmtV(a)} هو ${ma.txt}، فمتجه الوحدة في اتجاهه = ${fmtV(a)} ÷ (${ma.txt.split(' ≈ ')[0]}) ≈ (${u.join(', ')})، ومقداره واحد واتجاهه نفس اتجاه الأصلي.`;
+  }
+
+  /* مقدار / طول */
+  if (/(مقدار|طول المتجه|معيار|norm|magnitude)/.test(t)) {
+    const a = vecs[0];
+    const ma = magInfo(a);
+    const steps = a.map((x) => `(${fmtR(x)})²`).join(' + ');
+    return `حاضر، مقدار المتجه ${fmtV(a)} = √(${steps}) = √(${fmtR(ma.sq)}) = ${ma.txt}.`;
+  }
+
+  /* زاوية اتجاه في بُعدين */
+  if (/(زاويه ميل|زاويه اتجاه|ميله مع|مع محور السينات|direction angle)/.test(t)) {
+    const a = vecs[0];
+    if (a.length !== 2) return `حاضر، زاوية الاتجاه مع محور السينات بتتحدد لمتجه في بُعدين، و${fmtV(a)} بُعده ${a.length}. اكتب متجه بمركبتين وأحسبها لك.`;
+    if (isZeroV(a)) return `حاضر، المتجه الصفري ${fmtV(a)} ما لوش اتجاه أصلًا، فزاوية ميله غير معرّفة. اكتب متجه غير صفري وأحسبها لك.`;
+    const deg = Math.atan2(toNum(a[1]), toNum(a[0])) * 180 / Math.PI;
+    return `حاضر، زاوية اتجاه المتجه ${fmtV(a)} مع الاتجاه الموجب لمحور السينات = ${fmtDec(deg < 0 ? deg + 360 : deg, 2)}° تقريبًا، من ظلها = ${fmtR(a[1])} ÷ ${fmtR(a[0])} مع مراعاة إشارات المركبتين.`;
+  }
+
+  /* معكوس */
+  if (/(معكوس|سالب المتجه|عكس المتجه|opposite)/.test(t)) {
+    const a = vecs[0];
+    return `حاضر، معكوس المتجه ${fmtV(a)} هو ${fmtV(a.map(rNeg))}، نفس المقدار ${magInfo(a).txt} واتجاه عكسي بالظبط.`;
+  }
+
+  /* ضرب/قسمة في عدد */
+  const scalarOp = /(اضرب|ضرب|اقسم|قسمه|multiply)/.test(t);
+  if (scalarOp && vecs.length === 1 && freeNums.length >= 1) {
+    const a = vecs[0]; const s = freeNums[0];
+    if (/(اقسم|قسمه|divide)/.test(t)) {
+      if (rZero(s)) return `حاضر، بس خلي بالك: قسمة المتجه ${fmtV(a)} على صفر غير معرّفة. اكتب عدد غير صفري وأقسمه لك عليه.`;
+      return `حاضر، ${fmtV(a)} ÷ ${fmtR(s)} = ${fmtV(a.map((x) => rDiv(x, s)))}، كل مركبة اتقسمت على ${fmtR(s)}.`;
+    }
+    return `حاضر، ${fmtR(s)} × ${fmtV(a)} = ${fmtV(a.map((x) => rMul(s, x)))}، كل مركبة اتضربت في ${fmtR(s)}${s.n < 0n ? ' والإشارة السالبة عكست الاتجاه' : ''}.`;
+  }
+
+  /* جمع وطرح */
+  const subWord = /(اطرح|طرح|ناقص|subtract)/.test(t);
+  const addWord = /(اجمع|جمع|مجموع|زائد|add)/.test(t);
+  if ((addWord || subWord) && vecs.length >= 2) {
+    let [a, b] = vecs;
+    if (a.length !== b.length) return dimErr(a, b);
+    const between = t.slice(found[0].end, found[1].start);
+    if (subWord && (/(الاول من التاني|الاولي من التانيه)/.test(t) || /(^|\s)من(\s|$)/.test(between))) [a, b] = [b, a];
+    if (subWord) {
+      const d = a.map((x, i) => rSub(x, b[i]));
+      return `حاضر، ${fmtV(a)} - ${fmtV(b)} = (${pairSteps(a, b, '-')}) = ${fmtV(d)}.`;
+    }
+    const s = a.map((x, i) => rAdd(x, b[i]));
+    return `حاضر، ${fmtV(a)} + ${fmtV(b)} = (${pairSteps(a, b, '+')}) = ${fmtV(s)}.`;
+  }
+  if ((addWord || subWord) && vecs.length === 1) return need2(subWord ? 'الطرح' : 'الجمع');
+
+  /* ضرب متجهين بلا تحديد نوع: النوعان معًا بدل التخمين */
+  if (/(اضرب|ضرب|multiply)/.test(t) && vecs.length >= 2) {
+    const [a, b] = vecs;
+    if (a.length !== b.length) return dimErr(a, b);
+    const d = dotR(a, b);
+    let crossTxt;
+    if (a.length === 2) {
+      const z = rSub(rMul(a[0], b[1]), rMul(a[1], b[0]));
+      crossTxt = `والضرب الاتجاهي في بُعدين بيُعرّف بمركبة تالتة صفر فيبقى (0, 0, ${fmtR(z)})`;
+    } else {
+      const c = [rSub(rMul(a[1], b[2]), rMul(a[2], b[1])), rSub(rMul(a[2], b[0]), rMul(a[0], b[2])), rSub(rMul(a[0], b[1]), rMul(a[1], b[0]))];
+      crossTxt = `والضرب الاتجاهي = ${fmtV(c)}`;
+    }
+    return `حاضر، ضرب المتجهين له نوعين فهحسب لك الاتنين: الضرب القياسي ${fmtV(a)} · ${fmtV(b)} = ${fmtR(d)}، ${crossTxt}.`;
+  }
+
+  if (theory) return null;
+  return null; // متجه مكتوب بلا عملية صريحة: للعام
+}
 function complexReplyText(messages) {
   const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw0 || raw0.length > 600) return null;
@@ -10838,6 +11143,17 @@ async function handleChatRaw(cfg, request, parsed) {
   if (numberTheoryReply) {
     return json(200, {
       reply: numberTheoryReply,
+      demo: false,
+      usage: null,
+    });
+  }
+  // حاسبة المتجهات الفورية: قبل المصفوفات والأعداد المركبة حتى لا
+  // تُقرأ المتجهات كصفوف مصفوفة ولا صورة الوحدة 3i+4j كعدد مركب،
+  // وبقصد صريح فقط (وترجع null مع كلمة مصفوفة أو [[).
+  const vectorReply = vectorReplyText(route);
+  if (vectorReply) {
+    return json(200, {
+      reply: vectorReply,
       demo: false,
       usage: null,
     });
@@ -13439,4 +13755,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
