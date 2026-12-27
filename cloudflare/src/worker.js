@@ -7841,6 +7841,272 @@ function probabilityReplyText(messages) {
   return null;
 }
 
+// حاسبة الشغل المشترك والحنفيات/الخزانات الفورية: عاملان (أو أكثر)
+// ينجزان معًا، حنفية تملأ وأخرى تفرّغ، زمن الإنجاز المشترك، عدد
+// العمال عكسيًا مع الزمن، ومعدلات لتر/دقيقة على سعة خزان. الفكرة
+// جمع المعدلات لا جمع الأزمنة، مع تصحيح المستحيل (تفريغ أسرع من
+// الملء فلا يمتلئ أبدًا، زمن مشترك أكبر من زمن منفرد...). قصد
+// صريح فقط حتى لا تخطف مرتبات أو سباكة أو شرحًا نظريًا عامًا.
+function workRateReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 420) return null;
+  const t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/٫/g, '.').replace(/٪/g, '%')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  const fillVerb = /(تملا|يملا|تملي|يملي|يمتلي|تمتلي|ملء|الملء|يعبي|تعبي|تعبئه)/;
+  const drainVerb = /(تفرغ|يفرغ|يتفرغ|تتفرغ|تفريغ|يخوي|تخوي|مصرف|فتحه تصريف|فتحه)/;
+  const tankCtx = /(حنفيه|حنفيتين|صنبور|خزان|حوض|تانك|مسبح|حمام سباحه)/.test(t)
+    && (fillVerb.test(t) || drainVerb.test(t));
+  const workVerb = /(يخلص|يخلصوا|تخلص|ينجز|ينجزوا|تنجز|يتم العمل|ينهي|ينهوا|يدهن|يدهنوا|يحفر|يحفروا|يبني|يبنوا|يزرع|يصنع|تصنع|ينتج|ينتجوا|تنتج|يكتب|يرسم الحائط|يغسل|ينضف|ينظف)/;
+  const workCtx = workVerb.test(t)
+    && /(شغل|عمل|مهمه|حائط|حيطه|جدار|دهان|عامل|عمال|شخص|اشخاص|رجل|رجاله|فريق|ماكينه|ماكينات|اله|الات|طابعه|طابعات|مع بعض|معا|سوا|لوحده|لوحدها|وحده|منفرد|مجتمع)/.test(t);
+  const rateCtx = /\d+(?:\.\d+)?\s*لتر\s*(?:في|كل|\/)\s*(?:الدقيقه|الساعه|دقيقه|ساعه)/.test(t);
+  if (!tankCtx && !workCtx && !rateCtx) return null;
+  // لا خطف: هوية وصلاة وصور وفيديو وفلوس/مرتبات وسباكة عملية
+  if (/(مين اللي عملك|مين عملك|انت مين|صلاه|مواقيت|اذان|صوره|فيديو|ارسم|مرتب|راتب|اجره|اجر العامل|سعر|بكام|جنيه|ريال|دولار|تكلفه|خصم|سباك|تصليح|تسريب|بيسرب|تسرب|عطلان|مكسوره|خربانه)/.test(t)) return null;
+  // شرح نظري بلا أرقام يروح للمسار العام يشرح، لا طلب أرقام
+  if (/(اشرح|شرح|يعني ايه|ما هو|ما هي|تعريف|درس|قاعده|ازاي احسب|كيف احسب|طريقه حساب|المقصود)/.test(t)
+      && !/\d/.test(t)) return null;
+  const fmt = (v) => formatCalcNumber(Math.round(v * 100) / 100).text;
+  const ask = tankCtx
+    ? 'حاضر، قولي زمن الملء وزمن التفريغ وأحسب لك على طول. مثال: حنفية تملأ الخزان في 3 ساعات وفتحة تفرغه في 6 ساعات، لو الاتنين مفتوحين يتملى في قد ايه؟'
+    : 'حاضر، قولي كل واحد يخلص الشغل لوحده في قد ايه وأحسب لك على طول. مثال: عامل يخلص الشغل في 6 ساعات والتاني في 3 ساعات، لو اشتغلوا مع بعض يخلصوا في قد ايه؟';
+  const mathAsk = /(قد ايه|كام|كم|احسب|حساب|يستغرق|تستغرق|ياخد|تاخد|امتي|متى)/.test(t);
+
+  // استخراج المدد بمواضعها: أرقام بوحدة، وصيغ كلامية (ساعتين/يومين...)
+  const durs = [];
+  const spans = [];
+  const unitMin = { 'دقيقه': 1, 'دقائق': 1, 'دقايق': 1, 'ساعه': 60, 'ساعات': 60, 'يوم': 1440, 'ايام': 1440, 'اسبوع': 10080, 'اسابيع': 10080 };
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(ساعات|ساعه|دقائق|دقايق|دقيقه|ايام|يوم|اسابيع|اسبوع)(?![ء-ي])/g)) {
+    durs.push({ min: Number(m[1]) * unitMin[m[2]], val: Number(m[1]), unit: m[2], idx: m.index, end: m.index + m[0].length });
+    spans.push([m.index, m.index + m[0].length]);
+  }
+  const wordDurs = [
+    [/ساعتين ونص(?![ء-ي])/, 150, 'ساعه'], [/ساعتين وربع(?![ء-ي])/, 135, 'ساعه'],
+    [/ساعه ونص(?![ء-ي])/, 90, 'ساعه'], [/ساعه وربع(?![ء-ي])/, 75, 'ساعه'],
+    [/ساعتين(?![ء-ي])/, 120, 'ساعه'], [/ساعه واحده(?![ء-ي])/, 60, 'ساعه'],
+    [/نص ساعه(?![ء-ي])/, 30, 'ساعه'], [/ربع ساعه(?![ء-ي])/, 15, 'ساعه'],
+    [/تلت ساعه(?![ء-ي])/, 20, 'ساعه'], [/يومين(?![ء-ي])/, 2880, 'يوم'],
+    [/يوم واحد(?![ء-ي])/, 1440, 'يوم'], [/اسبوعين(?![ء-ي])/, 20160, 'اسبوع'],
+    [/دقيقتين(?![ء-ي])/, 2, 'دقيقه'],
+  ];
+  for (const [re, min, unit] of wordDurs) {
+    for (const m of t.matchAll(new RegExp(re.source, 'g'))) {
+      const end = m.index + m[0].length;
+      if (spans.some(([a, b]) => m.index < b && end > a)) continue;
+      durs.push({ min, val: min / unitMin[unit], unit, idx: m.index, end });
+      spans.push([m.index, end]);
+    }
+  }
+  durs.sort((a, b) => a.idx - b.idx);
+  const anyDay = durs.some((d) => d.unit === 'يوم' || d.unit === 'ايام' || d.unit === 'اسبوع' || d.unit === 'اسابيع');
+  const fmtDur = (min) => {
+    if (anyDay && min >= 720) {
+      const days = min / 1440;
+      if (Math.abs(days - Math.round(days)) < 1e-9) {
+        const n = Math.round(days);
+        return n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n <= 10 ? `${fmt(n)} أيام` : `${fmt(n)} يوم`;
+      }
+      return `${fmt(days)} يوم`;
+    }
+    return travelFmtDuration(min);
+  };
+  // صيغة المعدلات بنفس الوحدة لو الأزمنة موحدة الوحدة
+  const rateFormula = (list, sign) => {
+    const units = [...new Set(list.map((d) => (d.unit === 'ايام' ? 'يوم' : d.unit === 'ساعات' ? 'ساعه' : d.unit === 'دقائق' || d.unit === 'دقايق' ? 'دقيقه' : d.unit)))];
+    if (units.length !== 1) return '';
+    const u = units[0] === 'ساعه' ? 'ساعة' : units[0] === 'دقيقه' ? 'دقيقة' : units[0];
+    const parts = list.map((d, i) => `${i === 0 ? '' : (sign && sign[i] < 0 ? '− ' : '+ ')}1/${fmt(d.val)}`).join(' ');
+    return ` (الزمن = 1 ÷ (${parts}) بال${u})`;
+  };
+  const zeroBad = durs.find((d) => !(d.min > 0));
+  if (zeroBad) return 'حاضر، الزمن صفر أو سالب ما ينفعش في مسائل الشغل والحنفيات، لأن المعدل هيبقى غير معرّف. راجع الأرقام وابعته تاني.';
+
+  // 1) معدلات لتر/دقيقة أو لتر/ساعة على سعة خزان
+  if (rateCtx) {
+    const rates = [];
+    for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*لتر\s*(?:في|كل|\/)\s*(الدقيقه|الساعه|دقيقه|ساعه)/g)) {
+      const perMin = Number(m[1]) / (m[2].includes('ساعه') ? 60 : 1);
+      const before = t.slice(Math.max(0, m.index - 60), m.index);
+      const isDrain = drainVerb.test(before) && before.lastIndexOf('فرغ') > Math.max(before.lastIndexOf('ملا'), before.lastIndexOf('ملي'));
+      rates.push({ perMin, drain: isDrain, val: Number(m[1]), unit: m[2].includes('ساعه') ? 'ساعة' : 'دقيقة' });
+    }
+    const volM = t.match(/(?:سعه|سعته|حجم|حجمه)\s*(?:الخزان|الحوض|التانك)?\s*(\d+(?:\.\d+)?)\s*لتر/)
+      || t.match(/(?:خزان|حوض|تانك)[^0-9]{0,20}(\d+(?:\.\d+)?)\s*لتر(?!\s*(?:في|كل|\/))/)
+      || t.match(/(\d+(?:\.\d+)?)\s*لتر(?!\s*(?:في|كل|\/))\s*(?:خزان|حوض|تانك)?/);
+    const fillRate = rates.filter((r) => !r.drain).reduce((s, r) => s + r.perMin, 0);
+    const drainRate = rates.filter((r) => r.drain).reduce((s, r) => s + r.perMin, 0);
+    const net = fillRate - drainRate;
+    if (/(صافي|المعدل الصافي|المحصله)/.test(t) && rates.length >= 1) {
+      if (net > 0) return `حاضر، صافي معدل الملء = ${fmt(fillRate)} − ${fmt(drainRate)} = ${fmt(net)} لتر في الدقيقة، يعني الخزان بيتملى فعليًا بالمعدل ده.`;
+      if (net === 0) return 'حاضر، معدل الملء قد معدل التفريغ بالظبط، فالصافي صفر ومستوى المية هيفضل ثابت، الخزان لا هيتملى ولا هيفرغ طول ما الاتنين مفتوحين.';
+      return `حاضر، التفريغ أسرع من الملء: الصافي = ${fmt(fillRate)} − ${fmt(drainRate)} = ${fmt(net)} لتر في الدقيقة، يعني الخزان بيفرغ فعليًا ومش هيتملى أبدًا طول ما الاتنين مفتوحين.`;
+    }
+    if (!volM) {
+      if (mathAsk) return 'حاضر، قولي سعة الخزان باللتر وأحسب لك زمن الملء على طول. مثال: حنفية تملأ 20 لتر في الدقيقة وخزان سعته 600 لتر، يتملى في قد ايه؟';
+      return null;
+    }
+    const vol = Number(volM[1]);
+    if (!(vol > 0)) return 'حاضر، سعة الخزان صفر أو سالبة ما تنفعش. راجع الرقم وابعته تاني.';
+    const askEmpty = /(يفرغ|يخوي|يتفرغ)\s*(?:في|بعد)?\s*(?:قد ايه|كام|كم)/.test(t);
+    if (askEmpty && drainRate > 0) {
+      if (net >= 0) return `حاضر، الخزان مش هيفرغ طول ما الحنفية مفتوحة، لأن الملء ${fmt(fillRate)} لتر في الدقيقة ${net === 0 ? 'قد' : 'أسرع من'} التفريغ ${fmt(drainRate)} لتر في الدقيقة، فالمستوى ${net === 0 ? 'هيفضل ثابت' : 'هيزيد لحد ما يتملى'}.`;
+      return `حاضر، صافي التفريغ = ${fmt(drainRate)} − ${fmt(fillRate)} = ${fmt(-net)} لتر في الدقيقة، فخزان ${fmt(vol)} لتر وهو مليان هيفرغ في حوالي ${fmtDur(vol / -net)}.`;
+    }
+    if (net <= 0 && drainRate > 0) {
+      return net === 0
+        ? 'حاضر، الخزان مش هيتملى أبدًا طول ما الاتنين مفتوحين، لأن معدل الملء قد معدل التفريغ بالظبط، فمستوى المية هيفضل ثابت زي ما هو.'
+        : `حاضر، الخزان مش هيتملى أبدًا طول ما الاتنين مفتوحين، لأن التفريغ (${fmt(drainRate)} لتر في الدقيقة) أسرع من الملء (${fmt(fillRate)} لتر في الدقيقة)، فالمية بتنقص مش بتزيد.`;
+    }
+    if (fillRate <= 0) return mathAsk ? ask : null;
+    const detail = drainRate > 0
+      ? `صافي الملء = ${fmt(fillRate)} − ${fmt(drainRate)} = ${fmt(net)} لتر في الدقيقة، فزمن الملء = ${fmt(vol)} ÷ ${fmt(net)}`
+      : `زمن الملء = ${fmt(vol)} ÷ ${fmt(fillRate)}`;
+    return `حاضر، ${detail}، يعني الخزان هيتملى في حوالي ${fmtDur(vol / net)}.`;
+  }
+
+  // 2) عدد العمال/الماكينات عكسيًا مع الزمن (نفس الشغل، نفس الكفاءة)
+  const counts = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(عمال|عامل|اشخاص|شخص|رجاله|رجال|افراد|ماكينات|ماكينه|الات|اله|طابعات|طابعه)(?![ء-ي])/g)]
+    .map((m) => ({ n: Number(m[1]), idx: m.index }));
+  const eachAlone = /(كل واحد|كل منهم|كل عامل|كل شخص|كل ماكينه)/.test(t);
+  if (counts.length >= 1 && durs.length >= 1 && !eachAlone
+      && (counts.length >= 2 || /(كام عامل|كم عامل|عدد العمال|محتاج كام|نحتاج كام|يلزم كام|كام ماكينه|كم ماكينه)/.test(t))) {
+    const c1 = counts[0].n;
+    if (!(c1 > 0)) return 'حاضر، عدد العمال صفر ما ينفعش، الشغل مش هيخلص أبدًا من غير حد يشتغل. راجع الرقم وابعته تاني.';
+    if (counts.length >= 2 && durs.length === 1) {
+      const c2 = counts[1].n;
+      if (!(c2 > 0)) return 'حاضر، لو العدد بقى صفر الشغل مش هيخلص أبدًا. راجع الرقم وابعته تاني.';
+      const total = c1 * durs[0].min;
+      return `حاضر، الشغل كله = ${fmt(c1)} × ${fmtDur(durs[0].min)} = ${fmt(total / (anyDay ? 1440 : 60))} ${anyDay ? 'يوم-عامل' : 'ساعة-عامل'}، فبعدد ${fmt(c2)} هيخلص في حوالي ${fmtDur(total / c2)}، على فرض نفس الكفاءة لكل واحد.`;
+    }
+    if (durs.length >= 2) {
+      const need = c1 * durs[0].min / durs[1].min;
+      const ceilNote = Math.abs(need - Math.round(need)) > 1e-9
+        ? `، وبما إن العامل ما بيتقسمش يبقى محتاج ${fmt(Math.ceil(need))} على الأقل عشان يخلص في الميعاد` : '';
+      return `حاضر، الشغل كله = ${fmt(c1)} × ${fmtDur(durs[0].min)}، فعشان يخلص في ${fmtDur(durs[1].min)} محتاج حوالي ${fmt(need)}${ceilNote}، على فرض نفس الكفاءة لكل واحد.`;
+    }
+  }
+
+  // مدد منفردة ومشتركة: المشتركة مسبوقة بـ«مع بعض/معًا/سوا» قريبًا
+  const isTogether = (d) => /(مع بعض|معا|سوا|مجتمعين|مجتمعان|الاتنين مع|الاثنان مع|مع بعضهم)/.test(t.slice(Math.max(0, d.idx - 45), d.idx));
+  const togetherDurs = durs.filter(isTogether);
+  const soloDurs = durs.filter((d) => !isTogether(d));
+
+  // 3) ملء + تفريغ بأزمنة منفردة
+  if (tankCtx && drainVerb.test(t) && fillVerb.test(t) && durs.length >= 2) {
+    const assign = (d) => {
+      const before = t.slice(0, d.idx);
+      const lastFill = Math.max(before.lastIndexOf('ملا'), before.lastIndexOf('ملي'), before.lastIndexOf('ملء'), before.lastIndexOf('عبي'));
+      const lastDrain = Math.max(before.lastIndexOf('فرغ'), before.lastIndexOf('خوي'), before.lastIndexOf('مصرف'), before.lastIndexOf('فتحه'));
+      return lastDrain > lastFill ? 'drain' : 'fill';
+    };
+    const fills = durs.filter((d) => assign(d) === 'fill');
+    const drains = durs.filter((d) => assign(d) === 'drain');
+    if (fills.length >= 1 && drains.length >= 1) {
+      const fillMin = 1 / fills.reduce((s, d) => s + 1 / d.min, 0);
+      const drainMin = 1 / drains.reduce((s, d) => s + 1 / d.min, 0);
+      const netRate = 1 / fillMin - 1 / drainMin;
+      // مستوى ابتدائي: نصه/ربعه/تلته/X% منه مليان
+      let level = null;
+      const fracWords = { 'نصه': 0.5, 'نصفه': 0.5, 'ربعه': 0.25, 'تلته': 1 / 3, 'ثلثه': 1 / 3, 'خمسميه': null };
+      const lvlM = t.match(/(نصه|نصفه|ربعه|تلته|ثلثه)\s*(?:مليان|ممتلئ|ممتلئه|مليانه)/)
+        || t.match(/(\d+(?:\.\d+)?)\s*%\s*(?:منه\s*)?(?:مليان|ممتلئ)/);
+      if (lvlM) level = lvlM[1].endsWith('%') || /^\d/.test(lvlM[1]) ? Number(lvlM[1]) / 100 : fracWords[lvlM[1]];
+      const askEmpty = /(يفرغ|يخوي|يتفرغ)\s*(?:في|بعد)?\s*(?:قد ايه|كام|كم)/.test(t)
+        || /(قد ايه|كام|كم)[^؟?]{0,15}(يفرغ|يخوي)/.test(t);
+      if (askEmpty) {
+        const start = level !== null ? level : 1;
+        if (netRate >= 0) return `حاضر، الخزان مش هيفرغ طول ما الحنفية مفتوحة، لأن الملء لوحده في ${fmtDur(fillMin)} ${netRate === 0 ? 'قد' : 'أسرع من'} التفريغ لوحده في ${fmtDur(drainMin)}، فالمستوى ${netRate === 0 ? 'هيفضل ثابت' : 'هيزيد لحد ما يتملى'}.`;
+        const mins = start / -netRate;
+        return `حاضر، صافي التفريغ = 1/${fmt(drainMin / 60)} − 1/${fmt(fillMin / 60)} من الخزان في الساعة، فهيفرغ${level !== null ? ' اللي فيه' : ' وهو مليان'} في حوالي ${fmtDur(mins)}.`;
+      }
+      const remaining = 1 - (level !== null ? level : 0);
+      if (netRate === 0) return 'حاضر، الخزان مش هيتملى أبدًا طول ما الاتنين مفتوحين، لأن زمن الملء قد زمن التفريغ بالظبط، فاللي بييجي بيروح ومستوى المية هيفضل ثابت زي ما هو.';
+      if (netRate < 0) return `حاضر، الخزان مش هيتملى أبدًا طول ما الاتنين مفتوحين، لأن التفريغ أسرع من الملء: الملء لوحده في ${fmtDur(fillMin)} والتفريغ لوحده في ${fmtDur(drainMin)}، فالمية بتنقص مش بتزيد. اقفل فتحة التفريغ وهيتملى في ${fmtDur(fillMin)}.`;
+      const mins = remaining / netRate;
+      return `حاضر، صافي معدل الملء = معدل الملء − معدل التفريغ، فالخزان هيتملى${level !== null ? ' على اللي فيه' : ''} في حوالي ${fmtDur(mins)}${level === null ? rateFormula([...fills, ...drains], [...fills.map(() => 1), ...drains.map(() => -1)]) : ''}.`;
+    }
+  }
+
+  // 4) واحد بدأ لوحده وبعدين التاني انضم (أو العكس: مع بعض وبعدين واحد مشي)
+  const elapsedM = t.match(/(?:اشتغل|اشتغلت|عمل|بدا|بدأ)\s*(?:لمده|مده)?\s*/);
+  if (soloDurs.length >= 3 || (durs.length >= 3 && /(انضم|ساعده|جه التاني|جاء الثاني|مشي|مشيت|ترك|ساب|فضل|يكمل)/.test(t))) {
+    const elapsed = durs.find((d) => /(لوحده|لوحدها|وحده|منفردا)/.test(t.slice(d.end, d.end + 25))
+      || /(اشتغل|اشتغلت|عمل)\s*(?:لمده|مده)?\s*$/.test(t.slice(Math.max(0, d.idx - 20), d.idx)));
+    if (elapsed && /(انضم|ساعده|جه|جاء|بعدين|ثم)/.test(t)) {
+      const solos = durs.filter((d) => d !== elapsed);
+      if (solos.length >= 2) {
+        const [a, b] = solos;
+        if (elapsed.min >= a.min) return `حاضر، الأول هيكون خلّص الشغل كله لوحده أصلًا قبل ما التاني ينضم، لأنه بيخلصه في ${fmtDur(a.min)} واشتغل ${fmtDur(elapsed.min)}، فمفيش حاجة فاضلة يشتغلوا عليها مع بعض.`;
+        const doneFrac = elapsed.min / a.min;
+        const restMin = (1 - doneFrac) / (1 / a.min + 1 / b.min);
+        return `حاضر، الأول عمل ${fmt(doneFrac * 100)}% من الشغل في ${fmtDur(elapsed.min)}، والباقي ${fmt((1 - doneFrac) * 100)}% بمعدلهم مع بعض ياخد حوالي ${fmtDur(restMin)} من وقت انضمام التاني، يعني الشغل كله يخلص بعد حوالي ${fmtDur(elapsed.min + restMin)} من البداية.`;
+      }
+    }
+    const togetherElapsed = togetherDurs[0];
+    if (togetherElapsed && /(مشي|مشيت|ترك|ساب|فضل)/.test(t) && soloDurs.length >= 2) {
+      const [a, b] = soloDurs;
+      const doneFrac = togetherElapsed.min * (1 / a.min + 1 / b.min);
+      if (doneFrac >= 1) return `حاضر، الشغل هيكون خلص أصلًا وهما مع بعض قبل ما حد يمشي، لأنهم مع بعض بيخلصوه في حوالي ${fmtDur(1 / (1 / a.min + 1 / b.min))} واشتغلوا ${fmtDur(togetherElapsed.min)}.`;
+      const remainSecond = /(فضل التاني|فضل الثاني|يكمل التاني|يكمل الثاني|التاني يكمل|الثاني يكمل)/.test(t);
+      const remainFirst = /(فضل الاول|يكمل الاول|الاول يكمل)/.test(t);
+      if (remainSecond || remainFirst) {
+        const who = remainSecond ? b : a;
+        const restMin = (1 - doneFrac) * who.min;
+        return `حاضر، وهما مع بعض عملوا ${fmt(doneFrac * 100)}% من الشغل في ${fmtDur(togetherElapsed.min)}، والباقي ${fmt((1 - doneFrac) * 100)}% اللي فضل يكمله في حوالي ${fmtDur(restMin)}، يعني الكل يخلص بعد حوالي ${fmtDur(togetherElapsed.min + restMin)} من البداية.`;
+      }
+    }
+  }
+
+  // 5) زمن مشترك + زمن منفرد ← زمن التاني لوحده
+  if (togetherDurs.length >= 1 && soloDurs.length >= 1
+      && /(لوحده|لوحدها|وحده|منفرد|التاني|الثاني|الاخر|الأخر|الثانيه|التانيه)/.test(t)) {
+    const together = togetherDurs[0];
+    const solo = soloDurs[0];
+    if (together.min >= solo.min) return `حاضر، ده مستحيل حسابيًا: الزمن مع بعض (${fmtDur(together.min)}) لازم يكون أقل من زمن الواحد لوحده (${fmtDur(solo.min)})، لأن التاني بيضيف معدل موجب. راجع الأرقام وابعته تاني.`;
+    const otherMin = 1 / (1 / together.min - 1 / solo.min);
+    return `حاضر، معدل التاني لوحده = المعدل المشترك − معدل الأول، فالتاني يخلصه لوحده في حوالي ${fmtDur(otherMin)}.`;
+  }
+
+  // 6) إنجاز مشترك: زمنان أو أكثر منفردة (أو كل واحد + عدد)
+  let solos = soloDurs.length >= 2 ? soloDurs : (togetherDurs.length === 0 ? durs : soloDurs);
+  if (eachAlone && durs.length === 1) {
+    const n = counts.length >= 1 ? Math.round(counts[0].n)
+      : /(عاملين|شخصين|اتنين|اثنان|اثنين|حنفيتين|صنبورين)/.test(t) ? 2
+      : /(تلاته|ثلاثه|ثلاثة)/.test(t) ? 3 : null;
+    if (n && n >= 2 && n <= 100) solos = Array.from({ length: n }, () => durs[0]);
+  }
+  if (solos.length >= 2 && solos.length <= 6
+      && (/(مع بعض|معا|سوا|مجتمع|الاتنين|الاثنان|مع بعضهم|لو فتحنا|فتحنا الاتنين|اشتغلوا|يعملان|ينجزان|يخلصوا|يملوا|يملان)/.test(t) || tankCtx)) {
+    const togetherMin = 1 / solos.reduce((s, d) => s + 1 / d.min, 0);
+    const what = tankCtx ? 'الخزان هيتملى' : 'هيخلصوا الشغل';
+    return `حاضر، المعدلات بتتجمع مش الأزمنة، ف${what} مع بعض في حوالي ${fmtDur(togetherMin)}${rateFormula(solos)}.`;
+  }
+
+  // 7) جزء من الشغل/الخزان بزمن منفرد واحد
+  if (durs.length === 1) {
+    const fracMap = [['نص', 0.5], ['ربع', 0.25], ['تلت', 1 / 3], ['ثلث', 1 / 3], ['خمس', 0.2], ['سدس', 1 / 6], ['ثمن', 0.125]];
+    let frac = null, fracLabel = '';
+    const pctM = t.match(/(\d+(?:\.\d+)?)\s*%\s*(?:من)?\s*(?:الشغل|العمل|الخزان|المهمه)?/);
+    if (pctM && /(من الشغل|من العمل|من الخزان|من المهمه)/.test(t)) { frac = Number(pctM[1]) / 100; fracLabel = `${fmt(Number(pctM[1]))}% من`; }
+    if (frac === null) {
+      for (const [w, v] of fracMap) {
+        if (new RegExp(`(?:^|\\s)${w}\\s+(?:الشغل|العمل|الخزان|المهمه|الحائط|الجدار)`).test(t)) { frac = v; fracLabel = w === 'نص' ? 'نص' : w; break; }
+      }
+    }
+    if (frac !== null && frac > 0 && frac < 1) {
+      return `حاضر، ${fracLabel} ${tankCtx ? 'الخزان' : 'الشغل'} ياخد نفس النسبة من الزمن الكلي، يعني حوالي ${fmtDur(durs[0].min * frac)} من أصل ${fmtDur(durs[0].min)}.`;
+    }
+    if (frac !== null && frac >= 1) return 'حاضر، النسبة دي أكبر من الشغل كله، فهي مش جزء منه. راجع الرقم وابعته تاني.';
+  }
+
+  if (mathAsk && (tankCtx || workCtx)) return ask;
+  return null;
+}
+
 function algebraReplyText(messages) {
   const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw0 || raw0.length > 260) return null;
@@ -9384,6 +9650,16 @@ async function handleChatRaw(cfg, request, parsed) {
   // حاسبة الهندسة الفورية: بعد الروماني وقبل الدهان والسيراميك
   // والحاسبة العامة والوحدات حتى لا تُخطف أسئلة الهندسة الصريحة،
   // وبقصد صريح فقط فمسارات الدهان والسيراميك لا تُمس.
+  // حاسبة الشغل المشترك والحنفيات/الخزانات الفورية: قبل الهندسة
+  // حتى لا يُقرأ الخزان حجمًا، وبقصد صريح فقط فلا تخطف مرتبًا أو سباكة.
+  const workRateReply = workRateReplyText(route);
+  if (workRateReply) {
+    return json(200, {
+      reply: workRateReply,
+      demo: false,
+      usage: null,
+    });
+  }
   const geometryReply = geometryReplyText(route);
   if (geometryReply) {
     return json(200, {
@@ -11961,4 +12237,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
