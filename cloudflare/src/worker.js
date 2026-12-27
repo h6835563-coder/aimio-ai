@@ -8393,6 +8393,542 @@ function sequenceReplyText(messages) {
   return null;
 }
 
+// حاسبة نظرية الأعداد الفورية: قاسم مشترك أكبر، مضاعف مشترك أصغر،
+// تحليل لعوامل أولية، أولية العدد، عوامل/قواسم، مضاعفات، قابلية قسمة،
+// وأوليان فيما بينهما. قصد صريح فقط بأرقام المستخدم، وتصحيح المستحيل
+// (صفر/كسور/سالب في الأولية) بدل التخمين. لا تخطف شرحًا نظريًا ولا
+// تحليلًا جبريًا ولا تبسيط كسر (ده شغل الجبر) ولا إحصاء.
+function numberTheoryReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 420) return null;
+  const t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/٫/g, '.').replace(/٪/g, '%')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  // لا خطف: هوية وصلاة وصور وفيديو
+  if (/(مين اللي عملك|مين عملك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|رسومات)/.test(t)) return null;
+  // تحليل جبري بمجهول: مش نظرية أعداد، يروح للجبر/العام
+  if (/(مقدار|جبري|كثيرات الحدود|مفكوك)/.test(t) || /\d\s*[سص](?![ء-ي])/.test(t) || /\^/.test(t)) return null;
+
+  const gcdIntent = /(القاسم المشترك الاكبر|القاسم المشترك الاعظم|العامل المشترك الاكبر|العامل المشترك الاعظم|اكبر قاسم مشترك|اكبر عامل مشترك|ق\s*\.\s*م\s*\.\s*ا|ع\s*\.\s*م\s*\.\s*ا|\bgcd\b|\bhcf\b|\bgcf\b|اكبر عدد يقسم|اكبر رقم يقسم)/.test(t);
+  const lcmIntent = /(المضاعف المشترك الاصغر|اصغر مضاعف مشترك|م\s*\.\s*م\s*\.\s*ا|\blcm\b|اصغر عدد موجب يقبل القسمه|اصغر عدد يقبل القسمه|اصغر رقم يقبل القسمه)/.test(t);
+  const coprimeIntent = /(اوليان فيما بينهما|اوليين فيما بينهم|اوليان فيما بينهم|اوليين فيما بينهما)/.test(t);
+  const primeFactorIntent = /(عوامل اوليه|عوامله الاوليه|عواملها الاوليه|تحليل[^\d]{0,24}اولي|حلل\s+(?:العدد\s+|الرقم\s+)?-?\d)/.test(t);
+  const primeIntent = /(عدد اولي|رقم اولي|اولي ولا|اولي ام لا|هل\s+-?\d+\s+اولي)/.test(t);
+  const commonFactorsIntent = /(عوامل مشتركه|قواسم مشتركه|العوامل المشتركه|القواسم المشتركه)/.test(t);
+  const commonMultiplesIntent = /(مضاعفات مشتركه|المضاعفات المشتركه)/.test(t);
+  const factorsIntent = /(عوامل العدد|قواسم العدد|عوامل للعدد|قواسم للعدد|عوامل الرقم|قواسم الرقم|عدد عوامل|عدد قواسم|مجموع عوامل|مجموع قواسم|عوامل\s+-?\d|قواسم\s+-?\d)/.test(t);
+  const multiplesIntent = /(مضاعفات العدد|مضاعفات للعدد|مضاعفات الرقم|مضاعفات للرقم|مضاعفات\s+-?\d)/.test(t);
+  const divIntent = /(يقبل القسمه علي|قابل للقسمه علي|بيقبل القسمه علي|ينقسم علي|تنقسم علي)/.test(t); // على بتتطبع لعلي
+  // تطبيقات كلامية صريحة: توزيع بمجموعات متساوية (ق.م.أ) وتزامن دوري (م.م.أ)
+  const gcdWordIntent = /(اوزع|توزيع|تقسيم|اقسمهم|نقسمهم)/.test(t)
+    && /(مجموعات|اكياس|علب|سلال|حزم|صفوف)/.test(t)
+    && /(اكبر عدد|اكتر عدد|اقصي عدد|اكبر ما يمكن)/.test(t);
+  const lcmWordM = t.match(/كل\s+(\d+)\s*(ثانيه|دقيقه|ساعه|يوم|ايام|دقائق|ثواني|ساعات)[^؟?]{0,60}?كل\s+(\d+)\s*(ثانيه|دقيقه|ساعه|يوم|ايام|دقائق|ثواني|ساعات)/);
+  const lcmWordIntent = !!lcmWordM && /(مع بعض|سوا|في نفس الوقت|يتقابل|يلتق|تتزامن|يتزامن|معا)/.test(t);
+
+  if (!gcdIntent && !lcmIntent && !coprimeIntent && !primeFactorIntent && !primeIntent
+      && !commonFactorsIntent && !commonMultiplesIntent && !factorsIntent
+      && !multiplesIntent && !divIntent && !gcdWordIntent && !lcmWordIntent) return null;
+  // تبسيط كسر شغل الجبر، إلا لو سأل عن القاسم المشترك صراحة
+  if (/(بسط|تبسيط)/.test(t) && /كسر/.test(t) && !gcdIntent) return null;
+
+  const hasDigit = /\d/.test(t);
+  const mathAsk = /(كام|كم|اوجد|احسب|هات|هل|ايه|ما هو|ما هي|حلل|اكتب|اذكر|حدد|بين)/.test(t);
+  // شرح نظري بلا أرقام يروح للمسار العام، وذكر الموضوع بلا سؤال حسابي كمان
+  if (!hasDigit) {
+    if (/(اشرح|شرح|يعني ايه|تعريف|درس|المقصود|قاعده|امتحان|ازاي|كيف|طريقه)/.test(t) || !mathAsk) return null;
+    return 'حاضر، قولي الأرقام وأحسب لك على طول. أمثلة: القاسم المشترك الأكبر للعددين 24 و36، أو المضاعف المشترك الأصغر للعددين 6 و8، أو حلل العدد 60 إلى عوامله الأولية، أو هل العدد 29 عدد أولي؟';
+  }
+
+  // عدد المضاعفات المطلوب (أول 5 مضاعفات) مش من الأعداد نفسها
+  let countK = null;
+  const countM = t.match(/اول\s+(\d+)\s+(?:مضاعفات|مضاعف)/);
+  if (countM) countK = Number(countM[1]);
+  const tNums = countM ? t.replace(countM[0], 'اول مضاعفات') : t;
+  const tokens = tNums.match(/-?\d+(?:\.\d+)?/g) || [];
+  if (tokens.some((x) => x.includes('.'))) {
+    return 'حاضر، القاسم والمضاعف المشترك والعوامل الأولية بتتعرّف على أعداد صحيحة، والعدد العشري اللي بعتّه ما ينفعش فيها زي ما هو. ابعت أعداد صحيحة وأحسب لك على طول، مثال: القاسم المشترك الأكبر للعددين 24 و36.';
+  }
+  const nums = tokens.map((x) => BigInt(x));
+  const absBig = (v) => (v < 0n ? -v : v);
+  const gcdBig = (a, b) => { a = absBig(a); b = absBig(b); while (b !== 0n) { const r = a % b; a = b; b = r; } return a; };
+  const gcdAll = (arr) => arr.reduce((g, v) => gcdBig(g, v), 0n);
+  const lcmAll = (arr) => arr.reduce((l, v) => (l / gcdBig(l, v)) * absBig(v), 1n);
+  const listAr = (arr) => arr.join('، ');
+  const MAX_FACTOR = 1000000000000n; // حد التحليل/الأولية بالتجربة، خفيف على المعالج
+  const factorize = (n) => { // n: Number موجب
+    const out = [];
+    let x = n;
+    for (let p = 2; p * p <= x; p += (p === 2 ? 1 : 2)) {
+      if (x % p === 0) { let e = 0; while (x % p === 0) { x /= p; e++; } out.push([p, e]); }
+    }
+    if (x > 1) out.push([x, 1]);
+    return out;
+  };
+  const factorText = (n) => factorize(n).map(([p, e]) => (e === 1 ? String(p) : `${p}^${e}`)).join(' × ');
+  const divisorsOf = (n) => { // n: Number موجب
+    const lo = []; const hi = [];
+    for (let d = 1; d * d <= n; d++) {
+      if (n % d === 0) { lo.push(d); if (d * d !== n) hi.unshift(n / d); }
+    }
+    return lo.concat(hi);
+  };
+  const askTwo = (what) => `حاضر، ${what} بيتحسب لعددين على الأقل، قولي العددين وأحسب لك على طول. مثال: ${what} للعددين 24 و36.`;
+  const tooMany = nums.length > 10
+    ? 'حاضر، ابعت لحد 10 أعداد في المرة الواحدة وأحسب لك على طول.' : null;
+
+  // تزامن دوري: كل 6 ثواني وكل 8 ثواني يتقابلوا بعد م.م.أ
+  if (lcmWordIntent && !lcmIntent) {
+    const a = BigInt(lcmWordM[1]); const b = BigInt(lcmWordM[3]);
+    const unit = lcmWordM[2].replace(/ايام/, 'يوم').replace(/دقائق/, 'دقيقة').replace(/ثواني/, 'ثانية').replace(/ساعات/, 'ساعة').replace(/ثانيه/, 'ثانية').replace(/دقيقه/, 'دقيقة').replace(/ساعه/, 'ساعة');
+    if (a === 0n || b === 0n) return 'حاضر، الفترة ما ينفعش تبقى صفر، قولي فترتين موجبين وأحسب لك هيتقابلوا بعد قد إيه.';
+    const l = lcmAll([a, b]);
+    return `حاضر، هيتقابلوا مع بعض بعد ${l} ${unit}، لأن المضاعف المشترك الأصغر للعددين ${a} و${b} هو ${l}.`;
+  }
+  // توزيع بمجموعات متساوية: أكبر عدد مجموعات = ق.م.أ
+  if (gcdWordIntent && !gcdIntent) {
+    if (nums.length !== 2) return 'حاضر، قولي عددين بس (عدد كل نوع) وأحسب لك أكبر عدد مجموعات متساوية وكل مجموعة فيها كام من كل نوع.';
+    const [a, b] = nums;
+    if (a <= 0n || b <= 0n) return 'حاضر، أعداد التوزيع لازم تبقى موجبة، قولي عددين موجبين وأحسب لك على طول.';
+    const g = gcdBig(a, b);
+    return `حاضر، أكبر عدد مجموعات متساوية هو ${g} مجموعة، لأن القاسم المشترك الأكبر للعددين ${a} و${b} هو ${g}، وكل مجموعة فيها ${a / g} من النوع الأول و${b / g} من النوع التاني، من غير ما يفضل حاجة.`;
+  }
+
+  if (coprimeIntent) {
+    if (nums.length < 2) return askTwo('الأوليان فيما بينهما');
+    if (tooMany) return tooMany;
+    const g = gcdAll(nums);
+    return g === 1n
+      ? `حاضر، أيوه، الأعداد ${listAr(nums)} أولية فيما بينها، لأن القاسم المشترك الأكبر ليها هو 1.`
+      : `حاضر، لا، الأعداد ${listAr(nums)} مش أولية فيما بينها، لأن القاسم المشترك الأكبر ليها هو ${g} مش 1.`;
+  }
+
+  if (gcdIntent) {
+    if (nums.length < 2) return askTwo('القاسم المشترك الأكبر');
+    if (tooMany) return tooMany;
+    if (nums.every((v) => v === 0n)) {
+      return 'حاضر، القاسم المشترك الأكبر للصفر والصفر مش معرّف، لأن أي عدد بيقسم الصفر فمفيش أكبر قاسم. قولي عددين واحد منهم على الأقل مش صفر.';
+    }
+    const g = gcdAll(nums);
+    const negNote = nums.some((v) => v < 0n) ? ' وبناخد القيمة المطلقة للأعداد السالبة.' : '';
+    const zeroNote = nums.some((v) => v === 0n) ? ' وقاسم الصفر مع أي عدد هو العدد نفسه.' : '';
+    let steps = '';
+    if (nums.length === 2 && nums.every((v) => absBig(v) > 1n && absBig(v) <= 1000000n)) {
+      steps = ` تحليل ${absBig(nums[0])} = ${factorText(Number(absBig(nums[0])))}، وتحليل ${absBig(nums[1])} = ${factorText(Number(absBig(nums[1]))) }، وبناخد العوامل المشتركة بأصغر أس.`;
+    }
+    return `حاضر، القاسم المشترك الأكبر للأعداد ${listAr(nums)} هو ${g}.${steps}${zeroNote}${negNote}`;
+  }
+
+  if (lcmIntent) {
+    if (nums.length < 2) return askTwo('المضاعف المشترك الأصغر');
+    if (tooMany) return tooMany;
+    if (nums.some((v) => v === 0n)) {
+      return 'حاضر، المضاعف المشترك الأصغر مع الصفر مش معرّف في الحساب المدرسي، لأن الصفر ملوش مضاعفات موجبة. قولي عددين غير الصفر وأحسب لك على طول.';
+    }
+    const l = lcmAll(nums);
+    const negNote = nums.some((v) => v < 0n) ? ' وبناخد القيمة المطلقة للأعداد السالبة.' : '';
+    let steps = '';
+    if (nums.length === 2) {
+      const g = gcdBig(nums[0], nums[1]);
+      steps = ` لأن القاسم المشترك الأكبر ليهم ${g}، و${absBig(nums[0])} × ${absBig(nums[1])} ÷ ${g} = ${l}.`;
+    }
+    return `حاضر، المضاعف المشترك الأصغر للأعداد ${listAr(nums)} هو ${l}.${steps}${negNote}`;
+  }
+
+  if (commonFactorsIntent) {
+    if (nums.length < 2) return askTwo('العوامل المشتركة');
+    if (tooMany) return tooMany;
+    if (nums.some((v) => v === 0n)) return 'حاضر، عوامل الصفر لا نهائية، فالعوامل المشتركة مع الصفر مش قائمة محدودة. قولي عددين غير الصفر.';
+    const g = gcdAll(nums);
+    if (g > MAX_FACTOR) return 'حاضر، الأعداد دي ضخمة على سرد العوامل المشتركة فورًا، جرّب أعداد أصغر.';
+    const list = divisorsOf(Number(g));
+    return `حاضر، العوامل المشتركة للأعداد ${listAr(nums)} هي: ${listAr(list)}، وأكبرها ${g}.`;
+  }
+
+  if (commonMultiplesIntent) {
+    if (nums.length < 2) return askTwo('المضاعفات المشتركة');
+    if (tooMany) return tooMany;
+    if (nums.some((v) => v === 0n)) return 'حاضر، الصفر ملوش مضاعفات موجبة، فمفيش مضاعفات مشتركة موجبة معاه. قولي عددين غير الصفر.';
+    const k = countK === null ? 5 : countK;
+    if (k <= 0) return 'حاضر، عدد المضاعفات المطلوب لازم يبقى عدد صحيح موجب، مثال: أول 5 مضاعفات مشتركة للعددين 4 و6.';
+    if (k > 20) return 'حاضر، أقدر أعدّ لحد أول 20 مضاعف مشترك في المرة، قولي عدد لحد 20.';
+    const l = lcmAll(nums);
+    const list = Array.from({ length: k }, (_, i) => l * BigInt(i + 1));
+    return `حاضر، أول ${k} مضاعفات مشتركة موجبة للأعداد ${listAr(nums)} هي: ${listAr(list)}، وأصغرها ${l}.`;
+  }
+
+  if (primeFactorIntent) {
+    if (nums.length < 1) return 'حاضر، قولي العدد وأحلله لك لعوامله الأولية، مثال: حلل العدد 60 إلى عوامله الأولية.';
+    const n = nums[0];
+    if (n < 0n) return `حاضر، التحليل لعوامل أولية بيبقى للأعداد الموجبة، و${n} سالب. لو قصدك ${absBig(n)} قولي وأحلله لك.`;
+    if (n === 0n) return 'حاضر، الصفر ملوش تحليل لعوامل أولية، لأن أي عدد بيقسمه. قولي عدد موجب أكبر من 1.';
+    if (n === 1n) return 'حاضر، الواحد ملوش عوامل أولية، لأنه مش أولي ومش مركب. قولي عدد أكبر من 1 وأحلله لك.';
+    if (n > MAX_FACTOR) return 'حاضر، العدد ده ضخم على التحليل الفوري هنا، جرّب عدد أصغر وأحلله لك على طول.';
+    const nn = Number(n);
+    const f = factorize(nn);
+    if (f.length === 1 && f[0][1] === 1) return `حاضر، ${n} عدد أولي، فهو نفسه عامله الأولي الوحيد.`;
+    return `حاضر، تحليل ${n} إلى عوامله الأولية: ${n} = ${factorText(nn)}.`;
+  }
+
+  if (primeIntent) {
+    if (nums.length < 1) return 'حاضر، قولي العدد وأقول لك أولي ولا لا، مثال: هل العدد 29 عدد أولي؟';
+    const n = nums[0];
+    if (n < 0n) return `حاضر، الأولية بتتعرّف على الأعداد الموجبة، و${n} سالب فمش عدد أولي بالتعريف المدرسي.`;
+    if (n === 0n) return 'حاضر، الصفر مش عدد أولي، لأن الأولي لازم يبقى أكبر من 1 وليه قاسمان بس: 1 ونفسه.';
+    if (n === 1n) return 'حاضر، الواحد مش عدد أولي ومش مركب، لأن ليه قاسم واحد بس وهو نفسه.';
+    if (n > MAX_FACTOR) return 'حاضر، العدد ده ضخم على فحص الأولية الفوري هنا، جرّب عدد أصغر.';
+    const nn = Number(n);
+    const f = factorize(nn);
+    if (f.length === 1 && f[0][1] === 1) return `حاضر، أيوه، ${n} عدد أولي، لأن عوامله هي 1 و${n} بس.`;
+    return `حاضر، لا، ${n} مش عدد أولي، لأنه بيقبل القسمة على ${f[0][0]}، وتحليله ${n} = ${factorText(nn)}.`;
+  }
+
+  if (factorsIntent) {
+    if (nums.length < 1) return 'حاضر، قولي العدد وأجيب لك عوامله، مثال: عوامل العدد 24 ايه؟';
+    const n = nums[0];
+    if (n === 0n) return 'حاضر، عوامل الصفر لا نهائية، لأن أي عدد بيقسمه، فمفيش قائمة محدودة لعوامله.';
+    if (absBig(n) > MAX_FACTOR) return 'حاضر، العدد ده ضخم على سرد عوامله فورًا، جرّب عدد أصغر.';
+    const list = divisorsOf(Number(absBig(n)));
+    const negNote = n < 0n ? ' وبناخد القيمة المطلقة.' : '';
+    if (/(عدد عوامل|عدد قواسم)/.test(t)) {
+      return `حاضر، عدد عوامل ${n} هو ${list.length}، وهي: ${listAr(list)}.${negNote}`;
+    }
+    if (/(مجموع عوامل|مجموع قواسم)/.test(t)) {
+      const sum = list.reduce((s, v) => s + v, 0);
+      return `حاضر، مجموع عوامل ${n} هو ${sum}، وهي: ${listAr(list)}.${negNote}`;
+    }
+    return `حاضر، عوامل ${n} هي: ${listAr(list)}، وعددها ${list.length}.${negNote}`;
+  }
+
+  if (multiplesIntent) {
+    if (nums.length < 1) return 'حاضر، قولي العدد وأجيب لك مضاعفاته، مثال: أول 5 مضاعفات للعدد 7.';
+    const n = nums[0];
+    if (n === 0n) return 'حاضر، مضاعفات الصفر كلها صفر، فمفيش قائمة مضاعفات موجبة ليه. قولي عدد غير الصفر.';
+    const k = countK === null ? 5 : countK;
+    if (k <= 0) return 'حاضر، عدد المضاعفات المطلوب لازم يبقى عدد صحيح موجب، مثال: أول 5 مضاعفات للعدد 7.';
+    if (k > 20) return 'حاضر، أقدر أعدّ لحد أول 20 مضاعف في المرة، قولي عدد لحد 20.';
+    const base = absBig(n);
+    const list = Array.from({ length: k }, (_, i) => base * BigInt(i + 1));
+    return `حاضر، أول ${k} مضاعفات موجبة للعدد ${n} هي: ${listAr(list)}.`;
+  }
+
+  if (divIntent) {
+    if (nums.length < 2) return 'حاضر، قولي العدد والعدد اللي هنقسم عليه، مثال: هل 123 يقبل القسمة على 3؟';
+    const [a, b] = nums;
+    if (b === 0n) return 'حاضر، القسمة على صفر مش معرّفة، فمفيش عدد بيقبل القسمة على صفر. قولي مقسوم عليه غير الصفر.';
+    const r = a % b;
+    if (r === 0n) return `حاضر، أيوه، ${a} يقبل القسمة على ${b}، لأن ${a} ÷ ${b} = ${a / b} من غير باقي.`;
+    const rem = r < 0n ? -r : r;
+    return `حاضر، لا، ${a} ما بيقبلش القسمة على ${b}، لأن الباقي ${rem}.`;
+  }
+
+  return null;
+}
+
+/* حاسبة المصفوفات الفورية (2026-12-27 04:12): محدد ومعكوس ومنقولة
+ * وجمع وطرح وضرب مصفوفتين وضرب في عدد وأثر ونظم ورتبة وفحص
+ * (مربعة/متماثلة/قطرية/وحدة/صفرية/منفردة/تساوي)، بحساب كسري دقيق
+ * وخطوات. قصد صريح فقط: كلمة مصفوفة/محدد/معكوس/منقولة مع عملية أو
+ * سؤال حسابي ومصفوفة مكتوبة بأقواس؛ الشرح النظري بلا مصفوفة يروح
+ * للمسار العام، والمصفوفة الرمزية بمجاهيل تروح للعام كمان. */
+function matrixReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 600) return null;
+  const t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/٫/g, '.').replace(/−/g, '-')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  // لا خطف: هوية وصلاة وصور وفيديو وأفلام وشراء
+  if (/(مين اللي عملك|مين عملك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|فيلم|اشتري|بكام)/.test(t)) return null;
+
+  const hasMatrixWord = /(مصفوف|matrix|matrices)/.test(t);
+  const detIntent = /(محدد|determinant|\bdet\b)/.test(t);
+  const invIntent = /(معكوس|عكسيه|النظير الضربي|inverse)/.test(t);
+  const transIntent = /(منقول|transpose|تبديل الصفوف|بدل الصفوف)/.test(t);
+  const traceIntent = /(اثر المصفوفه|\btrace\b)/.test(t);
+  const addIntent = /(اجمع|جمع المصفوف|مجموع المصفوف|add)/.test(t);
+  const subIntent = /(اطرح|طرح المصفوف|الفرق بين المصفوف|subtract)/.test(t);
+  const mulIntent = /(اضرب|ضرب المصفوف|حاصل ضرب|multiply)/.test(t);
+  const dimsIntent = /(ابعاد المصفوفه|نظم المصفوفه|رتبة المصفوفه|رتبه المصفوفه|كم صف|عدد الصفوف|عدد الاعمده|\brank\b)/.test(t);
+  const checkIntent = /(مربعه|متماثله|قطريه|مصفوفه وحده|المصفوفه الصفريه|صفريه|منفرده|شاذه|singular|متساويتان|متساويتين)/.test(t);
+  const anyOp = detIntent || invIntent || transIntent || traceIntent || addIntent
+    || subIntent || mulIntent || dimsIntent || checkIntent;
+  if (!hasMatrixWord && !detIntent && !invIntent && !transIntent && !/[[(]/.test(t)) return null;
+  if (!anyOp) return null;
+
+  /* --- حساب كسري دقيق --- */
+  const bgcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { const r = a % b; a = b; b = r; } return a || 1n; };
+  const rat = (n, d = 1n) => { if (d < 0n) { n = -n; d = -d; } const g = bgcd(n, d); return { n: n / g, d: d / g }; };
+  const parseEntry = (tok) => {
+    const m = String(tok).trim().match(/^(-?)(\d+)(?:\.(\d+))?(?:\/(\d+))?$/);
+    if (!m) return null;
+    if (m[2].length > 9 || (m[3] || '').length > 6 || (m[4] || '').length > 9) return null;
+    let v;
+    if (m[4]) { if (BigInt(m[4]) === 0n) return null; v = rat(BigInt(m[2]), BigInt(m[4])); }
+    else if (m[3]) v = rat(BigInt(m[2] + m[3]), 10n ** BigInt(m[3].length));
+    else v = rat(BigInt(m[2]));
+    return m[1] ? rat(-v.n, v.d) : v;
+  };
+  const rAdd = (a, b) => rat(a.n * b.d + b.n * a.d, a.d * b.d);
+  const rSub = (a, b) => rat(a.n * b.d - b.n * a.d, a.d * b.d);
+  const rMul = (a, b) => rat(a.n * b.n, a.d * b.d);
+  const rNeg = (a) => rat(-a.n, a.d);
+  const rDiv = (a, b) => rat(a.n * b.d, a.d * b.n);
+  const rZero = (a) => a.n === 0n;
+  const rEq = (a, b) => a.n === b.n && a.d === b.d;
+  const fmtR = (a) => (a.d === 1n ? String(a.n) : `${a.n}/${a.d}`);
+  const fmtTerm = (a) => (a.d === 1n && a.n >= 0n ? String(a.n) : `(${fmtR(a)})`);
+  const fmtMat = (M) => M.map((row) => `[${row.map(fmtR).join('  ')}]`).join('\n');
+  const dims = (M) => `${M.length}×${M[0].length}`;
+
+  /* --- استخراج المصفوفات المكتوبة --- */
+  const parseRow = (s) => {
+    const toks = s.split(/[,،\s]+/).filter(Boolean);
+    if (!toks.length) return null;
+    const row = toks.map(parseEntry);
+    return row.some((x) => x === null) ? 'bad' : row;
+  };
+  const mats = []; const spans = []; let malformed = false; let symbolic = false;
+  for (let i = 0; i < t.length; i++) {
+    const open = t[i];
+    if (open !== '[' && open !== '(') continue;
+    const close = open === '[' ? ']' : ')';
+    let depth = 0; let j = i;
+    for (; j < t.length; j++) {
+      if (t[j] === open) depth++;
+      else if (t[j] === close) { depth--; if (!depth) break; }
+    }
+    if (depth) { malformed = true; break; }
+    const inner = t.slice(i + 1, j);
+    if (!/\d/.test(inner)) { i = j; continue; }
+    if (/[a-zء-ي]/.test(inner)) symbolic = true;
+    let rows = null;
+    if (inner.includes('[') || inner.includes('(')) {
+      const rowStrs = [...inner.matchAll(/\[([^\]]*)\]|\(([^)]*)\)/g)].map((m) => m[1] ?? m[2]);
+      rows = rowStrs.map(parseRow);
+    } else if (/[;؛\n]/.test(inner) || inner.includes('/')) {
+      // صفوف مفصولة بـ ; أو / بشرط ألا تكون كسورًا: «1 2 / 3 4» فيها مسافات حول /
+      const parts = /[;؛]/.test(inner) ? inner.split(/[;؛]/)
+        : (/\s\/\s/.test(inner) ? inner.split(/\s\/\s/) : null);
+      if (parts) rows = parts.map(parseRow);
+    }
+    if (!rows) { const r = parseRow(inner); rows = r ? [r] : null; }
+    if (!rows || rows.some((r) => r === 'bad' || !r)) {
+      if (symbolic) return null; // مصفوفة بمجاهيل: للمسار العام
+      malformed = true;
+    } else if (rows.some((r) => r.length !== rows[0].length)) malformed = true;
+    else { mats.push(rows); spans.push([i, j + 1]); }
+    i = j;
+  }
+  // بلا أقواس: «مصفوفة 2×2 عناصرها 1، 2، 3، 4»
+  if (!mats.length && !malformed) {
+    const dm = t.match(/(\d+)\s*(?:×|x|في)\s*(\d+)[^؟?]{0,30}?(?:عناصرها|عناصر|هي|:)\s*([-\d.,،\s/]+)/);
+    if (dm && hasMatrixWord) {
+      const rN = Number(dm[1]); const cN = Number(dm[2]);
+      const vals = dm[3].split(/[,،\s]+/).filter(Boolean).map(parseEntry);
+      if (rN >= 1 && rN <= 5 && cN >= 1 && cN <= 5 && vals.length === rN * cN
+          && vals.every((v) => v !== null)) {
+        const M = [];
+        for (let r = 0; r < rN; r++) M.push(vals.slice(r * cN, (r + 1) * cN));
+        mats.push(M);
+      } else if (vals.length && vals.length !== rN * cN) malformed = true;
+    } else if (/[;؛]/.test(t) && hasMatrixWord) {
+      // «المصفوفة 1 2 ; 3 4 محددها كام»
+      const seg = t.replace(/[^0-9\s;؛.,/-]/g, ' ');
+      const rows = seg.split(/[;؛]/).map(parseRow).filter(Boolean);
+      if (rows.length > 1 && rows.every((r) => r !== 'bad' && r.length === rows[0].length)) mats.push(rows);
+    }
+  }
+
+  const theory = /(اشرح|شرح|يعني ايه|تعريف|درس|المقصود|قاعده|امتحان|ازاي احسب|كيف احسب|طريقه حساب|ما هي المصفوفه|ما هو المحدد)/.test(t);
+  if (malformed) {
+    if (!hasMatrixWord && !detIntent && !invIntent && !transIntent) return null;
+    return 'حاضر، المصفوفة اللي بعتّها مش مظبوطة: كل صف لازم يبقى فيه نفس عدد العناصر، والعناصر أرقام بس. ابعتها كده مثال: [[1, 2], [3, 4]] وأحسب لك على طول.';
+  }
+  if (!mats.length) {
+    if (theory) return null;
+    const mathAsk = /(كام|كم|اوجد|احسب|هات|ايه|ما هو|ما هي|هل)/.test(t);
+    if (!mathAsk) return null;
+    return 'حاضر، ابعت لي المصفوفة نفسها وأحسب لك على طول. اكتبها كده: [[1, 2], [3, 4]]، وقولي عايز محددها ولا معكوسها ولا منقولتها، ولو جمع أو ضرب ابعت المصفوفتين.';
+  }
+  if (mats.some((M) => M.length > 5 || M[0].length > 5)) {
+    return 'حاضر، ابعت مصفوفة لحد 5×5 في المرة الواحدة وأحسب لك على طول بخطواتها.';
+  }
+  // نص بره المصفوفات: لاستخراج العدد المضروب فيه وعلامات بين مصفوفتين
+  let outside = t;
+  for (const [a, b] of [...spans].reverse()) outside = outside.slice(0, a) + ' @ ' + outside.slice(b);
+  const A = mats[0]; const B = mats[1] || null;
+  const needTwo = (what) => `حاضر، ${what} بيحتاج مصفوفتين، ابعت التانية كمان كده: [[1, 2], [3, 4]] وأحسب لك على طول.`;
+  const squareOnly = (what, M) => `حاضر، ${what} بيتحسب للمصفوفة المربعة بس، والمصفوفة اللي بعتّها نظمها ${dims(M)} فمش مربعة. ابعت مصفوفة مربعة زي [[1, 2], [3, 4]] وأحسب لك.`;
+
+  const detOf = (M) => {
+    const n = M.length;
+    if (n === 1) return M[0][0];
+    if (n === 2) return rSub(rMul(M[0][0], M[1][1]), rMul(M[0][1], M[1][0]));
+    let sum = rat(0n);
+    for (let c = 0; c < n; c++) {
+      const minor = M.slice(1).map((row) => row.filter((_, k) => k !== c));
+      const term = rMul(M[0][c], detOf(minor));
+      sum = c % 2 ? rSub(sum, term) : rAdd(sum, term);
+    }
+    return sum;
+  };
+
+  // معكوس / هل لها معكوس / منفردة
+  if (invIntent || /منفرده|شاذه|singular/.test(t)) {
+    if (A.length !== A[0].length) return squareOnly('المعكوس', A);
+    if (A.length > 3) return 'حاضر، المعكوس هنا لحد 3×3 بخطوات واضحة، ابعت مصفوفة أصغر وأحسب لك على طول.';
+    const d = detOf(A);
+    if (rZero(d)) {
+      return `حاضر، المصفوفة دي ملهاش معكوس، لأن محددها = 0 فهي مصفوفة منفردة، والمعكوس بيحتاج محدد غير الصفر.`;
+    }
+    if (/هل/.test(t) && !/(اوجد|احسب|هات|كام|ايه)/.test(t)) {
+      return `حاضر، أيوه، المصفوفة ليها معكوس، لأن محددها = ${fmtR(d)} وهو غير الصفر. لو عايز المعكوس نفسه قولي «أوجد معكوسها».`;
+    }
+    let inv;
+    if (A.length === 1) inv = [[rDiv(rat(1n), A[0][0])]];
+    else if (A.length === 2) {
+      const [[a, b], [c, e]] = A;
+      inv = [[rDiv(e, d), rDiv(rNeg(b), d)], [rDiv(rNeg(c), d), rDiv(a, d)]];
+    } else {
+      const cof = A.map((row, r) => row.map((_, c) => {
+        const minor = A.filter((_, k) => k !== r).map((rw) => rw.filter((_, k) => k !== c));
+        const v = detOf(minor);
+        return (r + c) % 2 ? rNeg(v) : v;
+      }));
+      inv = cof[0].map((_, c) => cof.map((row) => rDiv(row[c], d)));
+    }
+    const step = A.length === 2
+      ? `المحدد = ${fmtTerm(A[0][0])}×${fmtTerm(A[1][1])} − ${fmtTerm(A[0][1])}×${fmtTerm(A[1][0])} = ${fmtR(d)}، وبعدين بنبدّل عنصري القطر الرئيسي ونغيّر إشارة العنصرين التانيين ونقسم على المحدد.`
+      : `المحدد = ${fmtR(d)}، والمعكوس = (1 ÷ المحدد) × منقولة مصفوفة العوامل المرافقة.`;
+    return `حاضر، معكوس المصفوفة هو:\n${fmtMat(inv)}\n${step}`;
+  }
+  // محدد
+  if (detIntent) {
+    if (A.length !== A[0].length) return squareOnly('المحدد', A);
+    const d = detOf(A);
+    let step = '';
+    if (A.length === 2) {
+      step = ` بنحسبه: ${fmtTerm(A[0][0])}×${fmtTerm(A[1][1])} − ${fmtTerm(A[0][1])}×${fmtTerm(A[1][0])} = ${fmtR(rMul(A[0][0], A[1][1]))} − ${fmtR(rMul(A[0][1], A[1][0]))}.`;
+    } else if (A.length === 3) {
+      const terms = [0, 1, 2].map((c) => {
+        const minor = A.slice(1).map((row) => row.filter((_, k) => k !== c));
+        return rMul(A[0][c], detOf(minor));
+      });
+      step = ` بالفك على الصف الأول: ${fmtR(terms[0])} − ${fmtTerm(terms[1])} + ${fmtTerm(terms[2])}.`;
+    }
+    return `حاضر، محدد المصفوفة = ${fmtR(d)}.${step}`;
+  }
+  // منقولة
+  if (transIntent) {
+    const T = A[0].map((_, c) => A.map((row) => row[c]));
+    return `حاضر، منقولة المصفوفة (بنبدّل الصفوف والأعمدة، فبقت ${dims(T)} بدل ${dims(A)}) هي:\n${fmtMat(T)}`;
+  }
+  // أثر
+  if (traceIntent) {
+    if (A.length !== A[0].length) return squareOnly('الأثر', A);
+    const diag = A.map((row, i) => row[i]);
+    const sum = diag.reduce(rAdd, rat(0n));
+    return `حاضر، أثر المصفوفة = مجموع عناصر القطر الرئيسي = ${diag.map(fmtTerm).join(' + ')} = ${fmtR(sum)}.`;
+  }
+  // جمع / طرح
+  const signBetween = B && /@\s*([+\-×x])\s*@/.test(outside) ? outside.match(/@\s*([+\-×x])\s*@/)[1] : null;
+  if (addIntent || subIntent || signBetween === '+' || signBetween === '-') {
+    const isSub = subIntent || signBetween === '-';
+    if (!B) return needTwo(isSub ? 'الطرح' : 'الجمع');
+    if (A.length !== B.length || A[0].length !== B[0].length) {
+      return `حاضر، ${isSub ? 'الطرح' : 'الجمع'} بيحتاج مصفوفتين بنفس النظم، واللي بعتّهم نظمهم ${dims(A)} و${dims(B)} فمش هينفع ${isSub ? 'نطرحهم' : 'نجمعهم'} عنصر بعنصر. ابعت مصفوفتين بنفس عدد الصفوف والأعمدة.`;
+    }
+    const flipSub = isSub && /اطرح[^@]*@[^@]*\sمن\s[^@]*@/.test(outside);
+    const R = A.map((row, r) => row.map((v, c) => (isSub
+      ? (flipSub ? rSub(B[r][c], v) : rSub(v, B[r][c])) : rAdd(v, B[r][c]))));
+    return `حاضر، ${isSub ? 'ناتج الطرح' : 'ناتج الجمع'} عنصر بعنصر هو:\n${fmtMat(R)}`;
+  }
+  // ضرب: مصفوفتين أو في عدد
+  if (mulIntent || signBetween === '×' || signBetween === 'x') {
+    if (B) {
+      if (A[0].length !== B.length) {
+        return `حاضر، الضرب مش هينفع هنا: عدد أعمدة الأولى ${A[0].length} لازم يساوي عدد صفوف التانية ${B.length}، واللي بعتّهم نظمهم ${dims(A)} و${dims(B)}. راجع النظم وابعت تاني.`;
+      }
+      const R = A.map((row) => B[0].map((_, c) =>
+        row.reduce((s, v, k) => rAdd(s, rMul(v, B[k][c])), rat(0n))));
+      let step = '';
+      if (A.length <= 2 && B[0].length <= 2) {
+        step = `\nمثال أول عنصر: ${A[0].map((v, k) => `${fmtTerm(v)}×${fmtTerm(B[k][0])}`).join(' + ')} = ${fmtR(R[0][0])}، وبنفس الطريقة باقي العناصر (صف من الأولى × عمود من التانية).`;
+      }
+      return `حاضر، حاصل ضرب المصفوفتين نظمه ${dims(R)} وهو:\n${fmtMat(R)}${step}`;
+    }
+    const scM = outside.match(/(?:في|×|x|\*)\s*(?:العدد\s*)?(-?\d+(?:\.\d+)?(?:\/\d+)?)/)
+      || outside.match(/(-?\d+(?:\.\d+)?(?:\/\d+)?)\s*(?:×|x|\*)\s*@/);
+    if (!scM) return 'حاضر، قولي العدد اللي أضرب فيه المصفوفة، مثال: اضرب المصفوفة [[1, 2], [3, 4]] في 3، أو ابعت مصفوفة تانية لو عايز ضرب مصفوفتين.';
+    const sc = parseEntry(scM[1]);
+    if (!sc) return 'حاضر، العدد اللي أضرب فيه مش واضح، ابعته رقم صريح مثال: اضرب المصفوفة [[1, 2], [3, 4]] في 3.';
+    const R = A.map((row) => row.map((v) => rMul(v, sc)));
+    return `حاضر، ضرب المصفوفة في ${fmtR(sc)} (كل عنصر بيتضرب في ${fmtR(sc)}) ناتجه:\n${fmtMat(R)}`;
+  }
+  // نظم ورتبة
+  if (dimsIntent) {
+    // رتبة بالحذف الجاوسي الكسري الدقيق
+    const M = A.map((row) => row.slice());
+    let rank = 0;
+    for (let c = 0; c < M[0].length && rank < M.length; c++) {
+      const piv = M.findIndex((row, r) => r >= rank && !rZero(row[c]));
+      if (piv < 0) continue;
+      [M[rank], M[piv]] = [M[piv], M[rank]];
+      for (let r = 0; r < M.length; r++) {
+        if (r !== rank && !rZero(M[r][c])) {
+          const f = rDiv(M[r][c], M[rank][c]);
+          M[r] = M[r].map((v, k) => rSub(v, rMul(f, M[rank][k])));
+        }
+      }
+      rank++;
+    }
+    return `حاضر، نظم المصفوفة ${dims(A)} (${A.length} صف و${A[0].length} عمود)، ورتبتها = ${rank}.`;
+  }
+  // فحوص
+  if (checkIntent) {
+    if (/متساويتان|متساويتين/.test(t)) {
+      if (!B) return needTwo('فحص التساوي');
+      const eq = A.length === B.length && A[0].length === B[0].length
+        && A.every((row, r) => row.every((v, c) => rEq(v, B[r][c])));
+      return eq
+        ? 'حاضر، أيوه، المصفوفتان متساويتان: نفس النظم وكل عنصر بيساوي اللي في نفس مكانه.'
+        : `حاضر، لا، المصفوفتان مش متساويتين${A.length !== B.length || A[0].length !== B[0].length ? `، لأن نظمهم مختلف (${dims(A)} و${dims(B)})` : '، لأن فيه عنصر مختلف عن اللي في نفس مكانه'}.`;
+    }
+    const square = A.length === A[0].length;
+    const parts = [];
+    if (/مربعه/.test(t)) parts.push(square ? `أيوه، المصفوفة مربعة، نظمها ${dims(A)}` : `لا، المصفوفة مش مربعة، نظمها ${dims(A)}`);
+    if (/متماثله/.test(t)) {
+      const sym = square && A.every((row, r) => row.every((v, c) => rEq(v, A[c][r])));
+      parts.push(sym ? 'أيوه، المصفوفة متماثلة، لأنها بتساوي منقولتها'
+        : `لا، المصفوفة مش متماثلة${square ? '، لأن فيه عنصر مش بيساوي اللي قصاده حول القطر الرئيسي' : '، لأنها مش مربعة أصلًا'}`);
+    }
+    if (/قطريه/.test(t)) {
+      const diag = square && A.every((row, r) => row.every((v, c) => r === c || rZero(v)));
+      parts.push(diag ? 'أيوه، المصفوفة قطرية، لأن كل العناصر بره القطر الرئيسي بصفر'
+        : `لا، المصفوفة مش قطرية${square ? '، لأن فيه عنصر غير صفري بره القطر الرئيسي' : '، لأنها مش مربعة أصلًا'}`);
+    }
+    if (/مصفوفه وحده/.test(t)) {
+      const ident = square && A.every((row, r) => row.every((v, c) =>
+        r === c ? rEq(v, rat(1n)) : rZero(v)));
+      parts.push(ident ? 'أيوه، دي مصفوفة الوحدة، قطرها الرئيسي كله 1 وباقي العناصر صفر'
+        : 'لا، دي مش مصفوفة الوحدة، الوحدة قطرها الرئيسي كله 1 وباقي العناصر صفر');
+    }
+    if (/صفريه/.test(t)) {
+      const zero = A.every((row) => row.every(rZero));
+      parts.push(zero ? 'أيوه، دي المصفوفة الصفرية، كل عناصرها صفر'
+        : 'لا، دي مش المصفوفة الصفرية، لأن فيها عنصر غير الصفر');
+    }
+    if (parts.length) return `حاضر، ${parts.join('، و')}.`;
+  }
+  return null;
+}
+
 function algebraReplyText(messages) {
   const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw0 || raw0.length > 260) return null;
@@ -9952,6 +10488,26 @@ async function handleChatRaw(cfg, request, parsed) {
   if (sequenceReply) {
     return json(200, {
       reply: sequenceReply,
+      demo: false,
+      usage: null,
+    });
+  }
+  // حاسبة نظرية الأعداد الفورية: بعد المتتابعات وقبل الهندسة والإحصاء
+  // حتى لا تُقرأ قوائم العوامل/المضاعفات كأرقام مجردة، وبقصد صريح فقط.
+  const numberTheoryReply = numberTheoryReplyText(route);
+  if (numberTheoryReply) {
+    return json(200, {
+      reply: numberTheoryReply,
+      demo: false,
+      usage: null,
+    });
+  }
+  // حاسبة المصفوفات الفورية: بعد نظرية الأعداد وقبل الهندسة والجبر
+  // والحاسبة حتى لا تُقرأ الأقواس كعمليات مجردة، وبقصد صريح فقط.
+  const matrixReply = matrixReplyText(route);
+  if (matrixReply) {
+    return json(200, {
+      reply: matrixReply,
       demo: false,
       usage: null,
     });
@@ -12533,4 +13089,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
