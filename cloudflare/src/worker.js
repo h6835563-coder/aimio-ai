@@ -3675,6 +3675,173 @@ function sizeReplyText(messages) {
   return null;
 }
 
+/* حاسبة الذهب المصرية الفورية: وزن بالجرام × (سعر جرام العيار الذي
+ * يكتبه المستخدم + مصنعية الجرام) + دمغة/مصاريف يكتبها، وتحويل
+ * العيارات ونقائها، وجنيه الذهب (8 جرام عيار 21) ونصفه وربعه،
+ * والأوقية (31.1035 جرام)، وكام جرام تجيبه ميزانية معروفة. محلية
+ * تمامًا بلا أي سعر ذهب حي مخترع وبلا حد يومي، وبقصد حسابي صريح
+ * فقط: الشرح النظري والهوية والصلاة والصور والفيديو ونصيحة الشراء
+ * أو البيع أو الاستثمار وسعر اليوم الحي والزكاة ترجع null كلها. */
+function goldReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 320) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 3,500
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
+  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.')).replace(/ـ/g, ''); // بـ4000: التطويل لا يكسر الالتقاط
+  const goldWord = /(دهب|ذهب|عيار|مصنعيه|سبيكه|سبائك|اوقيه|غويشه|دبله)/.test(t);
+  if (!goldWord) return null;
+  // حراس لا-خطف: نظري/هوية/صلاة/صور/فيديو/شراء وبيع واستثمار/زكاة/حلال وحرام
+  if (/(اشرح|شرح|يعني ايه|ما هو|ما هي|تاريخ|فوايد|فوائد|خصائص|بيستخرج|استخراج|ازاي بيتصنع|كيف يصنع|الفرق بين|مين اللي عملك|مين عملك|مين صنعك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|الفجر|المغرب|صوره|صور|ارسم|فيديو|اشتري|شراء|ابيع|بيع|استثمار|استثمر|تنصحني|احسن وقت|افضل وقت|زكاه|زكاتي|حلال|حرام|ربا)/.test(t)) return null;
+  const cur = /جنيه|جنيها/.test(t) ? ' جنيه' : /ريال/.test(t) ? ' ريال'
+    : /دولار/.test(t) ? ' دولار' : /درهم/.test(t) ? ' درهم' : /دينار/.test(t) ? ' دينار' : '';
+  const M = (v) => fmtMoney(v) + cur;
+  const F = (v) => fmtMoney(Math.round(v * 10000) / 10000);
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
+
+  // العيارات المذكورة بالترتيب، أرقامًا أو بالحروف الشائعة
+  const KARAT_WORDS = { 'اربعه وعشرين': 24, 'أربعه وعشرين': 24, 'واحد وعشرين': 21,
+    'اتنين وعشرين': 22, 'ثمانيه عشر': 18, 'تمانتاشر': 18, 'اربعتاشر': 14 };
+  const karats = [];
+  for (const m of t.matchAll(/عيار\s*(\d+(?:\.\d+)?)/g)) karats.push(Number(m[1]));
+  if (!karats.length) {
+    for (const [w, v] of Object.entries(KARAT_WORDS)) {
+      if (new RegExp('عيار\\s*' + w).test(t)) karats.push(v);
+    }
+  }
+  const karat = karats.length ? karats[0] : null;
+  if (karat !== null && !(karat >= 9 && karat <= 24)) {
+    return 'العيار بيكون من 9 لحد 24 يا حبيبي، وعيار 24 هو الأنقى. قولي العيار الصح والوزن بالجرام وأحسب لك على طول.';
+  }
+  const purity = (k) => Math.round(k / 24 * 10000) / 100;
+
+  // سعر جرام العيار كما كتبه المستخدم (لا سعر حي هنا أبدًا)
+  const gramPrice = num(/(?:سعر\s*(?:جرام|غرام)\s*(?:الدهب|الذهب|عيار\s*\d+)?|سعر\s*الجرام|الجرام\s*ب|جرام\s*(?:الدهب|الذهب)\s*ب)\s*(?:ب|هو|يساوي)?\s*(\d+(?:\.\d+)?)/)
+    ?? num(/عيار\s*\d+\s*(?:الجرام\s*)?(?:ب|سعره|سعر\s*جرامه)\s*(\d+(?:\.\d+)?)/);
+  // مصنعية للجرام أو إجمالية، ودمغة/مصاريف للجرام أو إجمالية
+  const fabPerGram = num(/مصنعيه\s*(?:الجرام\s*)?(?:ل(?:ل)?جرام\s*)?(?:ب|هي)?\s*(\d+(?:\.\d+)?)\s*(?:جنيه|ريال|دولار|درهم|دينار)?\s*(?:للجرام|لجرام|في\s*الجرام)/)
+    ?? num(/مصنعيه\s*الجرام\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/);
+  const fabTotal = fabPerGram === null
+    ? num(/(?:المصنعيه\s*(?:كلها|الاجماليه|اجمالي)|اجمالي\s*المصنعيه)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/) : null;
+  const fabBare = (fabPerGram === null && fabTotal === null)
+    ? num(/مصنعيه\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/) : null;
+  const stampPerGram = num(/(?:دمغه|ضريبه)\s*(?:الجرام\s*)?(?:ب|هي)?\s*(\d+(?:\.\d+)?)\s*(?:جنيه|ريال|دولار|درهم|دينار)?\s*(?:للجرام|لجرام|في\s*الجرام)/);
+  const stampTotal = stampPerGram === null
+    ? num(/(?:دمغه|ضريبه|مصاريف)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/) : null;
+
+  // الوزن بالجرام: كل رقم قبل جرام/غرام مباشرة (شبكة من كذا قطعة تتجمع)
+  const weights = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:جرام|غرام)(?![ء-ي])/g)]
+    .map((m) => Number(m[1])).filter((v) => v > 0 && v <= 100000);
+  let weight = weights.length ? weights.reduce((a, b) => a + b, 0) : null;
+  let weightLabel = weights.length > 1
+    ? `مجموع الأوزان ${weights.map(F).join(' + ')} = ${F(weight)} جرام`
+    : weight !== null ? `${F(weight)} جرام` : null;
+  if (weight === null) {
+    const WORD_W = { 'نص': 0.5, 'ربع': 0.25, 'جرامين': 2, 'خمسه': 5, 'عشره': 10, 'عشرين': 20 };
+    const wm = t.match(/(?<![ء-ي])(نص|ربع|خمسه|عشره|عشرين)\s+(?:جرام|غرام)(?![ء-ي])/);
+    if (wm) { weight = WORD_W[wm[1]]; weightLabel = `${F(weight)} جرام`; }
+    else if (/(?<![ء-ي])جرامين(?![ء-ي])/.test(t)) { weight = 2; weightLabel = '2 جرام'; }
+  }
+  // جنيه دهب 8 جرام عيار 21، نصه 4، ربعه 2 (وعددها لو مذكور)
+  const coin = /(?:جنيه|جنيهات)\s*(?:دهب|ذهب)/.test(t) || /(?:نص|ربع)\s*جنيه\s*(?:دهب|ذهب)/.test(t);
+  let coinGrams = null; let coinLabel = null;
+  if (coin) {
+    const half = /نص\s*جنيه\s*(?:دهب|ذهب)/.test(t);
+    const quarter = /ربع\s*جنيه\s*(?:دهب|ذهب)/.test(t);
+    const count = num(/(\d+(?:\.\d+)?)\s*(?:جنيه|جنيهات)\s*(?:دهب|ذهب)/) ?? 1;
+    coinGrams = (half ? 4 : quarter ? 2 : 8) * count;
+    coinLabel = `${count > 1 ? F(count) + ' ' : ''}${half ? 'نص جنيه دهب' : quarter ? 'ربع جنيه دهب' : 'جنيه دهب'}`;
+    if (weight === null) { weight = coinGrams; weightLabel = `${coinLabel}، وزنه ${F(coinGrams)} جرام عيار 21`; }
+  }
+  // أوقية دهب 31.1035 جرام
+  const ounce = /(اوقيه|اوقيتين|اوقيات)/.test(t);
+  if (ounce && weight === null) {
+    const count = /اوقيتين/.test(t) ? 2 : (num(/(\d+(?:\.\d+)?)\s*اوقيه/) ?? 1);
+    if (sane(count, 10000)) {
+      weight = count * 31.1034768;
+      weightLabel = `${F(count)} أوقية دهب، يعني ${F(weight)} جرام`;
+    }
+  }
+
+  const karatText = karat !== null ? ` عيار ${F(karat)}` : coin ? ' عيار 21' : '';
+  const fab = fabPerGram ?? fabBare; // مصنعية بلا توضيح تُحسب للجرام كما هو الشائع، ويُذكر ذلك
+
+  // 1) تحويل وزن بين عيارين: 10 جرام عيار 21 يعادلوا كام عيار 24
+  if (weight !== null && karats.length >= 2 && /(يعادل|يساوي|كام|حول|تحويل)/.test(t)
+      && gramPrice === null) {
+    const [a, b] = karats;
+    if (a >= 9 && a <= 24 && b >= 9 && b <= 24) {
+      const eq = weight * a / b;
+      return `حاضر يا حبيبي ♥️ ${F(weight)} جرام عيار ${F(a)} نقاؤه ${F(purity(a))}%، يعني فيه ${F(weight * a / 24)} جرام دهب صافي، ويعادل ${F(eq)} جرام عيار ${F(b)} اللي نقاؤه ${F(purity(b))}%.`;
+    }
+  }
+  // 2) سعر جرام عيار من سعر جرام عيار تاني
+  if (gramPrice !== null && karats.length >= 2 && sane(gramPrice, 1e9)
+      && /(يبقي|يبقى|بكام|كام|يعادل)/.test(t) && weight === null) {
+    const [a, b] = karats;
+    if (a >= 9 && a <= 24 && b >= 9 && b <= 24) {
+      return `حاضر يا حبيبي ♥️ لو جرام عيار ${F(a)} بـ${M(gramPrice)} زي ما كتبت، يبقى جرام عيار ${F(b)} حوالي ${M(gramPrice * b / a)}، لأن النقاء بيتناسب مع العيار: عيار ${F(a)} نقاؤه ${F(purity(a))}% وعيار ${F(b)} نقاؤه ${F(purity(b))}%. وده من غير مصنعية.`;
+    }
+  }
+  // 3) نقاء عيار
+  if (karat !== null && /(نقاء|نقاؤه|نقاوته|نسبه الدهب|نسبه الذهب|في الميه دهب|في الميه ذهب)/.test(t)
+      && weight === null && gramPrice === null) {
+    return `عيار ${F(karat)} نقاؤه ${F(purity(karat))}% يا حبيبي، يعني كل جرام منه فيه ${F(karat / 24)} جرام دهب صافي والباقي معادن تانية للصلابة.`;
+  }
+  // 4) ميزانية تجيب كام جرام
+  const budget = num(/(?:معايا|معي|ميزانيتي|ميزانيه)\s*(\d+(?:\.\d+)?)/)
+    ?? num(/بمبلغ\s*(\d+(?:\.\d+)?)/);
+  if (budget !== null && sane(budget, 1e12) && gramPrice !== null && sane(gramPrice, 1e9)
+      && /(كام جرام|اجيب|يكفي|يجيب)/.test(t)) {
+    const per = gramPrice + (fab ?? 0) + (stampPerGram ?? 0);
+    const grams = budget / per;
+    return `حاضر يا حبيبي ♥️ بمبلغ ${M(budget)}، وسعر الجرام${karatText} ${M(gramPrice)}${fab ? ` ومصنعية ${M(fab)} للجرام` : ''}، يعني الجرام واقف عليك بـ${M(per)}، فالمبلغ يجيب حوالي ${F(grams)} جرام. ولو فيه دمغة أو مصاريف تانية هتقلل الوزن شوية.`;
+  }
+  // 5) تكلفة قطعة أو شبكة: وزن × (سعر جرام + مصنعية) + دمغة
+  if (weight !== null && sane(weight, 100000)) {
+    if (gramPrice !== null && sane(gramPrice, 1e9)) {
+      const fabPart = fab !== null && sane(fab, 1e9) ? weight * fab
+        : fabTotal !== null && sane(fabTotal, 1e12) ? fabTotal : 0;
+      const stampPart = stampPerGram !== null && sane(stampPerGram, 1e9) ? weight * stampPerGram
+        : stampTotal !== null && sane(stampTotal, 1e12) ? stampTotal : 0;
+      const goldPart = weight * gramPrice;
+      const total = goldPart + fabPart + stampPart;
+      const fabText = fabPart > 0
+        ? (fab !== null ? ` ومصنعية ${M(fab)} للجرام يعني ${M(fabPart)}` : ` ومصنعية إجمالية ${M(fabPart)}`)
+        : '';
+      const stampText = stampPart > 0 ? ` ودمغة ومصاريف ${M(stampPart)}` : '';
+      const bareNote = fabBare !== null && fabPerGram === null
+        ? ' حسبت المصنعية للجرام زي ما هو شائع، ولو قصدك إنها إجمالية قولي.' : '';
+      const noFabNote = fabPart === 0 && stampPart === 0
+        ? ' وده قيمة الدهب نفسه من غير مصنعية ولا دمغة.' : '';
+      return `حاضر يا حبيبي ♥️ ${weightLabel}${karatText}، بسعر جرام ${M(gramPrice)} زي ما كتبت: قيمة الدهب ${M(goldPart)}${fabText}${stampText}، والإجمالي ${M(total)}.${bareNote}${noFabNote}`;
+    }
+    if (fab !== null || fabTotal !== null || /(يبقي كام|يبقى كام|بكام|قيمت|تكلف|احسب)/.test(t)) {
+      return `حاضر يا حبيبي ♥️ قولي سعر جرام${karatText || ' الدهب'} عندك النهارده زي ما شفته، وأحسب لك ${weightLabel} بالمصنعية على طول. مثال: خاتم 5 جرام عيار 21 سعر الجرام 3500 والمصنعية 150 للجرام يبقى كام؟`;
+    }
+    if (coin) {
+      return `جنيه الدهب وزنه 8 جرام عيار 21 يا حبيبي، ونص الجنيه 4 جرام وربع الجنيه 2 جرام. ولو قلت لي سعر الجرام والمصنعية أحسب لك تكلفته على طول.`;
+    }
+    if (ounce) {
+      return `أوقية الدهب 31.1035 جرام يا حبيبي. ولو قلت لي سعر الجرام أحسب لك قيمتها على طول.`;
+    }
+    return null;
+  }
+  // 6) جنيه دهب / أوقية معلومة وزن بلا أرقام تانية
+  if (coin && /(وزنه|وزن|كام جرام|عياره|عيار ايه)/.test(t)) {
+    return `جنيه الدهب وزنه 8 جرام عيار 21 يا حبيبي، ونص الجنيه 4 جرام وربع الجنيه 2 جرام. ولو قلت لي سعر الجرام والمصنعية أحسب لك تكلفته على طول.`;
+  }
+  if (ounce && /(كام جرام|وزنها|وزن)/.test(t)) {
+    return `أوقية الدهب 31.1035 جرام يا حبيبي. ولو قلت لي سعر الجرام أحسب لك قيمتها على طول.`;
+  }
+  // 7) سعر جرام ومصنعية بلا وزن: الجرام واقف بكام
+  if (gramPrice !== null && sane(gramPrice, 1e9) && fab !== null && sane(fab, 1e9)) {
+    return `حاضر يا حبيبي ♥️ جرام${karatText || ' الدهب'} بسعر ${M(gramPrice)} ومصنعية ${M(fab)} للجرام، يعني الجرام واقف عليك بـ${M(gramPrice + fab)} قبل أي دمغة. قولي الوزن بالجرام وأحسب لك الإجمالي.`;
+  }
+  return null;
+}
+
 /* حاسبة الزكاة الفورية: زكاة المال (ربع العشر 2.5٪) مع النصاب بسعر
  * جرام الذهب الذي يكتبه المستخدم (لا سعر ذهب حي مخترع هنا)، وزكاة
  * الذهب بالجرام، وخصم الدين من الصافي، وزكاة الفطر بقيمة الفرد التي
@@ -12116,6 +12283,17 @@ async function handleChatRaw(cfg, request, parsed) {
       usage: null,
     });
   }
+  // حاسبة الذهب المصرية الفورية: بعد الزكاة وقبل الفلوس والحاسبة
+  // العامة حتى لا تُقرأ المصنعية والعيار كأرقام مجردة، وبأرقام
+  // المستخدم فقط فلا سعر حي ولا نصيحة شراء.
+  const goldReply = goldReplyText(route);
+  if (goldReply) {
+    return json(200, {
+      reply: goldReply,
+      demo: false,
+      usage: null,
+    });
+  }
   // حاسبة الصحة الفورية: مؤشر كتلة الجسم والوزن الصحي والسعرات،
   // بقصد صريح فقط حتى لا تخطف كلامًا عامًا عن الوزن أو الأكل.
   const healthReply = healthReplyText(route);
@@ -14707,4 +14885,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
