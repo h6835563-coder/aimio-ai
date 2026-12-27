@@ -2960,6 +2960,20 @@ function moneyReplyText(messages) {
   // و«4 قمصان القميص بـ450» سعرها الإجمالي لا العدد نفسه.
   const qtyTotal = qtyUnitInfo ? qtyUnitInfo.total : null;
 
+  /* رقم سياق قبل السعر بلا صياغة وحدة كان يخطف السعر لأنه أول
+   * رقم: «عندي 4 أولاد وخصم 15% على مصاريف المدرسة 10000» ←
+   * 3.4، و«من 3 سنين سعرها 500 خصم 20%» ← 2.4. العدد اللي
+   * بعده اسم عدّ (أولاد/سنين/شهور…) سياق لا سعر، والسعر هو
+   * الرقم العادي الوحيد الباقي؛ وأي رقم زائد بلا دور (توصيل
+   * مثلًا) يوقف الحساب بدل تجاهله وحساب جزئي. */
+  const isContextCount = (n) =>
+    /^\s*(?:اولاد|ولاد|عيال|اطفال|ابناء|بنات|صبيان|اخوات|اخوه|اشخاص|افراد|نفر|سنين|سنوات|سنه|شهور|شهر|ايام|يوم|ساعات|ساعه|دقايق|دقيقه|مرات|مره)(?![ء-ي])/
+      .test(t.slice(n.at + n.raw.length));
+  const solePriceCandidate = (excludeAt = -1) => {
+    const cands = plain.filter((n) => n.at !== excludeAt && !isContextCount(n));
+    return cands.length === 1 ? cands[0].v : null;
+  };
+
   // خصم أو بقشيش بمبلغ ثابت بالجنيه لا بنسبة: خصم 20 جنيه على 500.
   if (!pcts.length && plain.length >= 2 && (discountIntent || tipIntent) && !taxIntent) {
     const amtMatch = t.match(/(?:خصم|تخفيض|تنزيل|بقشيش|تيبس|اكراميه|خدمه)\s*(?:مبلغ\s*)?(\d+(?:\.\d+)?)\s*(?:جنيه|جنيها)/);
@@ -2968,7 +2982,8 @@ function moneyReplyText(messages) {
       // أرقام زائدة بلا دور مع عدد×وحدة (توصيل مثلًا): لا حساب جزئي
       if (qtyUnitInfo && plain.length !== (qtyUnitInfo.qtyNumeric ? 3 : 2)) return null;
       const amt = Number(amtMatch[1]);
-      const base = qtyTotal ?? plain.find((n) => n.v !== amt)?.v;
+      const amtAt = amtMatch.index + amtMatch[0].indexOf(amtMatch[1]);
+      const base = qtyTotal ?? solePriceCandidate(amtAt);
       if (base > 0 && amt > 0 && amt < base) {
         return discountIntent
           ? `حاضر يا حبيبي ♥️ السعر ${M(base)} وخصم ${M(amt)}، والسعر النهائي ${M(base - amt)}، وانت كده وفرت ${M(amt)}.`
@@ -2986,7 +3001,10 @@ function moneyReplyText(messages) {
   if (!pcts.length || (!plain.length && wordPrice === null)) return null;
   if (ambiguousQtyPrice) return null; // «4 قمصان بـ1800» إجمالي ولا للواحد؟ ملتبس
   if (qtyUnitInfo && plain.length !== (qtyUnitInfo.qtyNumeric ? 2 : 1)) return null;
-  let price = qtyTotal ?? (plain.length ? plain[0].v : wordPrice);
+  // بلا عدد×وحدة: السعر هو الرقم غير السياقي الوحيد، لا أول رقم
+  if (!qtyUnitInfo && plain.length >= 2 && solePriceCandidate() === null) return null;
+  let price = qtyTotal ?? (plain.length >= 2 ? solePriceCandidate()
+    : plain.length ? plain[0].v : wordPrice);
   if (qtyTotal === null && plain.length === 1) {
     const wp2 = wordPricePhrase();
     if (wp2 !== null && wp2 !== price) {
