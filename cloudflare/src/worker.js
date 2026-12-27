@@ -28,6 +28,12 @@ const POLLINATIONS_INTERVAL_MS = 45 * 1000;
 const VIDEO_JOB_TTL_MS = 7 * 24 * 60 * 60 * 1000; // نتيجة الخلفية تفضل أسبوع
 const MEDIA_JOB_STALE_MS = 90 * 1000; // مهمة خلفية بلا نبضة أطول من كده = العملية ماتت
 const MEDIA_JOB_HEARTBEAT_MS = 20 * 1000;
+// ميزانية انتظار مهمة الصورة المجدولة: الدور المجاني على IP مشترك قد
+// لا يأتي في 8 محاولات (تشخيص imagefix2: الموت عند ~6 دقائق بسقف 8).
+// ننتظر مجدولين حتى 25 دقيقة من إنشاء المهمة (استطلاع الواجهة يعيش
+// ~29 دقيقة) وبحد أمان 40 انتظارًا، بدل خطأ نهائي مبكر.
+const MEDIA_JOB_MAX_WAIT_MS = 25 * 60 * 1000;
+const MEDIA_JOB_MAX_QUEUE_WAITS = 40;
 const MEDIA_JOB_STALE_ERROR = 'المهمة وقفت في النص، اطلبها تاني وهتتعمل من جديد.';
 const IMAGE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const PAID_LAST_IDS = new Set(['meta', 'openai']);
@@ -4635,6 +4641,130 @@ function sleepReplyText(messages) {
   }
   return null;
 }
+// حاسبة فاتورة الكهرباء المصرية الفورية (تشغيل 0942): فاتورة كاملة
+// من أرقام المستخدم فقط = استهلاك كيلووات ساعة × سعر الشريحة اللي
+// كتبه + رسوم ثابتة/دمغة لو كتبها، ومقارنة استهلاكين (فرق كيلووات
+// ونسبة وفرق فلوس بنفس السعر)، وتكلفة جهاز = وات × ساعات × أيام
+// ÷ 1000 × سعر الكيلووات اللي كتبه. لا سعر شريحة رسمي حالي يُخترع
+// أبدًا: لو السعر مش مكتوب يُطلب من فاتورة المستخدم نفسه. تكمل
+// electricityReplyText (جهاز/عداد بلا رسوم ولا مقارنة ولا صيغة
+// «سعر الشريحة») وتُربط قبلها، وحراسها ترجع null لشرح عام/هوية/
+// صلاة/صورة/فيديو/سعر حي/عطل/شراء حتى لا تخطف كلامًا عامًا.
+function electricityBillReplyText(messages) {
+  const raw = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw || raw.length > 340) return null;
+  let src = westernDigits(raw).replace(/٪/g, '%');
+  src = src.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2'); // 1,5 جنيه
+  src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
+  src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
+  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.')).replace(/ـ/g, '');
+
+  const elecWord = /(كهربا|كهرباء|كيلو وات|كيلووات|كيلو واط|وات|واط|عداد|فاتوره|فاتورة|شريحه|شريحة)/.test(t);
+  if (!elecWord) return null;
+  // حراس لا-خطف: هوية/صلاة/صورة/فيديو/شرح نظري عام/عطل/شراء/حلال وحرام
+  if (/(مين اللي عملك|مين عملك|مين صنعك|انت مين|اسمك ايه|انشاك|صنعك|صلاه|مواقيت|اذان|الفجر|المغرب|صوره|صور|ارسم|فيديو|اشرح|شرح|يعني ايه|ما هو|ما هي|تاريخ الكهربا|ازاي بتتولد|كيف تتولد|فوايد|اضرار|عطلان|بيفصل|قاطع|ماس كهربا|صعقه|قطعت|انقطعت|اشتري|شراء|للبيع|حلال|حرام|زكاه|دهب|ذهب)/.test(t)) return null;
+  // «ليه الفاتورة غالية؟» شرح لا حساب، ما لم يطلب حسابًا صريحًا بأرقام
+  if (/(ليه|لماذا)/.test(t) && !/(احسب|حساب)/.test(t)) return null;
+  // نسبة من المرتب/الدخل شغل أداة المرتب
+  if (/(مرتب|راتب|دخل)/.test(t) && /(كام في الميه|نسبته|نسبتها|النسبه)/.test(t)) return null;
+
+  const num = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const sane = (v, max) => v !== null && Number.isFinite(v) && v > 0 && v <= max;
+  const F = (v) => fmtMoney(Math.round(v * 100) / 100);
+  const M = (v) => F(v) + ' جنيه';
+  const NOTE = ' والسعر ده من فاتورتك زي ما كتبته، أنا ما اخترعتش سعر شريحة رسمي.';
+
+  // سعر الكيلووات ساعة من المستخدم فقط: جنيه أو قرش (القرش = 0.01 جنيه)
+  let price = num(/(?:سعر الشريحه|سعر شريحه|الشريحه ب|شريحتي ب|سعر الكيلووات(?: ساعه)?|سعر الكيلو(?: وات)?(?: ساعه)?|الكيلو وات ساعه ب|الكيلو وات ب|الكيلووات ب|الكيلو ب|كيلو وات ساعه ب)\s*(?:ب|هو|هي|يساوي)?\s*(\d+(?:\.\d+)?)\s*(قرش|قروش)?/);
+  const priceMatch = t.match(/(?:سعر الشريحه|سعر شريحه|الشريحه ب|شريحتي ب|سعر الكيلووات(?: ساعه)?|سعر الكيلو(?: وات)?(?: ساعه)?|الكيلو وات ساعه ب|الكيلو وات ب|الكيلووات ب|الكيلو ب|كيلو وات ساعه ب)\s*(?:ب|هو|هي|يساوي)?\s*(\d+(?:\.\d+)?)\s*(قرش|قروش)?/);
+  if (priceMatch && priceMatch[2]) price = Number(priceMatch[1]) / 100;
+  if (!sane(price, 10000)) price = null;
+  // سؤال سعر شريحة حي بلا سعر مكتوب: لا خطف، يروح للمسار العام/الإنترنت
+  if (price === null && /(سعر|اسعار|شريحه|تعريفه)/.test(t) &&
+      /(النهارده|اليوم|دلوقتي|الحالي|الجديده|كام)/.test(t) &&
+      !/(استهلكت|استهلاك|احسب|حساب|قارن|مقارنه|الفرق)/.test(t)) return null;
+
+  // رسوم ثابتة/دمغة/خدمة عملاء/نظافة لو كتبها (كل واحدة مرة واحدة)
+  let fees = 0; const feeParts = [];
+  for (const [label, re] of [
+    ['رسوم ثابتة', /(?:رسوم ثابته|رسم ثابت|الرسوم|رسوم)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/],
+    ['دمغة', /(?:دمغه|الدمغه)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/],
+    ['خدمة عملاء', /(?:خدمه عملاء|خدمة عملاء)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/],
+    ['رسوم نظافة', /(?:نظافه|النظافه)\s*(?:ب|هي)?\s*(\d+(?:\.\d+)?)/],
+  ]) {
+    const v = num(re);
+    if (sane(v, 1e7) && !feeParts.some((p) => p.label === label)) {
+      // «رسوم نظافة 20» لا تُحسب مرتين كرسوم عامة ونظافة
+      if (label === 'رسوم ثابتة' && /رسوم نظافه\s*(?:ب|هي)?\s*\d/.test(t) &&
+          !/(رسوم ثابته|رسم ثابت)\s*(?:ب|هي)?\s*\d/.test(t)) continue;
+      fees += v; feeParts.push({ label, v });
+    }
+  }
+  const feesTxt = feeParts.length
+    ? ' + ' + feeParts.map((p) => `${p.label} ${M(p.v)}`).join(' + ') : '';
+
+  // استهلاكات مذكورة بالكيلووات ساعة بالترتيب
+  const kwhs = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:كيلو وات ساعه|كيلووات ساعه|كيلو وات ساعة|كيلووات|كيلو وات)(?![ء-ي])/g)]
+    .map((m) => Number(m[1])).filter((v) => v > 0 && v <= 1e7);
+  // «استهلكت 350» بلا وحدة مع فاتورة/شريحة صريحة
+  let bareKwh = null;
+  if (!kwhs.length && /(فاتوره|فاتورة|شريحه|شريحة|كهربا|كهرباء)/.test(t)) {
+    bareKwh = num(/(?:استهلكت|استهلاكي|استهلاكنا|استهلاك)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)(?!\s*(?:جنيه|قرش|وات|ساعه|يوم|%))/);
+    if (!sane(bareKwh, 1e7)) bareKwh = null;
+  }
+
+  // 1) مقارنة استهلاكين: فرق كيلووات + نسبة + فرق فلوس بنفس السعر
+  const compareIntent = /(قارن|مقارنه|مقارنة|الفرق بين|فرق الاستهلاك|الشهر ده|الشهر اللي فات|زاد|نقص|قل عن|اكتر من|أكتر من)/.test(t);
+  if (kwhs.length >= 2 && compareIntent) {
+    const [a, b] = kwhs;
+    const diff = Math.abs(a - b);
+    const pct = Math.min(a, b) > 0 ? diff / Math.min(a, b) * 100 : 0;
+    const bigger = a === b ? 'الاستهلاكين قد بعض بالظبط'
+      : `${F(Math.max(a, b))} أكبر من ${F(Math.min(a, b))} بفرق ${F(diff)} كيلووات ساعة، يعني حوالي ${F(pct)}% زيادة عن الأقل`;
+    let moneyTxt = '';
+    if (price !== null) {
+      moneyTxt = ` وبسعر الشريحة ${M(price)} للكيلووات ساعة زي ما كتبت، فاتورة ${F(a)} تبقى ${M(a * price + fees)} وفاتورة ${F(b)} تبقى ${M(b * price + fees)}${feesTxt ? ' شاملة' + feesTxt : ''}، والفرق في الفلوس ${M(diff * price)}.${NOTE}`;
+    } else {
+      moneyTxt = ' وقولي سعر الشريحة من فاتورتك وأحسب لك فرق الفلوس كمان، لأني مش هخترع سعر رسمي.';
+    }
+    return `حاضر يا حبيبي ♥️ مقارنة الاستهلاكين: ${bigger}.${moneyTxt}`;
+  }
+
+  // 2) تكلفة جهاز: وات × ساعات × أيام ÷ 1000 × سعر الكيلووات (+ رسوم لو كتبها)
+  const watts = num(/(\d+(?:\.\d+)?)\s*(?:وات|واط)(?![ء-ي])/);
+  let hours = num(/(\d+(?:\.\d+)?)\s*(?:ساعه|ساعة|ساعات)/);
+  if (hours === null && /ساعتين/.test(t)) hours = 2;
+  if (hours === null && /(نص ساعه|نصف ساعه)/.test(t)) hours = 0.5;
+  let days = num(/(\d+(?:\.\d+)?)\s*(?:يوم|ايام|أيام)/);
+  if (!sane(days, 3660)) days = null;
+  if (days === null && /(في الشهر|شهريا|الشهر كله|لمده شهر|لمدة شهر|شهر كامل)/.test(t)) days = 30;
+  if (days === null && /(في الاسبوع|في الأسبوع|اسبوعيا|لمده اسبوع|لمدة اسبوع)/.test(t)) days = 7;
+  if (sane(watts, 100000) && sane(hours, 24 * 366) && price !== null &&
+      (days !== null || /(فاتوره|فاتورة|شريحه|شريحة|تكلفه|تكلفة|هيكلف|يكلف)/.test(t))) {
+    const d = days ?? 1;
+    const kwh = watts * hours * d / 1000;
+    const cost = kwh * price + fees;
+    const period = days !== null ? `${F(hours)} ساعة في اليوم لمدة ${F(d)} يوم` : `${F(hours)} ساعة`;
+    return `حاضر يا حبيبي ♥️ جهاز ${F(watts)} وات شغال ${period} يستهلك ${F(kwh)} كيلووات ساعة (${F(watts)} × ${F(hours)} × ${F(d)} ÷ 1000)، وبسعر الكيلووات ${M(price)} زي ما كتبت تكلفته ${M(kwh * price)}${feesTxt}، والإجمالي ${M(cost)}.${NOTE} والاستهلاك الحقيقي بيختلف حسب وضع التشغيل.`;
+  }
+
+  // 3) فاتورة كاملة: استهلاك × سعر شريحة + رسوم/دمغة
+  const kwh = kwhs.length === 1 ? kwhs[0] : bareKwh;
+  if (kwh !== null && (/(فاتوره|فاتورة|شريحه|شريحة|رسوم|دمغه|احسب|حساب|كام|تكلفه|تكلفة)/.test(t) || price !== null || fees > 0)) {
+    if (price !== null) {
+      const energy = kwh * price;
+      return `حاضر يا حبيبي ♥️ فاتورة الكهرباء: استهلاك ${F(kwh)} كيلووات ساعة × سعر الشريحة ${M(price)} اللي كتبته = ${M(energy)}${feesTxt}، والإجمالي ${M(energy + fees)}.${NOTE}`;
+    }
+    return `حاضر يا حبيبي ♥️ استهلاكك ${F(kwh)} كيلووات ساعة${feesTxt ? '، والرسوم اللي كتبتها' + feesTxt : ''}. قولي سعر الشريحة من فاتورتك كام للكيلووات ساعة وأحسب لك الإجمالي على طول، لأني مش هخترع سعر شريحة رسمي من عندي. مثال: استهلاكي 350 كيلووات ساعة وسعر الشريحة 1.5 جنيه ورسوم ثابتة 20 جنيه فاتورتي كام؟`;
+  }
+
+  // 4) قصد فاتورة صريح وبيانات ناقصة: يطلبها بدل ما يخترع
+  if (/(فاتوره الكهربا|فاتورة الكهربا|فاتوره كهربا|احسب فاتوره|حساب فاتوره)/.test(t) &&
+      /(احسب|حساب|كام|عايز اعرف)/.test(t)) {
+    return 'حاضر يا حبيبي ♥️ قولي استهلاكك كام كيلووات ساعة وسعر الشريحة من فاتورتك كام، وأي رسوم ثابتة أو دمغة مكتوبة فيها، وأحسب لك الإجمالي على طول. مثال: استهلاكي 350 كيلووات ساعة وسعر الشريحة 1.5 جنيه ورسوم ثابتة 20 جنيه ودمغة 5 جنيه فاتورتي كام؟';
+  }
+  return null;
+}
 // حاسبة استهلاك الكهرباء الفورية: قدرة الجهاز بالوات × ساعات التشغيل
 // والأيام = كيلو وات ساعة، وتكلفة بسعر كيلو وات يكتبه المستخدم (لا سعر
 // شريحة حي مخترع)، وفرق قراءتي عداد، وقدرة من فولت × أمبير.
@@ -4655,7 +4785,7 @@ function electricityReplyText(messages) {
   // سعر شريحة حي أو صورة أو شراء جهاز أو عطل: ليس حسابًا
   if (/(سعر|اسعار|أسعار|شريحه|شريحة|تعريفه|تعريفة)/.test(t) &&
       /(النهارده|اليوم|دلوقتي|الحالي|الجديده|الجديدة|كام)/.test(t) &&
-      !/(سعر الكيلو(?: وات)?(?: ساعه)?|الكيلو ب|الكيلو وات ب|كيلو وات ساعه ب)\s*\d/.test(t)) return null;
+      !/(سعر الكيلووات(?: ساعه)?|سعر الكيلو(?: وات)?(?: ساعه)?|الكيلو ب|الكيلو وات ب|كيلو وات ساعه ب)\s*\d/.test(t)) return null;
   if (/(صوره|صورة|ارسم|اعمل صوره|اشتري|شراء|للبيع|عطلان|بيفصل|قاطع|ماس كهربا|صعقه|صعقة)/.test(t)) return null;
   // سؤال «ليه» عام عن الفاتورة/الغلاء: شرح لا حساب، ما لم يطلب حسابًا صريحًا
   if (/(ليه|لماذا)/.test(t) && !/(احسب|حساب)/.test(t)) return null;
@@ -4667,7 +4797,7 @@ function electricityReplyText(messages) {
     : /درهم/.test(t) ? ' درهم' : /دينار/.test(t) ? ' دينار' : ' جنيه';
 
   // سعر الكيلو وات ساعة من المستخدم فقط
-  const price = num(/(?:سعر الكيلو(?: وات)?(?: ساعه)?|الكيلو وات ساعه ب|الكيلو وات ب|الكيلووات ب|الكيلو ب)\s*(\d+(?:\.\d+)?)/);
+  const price = num(/(?:سعر الكيلووات(?: ساعه)?|سعر الكيلو(?: وات)?(?: ساعه)?|الكيلو وات ساعه ب|الكيلو وات ب|الكيلووات ب|الكيلو ب)\s*(\d+(?:\.\d+)?)/);
   const priceTxt = (kwh) => sane(price, 10000)
     ? `، وتكلفتها حوالي ${F(kwh * price)}${cur} بسعر الكيلو وات ${F(price)}${cur} اللي كتبته، من غير رسوم أو شرايح تانية`
     : '، وقولي سعر الكيلو وات عندك كام وأحسب لك التكلفة بالفلوس، لأني مش هخترع سعر شريحة من عندي';
@@ -10922,8 +11052,24 @@ async function pacerReserve(cfg, name, maxWaitMs) {
      RETURNING last_start`)
     .bind(name, now, now).first();
   const startAt = reserved ? reserved.last_start : now;
-  if (startAt > now) await sleep(Math.min(startAt - now, maxWaitMs + intervalMs));
+  if (startAt > now) {
+    // سباق حجز دفع البداية أبعد من المسموح: في سياق مهمة (maxWaitMs=0)
+    // كان ده نومًا حتى 45 ثانية داخل waitUntil. نرجع queue_full ليُجدول.
+    if (startAt - now > maxWaitMs) {
+      throw Object.assign(new Error('queue_full'),
+        { status: 429, code: 'queue_full', retryAfterSec: Math.ceil((startAt - now) / 1000) });
+    }
+    await sleep(startAt - now);
+  }
   return { startAt };
+}
+async function pacerBlockedUntil(cfg, name) {
+  if (!cfg.db) return 0;
+  try {
+    const row = await cfg.db.prepare(
+      'SELECT blocked_until FROM pacer WHERE name = ?').bind(name).first();
+    return row ? Number(row.blocked_until) || 0 : 0;
+  } catch { return 0; }
 }
 async function pacerBlock(cfg, name, sec) {
   if (!cfg.db || !Number.isFinite(sec) || sec <= 0) return;
@@ -12340,6 +12486,17 @@ async function handleChatRaw(cfg, request, parsed) {
       usage: null,
     });
   }
+  // حاسبة فاتورة الكهرباء المصرية الفورية: استهلاك × سعر شريحة
+  // المستخدم + رسوم/دمغة، ومقارنة استهلاكين، قبل حاسبة الاستهلاك
+  // العامة حتى لا تضيع الرسوم والمقارنة، وبلا سعر رسمي مخترع.
+  const electricityBillReply = electricityBillReplyText(route);
+  if (electricityBillReply) {
+    return json(200, {
+      reply: electricityBillReply,
+      demo: false,
+      usage: null,
+    });
+  }
   // حاسبة استهلاك الكهرباء الفورية: وات وساعات وعداد،
   // بقصد صريح فقط وبسعر كيلو وات من المستخدم حتى لا تُخترع شرايح حية.
   const electricityReply = electricityReplyText(route);
@@ -13439,6 +13596,42 @@ async function handleImage(cfg, request) {
   // وبرومبت أشد، ولا نعرض الصورة الغلط. لو التحقق غير متاح نرجع
   // verified=false فتعرضها الواجهة بلا ادعاء ثقة.
   let lastError = null;
+  // أي مزود قال «استنى دورك» (402/429) في أي مرحلة، لا آخر خطأ فقط:
+  // تشخيص imagefix2: فشل مزود لاحق (401/403 دائم) كان يخفي 402 المسار
+  // المجاني فلا تُجدول المهمة أصلًا وتموت بعد نوم داخل waitUntil.
+  let queueError = null;
+  const noteQueue = (e) => {
+    if (!e || (e.status !== 402 && e.status !== 429)) return;
+    const sec = Number(e.retryAfterSec) > 0 ? Number(e.retryAfterSec) : 45;
+    if (!queueError || sec < queueError.retryAfterSec) {
+      queueError = { status: e.status, retryAfterSec: sec };
+    }
+  };
+  // مزود يفشل دائمًا لا يُعاد ضربه كل دورة انتظار: حجب في D1 (pacer)
+  // يختصر الدورة من دقائق (مهلات متكررة) لثوانٍ، ويحفظ دور المجاني.
+  const runAttempt = async (attempt, prompt, seed) => {
+    if (ctx.byok || attempt.id === 'pollinations-classic' || !cfg.db) {
+      return attempt.run(prompt, seed);
+    }
+    const name = 'img-' + attempt.id;
+    const blockedUntil = await pacerBlockedUntil(cfg, name);
+    if (blockedUntil > Date.now()) {
+      throw Object.assign(new Error('provider_cooling'),
+        { status: 429, code: 'provider_cooling',
+          retryAfterSec: Math.ceil((blockedUntil - Date.now()) / 1000) });
+    }
+    try {
+      return await attempt.run(prompt, seed);
+    } catch (e) {
+      const st = e && e.status;
+      if (st === 401) await pacerBlock(cfg, name, 300);
+      else if (st === 403) await pacerBlock(cfg, name, 120);
+      else if (st === 402 || st === 429) {
+        await pacerBlock(cfg, name, Math.min(Math.max(Number(e.retryAfterSec) || 60, 30), 300));
+      } else if (!st || st >= 500) await pacerBlock(cfg, name, 60);
+      throw e;
+    }
+  };
   let unverified = null;
   let generation = 0;
   // سباق متوازٍ: المسارات بالتوازي وأول نجاح يكسب، بدل تجربتها ورا بعض
@@ -13450,7 +13643,7 @@ async function handleImage(cfg, request) {
   if (!ctx.byok && !ctx.imageDataUrl && raceRuns.length > 1) {
     try {
       const won = await Promise.any(raceRuns.map(async (attempt) => {
-        const image = await attempt.run(englishPrompt, Math.floor(Math.random() * 10001000000));
+        const image = await runAttempt(attempt, englishPrompt, Math.floor(Math.random() * 10001000000));
         return { image, attempt };
       }));
       generation += 1;
@@ -13465,6 +13658,8 @@ async function handleImage(cfg, request) {
       lastError = Object.assign(new Error('image_content_mismatch'), { status: 502 });
     } catch (e) {
       lastError = (e && e.errors && e.errors[0]) || e;
+      if (e && Array.isArray(e.errors)) e.errors.forEach(noteQueue);
+      else noteQueue(e);
     }
     // فشل السباق مش نهاية: نكمل جولات متسلسلة بإعادة محاولة وانتظار
     // دور المسار المجاني، بدل رسالة تعذّر فورية.
@@ -13480,7 +13675,7 @@ async function handleImage(cfg, request) {
       const prompt = round === 0 ? englishPrompt
         : englishPrompt + ' Retry: the exact requested main subject must dominate the center of the image; do not substitute any other subject.';
       try {
-        const image = await attempt.run(prompt, seed);
+        const image = await runAttempt(attempt, prompt, seed);
         generation += 1;
         const verdict = await verifyGeneratedImage(cfg, image, ctx.prompt, englishPrompt, apiKey);
         if (verdict && !verdict.match) {
@@ -13503,6 +13698,7 @@ async function handleImage(cfg, request) {
       } catch (e) {
         console.error(`[image] provider ${attempt.id} failed: HTTP ${e.status || 'network'}`);
         lastError = e;
+        noteQueue(e);
         const retryable = e.status === 402 || e.status === 429 || e.status >= 500 || !e.status;
         if (!retryable && !ctx.byok) continue;
         if (ctx.byok) break outer;
@@ -13521,11 +13717,11 @@ async function handleImage(cfg, request) {
   await quota.refund();
   // انتظار دور المسار المجاني داخل مهمة خلفية: نتيجة مجدولة لا خطأ
   // نهائي؛ runMediaJob يحفظ موعد المحاولة التالية في D1.
-  if (ctx.mediaJobId && lastError && (lastError.status === 402 || lastError.status === 429)) {
+  if (ctx.mediaJobId && queueError) {
     return json(502, {
       error: 'تعذّر إنشاء الصورة دلوقتي. حاول تاني.',
       queueWait: true,
-      retryAfterSec: Math.min(Math.max(Number(lastError.retryAfterSec) || 45, 5), 90),
+      retryAfterSec: Math.min(Math.max(Number(queueError.retryAfterSec) || 45, 5), 90),
       usage: await usageNow(),
     });
   }
@@ -14502,9 +14698,10 @@ async function reconcileStaleMediaJob(cfg,job,now=Date.now(),execCtx=null,reques
   try{
     // إحياء حقيقي: مهمة ميتة غير BYOK تُعاد جدولتها مرتين كحد أقصى
     // وتُنفذ فورًا عند الاستطلاع؛ بلا وعد بلا مهمة حية.
-    if(!job.byok && Number(job.retry_count||0)<2){
+    if(!job.byok && Number(job.retry_count||0)<2 &&
+        (!job.created_at || now-Number(job.created_at)<MEDIA_JOB_MAX_WAIT_MS)){
       const revived=await cfg.db.prepare(
-        "UPDATE media_jobs SET status='queued_retry', error=NULL, retry_count=COALESCE(retry_count,0)+1, updated_at=? WHERE id=? AND status IN ('queued','running','queued_retry') AND updated_at<?")
+        "UPDATE media_jobs SET status='queued_retry', error=NULL, next_attempt_at=NULL, retry_count=COALESCE(retry_count,0)+1, updated_at=? WHERE id=? AND status IN ('queued','running','queued_retry') AND updated_at<?")
         .bind(now,job.id,now-MEDIA_JOB_STALE_MS).run();
       const rc=revived&&revived.meta?revived.meta.changes:null;
       if(rc==null||rc>0){
@@ -14548,9 +14745,53 @@ async function runMediaJob(cfg, jobId, kind, request){
     ? String(cfg.env.MEDIA_RETRY_DELAYS_MS).split(',').map(Number).filter(n=>Number.isFinite(n)&&n>=0)
     : [20000,45000];
   const retryable=(status)=>!status||status===402||status===429||status>=500;
+  // جدولة المحاولة التالية في D1 بدل أي نوم داخل waitUntil، ضمن
+  // ميزانية زمنية من إنشاء المهمة لا سقف 8 انتظارات (كان يقتل
+  // المهمة عند ~6 دقائق قبل ما الدور ييجي على IP مشترك).
+  const scheduleRetry=async(waitMs)=>{
+    let waits=0, createdAt=0;
+    try{const row=await cfg.db.prepare('SELECT queue_waits, created_at FROM media_jobs WHERE id=?').bind(jobId).first();
+      waits=Number(row&&row.queue_waits)||0; createdAt=Number(row&&row.created_at)||0;}catch{}
+    const now=Date.now();
+    if(waits>=MEDIA_JOB_MAX_QUEUE_WAITS) return false;
+    if(createdAt && now+waitMs>createdAt+MEDIA_JOB_MAX_WAIT_MS) return false;
+    try{await cfg.db.prepare("UPDATE media_jobs SET status='queued_retry', error=NULL, queue_waits=COALESCE(queue_waits,0)+1, next_attempt_at=?, updated_at=? WHERE id=?")
+      .bind(now+waitMs,now,jobId).run();}catch{return false;}
+    return true;
+  };
   try{
     await upd('running');
     let lastError='تعذّر إنشاء الوسائط دلوقتي.';
+    if(kind==='image'){
+      // محاولة واحدة لكل تشغيل: الاستطلاع يعيد التشغيل عند الموعد.
+      // اهتزاز عشوائي صغير يفك تزامننا مع باقي منتظري الدور المشترك.
+      const req=request.clone();
+      mediaJobByRequest.set(req,jobId);
+      const res=await handleImage(cfg,req);
+      const data=await res.json().catch(()=>null);
+      if(res.ok&&data&&data.image&&data.image.dataUrl){
+        const m=data.image.dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
+        await storeBlob(cfg,'med:'+jobId,m?m[2]:data.image.dataUrl);
+        await upd('done',{mime:data.image.mimeType||(m&&m[1]),verified:data.verified});
+        return;
+      }
+      lastError=(data&&data.error)||'تعذّر إنشاء الصورة دلوقتي.';
+      const jitter=Math.floor(Math.random()*8000);
+      if(data&&data.queueWait){
+        const waitMs=Math.min(Math.max(Number(data.retryAfterSec)||45,5),90)*1000+2000+jitter;
+        if(await scheduleRetry(waitMs)) return;
+      }else if(retryable(res.status)){
+        // فشل مزود عابر/محتوى غير مطابق: جدولة بتراجع متدرج، لا نوم
+        // 20+45 داخل waitUntil (كان يعرّض المهمة لقتل الخلفية ثم
+        // إحياءات stale محدودة ثم خطأ نهائي).
+        let waits=0;
+        try{const row=await cfg.db.prepare('SELECT queue_waits FROM media_jobs WHERE id=?').bind(jobId).first();waits=Number(row&&row.queue_waits)||0;}catch{}
+        const waitMs=(45+Math.min(waits*15,45))*1000+jitter;
+        if(await scheduleRetry(waitMs)) return;
+      }
+      await upd('error',{error:lastError});
+      return;
+    }
     for(let attempt=0;attempt<=delays.length;attempt++){
       if(attempt>0){
         await upd('queued_retry');
@@ -14559,33 +14800,6 @@ async function runMediaJob(cfg, jobId, kind, request){
       }
       const req=request.clone();
       mediaJobByRequest.set(req,jobId);
-      if(kind==='image'){
-        const res=await handleImage(cfg,req);
-        const data=await res.json().catch(()=>null);
-        if(res.ok&&data&&data.image&&data.image.dataUrl){
-          const m=data.image.dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
-          await storeBlob(cfg,'med:'+jobId,m?m[2]:data.image.dataUrl);
-          await upd('done',{mime:data.image.mimeType||(m&&m[1]),verified:data.verified});
-          return;
-        }
-        lastError=(data&&data.error)||'تعذّر إنشاء الصورة دلوقتي.';
-        if(data&&data.queueWait){
-          // انتظار الدور يُجدول في D1 بدل النوم داخل waitUntil
-          // (النوم الطويل كان يقتل المهمة قبل اكتمالها). الاستطلاع
-          // من الواجهة يعيد تشغيلها عند حلول الموعد، حتى 8 مرات.
-          let waits=0;
-          try{const row=await cfg.db.prepare('SELECT queue_waits FROM media_jobs WHERE id=?').bind(jobId).first();waits=Number(row&&row.queue_waits)||0;}catch{}
-          if(waits<8){
-            const waitMs=Math.min(Math.max(Number(data.retryAfterSec)||45,5),90)*1000+2000;
-            try{await cfg.db.prepare("UPDATE media_jobs SET status='queued_retry', error=NULL, queue_waits=COALESCE(queue_waits,0)+1, next_attempt_at=?, updated_at=? WHERE id=?")
-              .bind(Date.now()+waitMs,Date.now(),jobId).run();}catch{}
-            return;
-          }
-          break;
-        }
-        if(!retryable(res.status))break;
-        continue;
-      }
       const res=await handleVideo(cfg,req);
       const data=await res.json().catch(()=>null);
       if(!data||!data.jobId){
@@ -14609,7 +14823,6 @@ async function runMediaJob(cfg, jobId, kind, request){
         await new Promise(r=>setTimeout(r,i<10?2000:5000));
       }
       lastError=videoError||'الفيديو خد وقت طويل أوي.';
-      // خطأ وصف/محتوى لا يُعاد؛ الاستنفاد/العطل يُعاد بمهلة.
       if(videoError&&/وصف|محتوى|مفتاحك/.test(videoError))break;
     }
     await upd('error',{error:lastError});
@@ -14691,7 +14904,7 @@ async function handleMediaJobsList(cfg,request,url,execCtx){
   if(!user&&!ids.length)return json(200,{jobs:[]});
   const idClause=ids.length?` OR (user_id IS NULL AND id IN (${ids.map(()=>'?').join(',')}))`:'';
   const binds=[Date.now()-VIDEO_JOB_TTL_MS,user?user.id:'',user?user.id:'',...ids,chatId,chatId];
-  const rows=await cfg.db.prepare(`SELECT id,user_id,kind,chat_id,prompt,status,error,created_at,updated_at,guest_ip,quota_date,quota_reserved,video_job_id
+  const rows=await cfg.db.prepare(`SELECT id,user_id,kind,chat_id,prompt,status,error,created_at,updated_at,guest_ip,quota_date,quota_reserved,video_job_id,retry_count,byok,next_attempt_at,queue_waits
     FROM media_jobs WHERE created_at>? AND ((?<>'' AND user_id=?)${idClause}) AND (?='' OR chat_id=?)
     ORDER BY created_at DESC LIMIT 20`).bind(...binds).all();
   const now=Date.now();
@@ -14885,4 +15098,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, electricityBillReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, handleMediaJobStatus, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, MEDIA_JOB_MAX_WAIT_MS, MEDIA_JOB_MAX_QUEUE_WAITS, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
