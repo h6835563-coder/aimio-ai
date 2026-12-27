@@ -11913,7 +11913,7 @@ const MEDIA_SUBJECTS = [
   [/سيارة|عربية/, 'a car'], [/طائرة|طيارة/, 'an airplane'],
   [/قطار/, 'a train'], [/سفينة|مركب/, 'a ship'], [/ورد|زهرة|زهور/, 'flowers'],
   [/شجرة/, 'a tree'], [/قهوة/, 'coffee'], [/رجل|شاب/, 'a man'],
-  [/امرأة|ست\b|سيدة/, 'a woman'], [/فتاة|بنت/, 'a girl'], [/ولد|طفل/, 'a boy'],
+  [/امرأة|ست\b|سيدة/, 'a woman'], [/فتاة|بنت/, 'an adult young woman in her late twenties, modest elegant clothing'], [/ولد|طفل/, 'a boy'],
   [/طفلة/, 'a little girl'], [/رائد فضاء/, 'an astronaut'],
   [/كوكب/, 'a planet'], [/فضاء/, 'outer space'], [/مطر/, 'rain'],
   [/ثلج|تلج/, 'snow'], [/حديقة/, 'a garden'], [/سوق/, 'a market'],
@@ -12030,7 +12030,7 @@ function enrichImagePrompt(english, options) {
       out+=', clean flat graphic design, bold simple shapes, crisp vector edges, balanced composition, no photograph, no skin texture';
     } else {
       const person=hasRequestedPerson(out);
-      out+=person?', ultra photorealistic, shot on a full-frame camera, 85mm lens, natural skin texture with visible pores, realistic anatomy and hands, cinematic natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look':', ultra photorealistic detailed photograph, shot on a full-frame camera, natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look';
+      out+=person?', adult person, modest elegant clothing, ultra photorealistic, shot on a full-frame camera, 85mm lens, natural skin texture with visible pores, realistic anatomy and hands, cinematic natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no anime, no illustration, no CGI look':', ultra photorealistic detailed photograph, shot on a full-frame camera, natural lighting, sharp focus, ultra detailed, 8k quality, no cartoon, no illustration, no CGI look';
     }
   }
   if(st==='anime')out+=', high quality Japanese anime, clean line art, vibrant cel shading, detailed background, studio quality';
@@ -12212,23 +12212,35 @@ async function verifyGeneratedImage(cfg, image, original, englishPrompt, apiKey)
 
 /* صورة المسار المجاني المحدود: حتى 768×768 بشعار صغير، بإيقاع 45 ثانية.
  * بذرة عشوائية جديدة كل محاولة حتى لا ترجع نتيجة مخزنة لطلب سابق. */
-async function pollinationsClassicImage(cfg, prompt, seed, options, maxWaitMs = 4000) {
-  await pacerReserve(cfg, 'classic-image', maxWaitMs);
-  const useSeed = Number.isFinite(seed) ? seed : Math.floor(Math.random() * 10001000000);
-  const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
-    `?width=${aspectDims(options, 768)[0]}&height=${aspectDims(options, 768)[1]}&seed=${useSeed}&safe=true&model=turbo`;
-  try {
-    const { buffer, mimeType } = await fetchProviderBinary(url, {}, 30000, 8 * 1024 * 1024);
-    if (!mimeType.startsWith('image/')) {
-      throw Object.assign(new Error('provider_no_image'), { status: 502 });
-    }
-    return { mimeType, data: bytesToBase64(buffer) };
-  } catch (e) {
-    if (e.status === 402 || e.status === 429) {
+function classicImageRetryDelayMs(e) {
+  const sec = e && Number.isFinite(e.retryAfterSec) && e.retryAfterSec > 0
+    ? e.retryAfterSec : 45;
+  return Math.min(sec, 55) * 1000 + 2000;
+}
+async function pollinationsClassicImage(cfg, prompt, seed, options, maxWaitMs = 55000) {
+  // حد المسار المجاني صورة كل 45 ثانية لكل شبكة، وIP الخادم مشترك:
+  // 402 هنا معناها «استنى دورك» مش فشل نهائي. ننتظر المدة المطلوبة
+  // ونعيد المحاولة بدل رسالة تعذّر (اختبار أحمد 2026-12-27).
+  let lastError = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await pacerReserve(cfg, 'classic-image', maxWaitMs);
+    const useSeed = (Number.isFinite(seed) ? seed : Math.floor(Math.random() * 10001000000)) + attempt;
+    const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
+      `?width=${aspectDims(options, 768)[0]}&height=${aspectDims(options, 768)[1]}&seed=${useSeed}&safe=true&model=turbo`;
+    try {
+      const { buffer, mimeType } = await fetchProviderBinary(url, {}, 60000, 8 * 1024 * 1024);
+      if (!mimeType.startsWith('image/')) {
+        throw Object.assign(new Error('provider_no_image'), { status: 502 });
+      }
+      return { mimeType, data: bytesToBase64(buffer) };
+    } catch (e) {
+      lastError = e;
+      if (e.status !== 402 && e.status !== 429) throw e;
       await pacerBlock(cfg, 'classic-image', e.retryAfterSec || 45);
+      if (attempt < 3) await sleep(classicImageRetryDelayMs(e));
     }
-    throw e;
   }
+  throw lastError;
 }
 async function pollinationsGenImage(cfg, prompt, seed, options) {
   const params = new URLSearchParams({
@@ -12378,10 +12390,8 @@ async function handleImage(cfg, request) {
     } catch (e) {
       lastError = (e && e.errors && e.errors[0]) || e;
     }
-    if (lastError && lastError.message !== 'image_content_mismatch') {
-      await quota.refund();
-      return mediaProviderError(lastError, 'image', ctx.byok, await usageNow());
-    }
+    // فشل السباق مش نهاية: نكمل جولات متسلسلة بإعادة محاولة وانتظار
+    // دور المسار المجاني، بدل رسالة تعذّر فورية.
   }
   outer:
   for (let round = 0; round < 2; round++) {
@@ -12391,7 +12401,7 @@ async function handleImage(cfg, request) {
       const prompt = round === 0 ? englishPrompt
         : englishPrompt + ' Retry: the exact requested main subject must dominate the center of the image; do not substitute any other subject.';
       try {
-        const image = await attempt.run(prompt, seed, generation > 0 ? 50000 : 4000);
+        const image = await attempt.run(prompt, seed, 55000);
         generation += 1;
         const verdict = await verifyGeneratedImage(cfg, image, ctx.prompt, englishPrompt, apiKey);
         if (verdict && !verdict.match) {
@@ -13446,7 +13456,7 @@ async function runMediaJob(cfg, jobId, kind, request){
     .bind(Date.now(),jobId).run().catch(()=>{});},MEDIA_JOB_HEARTBEAT_MS);
   const delays=(cfg.env&&cfg.env.MEDIA_RETRY_DELAYS_MS)
     ? String(cfg.env.MEDIA_RETRY_DELAYS_MS).split(',').map(Number).filter(n=>Number.isFinite(n)&&n>=0)
-    : [5000,15000];
+    : [20000,45000];
   const retryable=(status)=>!status||status===402||status===429||status>=500;
   try{
     await upd('running');
@@ -13755,4 +13765,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
