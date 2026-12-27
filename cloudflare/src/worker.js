@@ -2731,6 +2731,7 @@ function moneyReplyText(messages) {
    * الخطف، وفواتير المرافق (كهربا/مية/غاز/نت) ليست تقسيم أكل. */
   const implicitPeopleM = t.match(/(?:احنا|عددنا)\s*(\d+)/);
   const implicitSplit = /(فاتوره|حساب)/.test(t)
+    && !taxIntent && !discountIntent
     && !/(كهربا|كهرباء|الميه|الماء|الغاز|النت|الانترنت|التليفون)/.test(t)
     && (implicitPeopleM !== null || wordPeople() !== null)
     && (plain.length === (wordPeople() !== null && !implicitPeopleM ? 1 : 2)
@@ -2779,7 +2780,49 @@ function moneyReplyText(messages) {
     const guests = guestMatch ? Number(guestMatch[1])
       : /(واحد\s*(?:معزوم|مش هيدفع|مش دافع)|معزوم)/.test(t)
         && (groupMatch || splitPeopleWord !== null) ? 1 : 0;
+    const peopleRaw = people;
     if (guests > 0 && guests < people) people -= guests;
+    /* ضريبة/خصم مع تقسيم صريح: النسبة تتحسب على الفاتورة الأول
+     * وبعدين الإجمالي يتقسم («فاتورة 1000 ضريبة 14% وقسمها على
+     * 5» كانت 200 متجاهلة الضريبة، وبلا طلب تقسيم صريح لا يدخل
+     * التقسيم الضمني أصلًا فيروح لفرع الضريبة/الخصم). كل نسبة
+     * لازم مسماة قبلها (خصم/ضريبة/بقشيش) وبالترتيب المذكور،
+     * وإلا null بدل حساب جزئي؛ خصم مبلغ ثابت و«شامل الضريبة»
+     * العكسي ورقم زائد بلا دور لا تُحسب هنا. */
+    if (taxIntent || discountIntent) {
+      if (!pcts.length || /(شامل الضريبه|شامل ضريبه|بعد الضريبه|شامل الخصم|بعد الخصم|بعد خصم)/.test(t)) return null;
+      const labelledSplit = pcts.map((p) => {
+        const before = t.slice(Math.max(0, p.at - 30), p.at);
+        const label = /(خصم|تخفيض|تنزيل)(?![\s\S]*(?:ضريبه|قيمه مضافه|خدمه|بقشيش))/.test(before) ? 'خصم'
+          : /(ضريبه|قيمه مضافه|vat)(?![\s\S]*(?:خصم|خدمه|بقشيش))/.test(before) ? 'ضريبة'
+          : /(خدمه|بقشيش|تيبس|اكراميه)/.test(before) ? 'بقشيش' : null;
+        return { ...p, label };
+      });
+      const fixedTipM = tipIntent && !labelledSplit.some((p) => p.label === 'بقشيش')
+        ? t.match(/(?:بقشيش|تيبس|اكراميه|خدمه)\s*(\d+(?:\.\d+)?)\s*(?:جنيه|جنيها)/) : null;
+      const fixedTip = fixedTipM ? Number(fixedTipM[1]) : 0;
+      const extraPlain = totalMatch && plain.some((n) => n.v !== total
+        && n.v !== peopleRaw && n.v !== guests && n.v !== fixedTip);
+      if (!(total > 0) || !Number.isInteger(people) || people < 1 || people > 1000
+        || labelledSplit.some((p) => !p.label || p.v < 0 || p.v > 200
+          || (p.label === 'خصم' && p.v > 100))
+        || (taxIntent && !labelledSplit.some((p) => p.label === 'ضريبة'))
+        || (discountIntent && !labelledSplit.some((p) => p.label === 'خصم'))
+        || extraPlain) return null;
+      let running = total;
+      const steps = labelledSplit.map((p) => {
+        const delta = running * p.v / 100;
+        running += p.label === 'خصم' ? -delta : delta;
+        return p.label === 'خصم' ? `خصم ${P(p.v)} ينقص ${M(delta)}`
+          : `${p.label} ${P(p.v)} يعني ${M(delta)}`;
+      });
+      if (fixedTip > 0) { running += fixedTip; steps.push(`بقشيش ${M(fixedTip)}`); }
+      const afterWord = labelledSplit.length === 1 && labelledSplit[0].label === 'ضريبة'
+        ? 'بعد الضريبة'
+        : labelledSplit.length === 1 && labelledSplit[0].label === 'خصم'
+          ? 'بعد الخصم' : 'النهائي';
+      return `حاضر يا حبيبي ♥️ الفاتورة ${M(total)} و${steps.join(' وبعدين ')}، الإجمالي ${afterWord} ${M(running)}، وكل واحد من ${fmtMoney(people)} يدفع ${M(running / people)}.`;
+    }
     if (total > 0 && Number.isInteger(people) && people >= 1 && people <= 1000) {
       const tipPct = tipIntent && pcts.length ? pcts[0].v : 0;
       const tipFixedMatch = tipIntent && !pcts.length
