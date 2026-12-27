@@ -6013,12 +6013,53 @@ function salaryReplyText(messages) {
 
   // زيادة مرتب بنسبة: مرتبي 8000 وجاتلي زيادة 15٪، وزود مرتبي
   // 8000 بنسبة 15٪ كذلك (كانت تفصيل مرتب يتجاهل الزيادة).
-  if (salary && salary > 0 && /(زياده|زاد|علاوه|زود|زد)/.test(t)
-      && !/(مصروف|مصاريف|ايجار|قسط|فاتوره)/.test(t)) {
-    const pct = num(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/);
-    if (pct !== null && pct >= 0 && pct <= 500) {
-      const add = salary * pct / 100;
-      return `حاضر، مرتبك ${M(salary)} وزيادة ${F(pct)}٪ يعني زيادة ${M(add)}، ومرتبك الجديد يبقى ${M(salary + add)} كل شهر، يعني حوالي ${M((salary + add) * 12)} في السنة.`;
+  if (salary && salary > 0 && /(زياده|زاد|علاوه|زود|زد)/.test(t)) {
+    const allPcts = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/g)];
+    if (allPcts.length) {
+      // نسبة بدور آخر (مصاريف/تحويش/نقص/ضريبة/غياب) مع الزيادة:
+      // لا حساب جزئي يتجاهلها، للعام بدل تجاهلها.
+      if (/(مصروف|مصاريف|ايجار|قسط|فاتوره|احوش|تحويش|ادخر|ادخار|نقص|قلل|خفض|ضريبه|غبت|غياب)/.test(t)) return null;
+      if (/(خصم|استقطاع)/.test(t)) {
+        // زيادة + خصم («زاد 10% وبعدين اتخصم تأمينات 11%») كانت
+        // ترد الزيادة وحدها وتسقط الخصم. النسبتان بدوريهما من
+        // الكلمة قبل كل نسبة، وتتطبقان بترتيب ذكرهما؛ أي غموض
+        // (نسبة ثالثة، دوران قبل نسبة، نسبة بلا دور) = null.
+        if (allPcts.length !== 2) return null;
+        const steps = [];
+        let prevEnd = 0;
+        for (const m of allPcts) {
+          const seg = t.slice(prevEnd, m.index);
+          prevEnd = m.index + m[0].length;
+          const isRaise = /(زياده|زاد|علاوه|زود|زد)/.test(seg);
+          const isCut = /(خصم|استقطاع)/.test(seg);
+          if (isRaise === isCut) return null;
+          steps.push({ raise: isRaise, pct: Number(m[1]) });
+        }
+        if (steps[0].raise === steps[1].raise) return null;
+        let cur = salary;
+        const parts = [];
+        for (const s of steps) {
+          if (s.raise) {
+            if (!(s.pct >= 0 && s.pct <= 500)) return null;
+            const add = cur * s.pct / 100;
+            cur += add;
+            parts.push(`زيادة ${F(s.pct)}٪ يعني زيادة ${M(add)} يبقى ${M(cur)}`);
+          } else {
+            if (!(s.pct >= 0 && s.pct <= 100)) return null;
+            const cut = cur * s.pct / 100;
+            cur -= cut;
+            parts.push(`خصم ${F(s.pct)}٪ يعني يتخصم ${M(cut)} يبقى ${M(cur)}`);
+          }
+        }
+        return `حاضر، مرتبك ${M(salary)} و${parts[0]}، وبعدين ${parts[1]}، والصافي اللي يقبض يبقى ${M(cur)}. الحساب ده على النسب اللي انت قلتها بالظبط، فراجع مفردات مرتبك لو فيه خصومات تانية.`;
+      }
+      // أكتر من نسبة بلا خصم (زيادتان مثلًا): لا تجاهل للثانية.
+      if (allPcts.length > 1) return null;
+      const pct = Number(allPcts[0][1]);
+      if (pct >= 0 && pct <= 500) {
+        const add = salary * pct / 100;
+        return `حاضر، مرتبك ${M(salary)} وزيادة ${F(pct)}٪ يعني زيادة ${M(add)}، ومرتبك الجديد يبقى ${M(salary + add)} كل شهر، يعني حوالي ${M((salary + add) * 12)} في السنة.`;
+      }
     }
     if (/(زياده|زاد|علاوه)/.test(t)) return null;
   }
