@@ -8107,6 +8107,292 @@ function workRateReplyText(messages) {
   return null;
 }
 
+// حاسبة المتتابعات الحسابية والهندسية الفورية: قصد صريح فقط (متتالية/
+// متتابعة/متسلسلة/نمط عددي/أوساط)، فلا تخطف إحصاء قائمة أرقام ولا
+// شرحًا نظريًا بلا أرقام. تصحح المستحيل بدل تخمينه.
+function sequenceReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 420) return null;
+  const t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/٫/g, '.').replace(/٪/g, '%')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  const seqWord = /(متتاليه|متتابعه|متسلسله|اوساط|وسطين|وسط حسابي|وسط هندسي|الحد النوني|الحد العام)/.test(t);
+  const patternWord = /(اكمل النمط|العدد اللي بعد|الرقم اللي بعد|الحد اللي بعده|اللي بعده في|العدد التالي في)/.test(t);
+  if (!seqWord && !patternWord) return null;
+  // لا خطف: هوية وصلاة وصور وفيديو؛ فلوس/مرتبات بلا كلمة متتالية صريحة
+  if (/(مين اللي عملك|مين عملك|انت مين|صلاه|مواقيت|اذان|صوره|فيديو|ارسم)/.test(t)) return null;
+  if (!seqWord && /(مرتب|راتب|سعر|بكام|جنيه|ريال|دولار|متوسط|وسيط)/.test(t)) return null;
+  const mathAsk = /(كام|كم|احسب|اوجد|ادخل|هات|مجموع|اللي بعده|التالي|هل|ايه|ما هو|ما هي|نوعها|اساسها|نسبتها|عدد الحدود|الحد النوني|الحد العام)/.test(t);
+  // شرح نظري يروح للمسار العام، لا طلب أرقام
+  if (/(اشرح|شرح|يعني ايه|تعريف|درس|قاعده|المقصود|ازاي احسب|كيف احسب|طريقه حساب)/.test(t)
+      && !/(احسب|اوجد|كام|كم)/.test(t)) return null;
+  if (!mathAsk) return null;
+
+  const fmt = (v) => {
+    if (!Number.isFinite(v)) return 'رقم ضخم جدًا';
+    const abs = Math.abs(v);
+    if (abs >= 1e15 || (abs > 0 && abs < 0.0001)) {
+      const [m, e] = v.toPrecision(6).split('e');
+      return `${m.replace(/\.?0+$/, '')}×10^${Number(e)}`;
+    }
+    return formatCalcNumber(Math.round(v * 1e9) / 1e9).text;
+  };
+  const NUM = '-?\\d+(?:\\.\\d+)?(?:\\s*\\/\\s*\\d+(?:\\.\\d+)?)?';
+  const parseNum = (s) => {
+    if (s === undefined || s === null) return null;
+    const str = String(s).replace(/\s+/g, '');
+    if (str.includes('/')) {
+      const [a, b] = str.split('/').map(Number);
+      return b === 0 ? null : a / b;
+    }
+    const v = Number(str);
+    return Number.isFinite(v) ? v : null;
+  };
+  const ordinals = {
+    'الاول': 1, 'الثاني': 2, 'التاني': 2, 'الثالث': 3, 'التالت': 3, 'الرابع': 4,
+    'الخامس': 5, 'السادس': 6, 'السابع': 7, 'الثامن': 8, 'التامن': 8, 'التاسع': 9,
+    'العاشر': 10, 'الحادي عشر': 11, 'الثاني عشر': 12, 'الثالث عشر': 13,
+    'الرابع عشر': 14, 'الخامس عشر': 15, 'السادس عشر': 16, 'السابع عشر': 17,
+    'الثامن عشر': 18, 'التاسع عشر': 19, 'العشرون': 20, 'العشرين': 20,
+  };
+  const ORD = Object.keys(ordinals).sort((a, b) => b.length - a.length).join('|');
+  const ask = 'حاضر، قولي نوع المتتالية وحدها الأول وأساسها أو نسبتها، أو ابعت أول 3 حدود على الأقل، وأحسب لك على طول. مثال: متتالية حسابية حدها الأول 3 وأساسها 4، الحد العاشر كام؟';
+  const claimedArith = /حسابيه/.test(t);
+  const claimedGeom = /هندسيه/.test(t);
+  const close = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+
+  // رقم الحد المطلوب / عدد حدود المجموع
+  const nFrom = () => {
+    let m = t.match(new RegExp(`(?:مجموع\\s+)?اول\\s+(${NUM})\\s+(?:حدود|حد)`));
+    if (m) return parseNum(m[1]);
+    m = t.match(new RegExp(`اول\\s+(${ORD})\\s+(?:حدود|حد)`));
+    if (m) return ordinals[m[1]];
+    m = t.match(new RegExp(`الحد\\s+(?:رقم\\s+)?(${NUM})(?![\\d.])`));
+    if (m && !/(الحد\\s+الاول\\s+(?:يساوي|هو|=)?\\s*-?\\d)/.test(t.slice(0, m.index + m[0].length + 12))) return parseNum(m[1]);
+    m = t.match(new RegExp(`الحد\\s+(${ORD})(?![ء-ي])`));
+    if (m) return ordinals[m[1]];
+    return null;
+  };
+  const termOf = (type, a, p, n) => (type === 'arith' ? a + (n - 1) * p : a * Math.pow(p, n - 1));
+  const sumOf = (type, a, p, n) => (type === 'arith'
+    ? (n / 2) * (2 * a + (n - 1) * p)
+    : (close(p, 1) ? a * n : (a * (Math.pow(p, n) - 1)) / (p - 1)));
+  const describe = (type, a, p) => (type === 'arith'
+    ? `متتالية حسابية حدها الأول ${fmt(a)} وأساسها ${fmt(p)}`
+    : `متتالية هندسية حدها الأول ${fmt(a)} ونسبتها المشتركة ${fmt(p)}`);
+  const formula = (type, a, p) => {
+    if (type === 'geom') return `الحد النوني = ${fmt(a)} × ${fmt(p)}^(ن−1)`;
+    const c = a - p;
+    if (close(p, 0)) return `الحد النوني = ${fmt(a)} (ثابت)`;
+    const nPart = close(p, 1) ? 'ن' : close(p, -1) ? '−ن' : `${fmt(p)}ن`;
+    const cPart = close(c, 0) ? '' : c > 0 ? ` + ${fmt(c)}` : ` − ${fmt(-c)}`;
+    return `الحد النوني = ${nPart}${cPart}`;
+  };
+
+  // إجابة موحدة من (النوع، الأول، الأساس/النسبة) حسب السؤال
+  const answerFrom = (type, a, p, knownCount) => {
+    if (/(الحد النوني|الحد العام|قانون الحد|صيغه الحد)/.test(t)) {
+      return `حاضر، دي ${describe(type, a, p)}، و${formula(type, a, p)}، حيث ن رقم الحد وبيبدأ من 1.`;
+    }
+    // هل X حد فيها؟
+    const isTermM = t.match(new RegExp(`هل\\s+(?:العدد\\s+)?(${NUM})\\s+(?:حد|ينتمي)`))
+      || t.match(new RegExp(`(${NUM})\\s+(?:حد\\s+في|ينتمي\\s+ل)`));
+    if (isTermM) {
+      const x = parseNum(isTermM[1]);
+      if (x === null) return ask;
+      let n = null;
+      if (type === 'arith') {
+        if (close(p, 0)) n = close(x, a) ? 1 : null;
+        else {
+          const cand = (x - a) / p + 1;
+          if (cand >= 1 && close(cand, Math.round(cand))) n = Math.round(cand);
+        }
+      } else if (close(a, 0)) {
+        n = close(x, 0) ? 1 : null;
+      } else if (close(p, 0)) {
+        n = close(x, a) ? 1 : close(x, 0) ? 2 : null;
+      } else if (close(p, 1)) {
+        n = close(x, a) ? 1 : null;
+      } else if (close(p, -1)) {
+        n = close(x, a) ? 1 : close(x, -a) ? 2 : null;
+      } else if (x !== 0 && Math.sign(x / a) === Math.sign(Math.pow(p, 1)) || (x !== 0 && p > 0 && x / a > 0)) {
+        const cand = Math.log(Math.abs(x / a)) / Math.log(Math.abs(p)) + 1;
+        if (cand >= 1 && close(cand, Math.round(cand)) && close(termOf(type, a, p, Math.round(cand)), x)) n = Math.round(cand);
+      }
+      return n
+        ? `حاضر، أيوه، ${fmt(x)} حد في المتتالية، وهو الحد رقم ${fmt(n)}، لأن دي ${describe(type, a, p)}.`
+        : `حاضر، لا، ${fmt(x)} مش حد في المتتالية دي (${describe(type, a, p)})، لأن مفيش رقم حد صحيح موجب يدي القيمة دي.`;
+    }
+    // الحد الأخير معلوم: عدد الحدود أو مجموعها
+    const lastM = t.match(new RegExp(`(?:الحد الاخير|حدها الاخير)\\s+(?:يساوي|هو|=)?\\s*(${NUM})`))
+      || t.match(new RegExp(`اخر حد\\s+(?:يساوي|هو|=)?\\s*(${NUM})`));
+    if (lastM && /(عدد الحدود|كم حد|كام حد|مجموع)/.test(t)) {
+      const last = parseNum(lastM[1]);
+      let n = null;
+      if (type === 'arith' && !close(p, 0)) {
+        const cand = (last - a) / p + 1;
+        if (cand >= 1 && close(cand, Math.round(cand))) n = Math.round(cand);
+      } else if (type === 'geom' && a !== 0 && p !== 0 && !close(Math.abs(p), 1) && last !== 0) {
+        const cand = Math.log(Math.abs(last / a)) / Math.log(Math.abs(p)) + 1;
+        if (cand >= 1 && close(cand, Math.round(cand)) && close(termOf(type, a, p, Math.round(cand)), last)) n = Math.round(cand);
+      }
+      if (!n) return `حاضر، ${fmt(last)} مش حد أخير ممكن في المتتالية دي (${describe(type, a, p)})، فراجع الرقم وابعته تاني.`;
+      return /(مجموع)/.test(t)
+        ? `حاضر، عدد الحدود ${fmt(n)}، ومجموعها كلها = ${fmt(sumOf(type, a, p, n))}، لأن دي ${describe(type, a, p)} وحدها الأخير ${fmt(last)}.`
+        : `حاضر، عدد حدود المتتالية ${fmt(n)} حد، لأن دي ${describe(type, a, p)} وحدها الأخير ${fmt(last)}.`;
+    }
+    // مجموع إلى ما لا نهاية
+    if (/(لا نهاي|لانهاي|الى ما لا)/.test(t) && /(مجموع|متسلسله)/.test(t)) {
+      if (type === 'arith') {
+        if (close(a, 0) && close(p, 0)) return 'حاضر، كل الحدود صفر، فالمجموع إلى ما لا نهاية صفر.';
+        return `حاضر، مجموع متتالية حسابية أساسها ${fmt(p)} إلى ما لا نهاية ما بيقتربش من قيمة ثابتة، فمفيش مجموع لانهائي محدود ليها.`;
+      }
+      if (Math.abs(p) >= 1) {
+        return `حاضر، المجموع إلى ما لا نهاية ما بيقتربش من قيمة ثابتة هنا، لأن النسبة المشتركة ${fmt(p)} وقيمتها المطلقة مش أقل من 1، فالحدود مش بتصغر لصفر.`;
+      }
+      return `حاضر، مجموع المتسلسلة الهندسية إلى ما لا نهاية = ${fmt(a)} ÷ (1 − ${fmt(p)}) = ${fmt(a / (1 - p))}.`;
+    }
+    const n = nFrom();
+    if (/(مجموع)/.test(t)) {
+      if (n === null) return 'حاضر، قولي مجموع أول كام حد بالظبط وأحسبه لك على طول. مثال: مجموع أول 10 حدود.';
+      if (!Number.isInteger(n) || n < 1) return `حاضر، عدد الحدود لازم يكون عدد صحيح موجب، و${fmt(n)} ما ينفعش. راجع الرقم وابعته تاني.`;
+      if (n > 100000) return 'حاضر، عدد الحدود ضخم جدًا على حساب فوري موثوق هنا، قلله وابعته تاني.';
+      return `حاضر، مجموع أول ${fmt(n)} حدود من ${describe(type, a, p)} = ${fmt(sumOf(type, a, p, n))}.`;
+    }
+    if (/(اللي بعد|التالي|اكمل)/.test(t) && knownCount) {
+      const next = termOf(type, a, p, knownCount + 1);
+      return `حاضر، دي ${describe(type, a, p)}، فالحد اللي بعده = ${fmt(next)}.`;
+    }
+    if (n !== null && /(الحد|اوجد|احسب|كام|كم)/.test(t)) {
+      if (!Number.isInteger(n) || n < 1) return `حاضر، رقم الحد لازم يكون عدد صحيح موجب بيبدأ من 1، و${fmt(n)} ما ينفعش. راجع الرقم وابعته تاني.`;
+      if (n > 100000) return 'حاضر، رقم الحد ضخم جدًا على حساب فوري موثوق هنا، قلله وابعته تاني.';
+      return `حاضر، الحد رقم ${fmt(n)} في ${describe(type, a, p)} = ${fmt(termOf(type, a, p, n))}.`;
+    }
+    if (/(نوعها|اساسها|نسبتها|الفرق|ايه دي|دي ايه)/.test(t) || knownCount) {
+      const nextPart = knownCount ? `، والحد اللي بعده ${fmt(termOf(type, a, p, knownCount + 1))}` : '';
+      return `حاضر، دي ${describe(type, a, p)}${nextPart}.`;
+    }
+    return ask;
+  };
+
+  // 1) أوساط حسابية/هندسية بين عددين
+  if (/اوساط|وسطين|وسط حسابي|وسط هندسي/.test(t)) {
+    const between = t.match(new RegExp(`بين\\s+(${NUM})\\s+و\\s*(${NUM})`));
+    const wordCounts = { 'وسطين': 2, 'اثنين': 2, 'اتنين': 2, 'ثلاثه': 3, 'تلاته': 3, 'اربعه': 4, 'خمسه': 5 };
+    let k = null;
+    const km = t.match(/(\d+)\s*(?:اوساط|وسط)/);
+    if (km) k = Number(km[1]);
+    else for (const [w, v] of Object.entries(wordCounts)) if (t.includes(w)) { k = v; break; }
+    if (k === null && /وسط\s+(?:حسابي|هندسي)\s+واحد|وسط\s+واحد/.test(t)) k = 1;
+    if (!between || k === null) return 'حاضر، قولي عدد الأوساط ونوعها والعددين اللي بينهم وأحسبها لك على طول. مثال: أدخل 3 أوساط حسابية بين 2 و14.';
+    if (!Number.isInteger(k) || k < 1 || k > 50) return 'حاضر، عدد الأوساط لازم يكون عدد صحيح موجب معقول، راجع الرقم وابعته تاني.';
+    const a = parseNum(between[1]);
+    const b = parseNum(between[2]);
+    if (claimedGeom) {
+      if (a === 0) return 'حاضر، ما ينفعش أوساط هندسية تبدأ من صفر وتوصل لعدد غير صفر، لأن الضرب في أي نسبة هيفضل صفر. راجع الأرقام وابعته تاني.';
+      const steps = k + 1;
+      const ratioPow = b / a;
+      if (ratioPow < 0 && steps % 2 === 0) return 'حاضر، مفيش أوساط هندسية حقيقية هنا، لأن العددين مختلفين في الإشارة وعدد الخطوات زوجي، فالنسبة الحقيقية مش موجودة. راجع الأرقام وابعته تاني.';
+      const r = Math.sign(ratioPow) * Math.pow(Math.abs(ratioPow), 1 / steps);
+      const mids = Array.from({ length: k }, (_, i) => fmt(a * Math.pow(r, i + 1))).join('، ');
+      const alt = ratioPow > 0 && steps % 2 === 0 ? ' وفيه حل تاني بنسبة سالبة بنفس القيمة المطلقة لو الإشارات بتتبدل.' : '';
+      return `حاضر، الأوساط الهندسية بين ${fmt(a)} و${fmt(b)} هي: ${mids}، بنسبة مشتركة ${fmt(r)}.${alt}`;
+    }
+    const d = (b - a) / (k + 1);
+    const mids = Array.from({ length: k }, (_, i) => fmt(a + d * (i + 1))).join('، ');
+    return `حاضر، الأوساط الحسابية بين ${fmt(a)} و${fmt(b)} هي: ${mids}، بأساس ${fmt(d)}.`;
+  }
+
+  // 2) حدان بمواضعهما: نستنتج الأول والأساس/النسبة
+  const posTerms = [];
+  for (const m of t.matchAll(new RegExp(`(?:الحد|حدها)\\s+(?:رقم\\s+)?(\\d+|${ORD})\\s*(?:في\\s+(?:متتاليه|متتابعه)\\s+(?:حسابيه|هندسيه)\\s*)?(?:يساوي|هو|=)?\\s*(${NUM})(?![\\d.\\/])`, 'g'))) {
+    const pos = /^\d+$/.test(m[1]) ? Number(m[1]) : ordinals[m[1]];
+    const val = parseNum(m[2]);
+    // «الحد الأول» المطلوب إيجاده بلا قيمة لا يُحسب معطى
+    if (pos && val !== null && !/(اوجد|احسب|كام|كم)\s*$/.test(t.slice(Math.max(0, m.index - 12), m.index))) {
+      posTerms.push({ pos, val });
+    }
+  }
+  const uniqPos = [...new Map(posTerms.map((x) => [x.pos, x])).values()];
+  if (uniqPos.length >= 2 && (claimedArith || claimedGeom)) {
+    const [u, v] = uniqPos.sort((x, y) => x.pos - y.pos);
+    if (u.pos === v.pos) return 'حاضر، نفس رقم الحد ما ينفعش يبقى له قيمتين مختلفتين. راجع الأرقام وابعته تاني.';
+    if (claimedArith) {
+      const d = (v.val - u.val) / (v.pos - u.pos);
+      const a = u.val - (u.pos - 1) * d;
+      const extra = /(الحد الاول|اساسها|الاساس|اوجد)/.test(t) && !/(مجموع|الحد رقم|الحد النوني)/.test(t)
+        ? '' : '';
+      const ans = answerFrom('arith', a, d, null);
+      return /(مجموع|الحد النوني|هل)/.test(t) || (nFrom() !== null && nFrom() !== u.pos && nFrom() !== v.pos)
+        ? ans
+        : `حاضر، الأساس = (${fmt(v.val)} − ${fmt(u.val)}) ÷ (${fmt(v.pos)} − ${fmt(u.pos)}) = ${fmt(d)}، والحد الأول = ${fmt(a)}.${extra}`;
+    }
+    if (u.val === 0) return 'حاضر، لو حد في متتالية هندسية بصفر فاللي بعده كلها صفر، فما ينفعش نوصل لقيمة غير صفر بعدها. راجع الأرقام وابعته تاني.';
+    const steps = v.pos - u.pos;
+    const ratioPow = v.val / u.val;
+    if (ratioPow < 0 && steps % 2 === 0) return 'حاضر، مفيش نسبة هندسية حقيقية تحقق الحدين دول، لأن إشارتيهما مختلفتين وعدد الخطوات بينهما زوجي. راجع الأرقام وابعته تاني.';
+    const r = Math.sign(ratioPow) * Math.pow(Math.abs(ratioPow), 1 / steps);
+    const a = u.val / Math.pow(r, u.pos - 1);
+    const ans = answerFrom('geom', a, r, null);
+    return /(مجموع|الحد النوني|هل)/.test(t) || (nFrom() !== null && nFrom() !== u.pos && nFrom() !== v.pos)
+      ? ans
+      : `حاضر، النسبة المشتركة = ${fmt(r)}، والحد الأول = ${fmt(a)}.`;
+  }
+
+  // 3) معطيات صريحة: الحد الأول + الأساس/النسبة
+  const aM = t.match(new RegExp(`(?:الحد الاول|حدها الاول|اولها|اول حد|الحد الاولاني)\\s*(?:يساوي|هو|=)?\\s*(${NUM})(?![\\d.\\/])`));
+  const dM = t.match(new RegExp(`(?:اساسها|الاساس|فرقها المشترك|الفرق المشترك|الفرق بين كل حدين)\\s*(?:يساوي|هو|=)?\\s*(${NUM})(?![\\d.\\/])`))
+    || t.match(new RegExp(`(?:بنزود|بيزيد|تزيد|يزيد|بتزيد)\\s+(?:كل مره\\s+)?(${NUM})(?![\\d.\\/])`))
+    || t.match(new RegExp(`كل حد\\s+(?:بيزيد|يزيد|بيكبر)\\s+(?:عن اللي قبله\\s+)?(?:ب)?\\s*(${NUM})(?![\\d.\\/])`));
+  const rM = t.match(new RegExp(`(?:نسبتها المشتركه|النسبه المشتركه|نسبتها)\\s*(?:تساوي|يساوي|هي|هو|=)?\\s*(${NUM})(?![\\d.\\/])`))
+    || t.match(new RegExp(`(?:بنضرب|بيضرب|تضرب|يضرب)\\s+(?:كل مره\\s+)?في\\s+(${NUM})(?![\\d.\\/])`))
+    || t.match(new RegExp(`كل حد\\s+(?:بيضرب|يضرب)\\s+في\\s+(${NUM})(?![\\d.\\/])`));
+  const rWord = /كل حد ضعف اللي قبله|كل حد ضعف ما قبله/.test(t) ? 2
+    : /كل حد نص اللي قبله|كل حد نصف اللي قبله/.test(t) ? 0.5 : null;
+  if (aM && (dM || rM || rWord !== null)) {
+    const a = parseNum(aM[1]);
+    if (a === null) return ask;
+    if (claimedGeom || rM || rWord !== null) {
+      const r = rWord !== null ? rWord : parseNum(rM[1]);
+      if (r === null) return ask;
+      return answerFrom('geom', a, r, null);
+    }
+    const d = parseNum(dM[1]);
+    if (d === null) return ask;
+    return answerFrom('arith', a, d, null);
+  }
+
+  // 4) قائمة حدود مفصولة بفواصل أو بـ«و»
+  const listM = t.match(new RegExp(`${NUM}(?:\\s*[،,]\\s*${NUM}){2,}`))
+    || t.match(new RegExp(`${NUM}(?:\\s+و\\s*${NUM}){2,}`));
+  if (listM) {
+    const terms = listM[0].split(/[،,]/).flatMap((part) => part.split(/\s+و\s*/))
+      .map((s) => parseNum(s.trim())).filter((v) => v !== null);
+    if (terms.length >= 3 && terms.length <= 30) {
+      const diffs = terms.slice(1).map((v, i) => v - terms[i]);
+      const isArith = diffs.every((d) => close(d, diffs[0]));
+      const ratios = terms.slice(1).map((v, i) => (terms[i] === 0 ? null : v / terms[i]));
+      const isGeom = ratios.every((r) => r !== null && close(r, ratios[0]))
+        || terms.every((v) => close(v, 0));
+      if (claimedArith && !isArith) {
+        return `حاضر، دي مش متتالية حسابية، لأن الفروق بين الحدود مش ثابتة: ${diffs.map(fmt).join('، ')}. راجع الأرقام أو ابعتها تاني.`;
+      }
+      if (claimedGeom && !isGeom) {
+        return `حاضر، دي مش متتالية هندسية، لأن النسبة بين كل حد واللي قبله مش ثابتة. راجع الأرقام أو ابعتها تاني.`;
+      }
+      if (isArith && (!isGeom || claimedArith)) return answerFrom('arith', terms[0], diffs[0], terms.length);
+      if (isGeom) return answerFrom('geom', terms[0], terms.every((v) => close(v, 0)) ? 1 : ratios[0], terms.length);
+      return `حاضر، الحدود دي مش حسابية ولا هندسية: الفروق ${diffs.map(fmt).join('، ')} مش ثابتة، والنسب بين الحدود مش ثابتة، فمش هخمن الحد اللي بعده من غير نمط واضح. ابعت حدود أكتر أو قولي نوع النمط.`;
+    }
+  }
+
+  if (seqWord && mathAsk) return ask;
+  return null;
+}
+
 function algebraReplyText(messages) {
   const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw0 || raw0.length > 260) return null;
@@ -9656,6 +9942,16 @@ async function handleChatRaw(cfg, request, parsed) {
   if (workRateReply) {
     return json(200, {
       reply: workRateReply,
+      demo: false,
+      usage: null,
+    });
+  }
+  // حاسبة المتتابعات الحسابية والهندسية الفورية: قبل الهندسة والإحصاء
+  // حتى لا تُقرأ قائمة حدود كأرقام مجردة، وبقصد صريح فقط فلا تخطف شرحًا.
+  const sequenceReply = sequenceReplyText(route);
+  if (sequenceReply) {
+    return json(200, {
+      reply: sequenceReply,
       demo: false,
       usage: null,
     });
@@ -12237,4 +12533,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
