@@ -5942,12 +5942,22 @@ function salaryReplyText(messages) {
   const expensePct = num(/(?:بصرف|مصاريفي|مصروفي|مصاريف|مصروف)\s*(?:من مرتبي|من الراتب|من المرتب|منه|منها)?\s*(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/);
   if (salary && salary > 0 && expensePct !== null && expensePct >= 0
       && (savingsWord || /(يفضل|هيتبقي|يتبقي|الباقي|فاضل كام)/.test(t))) {
-    const expenseAmt = salary * expensePct / 100;
+    // مصاريف بأكتر من نسبة («بصرف 30% إيجار و20% أكل») كانت
+    // بتتحسب أول نسبة بس والباقي يتسقط فيطلع المتبقي غلط.
+    // النسب كلها مصاريف فتتجمع؛ ونسبة بدور تاني (تحويش/زيادة/
+    // خصم) = لا حساب جزئي، للعام بدل تجاهلها.
+    if (/(?:احوش|تحويش|ادخر|زياده|علاوه|خصم|استقطاع)[^0-9%]{0,20}\d+(?:\.\d+)?\s*(?:%|في الميه|بالمائه)/.test(t)) return null;
+    const allPcts = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/g)].map((m) => Number(m[1]));
+    const totalPct = allPcts.reduce((a, b) => a + b, 0);
+    const pctText = allPcts.length > 1
+      ? `${allPcts.map((p) => F(p)).join('٪ و')}٪ منه، إجمالي ${F(totalPct)}٪`
+      : `${F(expensePct)}٪ منه`;
+    const expenseAmt = salary * totalPct / 100;
     const savedPct = salary - expenseAmt;
     if (savedPct >= 0) {
-      return `حاضر، مرتبك ${M(salary)} ومصاريفك ${F(expensePct)}٪ منه يعني ${M(expenseAmt)} يبقى بتحوش ${M(savedPct)} كل شهر، يعني حوالي ${M(savedPct * 12)} في السنة، وده حوالي ${F(savedPct / salary * 100)}٪ من مرتبك.`;
+      return `حاضر، مرتبك ${M(salary)} ومصاريفك ${pctText} يعني ${M(expenseAmt)} يبقى بتحوش ${M(savedPct)} كل شهر، يعني حوالي ${M(savedPct * 12)} في السنة، وده حوالي ${F(savedPct / salary * 100)}٪ من مرتبك.`;
     }
-    return `حاضر، مرتبك ${M(salary)} ومصاريفك ${F(expensePct)}٪ منه يعني ${M(expenseAmt)}، فالمصاريف أكبر من المرتب بـ${M(-savedPct)} كل شهر، فمفيش تحويش كده ولازم تقلل المصاريف أو تزود الدخل.`;
+    return `حاضر، مرتبك ${M(salary)} ومصاريفك ${pctText} يعني ${M(expenseAmt)}، فالمصاريف أكبر من المرتب بـ${M(-savedPct)} كل شهر، فمفيش تحويش كده ولازم تقلل المصاريف أو تزود الدخل.`;
   }
   const expense = num(/(?:بصرف|مصاريفي|مصروفي|مصاريف|مصروف)\s*(?:في الشهر\s*)?(\d+(?:\.\d+)?)(?!\s*(?:%|في الميه|بالمائه))/);
   if (salary && salary > 0 && expense !== null && expense >= 0
