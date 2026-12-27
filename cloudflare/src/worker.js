@@ -9239,6 +9239,323 @@ function vectorReplyText(messages) {
   if (theory) return null;
   return null; // متجه مكتوب بلا عملية صريحة: للعام
 }
+/* حاسبة المنطق وجداول الصدق الفورية (2026-12-27 06:57): عائلة جديدة
+ * غير مغطاة (بحث في worker: لا جدول صدق/تحصيل حاصل/دي مورغان قبلها؛
+ * «المجموعات» الموجودة مجموعات تمرين فقط). تقييم تعبير بقيم معطاة،
+ * جدول صدق كامل لحد 4 متغيرات، تصنيف تحصيل حاصل/تناقض/ممكن، تكافؤ
+ * تعبيرين بمثال مضاد عند الاختلاف، نفي/عكس/معكوس/مقابل، ودي مورغان
+ * تطبيقًا على تعبير معطى مع تحقق داخلي بالتكافؤ. رموز ∧∨¬→↔⊕ وكلمات
+ * عربي/إنجليزي ومتغيرات لاتينية وعربية (ن ق ل م) وأرقام عربية.
+ * قصد صريح فقط: شرح نظري/امتحان/نفي نحوي يروح للمسار العام،
+ * والهوية والصلاة والصور والفيديو والشراء والمتجهات والمصفوفات
+ * والمركبة لا تُخطف أبدًا. الناقص/الغامض يُصحَّح بدل التخمين. */
+function logicReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 600) return null;
+  const t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/−/g, '-')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  if (/(مين اللي عملك|مين عملك|انت مين|اسمك ايه|كام مساعد|صلاه|مواقيت|اذان|ارسم|اعمل صوره|اعمل لي صوره|اعمل صور|صوره ل|صور ل|فيديو|فيلم|اشتري|بكام|ايفون|iphone|متجه|مصفوف|عدد مركب|اعداد مركبه|تخيلي|اعراب|نحو|نفي الجمله|جدول الضرب|جدول تمارين|جدول كالستانكس|جدول مذاكره|جدول مواعيد)/.test(t)) return null;
+  if (t.includes('[[')) return null;
+
+  const hasSym = /[∧∨¬→↔⊕⇒⇔≡~]/.test(t) || /\/\\|\\\/|->|<->|=>|<=>|&&|\|\|/.test(t);
+  const tableIntent = /(جدول (?:ال)?صدق|truth table)/.test(t);
+  const classifyIntent = /(تحصيل (?:ال)?حاصل|tautology|تناقض|contradiction|صنف|تصنيف|classify|contingent)/.test(t);
+  const equivIntent = /(يكافي|مكافي|متكافي|تكافو|equivalent|≡)/.test(t);
+  const demorganIntent = /(مورغان|morgan)/.test(t);
+  const negateIntent = /(^|\s)(?:نفي|negation|negate)(\s|$)/.test(t);
+  const converseIntent = /(عكس (?:العباره|التعبير)|converse)/.test(t);
+  const inverseIntent = /(معكوس (?:العباره|التعبير)|inverse)/.test(t);
+  const contraIntent = /(مقابل (?:العباره|التعبير|عكسي)|المقابل العكسي|contrapositive)/.test(t);
+  const logicWord = /(منطق|عباره|تعبير|قيمه (?:ال)?صدق|قيم صدق|logic|proposition)/.test(t);
+  const actionVerb = /(اعمل|احسب|اوجد|طبق|صنف|evaluate|compute|find|make|build)/.test(t) || /(^|\s)(جد|قيم)(\s|$)/.test(t);
+  const theory = /(اشرح|شرح|يعني ايه|تعريف|درس|امتحان|اهميه|ما هو|ما هي|ليه بندرس|فايده|what is|explain)/.test(t);
+  const anyIntent = tableIntent || classifyIntent || equivIntent || demorganIntent ||
+    negateIntent || converseIntent || inverseIntent || contraIntent;
+
+  /* قيم معطاة: p صواب / q = خطأ / r=true / ن خاطئة ... تُستخرج وتُحذف */
+  const assign = {};
+  let assignConflict = null;
+  let body = t;
+  const valOf = (w) => /^(صواب|صوابه|صحيح|صحيحه|صح|true|1)$/.test(w);
+  const assignRe = /(?:^|[\s،,:؛(]|\sو)([a-zنقلم])\s*(?:=|:|هي|هو|تساوي|يساوي)?\s*(صوابه|صواب|صحيحه|صحيح|صح|خاطيه|خطا|غلط|true|false|1|0)(?=$|[\s،,؛).؟?])/g;
+  body = body.replace(assignRe, (m0, v, val) => {
+    const b = valOf(val);
+    if (v in assign && assign[v] !== b) assignConflict = v;
+    assign[v] = b;
+    return ' ';
+  });
+  const hasAssign = Object.keys(assign).length > 0;
+  if (assignConflict) {
+    return `حاضر، بس خلي بالك: المتغير ${assignConflict} مكتوب مرة صواب ومرة خطأ في نفس السؤال، فمش هقدر أحسب قبل ما تثبّت قيمته. اكتبه بقيمة واحدة وأحسبها لك على طول.`;
+  }
+
+  /* تحويل النص لرموز: كلمات الربط عربي/إنجليزي ثم رموز ASCII داخلية */
+  const FILLER = new Set(('جدول الصدق صدق اعمل احسب حساب قيمه قيم التعبير تعبير العباره عباره منطقي منطقيه منطق هل صنف تصنيف تحصيل حاصل تناقض ممكن ممكنه تكافو يكافي مكافي متكافي متكافيتان متكافئان نفي عكس المعكوس معكوس المقابل مقابل العكسي دي مورغان طبق تطبيق قانون قوانين عندما عند كان كانت تكون هو هي ما ماذا اوجد جد بين ان الاتي الاتيه التالي التاليه من في علي الي ل لل ثم بعد كده كام ايه لو سمحت فضلك من فضلك الاتيين التعبيرين العبارتين الاولي الاولى الثانيه الثاني لوحده فقط بس كمان واو يعني اذا كانت قيم قيمه الصدق لكل كل الحالات حاله حالات الناتج نتيجه النتيجه true false table truth evaluate compute find classify equivalent negation negate converse inverse contrapositive proposition logic expression value values when given please the a an of for is are what when tautology contradiction contingent de morgan').split(' '));
+  const tokenize = (s) => {
+    let x = ' ' + s.replace(/[؟?!.،,؛:«»"']/g, ' ') + ' ';
+    x = x.replace(/اذا وفقط اذا/g, ' = ').replace(/if and only if/g, ' = ')
+      .replace(/\biff\b/g, ' = ')
+      .replace(/<->/g, ' = ').replace(/<=>/g, ' = ').replace(/↔|⇔|≡/g, ' = ')
+      .replace(/->/g, ' > ').replace(/=>/g, ' > ').replace(/→|⇒|⟹/g, ' > ')
+      .replace(/∧/g, ' & ').replace(/\/\\/g, ' & ').replace(/&&/g, ' & ')
+      .replace(/∨/g, ' | ').replace(/\\\//g, ' | ').replace(/\|\|/g, ' | ')
+      .replace(/⊕|⊻/g, ' ^ ')
+      .replace(/¬|~/g, ' ! ');
+    if (/(^|\s)اذا(\s|$)/.test(x)) {
+      x = x.replace(/(^|\s)اذا كان(ت)?(?=\s)/g, ' ').replace(/(^|\s)اذا(?=\s)/g, ' ')
+        .replace(/(^|\s)فان(?=\s|$)/g, ' > ').replace(/(^|\s)ف(?=\s+[a-zنقلم]\b)/g, ' > ');
+    }
+    x = x.replace(/(^|\s)يستلزم(?=\s|$)/g, ' > ')
+      .replace(/\bimplies\b/g, ' > ')
+      .replace(/(^|\s)ليس(?=\s|$)/g, ' ! ')
+      .replace(/\bnot\b/g, ' ! ')
+      .replace(/\bxor\b/g, ' ^ ')
+      .replace(/\band\b/g, ' & ').replace(/(^|\s)و(?=\s|$)/g, ' & ')
+      .replace(/\bor\b/g, ' | ').replace(/(^|\s)او(?=\s|$)/g, ' | ')
+      .replace(/([()&|!>=^])/g, ' $1 ');
+    const toks = []; const unknown = [];
+    const words = x.split(/\s+/).filter(Boolean);
+    for (let wi = 0; wi < words.length; wi++) {
+      const w = words[wi];
+      if (w === 'a' && /^[a-z]{2,}$/.test(words[wi + 1] || '')) continue; // أداة نكرة إنجليزية لا متغير
+      if ('()&|!>=^'.includes(w)) { toks.push(w); continue; }
+      if (/^[a-z]$/.test(w) || /^[نقلم]$/.test(w)) { toks.push('v:' + w); continue; }
+      if (w === 'صواب' || w === 'صحيح' || w === 'true' || w === '1') { toks.push('c:1'); continue; }
+      if (w === 'خطا' || w === 'خاطيه' || w === 'false' || w === '0') { toks.push('c:0'); continue; }
+      if (FILLER.has(w) || /^[؟?!.،,؛:«»"']+$/.test(w)) continue;
+      unknown.push(w);
+    }
+    while (toks.length && '&|>=^'.includes(toks[0])) toks.shift();
+    while (toks.length && '&|>=^!'.includes(toks[toks.length - 1])) toks.pop();
+    return { toks, unknown };
+  };
+
+  /* محلل: ↔ أضعف، ثم → (يميني)، ثم ∨/⊕، ثم ∧، ثم ¬ */
+  const parse = (toks) => {
+    let i = 0;
+    const peek = () => toks[i];
+    const parseIff = () => { let a = parseImp(); while (peek() === '=') { i++; a = { op: 'iff', a, b: parseImp() }; } return a; };
+    const parseImp = () => { const a = parseOr(); if (peek() === '>') { i++; return { op: 'imp', a, b: parseImp() }; } return a; };
+    const parseOr = () => { let a = parseAnd(); while (peek() === '|' || peek() === '^') { const o = toks[i++]; a = { op: o === '|' ? 'or' : 'xor', a, b: parseAnd() }; } return a; };
+    const parseAnd = () => { let a = parseUnary(); while (peek() === '&') { i++; a = { op: 'and', a, b: parseUnary() }; } return a; };
+    const parseUnary = () => { if (peek() === '!') { i++; return { op: 'not', a: parseUnary() }; } return parseAtom(); };
+    const parseAtom = () => {
+      const tk = toks[i++];
+      if (!tk) throw new Error('eof');
+      if (tk === '(') { const e = parseIff(); if (toks[i++] !== ')') throw new Error('paren'); return e; }
+      if (tk.startsWith('v:')) return { op: 'var', name: tk.slice(2) };
+      if (tk.startsWith('c:')) return { op: 'const', v: tk === 'c:1' };
+      throw new Error('atom');
+    };
+    const ast = parseIff();
+    if (i !== toks.length) throw new Error('extra');
+    return ast;
+  };
+  const varsOf = (ast, acc = []) => {
+    if (ast.op === 'var') { if (!acc.includes(ast.name)) acc.push(ast.name); }
+    else if (ast.op === 'not') varsOf(ast.a, acc);
+    else if (ast.b) { varsOf(ast.a, acc); varsOf(ast.b, acc); }
+    return acc;
+  };
+  const ev = (ast, env) => {
+    switch (ast.op) {
+      case 'var': return env[ast.name];
+      case 'const': return ast.v;
+      case 'not': return !ev(ast.a, env);
+      case 'and': return ev(ast.a, env) && ev(ast.b, env);
+      case 'or': return ev(ast.a, env) || ev(ast.b, env);
+      case 'xor': return ev(ast.a, env) !== ev(ast.b, env);
+      case 'imp': return !ev(ast.a, env) || ev(ast.b, env);
+      case 'iff': return ev(ast.a, env) === ev(ast.b, env);
+    }
+    return false;
+  };
+  const SYM = { and: '∧', or: '∨', xor: '⊕', imp: '→', iff: '↔' };
+  const PREC = { iff: 1, imp: 2, or: 3, xor: 3, and: 4, not: 5, var: 6, const: 6 };
+  const show = (ast, parentPrec = 0) => {
+    let s;
+    if (ast.op === 'var') s = ast.name;
+    else if (ast.op === 'const') s = ast.v ? 'صواب' : 'خطأ';
+    else if (ast.op === 'not') s = '¬' + show(ast.a, PREC.not);
+    else s = show(ast.a, PREC[ast.op]) + ' ' + SYM[ast.op] + ' ' + show(ast.b, PREC[ast.op] + (ast.op === 'imp' ? 0 : 1));
+    return PREC[ast.op] < parentPrec ? '(' + s + ')' : s;
+  };
+  const tf = (b) => (b ? 'صواب' : 'خطأ');
+  const allEnvs = (vars) => {
+    const out = [];
+    for (let mask = (1 << vars.length) - 1; mask >= 0; mask--) {
+      const env = {};
+      vars.forEach((v, k) => { env[v] = !!(mask & (1 << (vars.length - 1 - k))); });
+      out.push(env);
+    }
+    return out;
+  };
+  const classify = (ast, vars) => {
+    const vals = allEnvs(vars).map((e) => ev(ast, e));
+    const trues = vals.filter(Boolean).length;
+    if (trues === vals.length) return { kind: 'taut', trues, total: vals.length };
+    if (trues === 0) return { kind: 'contra', trues, total: vals.length };
+    return { kind: 'cont', trues, total: vals.length };
+  };
+  const classTxt = (ast, vars) => {
+    const c = classify(ast, vars);
+    if (c.kind === 'taut') return `ده تحصيل حاصل: نتيجته صواب في كل الحالات الـ${c.total}.`;
+    if (c.kind === 'contra') return `ده تناقض: نتيجته خطأ في كل الحالات الـ${c.total}.`;
+    return `ده تعبير ممكن (لا تحصيل حاصل ولا تناقض): صواب في ${c.trues} من ${c.total} حالات وخطأ في الباقي.`;
+  };
+  const tryParse = (s) => {
+    const { toks, unknown } = tokenize(s);
+    if (!toks.length) return { ast: null, unknown, toks };
+    try { return { ast: parse(toks), unknown, toks }; }
+    catch (e) { return { ast: null, unknown, toks }; }
+  };
+
+  /* تكافؤ تعبيرين */
+  if (equivIntent) {
+    let left = null, right = null;
+    const splitRe = /(يكافي|مكافي|≡|equivalent to)/;
+    const parts = body.split(splitRe);
+    if (parts.length >= 3) { left = parts[0]; right = parts.slice(2).join(' '); }
+    else {
+      const cleaned = body.replace(/متكافي(تان|ان|ين)?/g, ' ');
+      const comma = cleaned.split(/[،,؛;]/);
+      if (comma.length >= 2 && tryParse(comma[0]).ast && tryParse(comma.slice(1).join(' ')).ast) {
+        left = comma[0]; right = comma.slice(1).join(' ');
+      } else {
+        const wParts = cleaned.split(/\s+و\s+/);
+        for (let k = wParts.length - 1; k >= 1 && !left; k--) {
+          const L = wParts.slice(0, k).join(' و '), R = wParts.slice(k).join(' و ');
+          if (tryParse(L).ast && tryParse(R).ast) { left = L; right = R; }
+        }
+      }
+    }
+    const lp = left !== null ? tryParse(left) : { ast: null };
+    const rp = right !== null ? tryParse(right) : { ast: null };
+    if (!lp.ast || !rp.ast) {
+      if (theory && !hasSym) return null;
+      return 'حاضر، بس محتاج التعبيرين مكتوبين بوضوح عشان أقارنهم، زي: هل p → q يكافئ ¬q → ¬p؟ اكتبهم كده وأفحص لك التكافؤ على طول.';
+    }
+    const vars = [...new Set([...varsOf(lp.ast), ...varsOf(rp.ast)])];
+    if (vars.length > 4) return `حاضر، بس التعبيرين فيهم ${vars.length} متغيرات، وفحص التكافؤ هنا لحد 4 متغيرات عشان يفضل واضح. قسّمهم أو قلّل المتغيرات وأفحصه لك.`;
+    for (const env of allEnvs(vars)) {
+      if (ev(lp.ast, env) !== ev(rp.ast, env)) {
+        const where = vars.map((v) => `${v} = ${tf(env[v])}`).join('، ');
+        return `حاضر، لأ مش متكافئين: التعبير الأول ${show(lp.ast)} والتاني ${show(rp.ast)} بيختلفوا لما ${where}، فالأول بيطلع ${tf(ev(lp.ast, env))} والتاني ${tf(ev(rp.ast, env))}. والتكافؤ شرطه يتفقوا في كل الحالات.`;
+      }
+    }
+    return `حاضر، أيوه متكافئين: ${show(lp.ast)} يكافئ ${show(rp.ast)}، اتفقوا في كل الحالات الـ${1 << vars.length} لمتغيراتهم (${vars.join('، ')}).`;
+  }
+
+  const { ast, unknown, toks } = tryParse(body);
+  const hasOp = toks.some((x) => '&|!>=^'.includes(x));
+
+  if (!ast || (!hasOp && !anyIntent && !hasAssign)) {
+    /* قصد صريح بلا تعبير قابل للقراءة: تصحيح بدل التخمين */
+    if (anyIntent && actionVerb && !theory) {
+      return 'حاضر، بس محتاج التعبير نفسه مكتوب بالمتغيرات والرموز عشان أحسبه، زي p ∧ ¬q أو p → q (و∧ يعني و، ∨ يعني أو، ¬ يعني ليس، → يعني إذا... فإن). اكتبه كده وأعملها لك على طول.';
+    }
+    if (anyIntent && unknown.length && !theory && (tableIntent || demorganIntent || logicWord || actionVerb)) {
+      return 'حاضر، بس العبارات المكتوبة بالكلام كده مش هقدر أحوّلها لمتغيرات من عندي من غير ما أخمّن. رمّز كل عبارة بحرف زي p وq واكتب التعبير بالرموز (∧ و، ∨ أو، ¬ ليس، → إذا... فإن) وأحسبه لك على طول.';
+    }
+    return null; // شرح نظري أو كلام عام: للمسار العام
+  }
+  if (theory && !hasSym && !hasAssign && !tableIntent && !actionVerb) return null;
+  if (!anyIntent && !hasSym && !hasAssign && !(hasOp && logicWord)) {
+    /* تعبير بالكلمات فقط بلا قصد منطقي صريح ولا قيم: لا خطف */
+    if (unknown.length) return null;
+    if (!/(^|\s)(ليس|او)(\s|$)/.test(t)) return null;
+  }
+
+  const vars = varsOf(ast);
+  const exprTxt = show(ast);
+  if (!vars.length && !demorganIntent && !negateIntent && !converseIntent && !inverseIntent && !contraIntent) {
+    return `حاضر، قيمة ${exprTxt} = ${tf(ev(ast, {}))}.`;
+  }
+
+  /* دي مورغان */
+  if (demorganIntent) {
+    const notOf = (x) => (x.op === 'not' ? x.a : { op: 'not', a: x });
+    let res = null, note = '';
+    if (ast.op === 'not' && (ast.a.op === 'and' || ast.a.op === 'or')) {
+      res = { op: ast.a.op === 'and' ? 'or' : 'and', a: notOf(ast.a.a), b: notOf(ast.a.b) };
+      note = 'نفي الـ«و» بيبقى «أو» بين النفيين، ونفي الـ«أو» بيبقى «و» بين النفيين';
+    } else if (ast.op === 'and' || ast.op === 'or') {
+      res = { op: ast.op === 'and' ? 'or' : 'and', a: notOf(ast.a), b: notOf(ast.b) };
+      return `حاضر، التعبير ${exprTxt} نفسه مش منفي، فدي مورغان بتدي نفيه: ¬(${exprTxt}) = ${show(res)}، لأن نفي الـ«و» بيبقى «أو» بين النفيين والعكس. واتأكدت إنهم متكافئين في كل الحالات.`;
+    } else if (ast.op === 'not' && ast.a.op === 'imp') {
+      res = { op: 'and', a: ast.a.a, b: notOf(ast.a.b) };
+      note = 'دي مش دي مورغان مباشرة لأن اللي جوه شرطية مش و/أو، ونفي الشرطية بيبقى المقدم و نفي التالي';
+    }
+    if (!res) {
+      return `حاضر، بس قانون دي مورغان بيشتغل على نفي تعبير فيه «و» أو «أو»، زي ¬(p ∧ q) أو ¬(p ∨ q)، والتعبير ${exprTxt} مش على الصورة دي. اكتبه بصورة من دول وأطبقه لك على طول.`;
+    }
+    const okEq = allEnvs(vars).every((e) => ev(ast, e) === ev(res, e));
+    return `حاضر، بتطبيق دي مورغان: ${exprTxt} = ${show(res)}، لأن ${note}.${okEq ? ' واتأكدت إن الصورتين متكافئتين في كل الحالات.' : ''}`;
+  }
+
+  /* نفي / عكس / معكوس / مقابل */
+  if (converseIntent || inverseIntent || contraIntent) {
+    if (ast.op !== 'imp') {
+      return `حاضر، بس العكس والمعكوس والمقابل بيتعرّفوا للعبارة الشرطية بس، اللي على صورة إذا... فإن زي p → q، والتعبير ${exprTxt} مش شرطية. اكتبه على صورة p → q وأجيبهم لك على طول.`;
+    }
+    const notOf = (x) => (x.op === 'not' ? x.a : { op: 'not', a: x });
+    const lines = [
+      `حاضر، العبارة الأصلية: ${exprTxt}.`,
+      `العكس (نبدّل المقدم والتالي): ${show({ op: 'imp', a: ast.b, b: ast.a })}.`,
+      `المعكوس (ننفي الطرفين من غير تبديل): ${show({ op: 'imp', a: notOf(ast.a), b: notOf(ast.b) })}.`,
+      `المقابل العكسي (نبدّل وننفي): ${show({ op: 'imp', a: notOf(ast.b), b: notOf(ast.a) })}.`,
+      'والمقابل العكسي هو اللي دايمًا مكافئ للأصلية، أما العكس والمعكوس فمش شرط.',
+    ];
+    return lines.join('\n');
+  }
+  if (negateIntent) {
+    const notOf = (x) => (x.op === 'not' ? x.a : { op: 'not', a: x });
+    let simp = null;
+    if (ast.op === 'not') simp = ast.a;
+    else if (ast.op === 'and' || ast.op === 'or') simp = { op: ast.op === 'and' ? 'or' : 'and', a: notOf(ast.a), b: notOf(ast.b) };
+    else if (ast.op === 'imp') simp = { op: 'and', a: ast.a, b: notOf(ast.b) };
+    else if (ast.op === 'iff') simp = { op: 'xor', a: ast.a, b: ast.b };
+    const base = `حاضر، نفي التعبير ${exprTxt} هو ¬(${exprTxt})`;
+    return simp ? `${base}، وبيتبسط لـ ${show(simp)}.` : `${base}.`;
+  }
+
+  /* تقييم بقيم معطاة */
+  if (hasAssign) {
+    const missing = vars.filter((v) => !(v in assign));
+    if (missing.length) {
+      return `حاضر، بس ناقصني قيمة ${missing.join(' و')} عشان أحسب ${exprTxt}، ومش هخمّنها. قولي ${missing.map((v) => v + ' صواب ولا خطأ').join('، ')} وأحسبها لك على طول.`;
+    }
+    const trace = [];
+    const seen = new Set();
+    const walk = (node) => {
+      if (node.op === 'var' || node.op === 'const') return;
+      if (node.a) walk(node.a);
+      if (node.b) walk(node.b);
+      const key = show(node);
+      if (node !== ast && !seen.has(key)) { seen.add(key); trace.push(`${key} = ${tf(ev(node, assign))}`); }
+    };
+    walk(ast);
+    const given = vars.map((v) => `${v} = ${tf(assign[v])}`).join('، ');
+    const steps = trace.length ? ` خطوة خطوة: ${trace.join('، ')}.` : '';
+    return `حاضر، عند ${given}: قيمة ${exprTxt} = ${tf(ev(ast, assign))}.${steps}`;
+  }
+
+  /* جدول صدق / تصنيف / تعبير مجرد بالرموز */
+  if (vars.length > 4) {
+    return `حاضر، بس التعبير ${exprTxt} فيه ${vars.length} متغيرات، وجدول الصدق هنا لحد 4 متغيرات (16 حالة) عشان يفضل مقروء. قلّل المتغيرات أو قسّم التعبير وأعمله لك.`;
+  }
+  if (classifyIntent && !tableIntent) {
+    return `حاضر، التعبير ${exprTxt}: ${classTxt(ast, vars)}`;
+  }
+  const rows = allEnvs(vars).map((env) =>
+    vars.map((v) => (env[v] ? 'ص' : 'خ')).join(' | ') + ' | ' + (ev(ast, env) ? 'ص' : 'خ'));
+  const head = vars.length ? vars.join(' | ') + ' | ' + exprTxt : exprTxt;
+  return `حاضر، جدول صدق التعبير ${exprTxt} (ص = صواب، خ = خطأ):\n${head}\n${rows.join('\n')}\n${classTxt(ast, vars)}`;
+}
 function complexReplyText(messages) {
   const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
   if (!raw0 || raw0.length > 600) return null;
@@ -11174,6 +11491,16 @@ async function handleChatRaw(cfg, request, parsed) {
   if (complexReply) {
     return json(200, {
       reply: complexReply,
+      demo: false,
+      usage: null,
+    });
+  }
+  // حاسبة المنطق وجداول الصدق الفورية: بعد المركبة وقبل الهندسة
+  // والجبر والحاسبة حتى لا تُقرأ الرموز كعمليات مجردة، وبقصد صريح فقط.
+  const logicReply = logicReplyText(route);
+  if (logicReply) {
+    return json(200, {
+      reply: logicReply,
       demo: false,
       usage: null,
     });
@@ -13765,4 +14092,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
