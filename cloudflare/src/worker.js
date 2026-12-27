@@ -6076,6 +6076,34 @@ function salaryReplyText(messages) {
 
   // خصم بنسبة يقولها المستخدم: مرتبي 10000 خصم تأمينات 11٪ الصافي كام
   if (salary && salary > 0 && /(خصم|استقطاع|يتخصم)/.test(t) && !/(غبت|غياب|اجازه بدون)/.test(t)) {
+    const allPcts = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/g)];
+    if (allPcts.length > 1) {
+      // خصمان أو أكتر («خصم تأمينات 11% وخصم تاني 5%») كان بياخد
+      // أول نسبة ويسقط الباقي. كل نسبة لازم كلمة خصم/استقطاع قبلها
+      // (أو «خصمين» قبل الأولى لنسبتين بالظبط)، وتتطبق بالترتيب على
+      // المبلغ الجاري؛ نسبة بلا دور أو فوق 100٪ = null، لا تجاهل.
+      const dual = allPcts.length === 2
+        && /(خصمين|استقطاعين)/.test(t.slice(0, allPcts[0].index));
+      const pcts = [];
+      let prevEnd = 0;
+      for (const m of allPcts) {
+        const seg = t.slice(prevEnd, m.index);
+        prevEnd = m.index + m[0].length;
+        if (!/(خصم|استقطاع)/.test(seg)
+            && !(dual && pcts.length === 1
+              && !/(ضريبه|مصروف|مصاريف|زياده|علاوه|نقص|احوش|تحويش)/.test(seg))) return null;
+        const pct = Number(m[1]);
+        if (!(pct >= 0 && pct <= 100)) return null;
+        pcts.push(pct);
+      }
+      let cur = salary;
+      const parts = pcts.map((pct) => {
+        const cut = cur * pct / 100;
+        cur -= cut;
+        return `خصم ${F(pct)}٪ يعني يتخصم ${M(cut)} يبقى ${M(cur)}`;
+      });
+      return `حاضر، مرتبك ${M(salary)} و${parts[0]}، وبعدين ${parts.slice(1).join('، وبعدين ')}، والصافي اللي يقبض يبقى ${M(cur)}. الحساب ده على النسب اللي انت قلتها بالظبط، فراجع مفردات مرتبك لو فيه خصومات تانية.`;
+    }
     const pct = num(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/);
     if (pct !== null && pct >= 0 && pct <= 100) {
       const cut = salary * pct / 100;
