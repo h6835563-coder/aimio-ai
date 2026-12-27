@@ -5862,7 +5862,10 @@ function salaryReplyText(messages) {
   if (!raw || raw.length > 400) return null;
   let src = westernDigits(raw).replace(/٪/g, '%');
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
-  const t = expandMagnitudes(normalizeAr(src));
+  // حماية النقطة العشرية (زي moneyReplyText): normalizeAr بيحوّلها
+  // لمسافة، فـ«خصم 10.5%» كانت تُقرأ خصم 5% وصافي غلط.
+  src = src.replace(/(\d)٫(\d)/g, '$1.$2').replace(/(\d)\.(\d)/g, '$1\u066b$2');
+  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.'));
   const salaryWord = /(مرتب|راتب|معاشي الشهري)/.test(t);
   const dailyWord = /(يوميتي|يوميه|اجر اليوم|اجره اليوم)/.test(t);
   const overtimeWord = /(اوفر تايم|ساعات اضافيه|ساعه اضافيه|اضافي)/.test(t);
