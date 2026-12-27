@@ -8644,7 +8644,7 @@ function matrixReplyText(messages) {
     .replace(/\s+/g, ' ').trim();
   if (!t) return null;
   // لا خطف: هوية وصلاة وصور وفيديو وأفلام وشراء
-  if (/(مين اللي عملك|مين عملك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|صوره|صور|فيديو|ارسم|فيلم|اشتري|بكام)/.test(t)) return null;
+  if (/(مين اللي عملك|مين عملك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|ارسم|اعمل صوره|اعمل لي صوره|اعمل صور|صوره ل|صور ل|فيديو|فيلم|اشتري|بكام)/.test(t)) return null;
 
   const hasMatrixWord = /(مصفوف|matrix|matrices)/.test(t);
   const detIntent = /(محدد|determinant|\bdet\b)/.test(t);
@@ -8927,6 +8927,269 @@ function matrixReplyText(messages) {
     if (parts.length) return `حاضر، ${parts.join('، و')}.`;
   }
   return null;
+}
+
+/* الأعداد المركبة الفورية (2026-12-27 05:12): عائلة جديدة غير مغطاة
+ * (صفر ذكر لـcomplex/تخيلي في worker قبل الشغل). جمع وطرح وضرب
+ * وقسمة ومرافق ومقياس وسعة وصور قطبية/مثلثية/أسية وقوى i وجذر
+ * السالب، بحساب كسري دقيق وخطوات، وبصيغتي i والتاء «ت» المصرية.
+ * قصد صريح فقط: شرح نظري بلا عدد يروح للمسار العام. */
+function complexReplyText(messages) {
+  const raw0 = lastUserText(messages).split(/\n\n\[(?:سياق موثوق|نص مرفق)/)[0];
+  if (!raw0 || raw0.length > 600) return null;
+  const t = westernDigits(raw0).toLowerCase()
+    .replace(/[ـً-ٰٟ]/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/٫/g, '.').replace(/−/g, '-')
+    .replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  if (/(مين اللي عملك|مين عملك|انت مين|اسمك ايه|صلاه|مواقيت|اذان|ارسم|اعمل صوره|اعمل لي صوره|اعمل صور|صوره ل|صور ل|فيديو|فيلم|اشتري|بكام|ايفون|iphone)/.test(t)) return null;
+
+  const hasWord = /(مركب|تخيلي|مرافق|سعه العدد|حجه العدد|قطبيه|مثلثيه|اسيه)/.test(t);
+  const theory = /(اشرح|شرح|يعني ايه|تعريف|درس|المقصود|امتحان|ازاي احسب|كيف احسب|طريقه حساب|ما هو العدد المركب|ما هي الاعداد المركبه|اهميه)/.test(t);
+
+  /* حساب كسري دقيق */
+  const bgcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { const r = a % b; a = b; b = r; } return a || 1n; };
+  const rat = (n, d = 1n) => { if (d < 0n) { n = -n; d = -d; } const g = bgcd(n, d); return { n: n / g, d: d / g }; };
+  const parseNum = (tok) => {
+    const m = String(tok).trim().match(/^(-?)(\d+)(?:\.(\d+))?(?:\/(\d+))?$/);
+    if (!m || m[2].length > 9) return null;
+    let v;
+    if (m[4]) { if (BigInt(m[4]) === 0n) return null; v = rat(BigInt(m[2]), BigInt(m[4])); }
+    else if (m[3]) v = rat(BigInt(m[2] + m[3]), 10n ** BigInt(m[3].length));
+    else v = rat(BigInt(m[2]));
+    return m[1] ? rat(-v.n, v.d) : v;
+  };
+  const rAdd = (a, b) => rat(a.n * b.d + b.n * a.d, a.d * b.d);
+  const rSub = (a, b) => rat(a.n * b.d - b.n * a.d, a.d * b.d);
+  const rMul = (a, b) => rat(a.n * b.n, a.d * b.d);
+  const rDiv = (a, b) => rat(a.n * b.d, a.d * b.n);
+  const rNeg = (a) => rat(-a.n, a.d);
+  const rZero = (a) => a.n === 0n;
+  const fmtR = (a) => (a.d === 1n ? String(a.n) : `${a.n}/${a.d}`);
+  const toNum = (a) => Number(a.n) / Number(a.d);
+  const fmtDec = (x) => {
+    const r = Math.round(x * 10000) / 10000;
+    return String(Object.is(r, -0) ? 0 : r);
+  };
+  const C = (re, im) => ({ re, im });
+  const fmtC = (z) => {
+    if (rZero(z.im)) return fmtR(z.re);
+    const imAbs = z.im.n < 0n ? rNeg(z.im) : z.im;
+    const imTxt = (imAbs.n === 1n && imAbs.d === 1n) ? 'i' : `${fmtR(imAbs)}i`;
+    if (rZero(z.re)) return (z.im.n < 0n ? '-' : '') + imTxt;
+    return `${fmtR(z.re)} ${z.im.n < 0n ? '-' : '+'} ${imTxt}`;
+  };
+  const parenC = (z) => `(${fmtC(z)})`;
+  const stepPair = (a, b, op) => `${fmtR(a)} ${op === '+' ? (b.n < 0n ? '-' : '+') : (b.n < 0n ? '+' : '-')} ${fmtR(b.n < 0n ? rNeg(b) : b)}`;
+
+  /* استخراج الأعداد المركبة المكتوبة: a+bi أو bi+a أو bi، بـi أو ت */
+  const NUM = '-?\\d+(?:\\.\\d+)?(?:/\\d+)?';
+  const UNUM = '\\d+(?:\\.\\d+)?(?:/\\d+)?';
+  const found = [];
+  const spans = [];
+  const pushFound = (z, start, end) => { found.push({ z, start, end }); spans.push([start, end]); };
+  let m;
+  const reA = new RegExp(`\\(?\\s*(${NUM})\\s*([+-])\\s*(${UNUM})?\\s*(?:i|ت)(?![a-zء-ي])\\s*\\)?`, 'g');
+  while ((m = reA.exec(t))) {
+    const re = parseNum(m[1]); const im0 = m[3] ? parseNum(m[3]) : rat(1n);
+    if (!re || !im0) continue;
+    pushFound(C(re, m[2] === '-' ? rNeg(im0) : im0), m.index, m.index + m[0].length);
+  }
+  const reD = new RegExp(`\\(?\\s*(${UNUM})?\\s*(?:i|ت)(?![a-zء-ي])\\s*([+-])\\s*(${UNUM})\\s*\\)?`, 'g');
+  while ((m = reD.exec(t))) {
+    if (spans.some(([a, b]) => m.index < b && m.index + m[0].length > a)) continue;
+    const im = m[1] ? parseNum(m[1]) : rat(1n); const re0 = parseNum(m[3]);
+    if (!im || !re0) continue;
+    pushFound(C(m[2] === '-' ? rNeg(re0) : re0, im), m.index, m.index + m[0].length);
+  }
+  let masked = t;
+  for (const [a, b] of [...spans].sort((x, y) => y[0] - x[0])) {
+    masked = masked.slice(0, a) + ' '.repeat(b - a) + masked.slice(b);
+  }
+  const reB = new RegExp(`(?<![\\d.a-zء-ي])([+-]?)\\s*(${UNUM})?\\s*(?:i|ت)(?![a-zء-ي])`, 'g');
+  while ((m = reB.exec(masked))) {
+    if (!m[2] && !hasWord && !/[\^=+\-*/()]/.test(t)) continue;
+    const im0 = m[2] ? parseNum(m[2]) : rat(1n);
+    if (!im0) continue;
+    pushFound(C(rat(0n), m[1] === '-' ? rNeg(im0) : im0), m.index, m.index + m[0].length);
+  }
+  found.sort((x, y) => x.start - y.start);
+  const zs = found.map((f) => f.z);
+
+  /* قوى i وحدها: i^7 أو ت أس 23 */
+  const powI = t.match(/(?:^|[\s(=+\-*/])(?:i|ت)\s*(?:\^|\*\*|اس|قوه)\s*(-?\d{1,6})(?!\d)/)
+    || t.match(/(?:قوه|قوة)\s*(?:i|ت)\s*(?:هي|تساوي|=)?\s*(-?\d{1,6})(?!\d)/);
+  if (powI && zs.length <= 1 && (!zs.length || (rZero(zs[0].re) && (zs[0].im.n === 1n || zs[0].im.n === -1n) && zs[0].im.d === 1n))) {
+    const n = Number(powI[1]);
+    const cyc = ((n % 4) + 4) % 4;
+    const vals = ['1', 'i', '-1', '-i'];
+    return `حاضر، قوى i بتتكرر كل 4: i^0 = 1، i^1 = i، i^2 = -1، i^3 = -i. و${n} باقي قسمتها على 4 هو ${cyc}، فـi^${n} = ${vals[cyc]}.`;
+  }
+  /* جذر عدد سالب */
+  const sqrtNeg = t.match(/(?:جذر|√|sqrt)\s*\(?\s*-\s*(\d+(?:\.\d+)?(?:\/\d+)?)/);
+  if (sqrtNeg && (hasWord || /جذر/.test(t))) {
+    const v = parseNum(sqrtNeg[1]);
+    if (v) {
+      const sq = Math.sqrt(toNum(v));
+      const exact = Number.isInteger(sq) ? String(sq) : fmtDec(sq);
+      return `حاضر، جذر العدد السالب بيطلع عددًا تخيليًا: √(-${fmtR(v)}) = ${exact === '1' ? 'i' : exact + 'i'}، لأن i^2 = -1.`;
+    }
+  }
+  /* من الصورة القطبية/المثلثية للجبرية */
+  const polarIn = t.match(new RegExp(`(${UNUM})\\s*\\(?\\s*cos\\s*\\(?\\s*(-?\\d+(?:\\.\\d+)?)\\s*°?\\)?\\s*\\+\\s*(?:i|ت)?\\s*sin\\s*\\(?\\s*(-?\\d+(?:\\.\\d+)?)`))
+    || t.match(new RegExp(`(${UNUM})\\s*∠\\s*(-?\\d+(?:\\.\\d+)?)`));
+  if (polarIn && /(جبريه|ديكارتيه|صوره|حول|حوّل|اكتب|كام|تساوي|=)/.test(t)) {
+    const r = Number(polarIn[1]); const deg = Number(polarIn[2]);
+    const rad = deg * Math.PI / 180;
+    const re = r * Math.cos(rad); const im = r * Math.sin(rad);
+    const imTxt = Math.abs(Math.abs(im) - 1) < 1e-9 ? 'i' : fmtDec(Math.abs(im)) + 'i';
+    const body = Math.abs(re) < 1e-9 ? (im < 0 ? '-' : '') + imTxt
+      : `${fmtDec(re)} ${im < 0 ? '-' : '+'} ${imTxt}`;
+    return `حاضر، الصورة الجبرية: الجزء الحقيقي = ${fmtDec(r)} × cos(${fmtDec(deg)}°) = ${fmtDec(re)}، والجزء التخيلي = ${fmtDec(r)} × sin(${fmtDec(deg)}°) = ${fmtDec(im)}، فالعدد = ${body} تقريبًا.`;
+  }
+
+  if (!zs.length) {
+    if (!hasWord) return null;
+    if (theory) return null;
+    if (!/(كام|كم|اوجد|احسب|هات|ايه|ما هو|ما هي|هل|اكتب|حول|حوّل|بسط|اجمع|اطرح|اضرب|اقسم)/.test(t)) return null;
+    return 'حاضر، ابعت لي العدد المركب نفسه وأحسب لك على طول. اكتبه كده: 3 + 4i، وقولي عايز مرافقه ولا مقياسه ولا سعته ولا صورته القطبية، ولو جمع أو ضرب ابعت العددين.';
+  }
+  if (zs.length > 2) {
+    return 'حاضر، ابعت عددين مركبين بس في المرة الواحدة وأحسب لك على طول، زي (3 + 4i) و(1 - 2i).';
+  }
+  const A = zs[0]; const B = zs[1] || null;
+  const isZeroC = (z) => rZero(z.re) && rZero(z.im);
+  const modulus = (z) => {
+    const s2 = rAdd(rMul(z.re, z.re), rMul(z.im, z.im));
+    const num = Number(s2.n); const den = Number(s2.d);
+    const rn = Math.sqrt(num); const rd = Math.sqrt(den);
+    if (Number.isInteger(rn) && Number.isInteger(rd)) {
+      return { txt: fmtR(rat(BigInt(rn), BigInt(rd))), sq: s2, exact: true, val: rn / rd };
+    }
+    const val = Math.sqrt(toNum(s2));
+    return { txt: fmtDec(val), sq: s2, exact: false, val };
+  };
+  const argument = (z) => {
+    const deg = Math.atan2(toNum(z.im), toNum(z.re)) * 180 / Math.PI;
+    const specials = [[0, '0'], [30, 'π/6'], [45, 'π/4'], [60, 'π/3'], [90, 'π/2'],
+      [120, '2π/3'], [135, '3π/4'], [150, '5π/6'], [180, 'π'], [-30, '-π/6'],
+      [-45, '-π/4'], [-60, '-π/3'], [-90, '-π/2'], [-120, '-2π/3'],
+      [-135, '-3π/4'], [-150, '-5π/6'], [-180, '-π']];
+    const sp = specials.find(([d]) => Math.abs(d - deg) < 1e-9);
+    return { deg, radTxt: sp ? sp[1] : fmtDec(deg * Math.PI / 180) };
+  };
+
+  /* عملية ثنائية: كلمة صريحة أو علامة بين العددين */
+  const between = B ? t.slice(found[0].end, found[1].start) : '';
+  const addI = /(اجمع|جمع|مجموع)/.test(t) || /^\s*\+/.test(between);
+  const subI = /(اطرح|طرح|الفرق)/.test(t) || /^\s*-/.test(between);
+  const mulI = /(اضرب|ضرب|حاصل ضرب)/.test(t) || /^\s*(?:×|\*)/.test(between);
+  const divI = /(اقسم|قسمه|خارج قسمه)/.test(t) || /^\s*(?:÷|\/)/.test(between);
+  if (B && (addI || subI || mulI || divI)) {
+    let X = A; let Y = B;
+    if (subI && /اطرح/.test(t) && /\sمن\s/.test(t)) { X = B; Y = A; }
+    if (addI && !subI && !mulI && !divI) {
+      const R = C(rAdd(X.re, Y.re), rAdd(X.im, Y.im));
+      return `حاضر، بنجمع الحقيقي مع الحقيقي والتخيلي مع التخيلي: ${parenC(X)} + ${parenC(Y)} = (${stepPair(X.re, Y.re, '+')}) + (${stepPair(X.im, Y.im, '+')})i = ${fmtC(R)}.`;
+    }
+    if (subI && !mulI && !divI) {
+      const R = C(rSub(X.re, Y.re), rSub(X.im, Y.im));
+      return `حاضر، بنطرح الحقيقي من الحقيقي والتخيلي من التخيلي: ${parenC(X)} - ${parenC(Y)} = (${stepPair(X.re, Y.re, '-')}) + (${stepPair(X.im, Y.im, '-')})i = ${fmtC(R)}.`;
+    }
+    if (mulI && !divI) {
+      const R = C(rSub(rMul(X.re, Y.re), rMul(X.im, Y.im)),
+        rAdd(rMul(X.re, Y.im), rMul(X.im, Y.re)));
+      return `حاضر، بنضرب قوسين ونفتكر إن i^2 = -1: ${parenC(X)} × ${parenC(Y)} = (${fmtR(X.re)}×${fmtR(Y.re)} - ${fmtR(X.im)}×${fmtR(Y.im)}) + (${fmtR(X.re)}×${fmtR(Y.im)} + ${fmtR(X.im)}×${fmtR(Y.re)})i = ${fmtC(R)}.`;
+    }
+    if (divI) {
+      if (isZeroC(Y)) {
+        return 'حاضر، القسمة على صفر مش هتنفع: العدد التاني صفر (0 + 0i)، والقسمة على الصفر غير معرّفة. ابعت عددًا تاني غير الصفر وأحسب لك.';
+      }
+      const den = rAdd(rMul(Y.re, Y.re), rMul(Y.im, Y.im));
+      const R = C(rDiv(rAdd(rMul(X.re, Y.re), rMul(X.im, Y.im)), den),
+        rDiv(rSub(rMul(X.im, Y.re), rMul(X.re, Y.im)), den));
+      return `حاضر، بنضرب البسط والمقام في مرافق المقام ${parenC(C(Y.re, rNeg(Y.im)))} فيبقى المقام ${fmtR(den)}: ${parenC(X)} ÷ ${parenC(Y)} = ${fmtC(R)}.`;
+    }
+  }
+  if (B && /(يساوي|متساويان|متساويين|هل.*=)/.test(t)) {
+    const eq = A.re.n === B.re.n && A.re.d === B.re.d && A.im.n === B.im.n && A.im.d === B.im.d;
+    return eq
+      ? `أيوه، العددان متساويان: كلاهما ${fmtC(A)}، لأن الجزء الحقيقي والتخيلي متطابقان.`
+      : `لأ، العددان مش متساويين: الأول ${fmtC(A)} والتاني ${fmtC(B)}، والتساوي بيحتاج تطابق الجزء الحقيقي والتخيلي معًا.`;
+  }
+  if (B) return null; // عددان بلا عملية صريحة: للمسار العام
+
+  /* قوة عدد مركب (1+i)^2 */
+  const powC = t.slice(found[0].end).match(/^\s*(?:\^|\*\*)\s*(-?\d{1,2})(?!\d)/)
+    || t.match(/(?:قوه|قوة)\s*(?:العدد)?\s*(-?\d{1,2})(?!\d)/);
+  if (powC && (/\^|\*\*/.test(t) || /قوه|قوة/.test(t))) {
+    const n = Number(powC[1]);
+    if (n < 0 || n > 10) return 'حاضر، ابعت أسًّا من 0 لحد 10 في المرة الواحدة وأحسب لك القوة بخطواتها.';
+    let R = C(rat(1n), rat(0n));
+    for (let i = 0; i < n; i++) {
+      R = C(rSub(rMul(R.re, A.re), rMul(R.im, A.im)),
+        rAdd(rMul(R.re, A.im), rMul(R.im, A.re)));
+    }
+    return `حاضر، ${parenC(A)}^${n} = ${fmtC(R)}، بالضرب المتكرر مع i^2 = -1.`;
+  }
+  /* ضرب في عدد حقيقي */
+  if (mulI) {
+    const rest = t.slice(0, found[0].start) + ' ' + t.slice(found[0].end);
+    const sm = rest.match(new RegExp(`(?:في|×|\\*)\\s*(${NUM})(?![\\d./])`));
+    if (sm) {
+      const k = parseNum(sm[1]);
+      if (k) {
+        const R = C(rMul(A.re, k), rMul(A.im, k));
+        return `حاضر، بنضرب الجزأين في ${fmtR(k)}: ${fmtR(k)} × ${parenC(A)} = ${fmtC(R)}.`;
+      }
+    }
+    return 'حاضر، الضرب بيحتاج عددًا تاني: ابعت العدد المركب التاني أو العدد الحقيقي اللي هنضرب فيه، زي (3 + 4i) في 2.';
+  }
+  if (/(مرافق)/.test(t)) {
+    return `حاضر، مرافق ${fmtC(A)} هو ${fmtC(C(A.re, rNeg(A.im)))}، بنعكس إشارة الجزء التخيلي بس والحقيقي يفضل زي ما هو.`;
+  }
+  if (/(مقياس|طول العدد|قيمه مطلقه|القيمه المطلقه)/.test(t)) {
+    const mo = modulus(A);
+    return `حاضر، مقياس ${fmtC(A)} = √(${fmtR(A.re)}² + ${fmtR(A.im)}²) = √(${fmtR(mo.sq)}) = ${mo.txt}${mo.exact ? '' : ' تقريبًا'}.`;
+  }
+  if (/(سعه|حجه|زاويه العدد|زاويته)/.test(t)) {
+    if (isZeroC(A)) return 'حاضر، سعة الصفر غير معرّفة: العدد صفر (0 + 0i) مالوش اتجاه أصلًا، فمالوش زاوية. ابعت عددًا غير الصفر وأحسب لك سعته.';
+    const ar = argument(A);
+    return `حاضر، سعة ${fmtC(A)} هي الزاوية اللي بيعملها مع المحور الحقيقي الموجب: ${fmtDec(ar.deg)}°، وبالراديان ${ar.radTxt}.`;
+  }
+  if (/(قطبيه|مثلثيه|اسيه)/.test(t)) {
+    if (isZeroC(A)) return 'حاضر، الصورة القطبية للصفر مش معرّفة الزاوية: العدد صفر مالوش اتجاه. ابعت عددًا غير الصفر وأكتبه لك بالصورة القطبية.';
+    const mo = modulus(A); const ar = argument(A);
+    if (/اسيه/.test(t)) {
+      return `حاضر، الصورة الأسية لـ${fmtC(A)} هي ${mo.txt} × e^(i×${ar.radTxt})، لأن مقياسه ${mo.txt} وسعته ${fmtDec(ar.deg)}° أي ${ar.radTxt} راديان${mo.exact ? '' : '، والمقياس تقريبي'}.`;
+    }
+    return `حاضر، الصورة ${/مثلثيه/.test(t) ? 'المثلثية' : 'القطبية'} لـ${fmtC(A)} هي ${mo.txt}(cos ${fmtDec(ar.deg)}° + i sin ${fmtDec(ar.deg)}°)، لأن مقياسه ${mo.txt} وسعته ${fmtDec(ar.deg)}° أي ${ar.radTxt} راديان${mo.exact ? '' : '، والمقياس تقريبي'}.`;
+  }
+  if (/(جزء حقيقي|الجزء الحقيقي)/.test(t)) {
+    return `حاضر، الجزء الحقيقي في ${fmtC(A)} هو ${fmtR(A.re)}.`;
+  }
+  if (/(جزء تخيلي|الجزء التخيلي)/.test(t)) {
+    return `حاضر، الجزء التخيلي في ${fmtC(A)} هو ${fmtR(A.im)}، وهو معامل i من غير i نفسها.`;
+  }
+  if (/(معكوس|نظير ضربي|مقلوب)/.test(t)) {
+    if (isZeroC(A)) return 'حاضر، الصفر مالوش معكوس: مفيش عدد نضربه في صفر يدينا 1. ابعت عددًا غير الصفر وأحسب لك معكوسه.';
+    const den = rAdd(rMul(A.re, A.re), rMul(A.im, A.im));
+    const R = C(rDiv(A.re, den), rDiv(rNeg(A.im), den));
+    return `حاضر، معكوس ${fmtC(A)} هو مرافقه على مربع مقياسه: ${parenC(C(A.re, rNeg(A.im)))} ÷ ${fmtR(den)} = ${fmtC(R)}.`;
+  }
+  if (/هل/.test(t) && /(حقيقي|تخيلي بحت)/.test(t)) {
+    if (rZero(A.im)) return `أيوه، ${fmtC(A)} عدد حقيقي: جزؤه التخيلي صفر.`;
+    if (rZero(A.re)) return `لأ، ${fmtC(A)} عدد تخيلي بحت: جزؤه الحقيقي صفر وجزؤه التخيلي ${fmtR(A.im)}.`;
+    return `لأ، ${fmtC(A)} عدد مركب كامل: جزؤه الحقيقي ${fmtR(A.re)} وجزؤه التخيلي ${fmtR(A.im)}، فمش حقيقي ولا تخيلي بحت.`;
+  }
+  if (/(بسط|ابسط صوره|اكتبه|صوره جبريه)/.test(t)) {
+    return `حاضر، ${fmtC(A)} في أبسط صورة جبرية هو ${fmtC(A)}: جزؤه الحقيقي ${fmtR(A.re)} وجزؤه التخيلي ${fmtR(A.im)}.`;
+  }
+  if (addI || subI || divI) {
+    return 'حاضر، العملية دي بتحتاج عددين مركبين، ابعت التاني كمان زي (1 - 2i) وأحسب لك على طول.';
+  }
+  return null; // عدد مركب مذكور بلا قصد حسابي صريح: للمسار العام
 }
 
 function algebraReplyText(messages) {
@@ -9489,8 +9752,85 @@ function geminiReplyText(res) {
 }
 
 
+/* تنظيف LaTeX الخام من ردود المسار العام (2026-12-27 05:12): رد شرح
+ * حي وصل فيه «$2 \times 3$» حرفيًا. نحوّل صيغ LaTeX الشائعة لنص
+ * نظيف بلا $ وبلا أوامر، من غير ما نكسر الردود السليمة: علامة $
+ * المفردة للفلوس («السعر $5 والخصم $10») لا تُمس لأن محتواها بلا
+ * أي علامة رياضية، والأوامر العارية بره الصيغ تُحوّل المعروفة فقط
+ * فلا تتكسر مسارات أو أكواد فيها \n مثلًا. */
+function cleanLatexText(input) {
+  let s = String(input || '');
+  if (!s.includes('$') && !s.includes('\\')) return s;
+  const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε',
+    theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ',
+    tau: 'τ', phi: 'φ', omega: 'ω', Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω',
+    Pi: 'Π', Theta: 'Θ', Lambda: 'Λ', Phi: 'Φ' };
+  const SYM = { times: '×', cdot: '·', div: '÷', pm: '±', mp: '∓',
+    leq: '≤', le: '≤', geq: '≥', ge: '≥', neq: '≠', ne: '≠', approx: '≈',
+    equiv: '≡', propto: '∝', infty: '∞', rightarrow: '→', to: '→',
+    leftarrow: '←', Rightarrow: '⇒', Leftarrow: '⇐', leftrightarrow: '↔',
+    in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆', supset: '⊃',
+    cup: '∪', cap: '∩', emptyset: '∅', forall: '∀', exists: '∃',
+    sum: 'Σ', prod: 'Π', int: '∫', partial: '∂', nabla: '∇',
+    angle: '∠', perp: '⊥', parallel: '∥', sim: '∼', cong: '≅',
+    circ: '∘', degree: '°', prime: '′', ast: '∗', star: '⋆',
+    leqslant: '≤', geqslant: '≥', ll: '≪', gg: '≫', mid: '∣' };
+  const FN = ['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos',
+    'arctan', 'sinh', 'cosh', 'tanh', 'log', 'ln', 'lim', 'max', 'min',
+    'sup', 'inf', 'det', 'gcd', 'lcm', 'mod', 'exp', 'arg', 'deg'];
+  const convertMath = (m) => {
+    let x = String(m);
+    x = x.replace(/\\begin\{[a-zA-Z*]+\}/g, '').replace(/\\end\{[a-zA-Z*]+\}/g, '');
+    x = x.replace(/\\\\/g, '\n');
+    // أغلفة نصية أولًا عشان كسر جواه \text{} يتفك، ثم كسور متداخلة
+    const stripWrap = (v) => {
+      for (let i = 0; i < 4; i++) {
+        const y = v.replace(/\\(?:text|mathrm|mathbf|mathit|mathbb|mathcal|mathfrak|boldsymbol|boxed|overline|underline|hat|vec|bar|tilde|dot|operatorname)\s*\{([^{}]*)\}/g, '$1');
+        if (y === v) break; v = y;
+      }
+      return v;
+    };
+    x = stripWrap(x);
+    for (let i = 0; i < 8; i++) {
+      const y = x.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)');
+      if (y === x) break; x = y;
+    }
+    x = x.replace(/\\sqrt\s*\[([^\]]*)\]\s*\{([^{}]*)\}/g, '√[$1]($2)');
+    x = x.replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)');
+    x = x.replace(/\\sqrt\s*([0-9a-zA-Z])/g, '√$1');
+    x = stripWrap(x);
+    x = x.replace(/\\(?:left|right|big|Big|bigg|Bigg|displaystyle|textstyle|limits|nolimits)\b/g, '');
+    x = x.replace(/\^\{\\circ\}/g, '°').replace(/\^\\circ\b/g, '°');
+    x = x.replace(/\^\{([^{}]*)\}/g, '^($1)').replace(/_\{([^{}]*)\}/g, '_($1)');
+    x = x.replace(/\^2(?![0-9(])/g, '²').replace(/\^3(?![0-9(])/g, '³');
+    x = x.replace(/\\(?:quad|qquad|enspace|thinspace)\b/g, '  ');
+    x = x.replace(/\\[,;:! ]/g, ' ');
+    x = x.replace(/\\([%&#_{}$])/g, '$1');
+    x = x.replace(/\\([a-zA-Z]+)/g, (m0, name) =>
+      GREEK[name] || SYM[name] || (FN.includes(name) ? name : name));
+    x = x.replace(/[{}]/g, '');
+    return x.replace(/[ \t]{2,}/g, ' ').trim();
+  };
+  // \$ مهربّة: دولار حقيقي، نحميها لحد ما نخلص
+  s = s.replace(/\\\$/g, '\u0001');
+  // صيغ عرض $$...$$ و\[...\] و\(...\) دايمًا رياضيات
+  s = s.replace(/\$\$([\s\S]+?)\$\$/g, (m, inner) => convertMath(inner));
+  s = s.replace(/\\\[([\s\S]+?)\\\]/g, (m, inner) => convertMath(inner));
+  s = s.replace(/\\\(([\s\S]+?)\\\)/g, (m, inner) => convertMath(inner));
+  // صيغة $...$ مفردة: رياضيات بس لو فيها علامة LaTeX/رياضية واضحة،
+  // فأسعار الدولار في كلام عادي تعدي سليمة.
+  s = s.replace(/\$([^$\n]{1,300})\$/g, (m, inner) =>
+    /\\[a-zA-Z%&#]|[\^_{}]/.test(inner) ? convertMath(inner) : m);
+  // أوامر عارية بره أي صيغة («2 \times 3»): المعروفة فقط
+  s = s.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)');
+  s = s.replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)');
+  s = s.replace(/\\([%&#])/g, '$1');
+  s = s.replace(/\\([a-zA-Z]+)/g, (m, name) =>
+    GREEK[name] || SYM[name] || (FN.includes(name) ? name : m));
+  return s.replace(/\u0001/g, '$');
+}
 function cleanReplyText(reply) {
-  return String(reply || '')
+  return cleanLatexText(String(reply || ''))
     .replace(/```[a-zA-Z0-9_-]*\n?/g, '').replace(/```/g, '')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1: $2')
     .replace(/\*\*\*([^*]+)\*\*\*/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1')
@@ -10508,6 +10848,16 @@ async function handleChatRaw(cfg, request, parsed) {
   if (matrixReply) {
     return json(200, {
       reply: matrixReply,
+      demo: false,
+      usage: null,
+    });
+  }
+  // حاسبة الأعداد المركبة الفورية: بعد المصفوفات وقبل الهندسة والجبر
+  // والحاسبة حتى لا تُقرأ i كمتغير مجهول، وبقصد صريح فقط.
+  const complexReply = complexReplyText(route);
+  if (complexReply) {
+    return json(200, {
+      reply: complexReply,
       demo: false,
       usage: null,
     });
@@ -13089,4 +13439,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
