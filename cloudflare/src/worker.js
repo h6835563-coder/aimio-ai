@@ -9578,7 +9578,7 @@ function setReplyText(messages) {
   if (/(مجموعات متساويه|مجموعات متساوية)/.test(t) && !t.includes('{')) return null;
   if (/(الاعداد الطبيعيه|الاعداد الصحيحه|الاعداد الحقيقيه|الاعداد النسبيه)/.test(t) && !t.includes('{')) return null;
 
-  const setWord = /(مجموعه|مجموعتين|مجموعات|اتحاد|تقاطع|متممه|فرق|متماثل|جزييه|ينتمي|عناصر|عنصر|شامله|union|intersection|complement|subset|power set|cardinality)/.test(t);
+  const setWord = /(مجموعه|مجموعتين|مجموعات|اتحاد|تقاطع|متممه|متممت|فرق|متماثل|جزييه|ينتمي|عناصر|عنصر|شامله|union|intersection|complement|subset|power set|cardinality)/.test(t);
   const opSym = /[∪∩∈∉⊆⊂⊄△∅′]/.test(t) || (t.includes('{') && /(?:^|\s)[a-z\u0621-\u064a]\s*-\s*[a-z\u0621-\u064a](?:\s|$)/.test(t));
   if (!setWord && !opSym) return null;
 
@@ -9751,10 +9751,185 @@ function setReplyText(messages) {
       return `حاضر، عدد عناصر متممة ${nameDisp(a)} = الشاملة ${univ} − ${counts[a]} = ${univ - counts[a]}.`;
     }
     /* عملية بأسماء من غير تعريف: تصحيح بدل تخمين */
-    if (/[∪∩△]/.test(t) || /(اتحاد|تقاطع|متممه)\s+(?:المجموعتين\s+|المجموعه\s+)?[a-z\u0621-\u064a](?![\u0621-\u064a-z])/.test(t)) {
+    if (/[∪∩△]/.test(t) || /(اتحاد|تقاطع|متممه)\s+(?:المجموعتين\s+|المجموعه\s+)?[a-z\u0621-\u064a](?![\u0621-\u064a-z])/.test(t)
+      || (names.length < 2 && /(اتحاد|تقاطع|فرق)(هما|هم|هن)/.test(t))) {
       return 'حاضر، بس محتاج عناصر المجموعات نفسها مكتوبة زي A = {1، 2} وB = {2، 3} عشان أحسبها لك صح من غير تخمين.';
     }
     return null;
+  }
+
+  /* طلبات بضمير أو طلبين معًا بعد تعريف المجموعات: «لو A = {...}
+   * وB = {...} اوجد اتحاد A وB وتقاطعهما» وأخواتها (هات/احسب/ما،
+   * اتحادهما/تقاطعهما/فرقهما، اتحاد وتقاطع معًا، متممة أو جزئية مع
+   * عملية تانية). الضمير يرجع لأول مجموعتين معرّفتين غير الشاملة،
+   * والطلبان يُجاب عنهما معًا بدل إسقاط واحد أو تركيب تعبير غلط.
+   * طلب واحد صريح يفضل لمسار التعبير تحت زي ما هو. */
+  {
+    const OP = { 'اتحاد': '∪', 'تقاطع': '∩', 'فرق': '-' };
+    const REF2 = '([a-z\\u0621-\\u064a]|§\\d+|∅)';
+    const BND = '(?![\\u0621-\\u064a-z])';
+    const nonUniv = [...defs.keys()].filter((n) => n !== universalName);
+    const pairRefs = nonUniv.length >= 2 ? nonUniv.slice(0, 2)
+      : bare.length >= 2 ? ['§0', '§1']
+      : defs.size >= 2 ? [...defs.keys()].slice(0, 2) : null;
+    const reqs = [];
+    const addReq = (idx, end, kind, a, b, extra = {}) => {
+      if (reqs.some((r) => idx < r.end && end > r.idx)) return null;
+      const r = { idx, end, kind, a, b, ...extra };
+      reqs.push(r);
+      return r;
+    };
+    let m2;
+    /* عمليتين على نفس المجموعتين: اتحاد وتقاطع A وB */
+    const dualSameRe = new RegExp('(?:ال)?(اتحاد|تقاطع|فرق)\\s+و(?:ال)?(اتحاد|تقاطع|فرق)\\s+(?:للمجموعتين\\s+|بين\\s+المجموعتين\\s+|بين\\s+)?' + REF2 + '\\s+(?:و\\s*|مع\\s+)' + REF2 + BND, 'g');
+    while ((m2 = dualSameRe.exec(rest))) {
+      if (addReq(m2.index, m2.index + m2[0].length, OP[m2[1]], m2[3], m2[4])) {
+        reqs.push({ idx: m2.index + 1, end: m2.index + m2[0].length, kind: OP[m2[2]], a: m2[3], b: m2[4] });
+      }
+    }
+    /* ضمير: اتحادهما/تقاطعهما/فرقهما والفرق المتماثل بينهما */
+    const pronRe = /(الفرق المتماثل بينهما|فرقهما المتماثل|(اتحاد|تقاطع|فرق)(?:هما|هم|هن))/g;
+    while ((m2 = pronRe.exec(rest))) {
+      if (!pairRefs) continue;
+      const kind = /متماثل/.test(m2[1]) ? '△' : OP[m2[2]];
+      addReq(m2.index, m2.index + m2[0].length, kind, pairRefs[0], pairRefs[1]);
+    }
+    /* صريح: اتحاد A وB (وC) / الفرق (المتماثل) بين A وB */
+    const explRe = new RegExp('(?:الفرق المتماثل بين|فرق متماثل بين|اتحاد|تقاطع|الفرق بين|فرق)\\s+(?:المجموعتين\\s+|المجموعات\\s+|المجموعه\\s+)?' + REF2 + '\\s+(?:و\\s*|مع\\s+|عن\\s+)' + REF2 + BND, 'g');
+    while ((m2 = explRe.exec(rest))) {
+      const head = m2[0];
+      const kind = /متماثل/.test(head) ? '△' : head.startsWith('اتحاد') ? '∪' : head.startsWith('تقاطع') ? '∩' : '-';
+      const r = addReq(m2.index, m2.index + m2[0].length, kind, m2[1], m2[2]);
+      if (r && (kind === '∪' || kind === '∩')) {
+        const chain = rest.slice(r.end).match(new RegExp('^\\s*و\\s*' + REF2 + BND));
+        const afterChain = chain ? rest.slice(r.end + chain[0].length) : '';
+        if (chain && resolveRef(chain[1]) && !/^\s*(?:⊆|⊂|جزييه|ينتمي)/.test(afterChain)) {
+          r.c = chain[1]; r.end += chain[0].length;
+        }
+      }
+    }
+    /* رمزي: A ∪ B */
+    const symRe = new RegExp(REF2 + '\\s*([∪∩△])\\s*' + REF2 + BND, 'g');
+    while ((m2 = symRe.exec(rest))) addReq(m2.index, m2.index + m2[0].length, m2[2], m2[1], m2[3]);
+    /* متممة مجموعتين معًا ثم متممة صريحة أو بضمير */
+    const compDualRe = new RegExp('متممه\\s+(?:المجموعه\\s+)?' + REF2 + '\\s+و\\s*' + REF2 + BND, 'g');
+    while ((m2 = compDualRe.exec(rest))) {
+      if (addReq(m2.index, m2.index + m2[0].length, '′', m2[1], null)) {
+        reqs.push({ idx: m2.index + 1, end: m2.index + m2[0].length, kind: '′', a: m2[2], b: null });
+      }
+    }
+    const compRe = new RegExp('متممه\\s+(?:المجموعه\\s+)?' + REF2 + BND, 'g');
+    while ((m2 = compRe.exec(rest))) addReq(m2.index, m2.index + m2[0].length, '′', m2[1], null);
+    if (/متممتهما|متممه كل منهما/.test(rest) && pairRefs) {
+      const idx = rest.search(/متممتهما|متممه كل منهما/);
+      if (addReq(idx, idx + 8, '′', pairRefs[0], null)) {
+        reqs.push({ idx: idx + 1, end: idx + 8, kind: '′', a: pairRefs[1], b: null });
+      }
+    }
+    /* جزئية صريحة */
+    const subRe = new RegExp(REF2 + '\\s*(?:⊆|⊂|جزييه\\s+(?:من|في)|محتواه\\s+في)\\s*(?:المجموعه\\s+)?' + REF2 + BND, 'g');
+    while ((m2 = subRe.exec(rest))) addReq(m2.index, m2.index + m2[0].length, '⊆', m2[1], m2[2]);
+    /* عدد عناصر وانتماء وتساوي كطلب تانٍ */
+    const cardRe2 = new RegExp('(?:عدد عناصر|كام عنصر)\\s*(?:في\\s+)?(?:المجموعه\\s+)?' + REF2 + BND, 'g');
+    while ((m2 = cardRe2.exec(rest))) addReq(m2.index, m2.index + m2[0].length, 'n', m2[1], null);
+    const memRe2 = /(-?\d+(?:\.\d+)?(?:\/\d+)?|[a-z\u0621-\u064a]+)\s*(?:ينتمي\s+(?:الي|ل)?|∈|عنصر\s+(?:في|من))\s*(?:المجموعه\s+)?([a-z\u0621-\u064a]|§\d+|∅)(?![\u0621-\u064a-z])/g;
+    while ((m2 = memRe2.exec(rest))) addReq(m2.index, m2.index + m2[0].length, '∈', m2[1], m2[2]);
+    if (/(متساويتين|متساويتان)/.test(rest) && pairRefs) {
+      const idx = rest.search(/متساويتين|متساويتان/);
+      addReq(idx, idx + 9, '=', pairRefs[0], pairRefs[1]);
+    }
+    /* عملية معرّفة بلا أسماء بعد تعريف مجموعتين: اوجد الاتحاد */
+    const bareOpRe = /(?:اوجدلي|احسبلي|هاتلي|اوجد|احسب|هات|اجد|ما|كام|عدد عناصر)\s+(?:ال)?(اتحاد|تقاطع|فرق)(?![\u0621-\u064a])/g;
+    while ((m2 = bareOpRe.exec(rest))) {
+      if (!pairRefs) continue;
+      const after = rest.slice(m2.index + m2[0].length);
+      if (new RegExp('^\\s+(?:المجموعتين\\s+|المجموعات\\s+|المجموعه\\s+)?' + REF2 + '\\s+(?:و\\s*|مع\\s+)').test(after)) continue;
+      addReq(m2.index, m2.index + m2[0].length, OP[m2[1]], pairRefs[0], pairRefs[1], { bare: true });
+    }
+    /* عملية تانية معرّفة ملزوقة بواو: اوجد الاتحاد والتقاطع */
+    if (pairRefs && /(اوجد|احسب|هات|ما|كام|عدد)/.test(rest)) {
+      const bareOp2Re = /(?:^|\s)و(?:ال)(اتحاد|تقاطع|فرق)(?![\u0621-\u064a])/g;
+      while ((m2 = bareOp2Re.exec(rest))) {
+        const after = rest.slice(m2.index + m2[0].length);
+        if (new RegExp('^\\s+(?:المجموعتين\\s+|المجموعات\\s+|المجموعه\\s+)?' + REF2 + '\\s+(?:و\\s*|مع\\s+)').test(after)) continue;
+        addReq(m2.index, m2.index + m2[0].length, OP[m2[1]], pairRefs[0], pairRefs[1], { bare: true });
+      }
+    }
+    reqs.sort((x, y) => x.idx - y.idx);
+    const hasPronoun = /(اتحاد|تقاطع|فرق)(هما|هم|هن)|بينهما|متممتهما/.test(rest);
+    if (reqs.length >= 2 || (reqs.length === 1 && (hasPronoun || reqs[0].bare || reqs[0].c))) {
+      const lines = [];
+      for (const r of reqs) {
+        if (r.kind === 'n') {
+          const target = resolveRef(r.a);
+          if (!target) return `حاضر، بس المجموعة ${nameDisp(r.a)} مش معرّفة في سؤالك. اكتب عناصرها زي ${nameDisp(r.a)} = {1، 2} وأحسبها لك على طول.`;
+          lines.push(`عدد عناصر ${target.label} = ${target.elems.length}`);
+          continue;
+        }
+        if (r.kind === '∈') {
+          const e = parseElem(r.a);
+          const target = resolveRef(r.b);
+          if (!e || e.bad || !target) return null;
+          lines.push(keySet(target.elems).has(e.key)
+            ? `${e.disp} ينتمي لـ${target.label}`
+            : `${e.disp} ما ينتميش لـ${target.label}`);
+          continue;
+        }
+        const A = resolveRef(r.a);
+        const B = r.b ? resolveRef(r.b) : null;
+        const C = r.c ? resolveRef(r.c) : null;
+        if (!A || (r.b && !B) || (r.c && !C)) {
+          const bad = !A ? r.a : !B ? r.b : r.c;
+          return `حاضر، بس المجموعة ${nameDisp(bad)} مش معرّفة في سؤالك. اكتب عناصرها زي ${nameDisp(bad)} = {1، 2} وأحسبها لك على طول.`;
+        }
+        if (r.kind === '′') {
+          if (!universalName || !defs.has(universalName)) {
+            lines.push(`متممة ${A.label} محتاجة المجموعة الشاملة عشان تتحسب من غير تخمين`);
+            continue;
+          }
+          const inner = keySet(A.elems);
+          const comp = defs.get(universalName).elems.filter((e) => !inner.has(e.key));
+          lines.push(`المتممة ${A.label}′ = ${fmtSet(comp)} وعدد عناصرها ${comp.length}`);
+          continue;
+        }
+        if (r.kind === '⊆') {
+          const rk = keySet(B.elems);
+          const outside = A.elems.filter((e) => !rk.has(e.key));
+          lines.push(outside.length
+            ? `${A.label} مش جزئية من ${B.label} لأن العنصر ${outside[0].disp} موجود في ${A.label} ومش موجود في ${B.label}`
+            : A.elems.length === B.elems.length
+              ? `${A.label} جزئية من ${B.label} بل تساويها بالظبط ${fmtSet(A.elems)}`
+              : `${A.label} جزئية فعلية من ${B.label} لأن كل عناصرها موجودة فيها وهي أصغر منها`);
+          continue;
+        }
+        if (r.kind === '=') {
+          const ka2 = keySet(A.elems); const kb2 = keySet(B.elems);
+          const eq = ka2.size === kb2.size && [...ka2].every((k) => kb2.has(k));
+          lines.push(eq
+            ? `${A.label} تساوي ${B.label} لأن لهما نفس العناصر ${fmtSet(A.elems)}`
+            : `${A.label} ما تساويش ${B.label}: الأولى ${fmtSet(A.elems)} والتانية ${fmtSet(B.elems)}`);
+          continue;
+        }
+        const parts = C ? [A, B, C] : [A, B];
+        let result = A.elems;
+        for (const P of parts.slice(1)) {
+          const kr = keySet(result); const kp = keySet(P.elems);
+          const map = byKey([...result, ...P.elems]);
+          result = r.kind === '∪' ? [...map.values()]
+            : r.kind === '∩' ? result.filter((e) => kp.has(e.key))
+            : r.kind === '-' ? result.filter((e) => !kp.has(e.key))
+            : [...result.filter((e) => !kp.has(e.key)), ...P.elems.filter((e) => !kr.has(e.key))];
+        }
+        const label = r.kind === '∪' ? 'الاتحاد' : r.kind === '∩' ? 'التقاطع'
+          : r.kind === '-' ? 'الفرق' : 'الفرق المتماثل';
+        lines.push(`${label} ${parts.map((P) => P.label).join(' ' + r.kind + ' ')} = ${fmtSet(result)} وعدد عناصره ${result.length}`);
+      }
+      const defsTxt2 = [...defs.entries()]
+        .map(([n, p]) => `${nameDisp(n)} = ${fmtSet(p.elems)}`).join('، ');
+      const bareTxt2 = bare.length && !defs.size
+        ? bare.map((p) => fmtSet(p.elems)).join(' و') : '';
+      return `حاضر، ${defsTxt2 || bareTxt2}. ${lines.join('، و')}.${dupNote}`;
+    }
   }
 
   /* انتماء عنصر */
@@ -9822,7 +9997,7 @@ function setReplyText(messages) {
     .replace(/\bunion\b/g, ' ∪ ').replace(/\bintersection\b/g, ' ∩ ')
     .replace(/\bsymmetric difference\b/g, ' △ ')
     .replace(/\\/g, ' - ');
-  const FILLER = new Set(('و حيث اوجد احسب حساب هل ما ماذا كام ايه ناتج الناتج نتيجه النتيجه المجموعه المجموعتين المجموعات مجموعه اذا اذا كانت كان كانت تكون هي هو بين مع عن من في علي الي ل لل ثم بعد كده لو سمحت فضلك من فضلك الاتيه الاتي التاليه التالي الاتيين الاولي الاولى الثانيه الثاني الفرق فرق المتممه متممه الشامله الكليه عناصر عدد find calculate compute what is the of and or a an result given sets set please if when where').split(' '));
+  const FILLER = new Set(('و حيث اوجد احسب حساب هل ما ماذا كام ايه ناتج الناتج نتيجه النتيجه المجموعه المجموعتين المجموعات مجموعه اذا اذا كانت كان كانت تكون هي هو بين مع عن من في علي الي ل لل ثم بعد كده لو سمحت فضلك من فضلك الاتيه الاتي التاليه التالي الاتيين الاولي الاولى الثانيه الثاني الفرق فرق المتممه متممه الشامله الكليه عناصر عدد هات هاتلي اوجدلي احسبلي اجد لي ليا جيب طلع فاوجد فاحسب فهات فما كلا كل عايز عاوز اريد ابغي اعرف منهما find calculate compute what is the of and or a an result given sets set please if when where').split(' '));
   const toks = [];
   let unknownRef = null; let garbage = false;
   for (const w0 of expr.replace(/[؟?!.،,؛:«»"']/g, ' ').split(/\s+/).filter(Boolean)) {
