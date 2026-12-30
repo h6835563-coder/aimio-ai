@@ -571,7 +571,7 @@ body{color:#0d0d0d!important}
 .welcome,.welcome *{color:#0d0d0d!important}
 .amxo-chip{color:#0d0d0d!important}
 /* إصلاح 2026-12-30: لا طبقة بيضاء فوق الكلام */
-#splash{animation:splashOut .4s ease .8s forwards!important;pointer-events:none!important}
+#splash{animation:splashOut .25s ease .3s forwards!important;pointer-events:none!important}
 body::before,body::after{display:none!important;content:none!important}
 #amxoPanel[hidden],#drawer[hidden],#voiceScreen[hidden],#topMenu[hidden],#plusMenu[hidden],#extrasMenu[hidden],#toast[hidden]{display:none!important;visibility:hidden!important}
 </style>
@@ -649,7 +649,7 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 
 <div id="amxoPanel" hidden role="dialog" aria-modal="true"><div class="ap-head"><button type="button" class="ap-back" id="apBack" aria-label="رجوع">→</button><h2 id="apTitle"></h2><span style="width:46px"></span></div><div class="ap-body" id="apBody"></div></div>
 <script>
-window.AimoChunks=["c00-c148958091.js", "c01-4a5558655b.js", "c02-9fd456eb29.js", "c03-9f2180dd22.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-a769937cfc.js", "c15-6e24e19b3f.js", "c16-87f7bd783a.js", "c17-5c295cf656.js", "c18-80b81affac.js", "c19-c0ff1d7cdf.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'};if(!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(t)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have/i.test(t))return{reply:'أنا مساعد واحد ذكي، مش مجموعة مساعدين. جوايا أدوات ومصادر متخصصة بستخدمها حسب سؤالك، وأنا أختار الأداة المناسبة بنفسي.',tool:'agent'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;function start(){if(started)return;started=true;var names=window.AimoChunks.slice();var i=0;function done(ok){window.__aimoResolve(ok);if(ok){try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}}function next(){if(i>=names.length){done(true);return;}var name=names[i++];var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){setTimeout(next,30);};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=function(){setTimeout(next,30);};r.onerror=function(){done(false);};document.head.appendChild(r);};document.head.appendChild(s);}next();}['pointerdown','keydown','focusin','touchstart'].forEach(function(ev){document.addEventListener(ev,start,{once:true,capture:true,passive:true});});function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200});else setTimeout(start,60);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
+window.AimoChunks=["c00-92fbc260c3.js", "c01-4a5558655b.js", "c02-9fd456eb29.js", "c03-9f2180dd22.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-a769937cfc.js", "c15-6e24e19b3f.js", "c16-87f7bd783a.js", "c17-5c295cf656.js", "c18-80b81affac.js", "c19-d006979fae.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'};if(!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(t)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have/i.test(t))return{reply:'أنا مساعد واحد ذكي، مش مجموعة مساعدين. جوايا أدوات ومصادر متخصصة بستخدمها حسب سؤالك، وأنا أختار الأداة المناسبة بنفسي.',tool:'agent'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;var lastAct=0;['pointerdown','keydown','input'].forEach(function(ev){document.addEventListener(ev,function(){lastAct=Date.now();},{capture:true,passive:true});});function start(){if(started)return;started=true;var names=window.AimoChunks.slice();var i=0;function done(ok){window.__aimoResolve(ok);if(ok){try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}}function next(){if(i>=names.length){done(true);return;}if(Date.now()-lastAct<600){setTimeout(next,300);return;}var name=names[i++];var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){setTimeout(next,16);};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=function(){setTimeout(next,16);};r.onerror=function(){done(false);};document.head.appendChild(r);};document.head.appendChild(s);}next();}function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:2500});else setTimeout(start,800);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
 </script>
 <script>
 (function (root, factory) {
@@ -1396,6 +1396,1419 @@ return { iterativeTransform, GENRES, FORMATS, CAMERAS, FEATURES, parseOptions, p
 buildScenePrompt, peopleRequested, estimateNarrationSec, planAssembly, muxPlan,
 estimateExport, EXPORT_LIMITS, TIMEOUTS, withTimeout };
 });
+</script>
+<script>
+(function () {
+'use strict';
+var synth = window.speechSynthesis || null;
+var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+var recognition = null, listening = false, speaking = false;
+var els = {};
+var VOICE_PROFILES = {
+natural: { id: 'natural', label: 'طبيعي', rate: 0.95, pitch: 0.82, description: 'رجالي طبيعي هادئ' },
+calm: { id: 'calm', label: 'هادئ', rate: 0.87, pitch: 0.76, description: 'أبطأ وأعمق' },
+enthusiastic: { id: 'enthusiastic', label: 'حماسي', rate: 1.03, pitch: 0.88, description: 'حماسي من غير حدة' },
+formal: { id: 'formal', label: 'رسمي', rate: 0.92, pitch: 0.80, description: 'رسمي ومتزن وعميق' },
+fast: { id: 'fast', label: 'سريع', rate: 1.12, pitch: 0.85, description: 'سرعة عالية بنبرة رجالية' }
+};
+function currentVoiceProfile() {
+try {
+var saved = localStorage.getItem('aimio-voice-profile') || '';
+if (VOICE_PROFILES[saved]) return VOICE_PROFILES[saved];
+} catch (e) {   }
+return VOICE_PROFILES.natural;
+}
+function setVoiceProfile(id) {
+if (!VOICE_PROFILES[id]) id = 'natural';
+try { localStorage.setItem('aimio-voice-profile', id); } catch (e) {   }
+return VOICE_PROFILES[id];
+}
+var DIALECTS = [
+['ar-eg', 'مصري'], ['ar-sa', 'سعودي'], ['ar-ae', 'إماراتي'], ['ar-kw', 'كويتي'],
+['ar-qa', 'قطري'], ['ar-bh', 'بحريني'], ['ar-om', 'عماني'], ['ar-ye', 'يمني'],
+['ar-iq', 'عراقي'], ['ar-sy', 'سوري'], ['ar-lb', 'لبناني'], ['ar-jo', 'أردني'],
+['ar-ps', 'فلسطيني'], ['ar-ma', 'مغربي'], ['ar-dz', 'جزائري'], ['ar-tn', 'تونسي'],
+['ar-ly', 'ليبي'], ['ar-sd', 'سوداني'], ['ar', 'فصحى']
+];
+var FEMALE_VOICE_NAMES = ('salma hoda zeina fatma fatima mariam maryam laila layla leila amina ' +
+'noura nora hala rana dina sara sarah yasmin amira farida heba hiba mona rasha samira ' +
+'aisha khadija zainab nadia shadia wafa asma basma ghada hanan reem rima dima maya lina ' +
+'abeer najla arwa raghad layan jana lama dana zaynab maysa donia dunya sireen amany eman iman ' +
+'marwa shaymaa shaimaa doaa duaa israa esraa nermeen nermin wafaa alaa nour noor farah ' +
+'سلمى هدى زينة فاطمة مريم ليلى أمينة نورة هالة رنا دينا سارة ياسمين أميرة فريدة هبة منى رشا سميرة عائشة خديجة زينب نادية شادية وفاء أسماء بسمة غادة حنان ريم ريما ديما مايا لينا عبير نجلاء أروى رغد ليان جنى لمى دانا').split(' ');
+var MALE_VOICE_NAMES = ('naayf nayef shakir hamdan hamed maged majed majid tarik tarek tariq ahmed ahmad ' +
+'mohamed mohammed muhammad omar omarvoice ali khalid hassan hussein ibrahim youssef yusuf karim ' +
+'samir nabil adel hossam wael sherif amr mahmoud mustafa mostafa saeed ziad rami fadi bassam ' +
+'jamil walid waleed hani mazen tamer ehab ashraf ayman osama hatem fahd faisal sultan turki ' +
+'bandar rashid saif hamza bilal anas iyad laith samer hisham imad ghassan marwan nasser mansour ' +
+'talal yasser zakaria zayd salim bassel fares karam adham raed raedvoice tarekvoice ' +
+'نايف شاكر حمدان حامد ماجد طارق أحمد محمد عمر علي خالد حسن حسين إبراهيم يوسف كريم سمير نبيل عادل حسام وائل شريف عمرو محمود مصطفى سعيد زياد رامي فادي بسام جميل وليد هاني مازن تامر إيهاب أشرف أيمن أسامة حاتم فهد فيصل سلطان تركي بندر راشد سيف حمزة بلال أنس إياد ليث سامر هشام عماد غسان مروان ناصر منصور طلال ياسر زكريا زيد سالم').split(' ');
+function classifyVoice(v) {
+v = v || {};
+var lang = String(v.lang || '').toLowerCase().replace(/_/g, '-');
+var name = String(v.name || '');
+var dialect = 'عربي', dialectOrder = DIALECTS.length;
+for (var i = 0; i < DIALECTS.length; i++) {
+if (lang === DIALECTS[i][0]) { dialect = DIALECTS[i][1]; dialectOrder = i; break; }
+}
+var isNatural = /natural|neural|premium|enhanced|wavenet|studio/i.test(name);
+var tokens = name.toLowerCase().split(/[^a-z\u0600-\u06FF]+/).filter(Boolean);
+var female = tokens.indexOf('female') !== -1 || tokens.indexOf('woman') !== -1 ||
+tokens.some(function (t) { return FEMALE_VOICE_NAMES.indexOf(t) !== -1; });
+var male = tokens.indexOf('male') !== -1 || tokens.indexOf('man') !== -1 ||
+tokens.some(function (t) { return MALE_VOICE_NAMES.indexOf(t) !== -1; });
+var gender = (female && !male) ? 'female' : ((male && !female) ? 'male' : null);
+var genderLabel = gender ? ('يُرجح ' + (gender === 'female' ? 'أنثى' : 'ذكر')) : '';
+var quality = isNatural ? 'طبيعي' : 'عادي';
+var parts = [dialect, quality];
+if (genderLabel) parts.push(genderLabel);
+return {
+name: name, lang: v.lang || '', normalizedLang: lang,
+dialect: dialect, dialectOrder: dialectOrder,
+quality: quality, isNatural: isNatural,
+gender: gender, genderLabel: genderLabel,
+label: parts.join(' • ')
+};
+}
+function voiceTuning(voice, profile) {
+profile = profile || VOICE_PROFILES.natural;
+var gender = voice ? classifyVoice(voice).gender : null;
+var pitch = profile.pitch, rate = profile.rate;
+if (gender === 'female') { pitch = Math.max(0.55, pitch * 0.72); rate = rate * 0.94; }
+else if (!gender) { pitch = Math.max(0.62, pitch * 0.82); rate = rate * 0.97; }
+return {
+rate: Math.round(rate * 1000) / 1000,
+pitch: Math.round(pitch * 1000) / 1000,
+gender: gender
+};
+}
+function pickVoice(voices, savedChoice) {
+var arabic = (voices || []).filter(function (v) {
+return v && v.lang && String(v.lang).toLowerCase().replace('_', '-').indexOf('ar') === 0;
+});
+if (!arabic.length) return null;
+if (savedChoice && String(savedChoice).indexOf('device:') === 0) {
+var wanted = String(savedChoice).slice(7);
+var picked = arabic.filter(function (v) { return (v.name + '|' + v.lang) === wanted; })[0];
+if (picked && classifyVoice(picked).gender === 'male') return picked;
+}
+function score(v) {
+var lang = String(v.lang || '').toLowerCase().replace('_', '-');
+var name = String(v.name || '').toLowerCase();
+var gender = classifyVoice(v).gender;
+var s = 0;
+if (gender === 'male') s += 300;
+else if (gender === 'female') s -= 300;
+if (lang === 'ar-eg') s += 60;
+else if (lang.indexOf('ar-') === 0) s += 40;
+else s += 30;
+if (/natural|neural|premium|enhanced|human|wavenet|studio/.test(name)) s += 35;
+if (/compact|espeak|robot|synthetic|legacy/.test(name)) s -= 60;
+if (v.default) s += 5;
+if (v.localService) s += 3;
+return s;
+}
+var males = arabic.filter(function (v) { return classifyVoice(v).gender === 'male'; });
+if (!males.length) return null;
+return males.slice().sort(function (a, b) { return score(b) - score(a); })[0];
+}
+var continuousMode = false;
+try { continuousMode = localStorage.getItem('aimio-voice-continuous') === '1'; } catch (e) {   }
+var continuousActive = false, awaitingReply = false, emptyStreak = 0;
+var muted = false, lastTranscript = '', lastStatus = '';
+function emitState() {
+try {
+window.dispatchEvent(new CustomEvent('aimio-voice-state', { detail: {
+listening: listening, speaking: speaking, muted: muted,
+continuous: continuousMode && continuousActive, transcript: lastTranscript, status: lastStatus
+} }));
+} catch (e) {   }
+}
+var silenceTimer = null, autoListenTimer = null;
+var speechSeq = 0, activeSpeechId = 0;
+var recognitionState = null;
+function status(text) {
+lastStatus = text || '';
+if (els.status) els.status.textContent = lastStatus;
+emitState();
+}
+function clearSilenceTimer() {
+if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+}
+function clearAutoListenTimer() {
+if (autoListenTimer) { clearTimeout(autoListenTimer); autoListenTimer = null; }
+}
+function abortCurrentRecognition() {
+stopRecorder(true);
+var state = recognitionState;
+if (!recognition || !state || state.settled) return;
+state.suppress = true; 
+try {
+if (recognition.abort) recognition.abort();
+else recognition.stop();
+} catch (e) {   }
+setListeningUI(false);
+setTimeout(function () { if (!state.settled && state.finish) state.finish(); }, 600);
+}
+function endContinuousSession(opts) {
+opts = opts || {};
+var wasActive = continuousActive;
+continuousActive = false;
+awaitingReply = false;
+emptyStreak = 0;
+clearSilenceTimer();
+clearAutoListenTimer();
+if (opts.abortListening && wasActive) abortCurrentRecognition();
+}
+function scheduleAutoListen(delay) {
+clearAutoListenTimer();
+if (!continuousMode || !continuousActive) return;
+autoListenTimer = setTimeout(function () {
+autoListenTimer = null;
+if (continuousMode && continuousActive && !muted && !listening && !speaking && !awaitingReply) {
+startListening({ auto: true });
+}
+}, delay || 350);
+}
+function setContinuous(on) {
+continuousMode = !!on;
+try { localStorage.setItem('aimio-voice-continuous', continuousMode ? '1' : '0'); } catch (e) {   }
+if (!continuousMode) endContinuousSession({ abortListening: true });
+return continuousMode;
+}
+function isContinuous() { return continuousMode; }
+function bestArabicVoice() {
+if (!synth) return null;
+var choice = '';
+try { choice = localStorage.getItem('aimio-voice-choice') || ''; } catch (e) {   }
+return pickVoice(synth.getVoices() || [], choice);
+}
+function cleanForSpeech(text) {
+var t = String(text || '');
+var hadCode = /```/.test(t);
+t = t.replace(/```[\s\S]*?```/g, ' ');
+t = t.replace(/https?:\/\/\S+/g, ' ');
+t = t.replace(/<[^>]+>/g, ' ');
+t = t.replace(/\(المصدر:[^)]*\)/g, ' ');
+t = t.replace(/AIMIO AI/gi, 'امكسو').replace(/AIMO AI/gi, 'امكسو').replace(/AMXO AI/gi, 'امكسو').replace(/AIMIO/gi, 'امكسو').replace(/AIMO/gi, 'امكسو').replace(/AMXO/gi, 'امكسو');
+t = t.replace(/([0-9٠-٩]+(?:[.,][0-9٠-٩]+)?)\s*%/g, '$1 في المية');
+t = t.replace(/×/g, ' في ').replace(/÷/g, ' على ').replace(/=/g, ' يساوي ');
+t = t.replace(/[♥❤💪✨🎨🎬🎙️🧠✅⚠️✉️⚖️😄❤️]/g, ' ');
+t = t.replace(/[#*_`>|~•·]/g, ' ');
+t = t.replace(/^\s*\d+\)\s*/gm, '');
+t = t.replace(/\s+/g, ' ').trim();
+if (hadCode) t = (t ? t + '. ' : '') + 'الكود جاهز قدامك في المحادثة.';
+return t.slice(0, 1200);
+}
+function splitSentences(text) {
+var rawParts = text.match(/[^.!؟?…\n]+[.!؟?…]*/g) || [text];
+var parts = [];
+rawParts.forEach(function (p) {
+p = p.trim();
+if (!p) return;
+if (p.length <= 190) { parts.push(p); return; }
+var buf = '';
+p.split(/(?<=،)|(?<=,)|(?<=؛)/).forEach(function (seg) {
+seg = seg.trim();
+if (!seg) return;
+if (buf && (buf + ' ' + seg).length > 170) { parts.push(buf); buf = seg; }
+else buf = buf ? buf + ' ' + seg : seg;
+});
+if (buf) parts.push(buf);
+});
+var out = [], buf = '';
+parts.forEach(function (p) {
+if (buf && (buf.length >= 12 || (buf + ' ' + p).trim().length > 180)) { out.push(buf.trim()); buf = p; }
+else buf = (buf + ' ' + p).trim();
+});
+if (buf.trim()) out.push(buf.trim());
+return out;
+}
+function setSpeakingUI(on) {
+speaking = on; emitState();
+if (els.stop) els.stop.hidden = !on;
+if (els.barLong) {
+els.barLong.classList.toggle('speaking', on);
+if (els.barLabel && !listening) els.barLabel.textContent = on ? 'AMXO بيتكلم...' : 'محادثة صوتية';
+}
+if (on && voiceScreenActive()) status('AMXO بيتكلم...');
+else if (on) status('');
+else if (!listening) status('');
+}
+ 
+var audioCtx = null, currentSource = null, currentAudioEl = null;
+var currentAudioUrl = null, ttsAborts = [];
+var speechGen = 0, pendingSpeech = 0;
+var speechChain = Promise.resolve();
+function ensureAudioCtx() {
+try {
+var AC = window.AudioContext || window.webkitAudioContext;
+if (!AC) return null;
+if (!audioCtx) audioCtx = new AC();
+if (audioCtx.state === 'suspended' && audioCtx.resume) audioCtx.resume();
+return audioCtx;
+} catch (e) { return null; }
+}
+function stopServerAudio() {
+ttsAborts.forEach(function (c) { try { c.abort(); } catch (e) {} });
+ttsAborts = [];
+if (currentSource) {
+var src = currentSource; currentSource = null;
+try { src.onended = null; src.stop(); } catch (e) {}
+try { src.disconnect(); } catch (e) {}
+}
+if (currentAudioEl) {
+try { currentAudioEl.pause(); currentAudioEl.removeAttribute('src'); currentAudioEl.load(); } catch (e) {}
+currentAudioEl = null;
+}
+if (currentAudioUrl) {
+try { URL.revokeObjectURL(currentAudioUrl); } catch (e) {}
+currentAudioUrl = null;
+}
+}
+function chunkForServer(clean) {
+var sentences = splitSentences(clean), chunks = [], buf = '';
+function limit() { return chunks.length === 0 ? 70 : 220; }
+function cutLong(text) {
+while (text.length > limit()) {
+var lim = limit(), head = text.slice(0, lim);
+var cut = Math.max(head.lastIndexOf('،'), head.lastIndexOf(','),
+head.lastIndexOf('؛'), head.lastIndexOf(' '));
+if (cut < lim * 0.4) cut = head.lastIndexOf(' ');
+if (cut <= 0) break; 
+chunks.push(text.slice(0, cut + 1).trim());
+text = text.slice(cut + 1).trim();
+}
+return text;
+}
+sentences.forEach(function (sen) {
+if (buf && (buf + ' ' + sen).length > limit()) { chunks.push(buf); buf = sen; }
+else buf = buf ? buf + ' ' + sen : sen;
+buf = cutLong(buf);
+});
+if (buf) chunks.push(buf);
+return chunks;
+}
+var serverAudioCache = {};
+var serverAudioCacheKeys = [];
+var STATIC_PHRASES = {
+'اهلا حبيبي انا سامعك اتكلم وانا هرد عليك صوت': '/voice/greeting.mp3',
+'انا امكسو انشاني وطورني احمد مصطفي': null  
+};
+function staticPhraseKey(text) {
+return String(text || '')
+.replace(/[\u064B-\u0652\u0670]/g, '')
+.replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+.replace(/AIMO AI/gi, 'امكسو').replace(/AMXO AI/gi, 'امكسو').replace(/AIMO/gi, 'امكسو').replace(/AMXO/gi, 'امكسو')
+.replace(/[،؛؟.…!]/g, ' ')
+.replace(/[^\u0600-\u06FF0-9 ]/g, ' ')
+.replace(/\s+/g, ' ').trim();
+}
+function staticPhraseUrl(text) {
+return STATIC_PHRASES[staticPhraseKey(text)] || null;
+}
+function fetchStaticChunk(url) {
+if (serverAudioCache[url]) return Promise.resolve(serverAudioCache[url]);
+return fetch(url).then(function (res) {
+if (!res.ok) throw new Error('static-http-' + res.status);
+return res.arrayBuffer();
+}).then(function (buf) {
+if (!buf || buf.byteLength < 100) throw new Error('static-empty');
+var got = { buf: buf, type: 'audio/mpeg' };
+serverAudioCache[url] = got;
+return got;
+});
+}
+function cacheServerAudio(text, got) {
+if (!text || text.length > 160 || !got || !got.buf) return;
+if (!serverAudioCache[text]) {
+serverAudioCacheKeys.push(text);
+if (serverAudioCacheKeys.length > 24) delete serverAudioCache[serverAudioCacheKeys.shift()];
+}
+serverAudioCache[text] = got;
+}
+var sharedAudioEl = null;
+function primeAudioElement() {
+try {
+if (typeof Audio === 'undefined') return null;
+if (!sharedAudioEl) {
+sharedAudioEl = new Audio();
+sharedAudioEl.preload = 'auto';
+sharedAudioEl.playsInline = true;
+}
+if (!sharedAudioEl.__amxoPrimed) {
+sharedAudioEl.__amxoPrimed = true;
+sharedAudioEl.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+var pr = sharedAudioEl.play();
+if (pr && pr.catch) pr.catch(function () { sharedAudioEl.__amxoPrimed = false; });
+}
+return sharedAudioEl;
+} catch (e) { return null; }
+}
+function unlockAudio() {
+primeAudioElement();
+var ctx = ensureAudioCtx();
+if (!ctx || !ctx.createBuffer || !ctx.createBufferSource) return false;
+try {
+var src = ctx.createBufferSource();
+src.buffer = ctx.createBuffer(1, 1, 22050);
+src.connect(ctx.destination);
+src.start(0);
+return true;
+} catch (e) { return false; }
+}
+function preloadServerVoice(text) {
+var clean = cleanForSpeech(text);
+if (!clean || serverAudioCache[clean]) return Promise.resolve(!!serverAudioCache[clean]);
+return fetchServerChunk(clean, speechGen).then(function () { return true; })
+.catch(function () { return false; });
+}
+var GREETING_TEXT = 'أهلًا حبيبي، أنا سامعك. اتكلم وأنا هرد عليك صوت.';
+function preloadGreeting() {
+return fetchStaticChunk('/voice/greeting.mp3')
+.then(function () { return true; })
+.catch(function () { return false; });
+}
+function speakGreeting(opts) {
+return speak(GREETING_TEXT, opts || {});
+}
+function playAudioBuffer(buf, gen) {
+return new Promise(function (resolve, reject) {
+var ctx = ensureAudioCtx();
+if (!ctx || !ctx.decodeAudioData) { reject(new Error('no-audio-context')); return; }
+var settled = false;
+function fail(e) { if (!settled) { settled = true; reject(e || new Error('audio-failed')); } }
+function start(decoded) {
+if (settled) return;
+if (gen !== speechGen) { settled = true; resolve(false); return; }
+if (ctx.state && ctx.state !== 'running') { fail(new Error('audio-context-suspended')); return; }
+var src = ctx.createBufferSource();
+src.buffer = decoded;
+src.connect(ctx.destination);
+currentSource = src;
+var guard = setTimeout(function () {
+if (currentSource === src) currentSource = null;
+try { src.stop(); } catch (e) {}
+fail(new Error('audio-ended-timeout'));
+}, Math.max(4000, ((decoded && decoded.duration) || 10) * 1000 + 3000));
+src.onended = function () {
+clearTimeout(guard);
+if (currentSource === src) currentSource = null;
+if (!settled) { settled = true; resolve(true); }
+};
+try { src.start(0); } catch (e) { clearTimeout(guard); fail(e); }
+}
+function decode() {
+try {
+ctx.decodeAudioData(buf.slice(0), start,
+function (e) { fail(e || new Error('decode-failed')); });
+} catch (e) { fail(e); }
+}
+if (ctx.state === 'suspended' && ctx.resume) {
+var resumed = false;
+var resumeGuard = setTimeout(function () {
+if (!resumed) { resumed = true; fail(new Error('audio-resume-timeout')); }
+}, 1500);
+Promise.resolve(ctx.resume()).then(function () {
+if (resumed) return;
+resumed = true; clearTimeout(resumeGuard); decode();
+}, function () {
+if (!resumed) { resumed = true; clearTimeout(resumeGuard); fail(new Error('audio-resume-failed')); }
+});
+} else decode();
+});
+}
+function playAudioElement(buf, type, gen) {
+return new Promise(function (resolve, reject) {
+if (typeof Audio === 'undefined' || typeof Blob === 'undefined') {
+reject(new Error('no-audio-element')); return;
+}
+var blob = new Blob([buf], { type: type || 'audio/wav' });
+var url = URL.createObjectURL(blob);
+var el = primeAudioElement() || new Audio();
+try { el.pause(); } catch (e) {}
+el.src = url;
+currentAudioEl = el; currentAudioUrl = url;
+var settled = false;
+function ownsElement() { return currentAudioEl === el && currentAudioUrl === url; }
+var guard = setTimeout(function () {
+if (settled) return;
+settled = true;
+if (ownsElement()) { try { el.pause(); } catch (e) {} }
+reject(new Error('audio-element-timeout'));
+}, 30000);
+function done(ok, err) {
+if (settled) return;
+settled = true; clearTimeout(guard);
+if (ownsElement()) {
+currentAudioEl = null;
+try { el.removeAttribute('src'); el.load(); } catch (e) {}
+}
+if (currentAudioUrl === url) { try { URL.revokeObjectURL(url); } catch (e) {} currentAudioUrl = null; }
+if (err) reject(err); else resolve(ok);
+}
+el.onended = function () { done(true); };
+el.onerror = function () { done(false, new Error('audio-element-failed')); };
+var p = el.play();
+if (p && p.catch) p.catch(function (e) {
+if (gen === speechGen) done(false, e); else done(false);
+});
+});
+}
+var ttsCooldownUntil = 0; 
+function fetchServerChunkOnce(text, gen, timeoutMs) {
+if (typeof fetch === 'undefined') return Promise.reject(new Error('no-fetch'));
+if (serverAudioCache[text]) return Promise.resolve(serverAudioCache[text]);
+var staticUrl = staticPhraseUrl(text);
+if (staticUrl) return fetchStaticChunk(staticUrl);
+if (Date.now() < ttsCooldownUntil) {
+var cooled = new Error('tts-http-429'); cooled.status = 429;
+return Promise.reject(cooled);
+}
+var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+if (controller) ttsAborts.push(controller);
+var timer = controller ? setTimeout(function () {
+try { controller.abort(); } catch (e) {}
+}, timeoutMs || 20000) : null;
+return fetch('/api/tts', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ text: text }),
+signal: controller ? controller.signal : undefined
+}).then(function (res) {
+if (!res.ok) {
+if (res.status === 429) ttsCooldownUntil = Date.now() + 60000;
+var httpErr = new Error('tts-http-' + res.status);
+httpErr.status = res.status;
+throw httpErr;
+}
+var type = (res.headers && res.headers.get) ? res.headers.get('content-type') : '';
+return res.arrayBuffer().then(function (buf) { return { buf: buf, type: type }; });
+}).then(function (got) {
+if (timer) clearTimeout(timer);
+ttsAborts = ttsAborts.filter(function (c) { return c !== controller; });
+if (!got.buf || got.buf.byteLength < 100) throw new Error('tts-empty');
+cacheServerAudio(text, got);
+return got;
+}).catch(function (e) {
+if (timer) clearTimeout(timer);
+ttsAborts = ttsAborts.filter(function (c) { return c !== controller; });
+throw e;
+});
+}
+function fetchServerChunk(text, gen, opts) {
+opts = opts || {};
+return fetchServerChunkOnce(text, gen, opts.timeoutMs).catch(function (e) {
+if (gen !== speechGen) throw e;
+if (e && (e.status === 429 || e.status === 503)) throw e;
+if (opts.first) throw e; 
+return fetchServerChunkOnce(text, gen, opts.timeoutMs);
+});
+}
+function playFetchedChunk(got, gen) {
+if (gen !== speechGen) return Promise.resolve(false);
+return playAudioBuffer(got.buf, gen).catch(function () {
+if (gen !== speechGen) return false;
+return playAudioElement(got.buf, got.type, gen);
+});
+}
+function playServerChunk(text, gen) {
+return fetchServerChunk(text, gen).then(function (got) {
+return playFetchedChunk(got, gen);
+});
+}
+function speakDevice(clean, gen, done) {
+if (!synth) { status('الصوت الرجالي مش متاح دلوقتي، هرد عليك كتابة.'); done(false); return; }
+var voice = bestArabicVoice();
+if (!voice) { status('الصوت الرجالي مش متاح دلوقتي، هرد عليك كتابة.'); done(false); return; } 
+var profile = voiceTuning(voice, currentVoiceProfile());
+var sentences = splitSentences(clean);
+if (!sentences.length) { done(false); return; }
+try { if (synth.resume) synth.resume(); } catch (e) {}
+var finished = false;
+var guard = setTimeout(function () {
+if (finished) return;
+finished = true;
+if (gen !== speechGen) { done(false); return; }
+try { synth.cancel(); } catch (e) {}
+done(true);
+}, Math.min(60000, 6000 + clean.length * 180));
+sentences.forEach(function (sentence, i) {
+var u = new SpeechSynthesisUtterance(sentence);
+u.lang = voice && voice.lang ? voice.lang : 'ar-EG';
+if (voice) u.voice = voice;
+u.rate = profile.rate;
+u.pitch = profile.pitch;
+u.volume = 1;
+u.onend = u.onerror = function () {
+if (i === sentences.length - 1 && !finished) {
+finished = true; clearTimeout(guard); done(gen === speechGen);
+}
+};
+synth.speak(u);
+});
+}
+function speak(text, opts) {
+opts = opts || {};
+var clean = cleanForSpeech(text);
+if (!clean) return false;
+if (typeof fetch === 'undefined' && !synth) {
+status('متصفحك لا يدعم الرد الصوتي. جرّب متصفحًا حديثًا.');
+return false;
+}
+unlockAudio(); 
+if (opts.interrupt !== false) {
+speechGen++; 
+pendingSpeech = 0;
+stopServerAudio();
+if (synth) synth.cancel();
+speechChain = Promise.resolve();
+}
+var gen = speechGen;
+pendingSpeech++;
+setSpeakingUI(true); 
+var doneCalled = false;
+function finish(ok) {
+if (doneCalled) return;
+doneCalled = true;
+pendingSpeech = Math.max(0, pendingSpeech - 1);
+if (gen === speechGen && pendingSpeech === 0) setSpeakingUI(false);
+if (gen === speechGen && opts.onDone) opts.onDone();
+}
+function run() {
+if (gen !== speechGen) { finish(false); return Promise.resolve(); }
+var chunks = chunkForServer(clean);
+var inFlight = 0, waiters = [];
+function limited(task) {
+return new Promise(function (resolve) {
+function runTask() {
+if (gen !== speechGen) { resolve(null); return; } 
+inFlight++;
+task().then(function (v) {
+inFlight--;
+if (waiters.length) waiters.shift()();
+resolve(v);
+}, function (e) {
+inFlight--;
+if (waiters.length) waiters.shift()();
+resolve(Promise.reject(e));
+});
+}
+if (inFlight < 2) runTask(); else waiters.push(runTask);
+});
+}
+var fetched = chunks.map(function (chunk, idx) {
+return limited(function () {
+return fetchServerChunk(chunk, gen,
+idx === 0 ? { first: true, timeoutMs: 7000 } : { timeoutMs: 20000 });
+}).then(
+function (got) { return { ok: true, got: got }; },
+function () { return { ok: false }; });
+});
+var playedAny = false;
+var chain = Promise.resolve(true);
+fetched.forEach(function (pending) {
+chain = chain.then(function (alive) {
+if (!alive || gen !== speechGen) return false;
+return pending.then(function (res) {
+if (gen !== speechGen) return false;
+if (!res.ok) { if (playedAny) status('الصوت وقف في النص، الرد الكامل مكتوب قدامك.'); return playedAny ? true : false; }
+return playFetchedChunk(res.got, gen).then(function (played) {
+if (played) playedAny = true;
+return true;
+}, function () {
+if (playedAny) status('الصوت وقف في النص، الرد الكامل مكتوب قدامك.');
+return playedAny ? true : false;
+});
+});
+});
+});
+return chain.then(function () {
+if (gen !== speechGen) { finish(false); return; }
+if (playedAny) { finish(true); return; }
+speakDevice(clean, gen, finish);
+});
+}
+speechChain = speechChain.then(run, run);
+return true;
+}
+function stopSpeaking(opts) {
+opts = opts || {};
+speechGen++; 
+pendingSpeech = 0;
+speechChain = Promise.resolve();
+stopServerAudio();
+if (synth) synth.cancel();
+setSpeakingUI(false);
+if (!opts.keepContinuous) endContinuousSession({ abortListening: true });
+}
+function setListeningUI(on) {
+listening = on; emitState();
+if (els.mic) {
+els.mic.classList.toggle('listening', on);
+els.mic.setAttribute('aria-pressed', on ? 'true' : 'false');
+els.mic.title = on ? 'بسمعك... اضغط للإيقاف' : 'اتكلم مع AMXO';
+}
+if (els.barLong) {
+els.barLong.classList.toggle('listening', on);
+els.barLong.setAttribute('aria-pressed', on ? 'true' : 'false');
+els.barLong.title = on ? 'بسمعك... اضغط للإيقاف' : 'محادثة صوتية';
+}
+if (on) status('بسمعك... اتكلم بالعربي أو المصري.');
+else if (!speaking) status('');
+}
+function chooseTranscript(result) {
+if (!result || !result.length) return '';
+var best = '', bestScore = -1;
+for (var i = 0; i < result.length; i++) {
+var alt = result[i] || {};
+var text = String(alt.transcript || '').trim();
+if (!text) continue;
+var arabic = (text.match(/[\u0600-\u06FF]/g) || []).length;
+var score = (alt.confidence || 0) * 100 + Math.min(45, arabic * 3) - i * 2;
+if (score > bestScore) { bestScore = score; best = text; }
+}
+return best;
+}
+
+var recorderState = null;
+var recorderPending = false, recorderGen = 0;
+var chatGen = 0;
+var preferRecorder = false;
+function recorderSupported() {
+return typeof navigator !== 'undefined' && !!(navigator.mediaDevices &&
+navigator.mediaDevices.getUserMedia) &&
+typeof MediaRecorder !== 'undefined';
+}
+function pickRecorderMime() {
+var candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4',
+'audio/ogg;codecs=opus', 'audio/ogg'];
+for (var i = 0; i < candidates.length; i++) {
+try {
+if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[i])) {
+return candidates[i];
+}
+} catch (e) {   }
+}
+return '';
+}
+function stopRecorder(suppress) {
+if (suppress) { recorderGen++; recorderPending = false; } 
+var st = recorderState;
+if (!st || st.settled) return;
+st.suppress = !!suppress;
+if (st.pollTimer) { clearInterval(st.pollTimer); st.pollTimer = null; }
+if (st.capTimer) { clearTimeout(st.capTimer); st.capTimer = null; }
+try { if (st.rec && st.rec.state !== 'inactive') st.rec.stop(); } catch (e) {}
+setTimeout(function () { finishRecorder(st); }, 900);
+}
+function releaseRecorder(st) {
+if (st.pollTimer) { clearInterval(st.pollTimer); st.pollTimer = null; }
+if (st.capTimer) { clearTimeout(st.capTimer); st.capTimer = null; }
+if (st.stream) {
+try { st.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+st.stream = null;
+}
+if (st.audioCtx) {
+try { st.audioCtx.close(); } catch (e) {}
+st.audioCtx = null;
+}
+}
+function submitHeardText(msg, session) {
+emptyStreak = 0;
+lastTranscript = msg; emitState();
+if (session && continuousActive) awaitingReply = true;
+if (els.form) {
+if (els.input) els.input.value = msg;
+if (els.form.requestSubmit) els.form.requestSubmit();
+else els.form.dispatchEvent(new Event('submit', { cancelable: true }));
+return true;
+}
+if (session) endContinuousSession();
+return false;
+}
+function heardNothing(session) {
+if (session && continuousActive) {
+emptyStreak++;
+if (emptyStreak < 2) {
+status('ما سمعتش كلام، هحاول أسمعك مرة كمان...');
+scheduleAutoListen(400);
+} else {
+endContinuousSession();
+status('وقفت المحادثة المستمرة عشان ما سمعتش كلام مرتين. اضغط المايك لما تحب نكمل.');
+}
+} else {
+status('ما سمعتش حاجة. قرّب من المايك وحاول تاني.');
+}
+}
+function blobToBase64(blob) {
+return new Promise(function (resolve, reject) {
+var reader = new FileReader();
+reader.onload = function () {
+var url = String(reader.result || '');
+resolve(url.slice(url.indexOf(',') + 1));
+};
+reader.onerror = function () { reject(new Error('read-failed')); };
+reader.readAsDataURL(blob);
+});
+}
+function transcribeRecording(blob, mimeType) {
+return blobToBase64(blob).then(function (audio) {
+var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+var timer = controller ? setTimeout(function () {
+try { controller.abort(); } catch (e) {}
+}, 35000) : null;
+return fetch('/api/stt', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ audio: audio, mimeType: mimeType }),
+signal: controller ? controller.signal : undefined
+}).then(function (res) {
+if (timer) clearTimeout(timer);
+return res.json().catch(function () { return null; }).then(function (data) {
+if (res.ok && data && typeof data.text === 'string' && data.text.trim()) {
+return data.text.trim();
+}
+var err = new Error((data && data.error) || 'stt-failed');
+err.status = res.status;
+throw err;
+});
+}, function (e) {
+if (timer) clearTimeout(timer);
+throw e;
+});
+});
+}
+function finishRecorder(st) {
+if (!st || st.settled) return;
+st.settled = true;
+if (recorderState === st) recorderState = null;
+releaseRecorder(st);
+if (!(recognitionState && !recognitionState.settled)) setListeningUI(false);
+if (st.suppress) {
+if (continuousMode && continuousActive && !muted && !speaking &&
+!awaitingReply && voiceScreenActive()) scheduleAutoListen(250);
+return;
+}
+if (st.suppress) return;
+var blob = st.chunks && st.chunks.length
+? new Blob(st.chunks, { type: st.mimeType || 'audio/webm' }) : null;
+if (!blob || blob.size < 1200 || (!st.heardSpeech && !st.noVad)) { heardNothing(st.session); return; }
+status('سمعتك، بجهّز ردك...');
+transcribeRecording(blob, (st.mimeType || 'audio/webm').split(';')[0])
+.then(function (text) {
+if (st.chatGen !== chatGen) return; 
+if (st.session && !continuousActive) return; 
+submitHeardText(text, st.session);
+})
+.catch(function (e) {
+if (st.chatGen !== chatGen) return; 
+if (e && e.status === 422) { heardNothing(st.session); return; }
+if (st.session) endContinuousSession();
+status((e && e.message && /[؀-ۿ]/.test(e.message))
+? e.message
+: 'حصلت مشكلة وأنا بسمعك. حاول تاني أو اكتب رسالتك.');
+});
+}
+function startRecordingFallback(session) {
+if (!recorderSupported()) {
+if (session) endContinuousSession();
+status('متصفحك لا يدعم السماع الصوتي. جرّب متصفحًا حديثًا، أو اكتب رسالتك.');
+return;
+}
+if (recorderPending || (recorderState && !recorderState.settled)) return;
+recorderPending = true;
+var gen = ++recorderGen;
+navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+if (gen !== recorderGen) { 
+try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+return;
+}
+recorderPending = false;
+if (muted || (session && !continuousActive)) {
+try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+return;
+}
+var mimeType = pickRecorderMime();
+var rec;
+try {
+rec = mimeType ? new MediaRecorder(stream, { mimeType: mimeType })
+: new MediaRecorder(stream);
+} catch (e) {
+try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (err) {}
+if (session) endContinuousSession();
+status('تعذّر تشغيل المايك. حاول تاني.');
+return;
+}
+var st = {
+rec: rec, stream: stream, chunks: [], session: session,
+mimeType: rec.mimeType || mimeType || 'audio/webm',
+settled: false, suppress: false, heardSpeech: false, noVad: false, suspendedPolls: 0,
+lastLoudAt: Date.now(), startedAt: Date.now(),
+pollTimer: null, capTimer: null, audioCtx: null
+};
+recorderState = st;
+st.chatGen = chatGen;
+rec.ondataavailable = function (e) {
+if (e.data && e.data.size) st.chunks.push(e.data);
+};
+rec.onstop = function () { finishRecorder(st); };
+rec.onerror = function () { finishRecorder(st); };
+try {
+var AC = window.AudioContext || window.webkitAudioContext;
+if (AC) {
+st.audioCtx = new AC();
+if (st.audioCtx.resume) { try { st.audioCtx.resume(); } catch (e) {} }
+var source = st.audioCtx.createMediaStreamSource(stream);
+var analyser = st.audioCtx.createAnalyser();
+analyser.fftSize = 512;
+source.connect(analyser);
+var buf = new Uint8Array(analyser.fftSize);
+st.pollTimer = setInterval(function () {
+if (st.settled) return;
+if (st.audioCtx && st.audioCtx.state !== 'running') {
+st.suspendedPolls++;
+if (st.suspendedPolls > 8) {
+st.noVad = true;
+if (Date.now() - st.startedAt > 12000) stopRecorder(false);
+return;
+}
+} else st.suspendedPolls = 0;
+analyser.getByteTimeDomainData(buf);
+var sum = 0;
+for (var i = 0; i < buf.length; i++) {
+var v = (buf[i] - 128) / 128;
+sum += v * v;
+}
+var rms = Math.sqrt(sum / buf.length);
+var now = Date.now();
+if (rms > 0.035) { st.heardSpeech = true; st.lastLoudAt = now; }
+if (st.heardSpeech && now - st.lastLoudAt > 1600) stopRecorder(false);
+else if (!st.heardSpeech && now - st.startedAt > 8000) stopRecorder(false);
+}, 120);
+} else st.noVad = true;
+} catch (e) { st.noVad = true; }
+st.capTimer = setTimeout(function () { stopRecorder(false); }, st.noVad ? 12000 : 30000);
+try { rec.start(250); } catch (e) { finishRecorder(st); return; }
+setListeningUI(true);
+status('بسمعك... اتكلم، وهبعت كلامك بعد ما تسكت شوية.');
+}).catch(function () {
+if (gen !== recorderGen) return; 
+recorderPending = false;
+if (session) endContinuousSession();
+setListeningUI(false);
+status('المايك مقفول. اسمح للتطبيق باستخدام المايك وحاول تاني.');
+});
+}
+function startListening(opts) {
+var auto = !!(opts && opts.auto); 
+if (listening && recorderState && !recorderState.settled) {
+stopRecorder(false); return; 
+}
+if (listening && recognitionState && !recognitionState.settled) {
+clearSilenceTimer(); recognition && recognition.stop(); return;
+}
+if (listening) setListeningUI(false); 
+if (auto && !(continuousMode && continuousActive)) return;
+if (recorderPending) { 
+if (!auto) { clearAutoListenTimer(); stopRecorder(true); status('وقفت السماع.'); }
+return;
+}
+if (muted) { status('الميكروفون مكتوم. شيل الكتم عشان أكلمك.'); return; }
+if (continuousMode && !auto) {
+continuousActive = true;
+emptyStreak = 0;
+}
+var session = continuousMode && continuousActive;
+awaitingReply = false;
+stopSpeaking({ keepContinuous: true });
+if (!Recognition || preferRecorder) { startRecordingFallback(session); return; }
+recognition = new Recognition();
+var rec = recognition;
+rec.lang = 'ar-EG';
+rec.interimResults = true;
+rec.continuous = session;
+rec.maxAlternatives = 3;
+var state = {
+finalText: '', lastTranscript: '', settled: false,
+suppress: false, error: '', errorTimer: null, finish: null
+};
+recognitionState = state;
+state.chatGen = chatGen;
+function finish() {
+if (state.settled) return;
+if (recognitionState && recognitionState !== state) {
+state.settled = true;
+if (state.errorTimer) { clearTimeout(state.errorTimer); state.errorTimer = null; }
+if (state.capTimer) { clearTimeout(state.capTimer); state.capTimer = null; }
+return;
+}
+state.settled = true;
+if (state.errorTimer) { clearTimeout(state.errorTimer); state.errorTimer = null; }
+if (state.capTimer) { clearTimeout(state.capTimer); state.capTimer = null; }
+clearSilenceTimer();
+if (recognitionState === state) recognitionState = null;
+if (!(recorderState && !recorderState.settled)) setListeningUI(false);
+if (state.suppress) {
+if (state.statusAfter) status(state.statusAfter);
+return;
+}
+if (state.chatGen !== chatGen) return; 
+var msg = (session
+? (state.finalText || state.lastTranscript || '')
+: (state.finalText || (els.input && els.input.value) || '')).trim();
+if (!msg && state.statusAfter) status(state.statusAfter);
+if (msg) {
+emptyStreak = 0;
+if (session && continuousActive) awaitingReply = true;
+if (els.form) {
+if (els.input) els.input.value = msg;
+if (els.form.requestSubmit) els.form.requestSubmit();
+else els.form.dispatchEvent(new Event('submit', { cancelable: true }));
+} else if (session) {
+endContinuousSession();
+}
+} else if (session && continuousActive) {
+emptyStreak++;
+if (emptyStreak < 2) {
+status('ما سمعتش كلام، هحاول أسمعك مرة كمان...');
+scheduleAutoListen(400);
+} else {
+endContinuousSession();
+status('وقفت المحادثة المستمرة عشان ما سمعتش كلام مرتين. اضغط المايك لما تحب نكمل.');
+}
+}
+}
+state.finish = finish;
+rec.onresult = function (e) {
+if (state.settled) return;
+var interim = '', gotFinal = false;
+for (var i = e.resultIndex; i < e.results.length; i++) {
+var transcript = chooseTranscript(e.results[i]);
+if (e.results[i].isFinal) {
+state.finalText += transcript;
+if (transcript.trim()) gotFinal = true;
+} else interim += transcript;
+}
+state.lastTranscript = (state.finalText + interim).trim(); lastTranscript = state.lastTranscript; emitState();
+if (els.input) els.input.value = state.lastTranscript;
+if (session && state.lastTranscript) {
+emptyStreak = 0;
+clearSilenceTimer();
+silenceTimer = setTimeout(function () {
+silenceTimer = null;
+if (state.settled || !continuousActive) return;
+try { rec.stop(); } catch (err) { finish(); }
+setTimeout(finish, 700);
+}, gotFinal ? 1400 : 2000);
+}
+};
+rec.onerror = function (e) {
+state.error = e.error || '';
+if (session) {
+if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+state.suppress = true;
+state.statusAfter = 'المايك مقفول. اسمح للمتصفح باستخدام المايك وحاول تاني.';
+endContinuousSession();
+setListeningUI(false);
+status(state.statusAfter);
+} else if (e.error === 'no-speech' || e.error === 'aborted') {
+if (!state.errorTimer) state.errorTimer = setTimeout(finish, 800);
+} else if ((e.error === 'network' || e.error === 'service-not-allowed') &&
+recorderSupported() && !state.lastTranscript) {
+preferRecorder = true;
+state.suppress = true;
+setListeningUI(false);
+startRecordingFallback(session);
+} else {
+state.statusAfter = 'حصلت مشكلة في السماع. حاول تاني أو اكتب رسالتك.';
+endContinuousSession();
+setListeningUI(false);
+status(state.statusAfter);
+}
+return;
+}
+setListeningUI(false);
+if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+status('المايك مقفول. اسمح للمتصفح باستخدام المايك وحاول تاني.');
+} else if (e.error === 'no-speech') {
+status('ما سمعتش حاجة. قرّب من المايك وحاول تاني.');
+} else if (e.error !== 'aborted') {
+status('حصلت مشكلة في السماع. حاول تاني أو اكتب رسالتك.');
+}
+};
+rec.onend = finish;
+try {
+rec.start();
+state.capTimer = setTimeout(function () {
+if (state.settled) return;
+try { rec.stop(); } catch (err) {}
+setTimeout(finish, 700);
+}, 30000);
+setListeningUI(true);
+if (session) status('بسمعك... اتكلم، وهبعت كلامك بعد ما تسكت شوية.');
+} catch (err) {
+state.settled = true;
+if (recognitionState === state) recognitionState = null;
+setListeningUI(false);
+if (session) endContinuousSession();
+status('تعذّر تشغيل المايك. حاول تاني.');
+}
+}
+function setMuted(on) {
+muted = !!on;
+if (muted) { clearSilenceTimer(); clearAutoListenTimer(); abortCurrentRecognition(); status('الميكروفون مكتوم.'); } 
+else {
+status('الميكروفون شغال، بسمعك.');
+if (continuousMode && voiceScreenActive()) continuousActive = true;
+if (continuousMode && continuousActive && !speaking && !awaitingReply) scheduleAutoListen(250);
+}
+emitState();
+return muted;
+}
+function endSession() {
+chatGen++; 
+muted = false;
+endContinuousSession({ abortListening: true });
+abortCurrentRecognition();
+stopSpeaking();
+lastTranscript = '';
+emitState();
+}
+function resetForNewChat(opts) {
+awaitingReply = false;
+emptyStreak = 0;
+muted = false;
+lastTranscript = '';
+lastStatus = '';
+ttsCooldownUntil = 0;
+clearSilenceTimer();
+clearAutoListenTimer();
+if (!(opts && opts.keepSession)) chatGen++;
+if (!(opts && opts.keepSession)) { abortCurrentRecognition(); stopSpeaking(); }
+emitState();
+}
+function voiceScreenActive() {
+try {
+var screen = document.getElementById('voiceScreen');
+return !!(screen && !screen.hidden);
+} catch (e) { return false; }
+}
+function speakEnabled() {
+return voiceScreenActive();
+}
+function speakReply(text) {
+if (speakEnabled()) {
+if (listening || recorderPending) {
+clearSilenceTimer();
+clearAutoListenTimer();
+abortCurrentRecognition();
+awaitingReply = true;
+}
+var started = speak(text, {
+onDone: function () {
+if (continuousMode && continuousActive) {
+awaitingReply = false;
+scheduleAutoListen(350);
+}
+}
+});
+if (started) return;
+}
+if (continuousMode && continuousActive && awaitingReply) {
+awaitingReply = false;
+scheduleAutoListen(600);
+}
+}
+function init() {
+els.mic = document.getElementById('mic');
+els.input = document.getElementById('in');
+els.form = document.getElementById('f');
+els.toggle = document.getElementById('speakToggle');
+els.stop = document.getElementById('stopVoice');
+els.status = document.getElementById('voiceStatus');
+els.barLong = document.getElementById('voiceSend');
+els.barSmall = null;
+els.barLabel = null;
+if (els.toggle) {
+els.toggle.checked = true;
+try { localStorage.removeItem('aimio-speak-replies'); } catch (e) {}
+els.toggle.onchange = function () {
+try { localStorage.setItem('aimio-speak-replies', els.toggle.checked ? '1' : '0'); } catch (e) {}
+if (!els.toggle.checked) stopSpeaking();
+};
+}
+if (els.mic) els.mic.onclick = function () { startListening(); };
+if (els.stop) els.stop.onclick = function () { stopSpeaking(); };
+if (synth && synth.onvoiceschanged !== undefined) {
+synth.onvoiceschanged = function () { bestArabicVoice(); };
+synth.getVoices();
+}
+if (!Recognition && els.mic) {
+els.mic.title = 'السماع الصوتي غير مدعوم في المتصفح ده';
+}
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+window.AimioVoice = {
+speak: speak,
+speakReply: speakReply,
+voiceScreenActive: voiceScreenActive,
+stop: stopSpeaking,
+startListening: startListening,
+bestArabicVoice: bestArabicVoice,
+cleanForSpeech: cleanForSpeech,
+chooseTranscript: chooseTranscript,
+splitSentences: splitSentences,
+chunkForServer: chunkForServer,
+unlockAudio: unlockAudio,
+preloadServerVoice: preloadServerVoice,
+preloadGreeting: preloadGreeting,
+speakGreeting: speakGreeting,
+staticPhraseUrl: staticPhraseUrl,
+classifyVoice: classifyVoice,
+pickVoice: pickVoice,
+voiceTuning: voiceTuning,
+VOICE_PROFILES: VOICE_PROFILES,
+getVoiceProfile: currentVoiceProfile,
+setVoiceProfile: setVoiceProfile,
+setContinuous: setContinuous,
+isContinuous: isContinuous,
+isContinuousActive: function () { return continuousActive; },
+setMuted: setMuted,
+isMuted: function () { return muted; },
+endSession: endSession,
+resetForNewChat: resetForNewChat,
+isListening: function () { return listening; },
+isMicPending: function () { return recorderPending; },
+isSpeaking: function () { return speaking; },
+recognitionSupported: !!Recognition,
+recorderSupported: recorderSupported(),
+transcribeRecording: transcribeRecording,
+synthesisSupported: !!synth
+};
+})();
+(function () {
+'use strict';
+var KEY = 'aimio-voice-choice';
+function choice() {
+try {
+var saved = localStorage.getItem(KEY);
+return (!saved || saved === 'ahmed') ? 'server' : saved;
+} catch (e) { return 'server'; }
+}
+function save(value) {
+try { localStorage.setItem(KEY, value); } catch (e) {   }
+}
+function arabicVoices() {
+if (!window.speechSynthesis) return [];
+return (speechSynthesis.getVoices() || []).filter(function (v) {
+return v.lang && v.lang.toLowerCase().replace('_', '-').indexOf('ar') === 0;
+});
+}
+function classify(v) {
+if (window.AimioVoice && window.AimioVoice.classifyVoice) {
+return window.AimioVoice.classifyVoice(v);
+}
+return { dialect: 'عربي', dialectOrder: 99, quality: 'عادي', isNatural: false, genderLabel: '', label: 'عربي • عادي' };
+}
+function savedProfile() {
+var profiles = (window.AimioVoice && window.AimioVoice.VOICE_PROFILES) || {};
+try {
+var id = localStorage.getItem('aimio-voice-profile') || 'natural';
+if (profiles[id]) return profiles[id];
+} catch (e) {   }
+return profiles.natural || { rate: 0.95, pitch: 0.82 };
+}
+var testSeq = 0, lastTestBtn = null;
+function restoreTestBtn() {
+if (lastTestBtn) {
+lastTestBtn.disabled = false;
+lastTestBtn.textContent = '▶ تجربة';
+lastTestBtn = null;
+}
+}
+function testVoice(v, btn) {
+if (!window.speechSynthesis || !v || classify(v).gender !== 'male') return; 
+if (window.AimioVoice && window.AimioVoice.stop) window.AimioVoice.stop();
+else speechSynthesis.cancel();
+restoreTestBtn();
+var seq = ++testSeq;
+lastTestBtn = btn;
+btn.disabled = true;
+btn.textContent = '▶ بيجرّب...';
+var profile = (window.AimioVoice && window.AimioVoice.voiceTuning)
+? window.AimioVoice.voiceTuning(v, savedProfile()) : savedProfile();
+var u = new SpeechSynthesisUtterance('أهلًا بيك في AMXO، أنا جاهز أساعدك.');
+u.voice = v;
+u.lang = v.lang || 'ar-EG';
+u.rate = profile.rate;
+u.pitch = profile.pitch;
+u.volume = 1;
+u.onend = u.onerror = function () {
+if (seq === testSeq) restoreTestBtn();
+};
+speechSynthesis.speak(u);
+}
+function fillDeviceVoices() {
+var box = document.getElementById('deviceVoices');
+if (!box) return;
+var current = choice();
+var voices = arabicVoices().filter(function (v) { return classify(v).gender === 'male'; }); 
+box.innerHTML = '';
+if (!voices.length) {
+var p = document.createElement('p');
+p.className = 'voices-empty';
+p.textContent = 'صوت AMXO الرجالي من الخادم، ومفيش صوت رجالي على جهازك دلوقتي.';
+box.appendChild(p);
+return;
+}
+var groups = {}, groupNames = [];
+voices.forEach(function (v) {
+var c = classify(v);
+if (!groups[c.dialect]) {
+groups[c.dialect] = { order: c.dialectOrder, items: [] };
+groupNames.push(c.dialect);
+}
+groups[c.dialect].items.push({ voice: v, info: c });
+});
+groupNames.sort(function (a, b) { return groups[a].order - groups[b].order; });
+groupNames.forEach(function (dialect) {
+var items = groups[dialect].items.slice().sort(function (a, b) {
+if (a.info.isNatural !== b.info.isNatural) return a.info.isNatural ? -1 : 1;
+return String(a.voice.name).localeCompare(String(b.voice.name), 'ar');
+});
+var title = document.createElement('div');
+title.className = 'voice-group-title';
+title.textContent = dialect + ' (' + items.length + ')';
+title.style.cssText = 'font-weight:700;margin:12px 0 6px;opacity:.9';
+box.appendChild(title);
+items.forEach(function (item) {
+var v = item.voice, c = item.info;
+var value = 'device:' + v.name + '|' + v.lang;
+var row = document.createElement('div');
+row.className = 'voice-row';
+row.style.cssText = 'display:flex;align-items:center;gap:8px;margin:4px 0';
+var label = document.createElement('label');
+label.style.cssText = 'display:flex;align-items:center;gap:6px;flex:1;cursor:pointer;min-width:0';
+var radio = document.createElement('input');
+radio.type = 'radio'; radio.name = 'aimioVoice'; radio.value = value;
+radio.checked = current === value;
+radio.onchange = function () { if (radio.checked) save(value); };
+var span = document.createElement('span');
+span.textContent = v.name + ' (' + v.lang + ')';
+var meta = document.createElement('span');
+meta.className = 'voice-meta';
+meta.textContent = c.quality + (c.genderLabel ? ' • ' + c.genderLabel : '');
+meta.style.cssText = 'opacity:.7;font-size:.85em;white-space:nowrap';
+label.appendChild(radio); label.appendChild(span); label.appendChild(meta);
+var test = document.createElement('button');
+test.type = 'button';
+test.className = 'voice-test';
+test.textContent = '▶ تجربة';
+test.title = 'اسمع الصوت ده من غير ما تغيّر اختيارك';
+test.style.cssText = 'flex:none;border:1px solid currentColor;background:transparent;color:inherit;' +
+'border-radius:999px;padding:2px 10px;cursor:pointer;font-size:.85em';
+test.onclick = function (ev) {
+if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+testVoice(v, test);
+};
+row.appendChild(label); row.appendChild(test);
+box.appendChild(row);
+});
+});
+}
+function buildExtras(panel) {
+if (document.getElementById('aimioVoiceExtras')) return;
+var wrap = document.createElement('div');
+wrap.id = 'aimioVoiceExtras';
+wrap.className = 'voices-extras';
+var profiles = (window.AimioVoice && window.AimioVoice.VOICE_PROFILES) || {};
+var profileIds = Object.keys(profiles);
+if (profileIds.length) {
+var title = document.createElement('div');
+title.className = 'voice-group-title';
+title.textContent = 'أسلوب الصوت';
+title.style.cssText = 'font-weight:700;margin:12px 0 2px;opacity:.9';
+wrap.appendChild(title);
+var hint = document.createElement('div');
+hint.textContent = 'بيتطبق على أي صوت تختاره.';
+hint.style.cssText = 'opacity:.7;font-size:.85em;margin-bottom:6px';
+wrap.appendChild(hint);
+var currentProfile = savedProfile().id || 'natural';
+profileIds.forEach(function (id) {
+var profile = profiles[id];
+var label = document.createElement('label');
+label.className = 'voice-profile-row';
+label.style.cssText = 'display:flex;align-items:center;gap:6px;margin:4px 0;cursor:pointer';
+var radio = document.createElement('input');
+radio.type = 'radio'; radio.name = 'aimioVoiceProfile'; radio.value = id;
+radio.checked = currentProfile === id;
+radio.onchange = function () {
+if (!radio.checked) return;
+if (window.AimioVoice && window.AimioVoice.setVoiceProfile) {
+window.AimioVoice.setVoiceProfile(id);
+} else {
+try { localStorage.setItem('aimio-voice-profile', id); } catch (e) {   }
+}
+};
+var span = document.createElement('span');
+span.textContent = profile.label + (profile.description ? ' — ' + profile.description : '');
+label.appendChild(radio); label.appendChild(span);
+wrap.appendChild(label);
+});
+}
+var contLabel = document.createElement('label');
+contLabel.className = 'voice-continuous-row';
+contLabel.style.cssText = 'display:flex;align-items:center;gap:6px;margin:12px 0 2px;cursor:pointer;font-weight:700';
+var cont = document.createElement('input');
+cont.type = 'checkbox';
+cont.id = 'aimioVoiceContinuous';
+cont.checked = (window.AimioVoice && window.AimioVoice.isContinuous)
+? window.AimioVoice.isContinuous()
+: (function () {
+try { return localStorage.getItem('aimio-voice-continuous') === '1'; } catch (e) { return false; }
+})();
+cont.onchange = function () {
+if (window.AimioVoice && window.AimioVoice.setContinuous) {
+window.AimioVoice.setContinuous(cont.checked);
+} else {
+try { localStorage.setItem('aimio-voice-continuous', cont.checked ? '1' : '0'); } catch (e) {   }
+}
+};
+var contSpan = document.createElement('span');
+contSpan.textContent = 'محادثة صوتية مستمرة';
+contLabel.appendChild(cont); contLabel.appendChild(contSpan);
+wrap.appendChild(contLabel);
+var contHint = document.createElement('div');
+contHint.textContent = 'ابدأ بالمايك أو الشريط، وبعد رد AMXO هيسمعك تاني لوحده. ' +
+'للإيقاف اضغط الشريط الصغير أو إيقاف الصوت أو شيل العلامة.';
+contHint.style.cssText = 'opacity:.7;font-size:.85em;margin-bottom:6px';
+wrap.appendChild(contHint);
+var box = document.getElementById('deviceVoices');
+if (box && box.parentNode && panel.contains(box)) box.parentNode.insertBefore(wrap, box);
+else panel.appendChild(wrap);
+}
+function init() {
+var btn = document.getElementById('voicesBtn');
+var panel = document.getElementById('voicesPanel');
+if (!btn || !panel) return;
+buildExtras(panel);
+btn.onclick = function () {
+panel.hidden = !panel.hidden;
+btn.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+if (!panel.hidden) fillDeviceVoices();
+};
+fillDeviceVoices();
+if (window.speechSynthesis && speechSynthesis.onvoiceschanged !== undefined) {
+var prev = speechSynthesis.onvoiceschanged;
+speechSynthesis.onvoiceschanged = function () { if (prev) prev(); fillDeviceVoices(); };
+}
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+window.AimioVoices = { choice: choice, classifyVoice: classify, testVoice: testVoice };
+})();
 </script>
 <script>
 (function (global) {
@@ -2437,7 +3850,7 @@ document.head.appendChild(sc);
 initAccount();setInterval(()=>syncState(false),4000);
 window.addEventListener('pagehide',()=>syncState(true));window.addEventListener('beforeunload-disabled',()=>{if(aimioUser){try{navigator.sendBeacon('/api/state',new Blob([JSON.stringify({state:store.exportState()})],{type:'application/json'}));}catch(e){}}});
 applyLock();
-try{setTimeout(function(){var _sp=document.getElementById('splash');if(_sp)_sp.remove();},900);}catch(e){}
+try{setTimeout(function(){var _sp=document.getElementById('splash');if(_sp)_sp.remove();},600);}catch(e){}
 </script>
 
 </body>
