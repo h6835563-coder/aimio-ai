@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AMXO AI</title><meta name="description" content="AMXO AI — مساعدك الذكي: دردشة وصور وفيديوهات وصوت ومعلومات من النت بمصادر موثوقة."><meta name="theme-color" content="#04061a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="AMXO AI"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>AMXO AI</title><meta name="description" content="AMXO AI — مساعدك الذكي: دردشة وصور وفيديوهات وصوت ومعلومات من النت بمصادر موثوقة."><meta name="theme-color" content="#212121"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="AMXO AI"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -316,6 +316,77 @@ html[data-theme="sky"] .amxo-chip:hover{background:#e0f2fe;border-color:#38bdf8;
 #toast{border-radius:999px!important;background:rgba(18,21,38,.92)!important;border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(16px)}
 @media(max-width:520px){#chat{padding:14px 12px 20px}.msg{max-width:92%;font-size:15.5px}.welcome{margin-top:5vh}header{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* AMXO black & white only — modern AI layout (Ahmed 2026-12-30) */
+:root{--amxo-bg:#212121;--amxo-side:#171717;--amxo-panel:#2f2f2f;--amxo-panel2:#424242;--amxo-text:#ececec;--amxo-muted:#b4b4b4;--amxo-line:rgba(255,255,255,.14);--amxo-glass:#2f2f2f}
+html{background:#212121!important}
+body{background:#212121!important;color:#ececec!important;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif!important}
+body::before{display:none!important}
+::selection{background:#fff;color:#000}
+header{background:#212121!important;padding:10px 14px!important;gap:8px!important}
+.brand b{color:#ececec!important;font-size:18px!important;font-weight:600!important;letter-spacing:0!important}
+.brand small{color:#b4b4b4!important;font-size:12px!important}
+.brand img{box-shadow:none!important;filter:grayscale(1)!important}
+#menuBtn,.top-capsule,.icon-btn{background:transparent!important;border:0!important;box-shadow:none!important;color:#ececec!important;border-radius:10px!important;backdrop-filter:none!important}
+#menuBtn:hover,.top-capsule button:hover,.icon-btn:hover{background:#2f2f2f!important}
+.top-capsule button{color:#ececec!important;background:transparent!important;border:0!important;border-radius:10px!important}
+#chat{max-width:768px!important;padding:8px 20px 24px!important;scrollbar-color:#424242 transparent}
+.welcome{margin:16vh auto 2vh!important;max-width:640px!important}
+.welcome img{display:none!important}
+.welcome .hello{color:#b4b4b4!important;font-size:16px!important;margin:0!important}
+.welcome h1{color:#ececec!important;font-size:34px!important;font-weight:600!important;margin:4px 0 6px!important}
+.welcome .grad{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;color:#ececec!important}
+.welcome .ask{color:#ececec!important;font-size:24px!important;font-weight:500!important}
+.welcome .sub{color:#b4b4b4!important;font-size:14px!important}
+.amxo-chips{gap:8px!important;margin-top:26px!important}
+.amxo-chip{background:transparent!important;border:1px solid rgba(255,255,255,.18)!important;color:#ececec!important;box-shadow:none!important;backdrop-filter:none!important;padding:9px 15px!important;font-size:14px!important;filter:grayscale(1)!important}
+.amxo-chip:hover{background:#2f2f2f!important;border-color:rgba(255,255,255,.28)!important;color:#fff!important}
+.msg{font-size:16px!important;line-height:1.75!important}
+.msg.ai,.ai{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;color:#ececec!important;max-width:100%!important;padding:14px 2px!important;border-radius:0!important}
+.msg.me,.me{background:#2f2f2f!important;color:#ececec!important;box-shadow:none!important;border:0!important;border-radius:24px!important;padding:10px 18px!important;max-width:75%!important}
+.msg a{color:#fff!important;text-decoration:underline!important}
+.msg pre,.msg code{background:#171717!important;color:#ececec!important;border:1px solid rgba(255,255,255,.12)!important}
+.circle{background:#ececec!important;box-shadow:none!important;width:12px!important;height:12px!important}
+.composer-wrap{max-width:768px!important;width:100%!important;margin:0 auto!important;padding:0 16px 10px!important;background:transparent!important}
+#capsule,.vs-capsule{background:#2f2f2f!important;border:1px solid rgba(255,255,255,.10)!important;border-radius:28px!important;box-shadow:0 4px 24px rgba(0,0,0,.35)!important;backdrop-filter:none!important}
+#capsule:focus-within{border-color:rgba(255,255,255,.28)!important;box-shadow:0 4px 24px rgba(0,0,0,.45)!important}
+#in,#vsInput{color:#ececec!important;background:transparent!important;font-size:16px!important}
+#in::placeholder,#vsInput::placeholder{color:#b4b4b4!important}
+#plus,#mic,#vsPlus{color:#ececec!important;background:transparent!important;border:0!important;box-shadow:none!important;filter:none!important;border-radius:50%!important}
+#plus:hover,#mic:hover,#vsPlus:hover{background:#424242!important}
+#voiceSend{background:#fff!important;color:#000!important;box-shadow:none!important}
+#voiceSend.listening{background:#ececec!important;color:#000!important;box-shadow:0 0 0 4px rgba(255,255,255,.18)!important}
+#voiceSend .vs-wave i{background:#000!important}
+.note{color:#b4b4b4!important;text-align:center!important;font-size:12px!important}
+#attachPreview{background:#2f2f2f!important;border:1px solid rgba(255,255,255,.14)!important;color:#ececec!important;box-shadow:none!important}
+#topMenu,#plusMenu,#extrasMenu,#imageStudio,#videoStudio,#voicesPanel{background:#2f2f2f!important;border:1px solid rgba(255,255,255,.12)!important;color:#ececec!important;box-shadow:0 12px 40px rgba(0,0,0,.55)!important;backdrop-filter:none!important;border-radius:16px!important}
+.tm-item,.pm-item{color:#ececec!important;background:transparent!important;border-radius:10px!important}
+.tm-item:hover,.pm-item:hover{background:#424242!important}
+.tm-danger{color:#ececec!important}
+.tm-sep{background:rgba(255,255,255,.12)!important}
+.pm-ico{background:#424242!important;border:0!important;color:#ececec!important;filter:grayscale(1)!important}
+.tm-ico{filter:grayscale(1)!important}
+.theme-row{display:none!important}
+.drawer-card{background:#171717!important;color:#ececec!important;border-inline-end:1px solid rgba(255,255,255,.10)!important;box-shadow:none!important;backdrop-filter:none!important}
+.drawer-head{color:#ececec!important}
+.drawer-tabs button{background:transparent!important;border:1px solid rgba(255,255,255,.18)!important;color:#ececec!important;border-radius:10px!important;filter:grayscale(1)!important}
+.drawer-tabs button.on{background:#2f2f2f!important;border-color:rgba(255,255,255,.28)!important;color:#fff!important}
+.drawer-main,.drawer-row{color:#ececec!important}
+.drawer-main:hover,.drawer-row:hover{background:#212121!important}
+.lib-card{background:#212121!important;color:#ececec!important;border:1px solid rgba(255,255,255,.14)!important}
+#drawerClose{background:transparent!important;color:#ececec!important;border:0!important}
+#voiceScreen,#splash{background:#212121!important;color:#ececec!important}
+#vsStatus{color:#ececec!important;text-shadow:none!important}
+#vsOrb{background:radial-gradient(circle at 38% 32%,#ffffff,#b4b4b4 42%,#424242 78%,#171717)!important;box-shadow:0 0 60px rgba(255,255,255,.22)!important}
+#vsOrb::before,#vsOrb::after{background:radial-gradient(circle,rgba(255,255,255,.35),transparent 65%)!important}
+#vsClose,#vsMute{background:#2f2f2f!important;color:#ececec!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:none!important}
+#toast{background:#2f2f2f!important;color:#ececec!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 8px 30px rgba(0,0,0,.5)!important;backdrop-filter:none!important}
+.is-chips button{background:transparent!important;border:1px solid rgba(255,255,255,.20)!important;color:#ececec!important}
+.is-chips button.on,.is-chips button.sel{background:#fff!important;color:#000!important;border-color:#fff!important}
+#isApply,#vsApply{background:#fff!important;color:#000!important;border:0!important}
+.account-btn{background:#2f2f2f!important;color:#ececec!important;border:1px solid rgba(255,255,255,.16)!important}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid #fff!important;outline-offset:2px!important}
+@media(max-width:520px){#chat{padding:8px 14px 20px!important}.welcome{margin-top:11vh!important}.welcome h1{font-size:30px!important}.welcome .ask{font-size:21px!important}.msg.me,.me{max-width:88%!important}.composer-wrap{padding:0 10px 8px!important}}
 </style>
 <script>(function(){var colors={white:'#ffffff',purple:'#150826',sky:'#e0f2fe'};
 try{var _t=localStorage.getItem('amxoTheme');document.documentElement.dataset.theme=(['white','purple','sky'].indexOf(_t)>=0?_t:'purple');}catch(e){document.documentElement.dataset.theme='purple';}
@@ -2167,7 +2238,7 @@ const d=await r.json().catch(()=>null);
 if(r.ok&&d&&d.user){aimioUser=d.user;paintAccount();await loadAccountState();toast('أهلًا بيك دردشاتك دلوقتي على حسابك.');}
 else toast('مقدرتش أكمل تسجيل الدخول، جرّب تاني');
 }});
-const _gb=document.getElementById('googleBtn');if(_gb)google.accounts.id.renderButton(_gb,{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'ar'});}catch(e){}};
+const _gb=document.getElementById('googleBtn');if(_gb)google.accounts.id.renderButton(_gb,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',locale:'ar'});}catch(e){}};
 document.head.appendChild(sc);
 }}catch(e){}
 }
