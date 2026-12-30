@@ -134,6 +134,48 @@ button:focus-visible,textarea:focus-visible{outline:3px solid rgba(201,150,46,.5
 #drawerBody button,.tm-item,.pm-item{min-height:48px}
 .msg.ai{font-size:17px}
 @media(max-width:480px){.welcome{margin-top:11vh}.welcome h1{font-size:27px}.msg{max-width:94%}}
+
+/* AMXO Friday design pass — deeper beauty, clarity, motion (own identity) */
+::selection{background:rgba(201,150,46,.35)}
+#chat{scrollbar-width:thin;scrollbar-color:#cbbd93 transparent}
+#chat::-webkit-scrollbar{width:5px}#chat::-webkit-scrollbar-thumb{background:#cbbd93;border-radius:99px}
+.welcome{animation:amxoRise .7s cubic-bezier(.2,.8,.25,1) both}
+.welcome h1{font-size:clamp(28px,7vw,38px);letter-spacing:-.5px;background:linear-gradient(120deg,#0b5e57 20%,#123332 55%,#a87a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.amxo-mark{box-shadow:0 14px 34px rgba(201,150,46,.28),inset 0 0 0 6px rgba(250,246,238,.55)}
+.amxo-hello{max-width:420px;margin-inline:auto}
+@keyframes amxoRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.msg{animation:amxoRise .38s cubic-bezier(.2,.8,.25,1) both;box-shadow:0 3px 14px rgba(18,51,50,.05)}
+.msg.ai{border-radius:8px 26px 26px 26px}
+.msg.user{background:linear-gradient(145deg,#0e7c72,#0b5e57)}
+.msg-actions button{width:34px;height:34px;border-radius:11px}
+.msg-actions button:active{transform:scale(.92)}
+#capsule{transition:border-color .25s,box-shadow .25s,transform .25s}
+#capsule:focus-within{transform:translateY(-2px);box-shadow:0 16px 38px rgba(14,124,114,.20),0 0 0 4px rgba(201,150,46,.14)}
+#voiceSend{transition:transform .18s,box-shadow .18s}
+#voiceSend:active{transform:scale(.93)}
+#plus,#mic,#menuBtn,.top-capsule button{transition:background .2s,transform .18s}
+#plus:active,#mic:active,#menuBtn:active{transform:scale(.93)}
+#plusMenu,#extrasMenu,#topMenu{animation:amxoPop .26s cubic-bezier(.2,.9,.3,1.25) both;transform-origin:bottom center}
+#topMenu{transform-origin:top left}
+@keyframes amxoPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.drawer-card{animation:amxoSlide .34s cubic-bezier(.2,.8,.25,1) both;box-shadow:24px 0 60px rgba(8,46,43,.35)}
+@keyframes amxoSlide{from{transform:translateX(105%)}to{transform:none}}
+[dir="rtl"] .drawer-card{animation-name:amxoSlideR}
+@keyframes amxoSlideR{from{transform:translateX(-105%)}to{transform:none}}
+.drawer-tabs button,.amxo-nav button{transition:background .2s,transform .18s}
+.drawer-tabs button:active,.amxo-nav button:active{transform:scale(.985)}
+#amxoPanel{animation:amxoRise .32s ease both}
+.ap-body button{transition:border-color .2s,transform .18s,box-shadow .2s}
+.ap-body button:active{transform:scale(.99);border-color:var(--gold)}
+#vsOrb{position:relative;transition:transform .25s}
+#vsOrb::before,#vsOrb::after{content:"";position:absolute;inset:-26px;border-radius:50%;border:2px solid rgba(217,196,138,.35);animation:amxoRing 2.6s ease-out infinite}
+#vsOrb::after{animation-delay:1.3s}
+@keyframes amxoRing{from{transform:scale(.82);opacity:.9}to{transform:scale(1.18);opacity:0}}
+#voiceScreen.muted #vsOrb{filter:grayscale(.55) brightness(.8)}
+#vsStatus{font-size:20px;font-weight:600;letter-spacing:.2px}
+#toast{animation:amxoPop .3s ease both}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(min-width:900px){.welcome{margin-top:15vh}#chat{padding-inline:24px}.msg{max-width:78%}}
 </style>
 <script>(function(){var colors={black:'#f7f7f8'};
 try{var _t=localStorage.getItem('amxoTheme');document.documentElement.dataset.theme='black';}catch(e){document.documentElement.dataset.theme='black';}
