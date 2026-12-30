@@ -71,7 +71,21 @@ header{position:relative;z-index:20;display:flex;align-items:center;gap:10px;pad
 .tm-item:active{background:#f6efdd}
 .tm-sep{height:1px;background:var(--line);margin:6px 4px}
 .tm-danger{color:#b03a2e}
-#toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:80;background:#123332;color:#faf6ee;padding:11px 18px;border-radius:999px;font-size:14.5px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90vw;text-align:center}
+/* AMXO beautiful toast (Ahmed 2026-12-30): icon + clear title + small desc, smooth, auto-hide */
+#toast{position:fixed;bottom:104px;left:50%;transform:translate(-50%,16px) scale(.97);z-index:120;display:flex;align-items:center;gap:12px;background:linear-gradient(160deg,#123f3a,#0b2f2c);color:#faf6ee;padding:13px 16px 15px;border:1px solid rgba(217,196,138,.45);border-radius:20px;box-shadow:0 18px 44px rgba(11,47,44,.38);width:min(420px,calc(100vw - 28px));opacity:0;pointer-events:none;transition:opacity .32s ease,transform .38s cubic-bezier(.2,.9,.25,1.15);overflow:hidden;cursor:pointer}
+#toast.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
+#toast[hidden]{display:none!important}
+.toast-ico{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#e8c877,#b98a2e);color:#123332;box-shadow:0 6px 16px rgba(185,138,46,.35)}
+.toast-ico svg{width:23px;height:23px}
+#toast[data-kind="delete"] .toast-ico{background:linear-gradient(145deg,#f0b8a8,#c65a45);color:#fff7f2}
+#toast[data-kind="error"] .toast-ico{background:linear-gradient(145deg,#f2c14e,#d98a1f);color:#3a2703}
+#toast[data-kind="send"] .toast-ico{background:linear-gradient(145deg,#7fd1b9,#1d7a63);color:#eafff6}
+.toast-txt{min-width:0;text-align:start}
+.toast-txt b{display:block;font-size:16px;line-height:1.35;font-weight:800}
+.toast-txt small{display:block;margin-top:2px;font-size:13.5px;line-height:1.55;color:#e6dcc2;white-space:pre-line;overflow-wrap:anywhere}
+.toast-bar{position:absolute;bottom:0;inset-inline-start:0;height:3px;background:linear-gradient(90deg,#e8c877,#1d7a63);width:100%;transform-origin:right}
+#toast.show .toast-bar{animation:amxoToastBar 4.2s linear both}
+@keyframes amxoToastBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 #drawer{position:fixed;inset:0;z-index:70;background:rgba(11,40,38,.45)}
 .drawer-card{position:absolute;top:0;bottom:0;inset-inline-start:0;width:min(320px,86vw);background:#0b3f3a;color:#f3ecdc;padding:18px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;border-inline-end:3px solid var(--gold)}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -173,9 +187,9 @@ button:focus-visible,textarea:focus-visible{outline:3px solid rgba(201,150,46,.5
 @keyframes amxoRing{from{transform:scale(.82);opacity:.9}to{transform:scale(1.18);opacity:0}}
 #voiceScreen.muted #vsOrb{filter:grayscale(.55) brightness(.8)}
 #vsStatus{font-size:20px;font-weight:600;letter-spacing:.2px}
-#toast{animation:amxoPop .3s ease both}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media(min-width:900px){.welcome{margin-top:15vh}#chat{padding-inline:24px}.msg{max-width:78%}}
+.amxo-ico{flex:none;vertical-align:-4px}.tm-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#eef4ec;color:var(--teal)}.drawer-tabs button .amxo-ico,.amxo-nav button .amxo-ico{color:#e8c877}.drawer-tabs button[data-tab="chats"] .amxo-ico{color:#123332}.ap-row>span:first-child{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#eef4ec;color:var(--teal);flex:none}.lib-thumb{display:grid;place-items:center;color:var(--teal)}#offlineBar{position:fixed;top:0;right:0;left:0;z-index:200;background:#123332;color:#f3ecdc;text-align:center;padding:10px 14px;font-size:15px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.25)}#offlineBar[hidden]{display:none!important}
 </style>
 <script>(function(){var colors={black:'#f7f7f8'};
 try{var _t=localStorage.getItem('amxoTheme');document.documentElement.dataset.theme='black';}catch(e){document.documentElement.dataset.theme='black';}
@@ -186,7 +200,7 @@ try{localStorage.setItem('amxoTheme',t);}catch(e){}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.theme-swatch');if(b)apply(b.dataset.themeSet);});
 document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</script>
 </head>
-<body>
+<body><div id="offlineBar" hidden role="status">مفيش نت دلوقتي — الصفحة فتحت من ذاكرة الجهاز، وAMXO مش هيرد لحد ما النت يرجع.</div>
 <div id="splash" aria-hidden="true"><b>AMXO AI</b><small>مساعدك الذكي</small></div>
 <header>
   <button type="button" id="menuBtn" title="المكتبة والدردشات" aria-label="المكتبة والدردشات"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16"/><path d="M4 15h10"/></svg></button>
@@ -194,17 +208,17 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
   <div class="top-capsule" id="topCapsule"><button type="button" id="dotsBtn" title="خيارات الدردشة" aria-label="خيارات الدردشة" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/><circle cx="12" cy="19" r="2.1" fill="currentColor"/></svg></button><button type="button" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1" stroke-dasharray="3.2 3.4"/><path d="M8.5 19.5 7 21l.4-2.2A8.5 8.5 0 0 1 3.5 12"/></svg></button></div>
 </header>
 <div id="topMenu" hidden role="menu" aria-label="خيارات الدردشة">
-<div class="theme-row" role="group" aria-label="ألوان التطبيق"><span class="tm-ico">🎨</span><span>الألوان</span><span class="theme-swatches"><button type="button" class="theme-swatch" data-theme-set="white" title="أبيض وأسود" aria-label="أبيض وأسود"></button><button type="button" class="theme-swatch" data-theme-set="purple" title="بنفسجي غامق" aria-label="بنفسجي غامق"></button><button type="button" class="theme-swatch" data-theme-set="sky" title="أزرق سماوي" aria-label="أزرق سماوي"></button></span></div>
+<div class="theme-row" role="group" aria-label="ألوان التطبيق"><span class="tm-ico"></span><span>الألوان</span><span class="theme-swatches"><button type="button" class="theme-swatch" data-theme-set="white" title="أبيض وأسود" aria-label="أبيض وأسود"></button><button type="button" class="theme-swatch" data-theme-set="purple" title="بنفسجي غامق" aria-label="بنفسجي غامق"></button><button type="button" class="theme-swatch" data-theme-set="sky" title="أزرق سماوي" aria-label="أزرق سماوي"></button></span></div>
 <div class="tm-sep"></div>
 <button type="button" class="tm-item" data-top="share" role="menuitem"><span class="tm-ico">⤴</span><span>مشاركة</span></button>
-<button type="button" class="tm-item" data-top="pin" role="menuitem"><span class="tm-ico">📌</span><span id="tmPinLabel">تثبيت</span></button>
-<button type="button" class="tm-item" data-top="lock" role="menuitem"><span class="tm-ico">🔒</span><span id="tmLockLabel">قفل الدردشة</span></button>
+<button type="button" class="tm-item" data-top="pin" role="menuitem"><span class="tm-ico"></span><span id="tmPinLabel">تثبيت</span></button>
+<button type="button" class="tm-item" data-top="lock" role="menuitem"><span class="tm-ico"></span><span id="tmLockLabel">قفل الدردشة</span></button>
 <div class="tm-sep"></div>
-<button type="button" class="tm-item" data-top="files" role="menuitem"><span class="tm-ico">📎</span><span>الملفات التي تم تحميلها</span></button>
-<button type="button" class="tm-item" data-top="search" role="menuitem"><span class="tm-ico">🔍</span><span>البحث في الدردشة</span></button>
+<button type="button" class="tm-item" data-top="files" role="menuitem"><span class="tm-ico"></span><span>الملفات التي تم تحميلها</span></button>
+<button type="button" class="tm-item" data-top="search" role="menuitem"><span class="tm-ico"></span><span>البحث في الدردشة</span></button>
 <button type="button" class="tm-item" data-top="home" role="menuitem"><span class="tm-ico">⌂</span><span>إضافة إلى الشاشة الرئيسية</span></button>
 <div class="tm-sep"></div>
-<button type="button" class="tm-item" data-top="archive" role="menuitem"><span class="tm-ico">🗄</span><span>أرشفة</span></button>
+<button type="button" class="tm-item" data-top="archive" role="menuitem"><span class="tm-ico"></span><span>أرشفة</span></button>
 <button type="button" class="tm-item tm-danger" data-top="delete" role="menuitem"><span>حذف المحادثة</span></button>
 </div>
 <div id="toast" hidden role="status" aria-live="polite"></div>
@@ -216,9 +230,9 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
   </div>
 </div>
 <div id="drawer" hidden><div class="drawer-card">
-<div class="drawer-head"><b>AMXO AI</b><button type="button" id="drawerClose" aria-label="إغلاق">✕</button></div>
-<div class="drawer-tabs"><button type="button" data-tab="chats">✏️ دردشة جديدة</button><button type="button" data-tab="library">🖼️ الصور</button></div>
-<div class="amxo-nav"><button type="button" data-panel="library">📚 المكتبة</button><button type="button" data-panel="plugins">🧩 المكونات الإضافية</button><button type="button" data-panel="projects">📁 المشروعات</button><button type="button" data-panel="tasks">🕐 المهام</button><button type="button" data-panel="search">🔍 بحث</button><button type="button" data-panel="explore">🧭 استكشاف</button><button type="button" data-panel="settings">⚙️ الإعدادات</button></div>
+<div class="drawer-head"><b>AMXO AI</b><button type="button" id="drawerClose" aria-label="إغلاق"></button></div>
+<div class="drawer-tabs"><button type="button" data-tab="chats"> دردشة جديدة</button><button type="button" data-tab="library"> الصور</button></div>
+<div class="amxo-nav"><button type="button" data-panel="library"> المكتبة</button><button type="button" data-panel="plugins"> المكونات الإضافية</button><button type="button" data-panel="projects"> المشروعات</button><button type="button" data-panel="tasks"> المهام</button><button type="button" data-panel="search"> بحث</button><button type="button" data-panel="explore"> استكشاف</button><button type="button" data-panel="settings"> الإعدادات</button></div>
 <div class="amxo-sec">المحادثات الأخيرة</div>
 <div id="drawerBody"></div>
 <div class="amxo-profile"><span class="amxo-avatar">A</span><span><b>AMXO AI</b><small>مساعدك الذكي</small></span></div>
@@ -227,7 +241,7 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 <div id="voiceScreen" hidden role="dialog" aria-modal="true" aria-label="محادثة صوتية مع AMXO">
 <div class="vs-top"><div><b>AMXO AI</b><small>محادثة صوتية</small></div></div>
 <div class="vs-stage"><div id="vsOrb" role="button" tabindex="0" aria-label="قاطع واتكلم" title="اضغط للمقاطعة والكلام" style="cursor:pointer"></div><div id="vsStatus" aria-live="polite">أنا سامعك</div></div>
-<div class="vs-bottom"><button type="button" id="vsClose" title="إغلاق المحادثة الصوتية" aria-label="إغلاق المحادثة الصوتية">✕</button><button type="button" id="vsMute" title="كتم الميكروفون" aria-label="كتم الميكروفون" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path class="vs-slash" d="M3 3l18 18" hidden/></svg></button></div>
+<div class="vs-bottom"><button type="button" id="vsClose" title="إغلاق المحادثة الصوتية" aria-label="إغلاق المحادثة الصوتية"></button><button type="button" id="vsMute" title="كتم الميكروفون" aria-label="كتم الميكروفون" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path class="vs-slash" d="M3 3l18 18" hidden/></svg></button></div>
 </div>
 <input type="file" id="file" hidden><input type="file" id="cameraFile" accept="image/*" capture="environment" hidden><input type="file" id="imagesFile" accept="image/*" hidden><input type="file" id="videosFile" accept="video/*" hidden>
 <div class="composer-wrap">
@@ -241,11 +255,11 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 </div>
 <div id="plusMenu" hidden role="menu" aria-label="إرفاق وأدوات"><button type="button" class="pm-item" data-pm="camera" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.6"/></svg></span><span class="pm-label">الكاميرا</span></button><button type="button" class="pm-item" data-pm="images" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">الصور</span></button><button type="button" class="pm-item" data-pm="files" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 12-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L12 4.4a3.7 3.7 0 0 1 5.2 5.2l-8.3 8.3a1.85 1.85 0 0 1-2.6-2.6L14 7.6"/></svg></span><span class="pm-label">الملفات</span></button><button type="button" class="pm-item" data-pm="extras" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5"/></svg></span><span class="pm-label">المكونات الإضافية</span></button><button type="button" class="pm-item" data-pm="deep" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></span><span class="pm-label">فكّر بعمق أكبر</span></button></div>
 <div id="extrasMenu" hidden></div>
-<div id="imageStudio" hidden role="dialog" aria-label="استوديو الصور"><button type="button" id="isClose" aria-label="إغلاق">✕</button><h3>🎨 استوديو الصور</h3><h4>النمط</h4><div class="is-chips" id="isStyles"></div><h4>نسبة الأبعاد</h4><div class="is-chips" id="isAspects"></div><h4>تعديل صورة مرفقة</h4><div class="is-chips" id="isEdits"></div><button type="button" id="isApply">تمام، اكتب وصف الصورة</button></div><div id="videoStudio" hidden role="dialog" aria-label="استوديو الفيديو"><button type="button" id="vstClose" aria-label="إغلاق">✕</button><h3>🎬 استوديو الفيديو</h3><h4>النوع</h4><div class="is-chips" id="vsGenres"></div><h4>التنسيق</h4><div class="is-chips" id="vsFormats"></div><h4>الكاميرا</h4><div class="is-chips" id="vsCameras"></div><h4>إمكانيات</h4><div class="is-chips" id="vsFeatures"></div><button type="button" id="vsRef">📼 حلّل فيديو مرجعي واعمل مونتاج زيه</button><button type="button" id="vsApply">تمام، اكتب وصف الفيديو</button></div>
+<div id="imageStudio" hidden role="dialog" aria-label="استوديو الصور"><button type="button" id="isClose" aria-label="إغلاق"></button><h3> استوديو الصور</h3><h4>النمط</h4><div class="is-chips" id="isStyles"></div><h4>نسبة الأبعاد</h4><div class="is-chips" id="isAspects"></div><h4>تعديل صورة مرفقة</h4><div class="is-chips" id="isEdits"></div><button type="button" id="isApply">تمام، اكتب وصف الصورة</button></div><div id="videoStudio" hidden role="dialog" aria-label="استوديو الفيديو"><button type="button" id="vstClose" aria-label="إغلاق"></button><h3> استوديو الفيديو</h3><h4>النوع</h4><div class="is-chips" id="vsGenres"></div><h4>التنسيق</h4><div class="is-chips" id="vsFormats"></div><h4>الكاميرا</h4><div class="is-chips" id="vsCameras"></div><h4>إمكانيات</h4><div class="is-chips" id="vsFeatures"></div><button type="button" id="vsRef"> حلّل فيديو مرجعي واعمل مونتاج زيه</button><button type="button" id="vsApply">تمام، اكتب وصف الفيديو</button></div>
 </form>
-<div class="note"><button type="button" id="voicesBtn" aria-expanded="false" title="اختر صوت AMXO" hidden>🎙️ الأصوات</button><button type="button" id="deepBtn" aria-pressed="false" title="تحليل بخطوات ومقارنة ومراجعة" hidden>🧠 فكّر بعمق</button><input type="checkbox" id="speakToggle" hidden><input type="checkbox" id="voice" hidden> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span></div>
+<div class="note"><button type="button" id="voicesBtn" aria-expanded="false" title="اختر صوت AMXO" hidden> الأصوات</button><button type="button" id="deepBtn" aria-pressed="false" title="تحليل بخطوات ومقارنة ومراجعة" hidden> فكّر بعمق</button><input type="checkbox" id="speakToggle" hidden><input type="checkbox" id="voice" hidden> <button type="button" id="stopVoice" hidden>إيقاف الصوت</button><span id="voiceStatus" aria-live="polite"></span></div>
 <div id="voicesPanel" hidden>
-<h3>🎙️ أصوات AMXO</h3>
+<h3> أصوات AMXO</h3>
 <div id="deviceVoices"></div>
 <p class="voices-note">الصوت الأساسي لـAMXO رجالي عميق، وتقدر تختار صوت جهازك من القائمة.</p>
 </div>
@@ -325,9 +339,9 @@ return { category: c, promptSuffixEn: c.enrichEn, studio: c.studio, limitAr: c.l
 }
 function menu(kind) {
 var list = categories(kind);
-var head = kind === 'video' ? '🎬 منظومة فيديوهات AMXO (500 قدرة في 10 أقسام):'
-: kind === 'image' ? '🎨 منظومة صور AMXO (500 قدرة في 10 أقسام):'
-: '🖼️🎬 منظومة الصور والفيديوهات في AMXO: 1000 قدرة (500 فيديو + 500 صورة) في 20 قسمًا، كلها من مساعد واحد بأدواته:';
+var head = kind === 'video' ? 'منظومة فيديوهات AMXO (500 قدرة في 10 أقسام):'
+: kind === 'image' ? 'منظومة صور AMXO (500 قدرة في 10 أقسام):'
+: 'منظومة الصور والفيديوهات في AMXO: 1000 قدرة (500 فيديو + 500 صورة) في 20 قسمًا، كلها من مساعد واحد بأدواته:';
 var lines = [head];
 list.forEach(function (c) {
 lines.push('• ' + c.nameAr + ' (' + c.from + '–' + c.to + ')');
@@ -452,7 +466,7 @@ if (angle) out.angle = angle[1];
 return out;
 }
 function menu() {
-return '🎨 استوديو صور AMXO:\n' +
+return 'استوديو صور AMXO:\n' +
 'الأنماط: ' + STYLES.map(function (s) { return s[1]; }).join('، ') + '\n' +
 'نسب الأبعاد: ' + ASPECTS.map(function (a) { return a[1] + ' (' + a[3] + '×' + a[4] + ')'; }).join('، ') + '\n' +
 'تعديل صورة مرفقة: ' + EDIT_MODES.map(function (e) { return e[1]; }).join('، ') + '\n' +
@@ -863,7 +877,7 @@ hex: '#' + [palette.r, palette.g, palette.b].map(v => v.toString(16).padStart(2,
 };
 }
 function menu() {
-const lines = ['🎬 استوديو الفيديو في AMXO — قولّي نوع الفيديو ومدته وأنا أجهّز المشاهد والتعليق والمونتاج:'];
+const lines = ['استوديو الفيديو في AMXO — قولّي نوع الفيديو ومدته وأنا أجهّز المشاهد والتعليق والمونتاج:'];
 lines.push('الأنواع: ' + GENRES.map(g => g[1]).join('، ') + '.');
 lines.push('التنسيقات: ' + FORMATS.map(f => f[1]).join('، ') + '.');
 lines.push('الكاميرا: ' + CAMERAS.map(c => c[1]).join('، ') + '.');
@@ -2655,6 +2669,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
+const AMXO_ICONS={palette:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="10" r="1" fill="currentColor"/><path d="M12 21c4 0 9-2.5 9-7"/></svg>',pin:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3 3H7l3-3-1-7Z"/><path d="M12 14v7"/></svg>',lock:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>',clip:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 12.5-8.2 8.2a5 5 0 0 1-7-7L13 5.5a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/></svg>',search:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',archive:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="4" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>',close:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',pen:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/></svg>',image:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg>',book:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',puzzle:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4a2 2 0 1 1 4 0h4v5a2 2 0 1 0 0 4v5H9a2 2 0 1 1-4 0H3v-5a2 2 0 1 0 0-4V4h6Z" transform="scale(.92) translate(1 0)"/></svg>',folder:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>',clock:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',compass:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>',gear:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>',film:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>',mic:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',spark:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></svg>',video:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>',check:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>',square:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>',chat:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg>',bulb:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3Z"/></svg>',calendar:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>',calc:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/></svg>',share:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 13v7h14v-7"/></svg>',back:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 4 12l5 6"/><path d="M4 12h9a7 7 0 0 1 0 14h-3" transform="translate(0 -6)"/></svg>',hourglass:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 6 8 6 8 9s-8 3-8 9M16 3c0 6-8 6-8 9s8 3 8 9"/></svg>',speaker:'<svg class="amxo-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>'};function amxoIco(n){return AMXO_ICONS[n]||'';}
 const chat=document.getElementById('chat'),input=document.getElementById('in');
 let attachedText='';
 let session=AimioCore.createSession();
@@ -2762,8 +2777,8 @@ if(action==='camera'){closeMenus();document.getElementById('cameraFile').click()
 else if(action==='images'||action==='addImage'){closeMenus();document.getElementById('imagesFile').click();}
 else if(action==='addVideo'){closeMenus();document.getElementById('videosFile').click();}
 else if(action==='files'){closeMenus();document.getElementById('file').click();}
-else if(action==='deep'){closeMenus();document.getElementById('deepBtn').click();toast(deepMode?'فعّلت التفكير العميق 🧠':'وقّفت التفكير العميق.');}
-else if(action==='extras'){plusMenu.hidden=true;extrasMenu.hidden=false;if(!extrasMenu.dataset.built){extrasMenu.dataset.built='1';[['createImage','🖼️','أنشئ صورة'],['createVideo','🎬','أنشئ فيديو'],['imageStudio','🎨','استوديو الصور'],['videoStudio','🎥','استوديو الفيديو'],['voices','🎙️','الأصوات'],['back','↩️','رجوع']].forEach(function(x){var b=document.createElement('button');b.type='button';b.className='pm-item';b.dataset.pm=x[0];b.innerHTML='<span class="pm-ico">'+x[1]+'</span><span class="pm-label">'+x[2]+'</span>';extrasMenu.appendChild(b);});}}
+else if(action==='deep'){closeMenus();document.getElementById('deepBtn').click();toast(deepMode?'فعّلت التفكير العميق ':'وقّفت التفكير العميق.');}
+else if(action==='extras'){plusMenu.hidden=true;extrasMenu.hidden=false;if(!extrasMenu.dataset.built){extrasMenu.dataset.built='1';[['createImage','image','أنشئ صورة'],['createVideo','film','أنشئ فيديو'],['imageStudio','palette','استوديو الصور'],['videoStudio','video','استوديو الفيديو'],['voices','mic','الأصوات'],['back','back','رجوع']].forEach(function(x){var b=document.createElement('button');b.type='button';b.className='pm-item';b.dataset.pm=x[0];b.innerHTML='<span class="pm-ico">'+amxoIco(x[1])+'</span><span class="pm-label">'+x[2]+'</span>';extrasMenu.appendChild(b);});}}
 else if(action==='back'){extrasMenu.hidden=true;plusMenu.hidden=false;}
 else if(action==='createImage'){closeMenus();input.value='ارسم ';syncComposer();input.focus();}
 else if(action==='createVideo'){closeMenus();input.value='اعمل فيديو عن ';syncComposer();input.focus();}
@@ -2774,7 +2789,7 @@ else if(action==='voices'){closeMenus();document.getElementById('voicesBtn').cli
 [plusMenu,extrasMenu].forEach(menu=>menu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(b)menuAction(b.dataset.pm);}));
 let pendingAttach=null;
 function clearAttachPreview(revoke){const box=document.getElementById('attachPreview');if(box){box.hidden=true;box.innerHTML='';}if(revoke&&pendingAttach&&pendingAttach.objectUrl){try{URL.revokeObjectURL(pendingAttach.url);}catch(err){}}pendingAttach=null;window.__aimoAttachedImagePending=null;syncComposer();}
-function showAttachPreview(kind,url,name,objectUrl){pendingAttach={kind,url,name:name||'',objectUrl:!!objectUrl};const box=document.getElementById('attachPreview');if(!box)return;box.innerHTML='';const th=document.createElement('div');th.className='ap-thumb';const media=document.createElement(kind==='video'?'video':'img');media.src=url;if(kind==='video'){media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt='معاينة الصورة المرفقة';th.appendChild(media);const x=document.createElement('button');x.type='button';x.className='ap-x';x.textContent='✕';x.title='حذف المرفق';x.setAttribute('aria-label','حذف المرفق');x.onclick=()=>{clearAttachPreview(true);window.__aimoAttachedImageUrl=null;input.focus();};th.appendChild(x);box.appendChild(th);const nm=document.createElement('div');nm.className='ap-name';nm.textContent=(kind==='video'?'فيديو: ':'صورة: ')+(name||'مرفق');box.appendChild(nm);box.hidden=false;syncComposer();input.focus();}
+function showAttachPreview(kind,url,name,objectUrl){pendingAttach={kind,url,name:name||'',objectUrl:!!objectUrl};const box=document.getElementById('attachPreview');if(!box)return;box.innerHTML='';const th=document.createElement('div');th.className='ap-thumb';const media=document.createElement(kind==='video'?'video':'img');media.src=url;if(kind==='video'){media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt='معاينة الصورة المرفقة';th.appendChild(media);const x=document.createElement('button');x.type='button';x.className='ap-x';x.innerHTML=amxoIco('close');x.title='حذف المرفق';x.setAttribute('aria-label','حذف المرفق');x.onclick=()=>{clearAttachPreview(true);window.__aimoAttachedImageUrl=null;input.focus();};th.appendChild(x);box.appendChild(th);const nm=document.createElement('div');nm.className='ap-name';nm.textContent=(kind==='video'?'فيديو: ':'صورة: ')+(name||'مرفق');box.appendChild(nm);box.hidden=false;syncComposer();input.focus();}
 window.__aimoShowAttachPreview=showAttachPreview;window.__aimoClearAttachPreview=clearAttachPreview;
 const handleFile=async e=>{
 const f=e.target.files&&e.target.files[0]; try{e.target.value='';}catch(err){} if(!f) return; try{store.addFile(f.name,f.size);}catch(err){}
@@ -3095,7 +3110,7 @@ if(jobId){cacheMediaResult(jobId,kind,sd);try{store.updateMediaByJob(jobId,{stat
 if(kind==='image'&&sd.svg){bubble.innerHTML='دي صورتك رسمتها لك على طول'+sd.svg+'<a class="media-dl" download="amxo-image.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sd.svg)+'">تنزيل الصورة</a>';return true;}
 if(kind==='image'&&mediaSrc(sd.image)){const src=mediaSrc(sd.image);bubble.innerHTML=(sd.verified===false?'الصورة جاهزة شوفها وقولي لو عايز تعديل':'دي صورتك')+'<img class="media-out" alt="صورة AMXO" src="'+src+'"><a class="media-dl" download="amxo-image" href="'+src+'">تنزيل الصورة</a>';return true;}
 if(kind==='video'&&mediaSrc(sd.video)){const vsrc=mediaSrc(sd.video),asrc=mediaSrc(sd.audio);const hasAudio=Boolean(asrc);
-bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline preload="metadata" src="'+vsrc+'"></video>'+(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+asrc+'"></audio><div>التعليق الصوتي شغال مع الفيديو 🔊</div>':'')+'<a class="media-dl" download="amxo-video.mp4" href="'+vsrc+'">تنزيل الفيديو</a>';
+bubble.innerHTML='ده فيديوك بالصوت<video class="media-out aimio-video" controls playsinline preload="metadata" src="'+vsrc+'"></video>'+(hasAudio?'<audio class="aimio-video-audio" preload="auto" src="'+asrc+'"></audio><div>التعليق الصوتي شغال مع الفيديو </div>':'')+'<a class="media-dl" download="amxo-video.mp4" href="'+vsrc+'">تنزيل الفيديو</a>';
 const vid=bubble.querySelector('.aimio-video'),aud=bubble.querySelector('.aimio-video-audio');
 if(vid&&aud){const sync=()=>{if(Math.abs(aud.currentTime-vid.currentTime)>0.35)aud.currentTime=vid.currentTime;};
 vid.addEventListener('play',()=>{sync();aud.play().catch(()=>{});});vid.addEventListener('pause',()=>aud.pause());
@@ -3317,7 +3332,7 @@ if(!items.length){drawerBody.appendChild(el('p','drawer-empty','لسه مكتب�
 const grid=el('div','lib-grid');
 items.forEach(it=>{
 const card=el('button','lib-card');card.type='button';
-const thumb=el('div','lib-thumb',it.status==='pending'?'⏳':(it.kind==='video'?'🎬':'🖼'));
+const thumb=el('div','lib-thumb',it.status==='pending'?'⏳':(it.kind==='video'?'film':''));
 const meta=el('div','lib-meta');
 meta.appendChild(el('b','',it.prompt||(it.kind==='video'?'فيديو':'صورة')));
 meta.appendChild(el('small','',it.status==='pending'?'لسه بيجهز في الخلفية':(it.chatTitle||'من مكتبتك')));
@@ -3349,13 +3364,13 @@ row.appendChild(main);row.appendChild(del);list.appendChild(row);
 });
 };
 search.oninput=paint;
-const nb=el('button','drawer-add','✎ دردشة جديدة');
+const nb=el('button','drawer-add');nb.innerHTML=amxoIco('pen')+' دردشة جديدة';
 nb.onclick=()=>{resetChatState();store.newConversation();showConversation(null);applyLock();drawer.hidden=true;input.focus();};
 drawerBody.appendChild(search);drawerBody.appendChild(nb);drawerBody.appendChild(list);paint();
 }
 const amxoPanel=document.getElementById('amxoPanel'),apTitle=document.getElementById('apTitle'),apBody=document.getElementById('apBody');
 document.getElementById('apBack').onclick=()=>{amxoPanel.hidden=true;};
-function apRow(ico,title,sub,fn){const b=el('button','ap-row');b.type='button';b.appendChild(el('span','',ico));const t=el('span','');t.appendChild(el('span','',title));if(sub)t.appendChild(el('small','',sub));b.appendChild(t);b.appendChild(el('span','ap-chev','‹'));b.onclick=fn;return b;}
+function apRow(ico,title,sub,fn){const b=el('button','ap-row');b.type='button';const _ic=el('span','');_ic.innerHTML=amxoIco(ico);b.appendChild(_ic);const t=el('span','');t.appendChild(el('span','',title));if(sub)t.appendChild(el('small','',sub));b.appendChild(t);b.appendChild(el('span','ap-chev','‹'));b.onclick=fn;return b;}
 function apList(rows){const d=el('div','ap-list');rows.forEach(r=>d.appendChild(r));return d;}
 function apAsk(text){amxoPanel.hidden=true;drawer.hidden=true;input.value=text;syncComposer();input.focus();}
 function apStored(key){try{return JSON.parse(localStorage.getItem(key)||'[]');}catch(e){return[];}}
@@ -3367,16 +3382,16 @@ if(name==='library'){
 const items=libraryItems();
 if(!items.length){apBody.appendChild(el('p','drawer-empty','لسه مكتبتك فاضية. اطلب في الدردشة «اعمل صورة» أو «اعمل فيديو» وهتلاقيهم هنا.'));return;}
 const grid=el('div','lib-grid');
-items.forEach(it=>{const card=el('button','lib-card');card.type='button';const thumb=el('div','lib-thumb',it.kind==='video'?'🎬':'🖼');const meta=el('div','lib-meta');meta.appendChild(el('b','',it.prompt||(it.kind==='video'?'فيديو':'صورة')));meta.appendChild(el('small','',it.chatTitle||'من مكتبتك'));card.appendChild(thumb);card.appendChild(meta);card.onclick=()=>{amxoPanel.hidden=true;if(it.chatId){const c=store.listConversations('').find(x=>x.id===it.chatId);if(c){resetChatState();store.setActive(c.id);showConversation(c);applyLock();}}};grid.appendChild(card);paintLibraryThumb(thumb,it);});
+items.forEach(it=>{const card=el('button','lib-card');card.type='button';const thumb=el('div','lib-thumb',it.kind==='video'?'film':'');const meta=el('div','lib-meta');meta.appendChild(el('b','',it.prompt||(it.kind==='video'?'فيديو':'صورة')));meta.appendChild(el('small','',it.chatTitle||'من مكتبتك'));card.appendChild(thumb);card.appendChild(meta);card.onclick=()=>{amxoPanel.hidden=true;if(it.chatId){const c=store.listConversations('').find(x=>x.id===it.chatId);if(c){resetChatState();store.setActive(c.id);showConversation(c);applyLock();}}};grid.appendChild(card);paintLibraryThumb(thumb,it);});
 apBody.appendChild(grid);return;
 }
 if(name==='plugins'){
 apBody.appendChild(apList([
-apRow('🖼️','أنشئ صورة','اوصف الصورة وAMXO يرسمها',()=>apAsk('ارسم ')),
-apRow('🎬','أنشئ فيديو','اوصف الفيديو اللي عايزه',()=>apAsk('اعمل فيديو عن ')),
-apRow('🧠','فكّر بعمق أكبر',deepMode?'مفعّل دلوقتي':'تحليل بخطوات ومراجعة',()=>{document.getElementById('deepBtn').click();openPanel('plugins');}),
-apRow('🎙️','الأصوات','اختر صوت AMXO',()=>{amxoPanel.hidden=true;document.getElementById('voicesBtn').click();}),
-apRow('📎','الملفات التي تم تحميلها','اللي رفعته في AMXO',()=>{const fs=store.listFiles();toast(fs.length?fs.slice(0,10).map(f=>'📎 '+f.name).join('\n'):'لسه ما حملتش ملفات.');})
+apRow('image','أنشئ صورة','اوصف الصورة وAMXO يرسمها',()=>apAsk('ارسم ')),
+apRow('film','أنشئ فيديو','اوصف الفيديو اللي عايزه',()=>apAsk('اعمل فيديو عن ')),
+apRow('spark','فكّر بعمق أكبر',deepMode?'مفعّل دلوقتي':'تحليل بخطوات ومراجعة',()=>{document.getElementById('deepBtn').click();openPanel('plugins');}),
+apRow('mic','الأصوات','اختر صوت AMXO',()=>{amxoPanel.hidden=true;document.getElementById('voicesBtn').click();}),
+apRow('clip','الملفات التي تم تحميلها','اللي رفعته في AMXO',()=>{const fs=store.listFiles();toast(fs.length?fs.slice(0,10).map(f=>' '+f.name).join('\n'):'لسه ما حملتش ملفات.');})
 ]));return;
 }
 if(name==='projects'||name==='tasks'){
@@ -3385,7 +3400,7 @@ const add=el('button','drawer-add',name==='projects'?'＋ مشروع جديد':'
 add.onclick=()=>{const t=prompt(name==='projects'?'اسم المشروع:':'المهمة:','');if(t&&t.trim()){items.unshift({t:t.trim(),done:false});apSave(key,items);openPanel(name);}};
 apBody.appendChild(add);
 if(!items.length){apBody.appendChild(el('p','drawer-empty',name==='projects'?'لسه مفيش مشروعات. دوس «مشروع جديد».':'لسه مفيش مهام. دوس «مهمة جديدة».'));return;}
-apBody.appendChild(apList(items.map((it,i)=>apRow(name==='tasks'?(it.done?'✅':'⬜'):'📁',it.t,name==='tasks'?'دوس عشان تعلّمها خلصت أو ترجعها':'دوس عشان تبدأ دردشة عن المشروع',()=>{
+apBody.appendChild(apList(items.map((it,i)=>apRow(name==='tasks'?(it.done?'check':'square'):'folder',it.t,name==='tasks'?'دوس عشان تعلّمها خلصت أو ترجعها':'دوس عشان تبدأ دردشة عن المشروع',()=>{
 if(name==='tasks'){it.done=!it.done;apSave(key,items);openPanel(name);}
 else apAsk('خلينا نشتغل على مشروع «'+it.t+'»: ');
 }))));
@@ -3396,23 +3411,23 @@ const s=el('input','ap-search');s.type='search';s.placeholder='ابحث في د�
 const box=el('div');apBody.appendChild(box);
 const paint=()=>{box.innerHTML='';const convs=store.listConversations(s.value);
 if(!convs.length){box.appendChild(el('p','drawer-empty','لا توجد نتائج.'));return;}
-box.appendChild(apList(convs.map(c=>apRow('💬',c.title,c.messages.length+' رسالة',()=>{amxoPanel.hidden=true;resetChatState();store.setActive(c.id);showConversation(c);applyLock();}))));};
+box.appendChild(apList(convs.map(c=>apRow('chat',c.title,c.messages.length+' رسالة',()=>{amxoPanel.hidden=true;resetChatState();store.setActive(c.id);showConversation(c);applyLock();}))));};
 s.oninput=paint;paint();setTimeout(()=>s.focus(),50);return;
 }
 if(name==='explore'){
 apBody.appendChild(apList([
-apRow('💡','اشرح لي ببساطة','أي موضوع صعب بأسلوب سهل',()=>apAsk('اشرح لي ببساطة: ')),
-apRow('✍️','اكتب معايا','مقال أو بوست أو إيميل',()=>apAsk('اكتب معايا: ')),
-apRow('🖼️','أنشئ صورة','من وصفك',()=>apAsk('ارسم ')),
-apRow('📅','خطط يومي','رتب مهامك',()=>apAsk('خطط يومي: ')),
-apRow('🧮','حل مسألة رياضيات','خطوة بخطوة',()=>apAsk('حل المسألة دي خطوة بخطوة: '))
+apRow('bulb','اشرح لي ببساطة','أي موضوع صعب بأسلوب سهل',()=>apAsk('اشرح لي ببساطة: ')),
+apRow('pen','اكتب معايا','مقال أو بوست أو إيميل',()=>apAsk('اكتب معايا: ')),
+apRow('image','أنشئ صورة','من وصفك',()=>apAsk('ارسم ')),
+apRow('calendar','خطط يومي','رتب مهامك',()=>apAsk('خطط يومي: ')),
+apRow('calc','حل مسألة رياضيات','خطوة بخطوة',()=>apAsk('حل المسألة دي خطوة بخطوة: '))
 ]));return;
 }
 if(name==='settings'){
 apBody.appendChild(apList([
-apRow('🎙️','الأصوات','اختر صوت AMXO',()=>{amxoPanel.hidden=true;document.getElementById('voicesBtn').click();}),
-apRow('🧠','التفكير العميق',deepMode?'مفعّل':'موقوف',()=>{document.getElementById('deepBtn').click();openPanel('settings');}),
-apRow('💬','دردشة جديدة','ابدأ من الصفر',()=>{amxoPanel.hidden=true;resetChatState();store.newConversation();showConversation(null);applyLock();input.focus();}),
+apRow('mic','الأصوات','اختر صوت AMXO',()=>{amxoPanel.hidden=true;document.getElementById('voicesBtn').click();}),
+apRow('spark','التفكير العميق',deepMode?'مفعّل':'موقوف',()=>{document.getElementById('deepBtn').click();openPanel('settings');}),
+apRow('chat','دردشة جديدة','ابدأ من الصفر',()=>{amxoPanel.hidden=true;resetChatState();store.newConversation();showConversation(null);applyLock();input.focus();}),
 apRow('ℹ️','عن AMXO','',()=>toast('أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'))
 ]));return;
 }
@@ -3421,10 +3436,41 @@ drawer.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dat
 const topMenu=document.getElementById('topMenu'),dotsBtn=document.getElementById('dotsBtn'),toastEl=document.getElementById('toast');
 let toastTimer=null,deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
-if('serviceWorker' in navigator&&location.protocol.startsWith('http')){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(nw)nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)toast('فيه تحديث جديد لـAMXO ♥️ اقفل التطبيق وافتحه تاني عشان يوصلك.');});});}).catch(()=>{});});}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(nw)nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)toast('فيه تحديث جديد لـAMXO  اقفل التطبيق وافتحه تاني عشان يوصلك.');});});}).catch(()=>{});});}
 try{const sc=new URLSearchParams(location.search).get('shortcut');if(sc){const inp=document.getElementById('in');const pre={image:'اعمل صورة ',video:'اعمل فيديو عن ',chat:''}[sc];if(pre!==undefined&&inp){inp.value=pre;inp.focus();inp.dispatchEvent(new Event('input',{bubbles:true}));}if(sc==='voice'){const vb=document.getElementById('voiceSend');if(vb)setTimeout(()=>vb.click(),600);}history.replaceState(null,'',location.pathname);}}catch(e){}
-window.addEventListener('appinstalled',()=>{deferredInstall=null;toast('اتثبت AMXO على شاشتك الرئيسية ♥️ أهلًا بيك في بيتك.');});
-function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toastEl.hidden=true;},4200);}
+window.addEventListener('appinstalled',()=>{deferredInstall=null;toast('اتثبت AMXO على شاشتك الرئيسية  أهلًا بيك في بيتك.');});
+const TOAST_ICONS={
+check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg>',
+trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7M10 11v6M14 11v6"/></svg>',
+task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4.5h6M9 13l2 2 4-4.5"/></svg>',
+send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"/></svg>',
+copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" transform="translate(2 2)"/></svg>',
+warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg>',
+info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".7" fill="currentColor"/></svg>'};
+function toastKind(m){
+if(/حذف|اتحذف|انحذف|مسح|اتمسح|شلت|أرشفت/.test(m))return['delete','تم الحذف','trash'];
+if(/مهمة|مهام|خلصت المهمة|أضفت المهمة/.test(m))return['task','المهمة جاهزة','task'];
+if(/اتنسخ|نسخت|اتنسخت|النسخ/.test(m))return['copy','اتنسخ','copy'];
+if(/اتبعت|اترسل|أرسلت|تم الإرسال|وصل طلبك|طلبك/.test(m))return['send','وصل طلبك','send'];
+if(/مقدرتش|مش متاحة|مش شغال|خطأ|فشل|مفيش|ملقيتش|ابدأ دردشة الأول|لو غيرت/.test(m))return['error','خد بالك','warn'];
+if(/أهلًا|أهلا|تحديث جديد|اتثبت|اتضافت/.test(m))return['info','أهلًا بيك في AMXO','info'];
+return['ok','تمام، خلصت','check'];
+}
+function toast(msg,kind,title){
+const m=String(msg==null?'':msg).trim();if(!m)return;
+const auto=toastKind(m),k=kind||auto[0];
+const ico=k==='delete'?'trash':k==='task'?'task':k==='send'?'send':k==='copy'?'copy':k==='error'?'warn':k==='info'?'info':'check';
+toastEl.dataset.kind=k;
+toastEl.innerHTML='<span class="toast-ico">'+TOAST_ICONS[ico]+'</span><span class="toast-txt"><b></b><small></small></span><span class="toast-bar"></span>';
+toastEl.querySelector('b').textContent=title||auto[1];
+toastEl.querySelector('small').textContent=m;
+toastEl.hidden=false;
+requestAnimationFrame(()=>requestAnimationFrame(()=>toastEl.classList.add('show')));
+clearTimeout(toastTimer);
+toastTimer=setTimeout(hideToast,4200);
+}
+function hideToast(){toastEl.classList.remove('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toastEl.hidden=true;},340);}
+toastEl.onclick=hideToast;
 function paintTopMenu(){const c=store.active();document.getElementById('tmPinLabel').textContent=c&&c.pinned?'إلغاء التثبيت':'تثبيت';document.getElementById('tmLockLabel').textContent=c&&c.locked?'فتح قفل الدردشة':'قفل الدردشة';}
 function applyLock(){const c=store.active();const locked=!!(c&&c.locked);document.body.classList.toggle('chat-locked',locked);input.disabled=locked;input.placeholder=locked?'الدردشة مقفولة — افتح القفل من ⋮':'اسأل AMXO...';}
 const _showConversation=showConversation;
@@ -3438,21 +3484,21 @@ const c=store.active();
 if(action==='share'){
 const text=chatText();
 try{if(navigator.share){await navigator.share({title:'AMXO AI',text,url:location.href});toast('تمت المشاركة');}
-else if(navigator.clipboard){await navigator.clipboard.writeText(text+'\n'+location.href);toast('نسخت الدردشة والرابط، الصقهم في أي مكان للمشاركة ♥️');}
+else if(navigator.clipboard){await navigator.clipboard.writeText(text+'\n'+location.href);toast('نسخت الدردشة والرابط، الصقهم في أي مكان للمشاركة ');}
 else toast('المشاركة مش متاحة على الجهاز ده، انسخ الرابط من شريط العنوان.');}
 catch(e){if(e&&e.name!=='AbortError')toast('مقدرتش أكمل المشاركة، جرّب تاني.');}
 }
 else if(action==='pin'){
 if(!c||!c.messages.length){toast('ابدأ دردشة الأول عشان تثبتها');return;}
-const p=store.togglePin(c.id);renderDrawer();toast(p.pinned?'ثبتّ الدردشة دي فوق محادثاتك 📌':'شلت تثبيت الدردشة.');
+const p=store.togglePin(c.id);renderDrawer();toast(p.pinned?'ثبتّ الدردشة دي فوق محادثاتك ':'شلت تثبيت الدردشة.');
 }
 else if(action==='lock'){
 if(!c){toast('ابدأ دردشة الأول عشان تقفلها.');return;}
-const l=store.setLocked(c.id,!c.locked);applyLock();toast(l.locked?'قفلت الدردشة 🔒 مش هتقدر تبعت فيها لحد ما تفتح القفل من ⋮':'فتحت قفل الدردشة، تقدر تكمل كلامك ♥️');
+const l=store.setLocked(c.id,!c.locked);applyLock();toast(l.locked?'قفلت الدردشة  مش هتقدر تبعت فيها لحد ما تفتح القفل من ⋮':'فتحت قفل الدردشة، تقدر تكمل كلامك ');
 }
 else if(action==='files'){
 const fs=store.listFiles();
-toast(fs.length?('الملفات اللي حملتها:\n'+fs.slice(0,10).map(f=>'📎 '+f.name).join('\n')):'لسه ما حملتش ملفات في AMXO. دوس + واختار ملف أو صورة.');
+toast(fs.length?('الملفات اللي حملتها:\n'+fs.slice(0,10).map(f=>' '+f.name).join('\n')):'لسه ما حملتش ملفات في AMXO. دوس + واختار ملف أو صورة.');
 }
 else if(action==='search'){
 const q=prompt('ابحث في الدردشة دي عن:','');
@@ -3461,15 +3507,15 @@ document.querySelectorAll('.msg.search-hit').forEach(x=>x.classList.remove('sear
 const hits=[...document.querySelectorAll('.msg')].filter(x=>x.textContent.includes(q.trim()));
 if(!hits.length){toast('ملقيتش «'+q.trim()+'» في الدردشة دي.');return;}
 hits.forEach(x=>x.classList.add('search-hit'));hits[0].scrollIntoView({behavior:'smooth',block:'center'});
-toast('لقيت '+hits.length+' نتيجة عن «'+q.trim()+'» 🔍');
+toast('لقيت '+hits.length+' نتيجة عن «'+q.trim()+'» ');
 }
 else if(action==='home'){
-if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice.catch(()=>null);deferredInstall=null;toast(r&&r.outcome==='accepted'?'اتضافت AMXO لشاشتك الرئيسية ♥️':'لو غيرت رأيك، اختار «إضافة إلى الشاشة الرئيسية» تاني.');}
+if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice.catch(()=>null);deferredInstall=null;toast(r&&r.outcome==='accepted'?'اتضافت AMXO لشاشتك الرئيسية ':'لو غيرت رأيك، اختار «إضافة إلى الشاشة الرئيسية» تاني.');}
 else toast('لإضافة AMXO للشاشة الرئيسية: افتح قائمة المتصفح ⋮ واختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».');
 }
 else if(action==='archive'){
 if(!c||!c.messages.length){toast('مفيش دردشة تتأرشف دلوقتي.');return;}
-store.archiveConversation(c.id);resetChatState();store.newConversation();showConversation(null);applyLock();renderDrawer();toast('أرشفت الدردشة وبدأت واحدة جديدة 🗄');
+store.archiveConversation(c.id);resetChatState();store.newConversation();showConversation(null);applyLock();renderDrawer();toast('أرشفت الدردشة وبدأت واحدة جديدة ');
 }
 else if(action==='delete'){
 if(!c||!c.messages.length){toast('مفيش دردشة تتحذف دلوقتي.');return;}
@@ -3521,6 +3567,7 @@ initAccount();setInterval(()=>syncState(false),4000);
 window.addEventListener('pagehide',()=>syncState(true));window.addEventListener('beforeunload-disabled',()=>{if(aimioUser){try{navigator.sendBeacon('/api/state',new Blob([JSON.stringify({state:store.exportState()})],{type:'application/json'}));}catch(e){}}});
 applyLock();
 try{setTimeout(function(){var _sp=document.getElementById('splash');if(_sp)_sp.remove();},600);}catch(e){}
+(function(){var bar=document.getElementById('offlineBar');function syncOffline(){if(bar)bar.hidden=navigator.onLine;}window.addEventListener('offline',syncOffline);window.addEventListener('online',function(){syncOffline();if(typeof toast==='function')toast('النت رجع، تقدر تكمل كلامك مع AMXO.');});syncOffline();})();
 </script>
 
 </body>
