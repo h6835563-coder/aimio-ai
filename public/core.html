@@ -574,6 +574,8 @@ body{color:#0d0d0d!important}
 #splash{animation:splashOut .25s ease .3s forwards!important;pointer-events:none!important}
 body::before,body::after{display:none!important;content:none!important}
 #amxoPanel[hidden],#drawer[hidden],#voiceScreen[hidden],#topMenu[hidden],#plusMenu[hidden],#extrasMenu[hidden],#toast[hidden]{display:none!important;visibility:hidden!important}
+#extrasMenu{display:block!important}#extrasMenu[hidden]{display:none!important}
+.ap-row small{display:block;color:#8a8a8a;font-size:13px}
 </style>
 <script>(function(){var colors={black:'#f7f7f8'};
 try{var _t=localStorage.getItem('amxoTheme');document.documentElement.dataset.theme='black';}catch(e){document.documentElement.dataset.theme='black';}
@@ -614,7 +616,7 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 <div id="drawer" hidden><div class="drawer-card">
 <div class="drawer-head"><b>AMXO AI</b><button type="button" id="drawerClose" aria-label="إغلاق">✕</button></div>
 <div class="drawer-tabs"><button type="button" data-tab="chats">✏️ دردشة جديدة</button><button type="button" data-tab="library">🖼️ الصور</button></div>
-<div class="amxo-nav"><button type="button" data-panel="library">📚 المكتبة</button><button type="button" data-panel="plugins">🧩 المكونات الإضافية</button><button type="button" data-panel="projects">📁 المشروعات</button><button type="button" data-panel="tasks">🕐 المهام</button><button type="button" data-panel="settings">⚙️ الإعدادات</button></div>
+<div class="amxo-nav"><button type="button" data-panel="library">📚 المكتبة</button><button type="button" data-panel="plugins">🧩 المكونات الإضافية</button><button type="button" data-panel="projects">📁 المشروعات</button><button type="button" data-panel="tasks">🕐 المهام</button><button type="button" data-panel="search">🔍 بحث</button><button type="button" data-panel="explore">🧭 استكشاف</button><button type="button" data-panel="settings">⚙️ الإعدادات</button></div>
 <div class="amxo-sec">المحادثات الأخيرة</div>
 <div id="drawerBody"></div>
 <div class="amxo-profile"><span class="amxo-avatar">A</span><span><b>AMXO AI</b><small>مساعدك الذكي</small></span></div>
@@ -3158,7 +3160,8 @@ if(action==='camera'){closeMenus();document.getElementById('cameraFile').click()
 else if(action==='images'||action==='addImage'){closeMenus();document.getElementById('imagesFile').click();}
 else if(action==='addVideo'){closeMenus();document.getElementById('videosFile').click();}
 else if(action==='files'){closeMenus();document.getElementById('file').click();}
-else if(action==='extras'){plusMenu.hidden=true;extrasMenu.hidden=false;}
+else if(action==='deep'){closeMenus();document.getElementById('deepBtn').click();toast(deepMode?'فعّلت التفكير العميق 🧠':'وقّفت التفكير العميق.');}
+else if(action==='extras'){plusMenu.hidden=true;extrasMenu.hidden=false;if(!extrasMenu.dataset.built){extrasMenu.dataset.built='1';[['createImage','🖼️','أنشئ صورة'],['createVideo','🎬','أنشئ فيديو'],['imageStudio','🎨','استوديو الصور'],['videoStudio','🎥','استوديو الفيديو'],['voices','🎙️','الأصوات'],['back','↩️','رجوع']].forEach(function(x){var b=document.createElement('button');b.type='button';b.className='pm-item';b.dataset.pm=x[0];b.innerHTML='<span class="pm-ico">'+x[1]+'</span><span class="pm-label">'+x[2]+'</span>';extrasMenu.appendChild(b);});}}
 else if(action==='back'){extrasMenu.hidden=true;plusMenu.hidden=false;}
 else if(action==='createImage'){closeMenus();input.value='ارسم ';syncComposer();input.focus();}
 else if(action==='createVideo'){closeMenus();input.value='اعمل فيديو عن ';syncComposer();input.focus();}
@@ -3748,6 +3751,72 @@ const nb=el('button','drawer-add','✎ دردشة جديدة');
 nb.onclick=()=>{resetChatState();store.newConversation();showConversation(null);applyLock();drawer.hidden=true;input.focus();};
 drawerBody.appendChild(search);drawerBody.appendChild(nb);drawerBody.appendChild(list);paint();
 }
+ 
+const amxoPanel=document.getElementById('amxoPanel'),apTitle=document.getElementById('apTitle'),apBody=document.getElementById('apBody');
+document.getElementById('apBack').onclick=()=>{amxoPanel.hidden=true;};
+function apRow(ico,title,sub,fn){const b=el('button','ap-row');b.type='button';b.appendChild(el('span','',ico));const t=el('span','');t.appendChild(el('span','',title));if(sub)t.appendChild(el('small','',sub));b.appendChild(t);b.appendChild(el('span','ap-chev','‹'));b.onclick=fn;return b;}
+function apList(rows){const d=el('div','ap-list');rows.forEach(r=>d.appendChild(r));return d;}
+function apAsk(text){amxoPanel.hidden=true;drawer.hidden=true;input.value=text;syncComposer();input.focus();}
+function apStored(key){try{return JSON.parse(localStorage.getItem(key)||'[]');}catch(e){return[];}}
+function apSave(key,v){try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}}
+function openPanel(name){
+const titles={library:'المكتبة',plugins:'المكونات الإضافية',projects:'المشروعات',tasks:'المهام',settings:'الإعدادات',search:'بحث',explore:'استكشاف'};
+apTitle.textContent=titles[name]||'AMXO';apBody.innerHTML='';drawer.hidden=true;amxoPanel.hidden=false;
+if(name==='library'){
+const items=libraryItems();
+if(!items.length){apBody.appendChild(el('p','drawer-empty','لسه مكتبتك فاضية. اطلب في الدردشة «اعمل صورة» أو «اعمل فيديو» وهتلاقيهم هنا.'));return;}
+const grid=el('div','lib-grid');
+items.forEach(it=>{const card=el('button','lib-card');card.type='button';const thumb=el('div','lib-thumb',it.kind==='video'?'🎬':'🖼');const meta=el('div','lib-meta');meta.appendChild(el('b','',it.prompt||(it.kind==='video'?'فيديو':'صورة')));meta.appendChild(el('small','',it.chatTitle||'من مكتبتك'));card.appendChild(thumb);card.appendChild(meta);card.onclick=()=>{amxoPanel.hidden=true;if(it.chatId){const c=store.listConversations('').find(x=>x.id===it.chatId);if(c){resetChatState();store.setActive(c.id);showConversation(c);applyLock();}}};grid.appendChild(card);paintLibraryThumb(thumb,it);});
+apBody.appendChild(grid);return;
+}
+if(name==='plugins'){
+apBody.appendChild(apList([
+apRow('🖼️','أنشئ صورة','اوصف الصورة وAMXO يرسمها',()=>apAsk('ارسم ')),
+apRow('🎬','أنشئ فيديو','اوصف الفيديو اللي عايزه',()=>apAsk('اعمل فيديو عن ')),
+apRow('🧠','فكّر بعمق أكبر',deepMode?'مفعّل دلوقتي':'تحليل بخطوات ومراجعة',()=>{document.getElementById('deepBtn').click();openPanel('plugins');}),
+apRow('🎙️','الأصوات','اختر صوت AMXO',()=>{amxoPanel.hidden=true;document.getElementById('voicesBtn').click();}),
+apRow('📎','الملفات التي تم تحميلها','اللي رفعته في AMXO',()=>{const fs=store.listFiles();toast(fs.length?fs.slice(0,10).map(f=>'📎 '+f.name).join('\n'):'لسه ما حملتش ملفات.');})
+]));return;
+}
+if(name==='projects'||name==='tasks'){
+const key=name==='projects'?'amxoProjects':'amxoTasks';const items=apStored(key);
+const add=el('button','drawer-add',name==='projects'?'＋ مشروع جديد':'＋ مهمة جديدة');
+add.onclick=()=>{const t=prompt(name==='projects'?'اسم المشروع:':'المهمة:','');if(t&&t.trim()){items.unshift({t:t.trim(),done:false});apSave(key,items);openPanel(name);}};
+apBody.appendChild(add);
+if(!items.length){apBody.appendChild(el('p','drawer-empty',name==='projects'?'لسه مفيش مشروعات. دوس «مشروع جديد».':'لسه مفيش مهام. دوس «مهمة جديدة».'));return;}
+apBody.appendChild(apList(items.map((it,i)=>apRow(name==='tasks'?(it.done?'✅':'⬜'):'📁',it.t,name==='tasks'?'دوس عشان تعلّمها خلصت أو ترجعها':'دوس عشان تبدأ دردشة عن المشروع',()=>{
+if(name==='tasks'){it.done=!it.done;apSave(key,items);openPanel(name);}
+else apAsk('خلينا نشتغل على مشروع «'+it.t+'»: ');
+}))));
+return;
+}
+if(name==='search'){
+const s=el('input','ap-search');s.type='search';s.placeholder='ابحث في دردشاتك...';apBody.appendChild(s);
+const box=el('div');apBody.appendChild(box);
+const paint=()=>{box.innerHTML='';const convs=store.listConversations(s.value);
+if(!convs.length){box.appendChild(el('p','drawer-empty','لا توجد نتائج.'));return;}
+box.appendChild(apList(convs.map(c=>apRow('💬',c.title,c.messages.length+' رسالة',()=>{amxoPanel.hidden=true;resetChatState();store.setActive(c.id);showConversation(c);applyLock();}))));};
+s.oninput=paint;paint();setTimeout(()=>s.focus(),50);return;
+}
+if(name==='explore'){
+apBody.appendChild(apList([
+apRow('💡','اشرح لي ببساطة','أي موضوع صعب بأسلوب سهل',()=>apAsk('اشرح لي ببساطة: ')),
+apRow('✍️','اكتب معايا','مقال أو بوست أو إيميل',()=>apAsk('اكتب معايا: ')),
+apRow('🖼️','أنشئ صورة','من وصفك',()=>apAsk('ارسم ')),
+apRow('📅','خطط يومي','رتب مهامك',()=>apAsk('خطط يومي: ')),
+apRow('🧮','حل مسألة رياضيات','خطوة بخطوة',()=>apAsk('حل المسألة دي خطوة بخطوة: '))
+]));return;
+}
+if(name==='settings'){
+apBody.appendChild(apList([
+apRow('🎙️','الأصوات','اختر صوت AMXO',()=>{amxoPanel.hidden=true;document.getElementById('voicesBtn').click();}),
+apRow('🧠','التفكير العميق',deepMode?'مفعّل':'موقوف',()=>{document.getElementById('deepBtn').click();openPanel('settings');}),
+apRow('💬','دردشة جديدة','ابدأ من الصفر',()=>{amxoPanel.hidden=true;resetChatState();store.newConversation();showConversation(null);applyLock();input.focus();}),
+apRow('ℹ️','عن AMXO','',()=>toast('أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'))
+]));return;
+}
+}
+drawer.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
 const topMenu=document.getElementById('topMenu'),dotsBtn=document.getElementById('dotsBtn'),toastEl=document.getElementById('toast');
 let toastTimer=null,deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
