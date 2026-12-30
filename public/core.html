@@ -419,6 +419,108 @@ body::after,#voiceScreen::before{display:none!important;background:none!importan
 .vs-top small{color:#b4b4b4!important}
 .theme-swatch{background:linear-gradient(135deg,#fff 50%,#000 50%)!important;border-color:rgba(255,255,255,.4)!important}
 .theme-swatch.on{outline-color:#fff!important}
+
+/* ===== AMXO 2026-12-30: واجهة مثل صور هاتف أحمد (فاتحة) ===== */
+:root{--amxo-bg:#f7f7f8;--amxo-card:#fff;--amxo-text:#0d0d0d;--amxo-sub:#5d5d5d;--amxo-ph:#9b9b9b;--amxo-line:#e5e5e5;--amxo-hover:#f0f0f0;--amxo-blue:#2f7cf6;--amxo-bubble:#e8f1fe}
+html[data-theme]{color-scheme:light}
+body{background:var(--amxo-bg)!important;color:var(--amxo-text)!important}
+body::before,body::after{display:none!important}
+#splash{background:#f7f7f8!important;color:#0d0d0d!important}
+#splash b{color:#0d0d0d!important}#splash small{color:#5d5d5d!important}
+header{padding:10px 14px;gap:10px}
+#menuBtn{width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#0d0d0d;font-size:21px;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,.07);flex:none}
+.brand b{font-size:18px;color:#0d0d0d}.brand small{display:none}
+.top-capsule{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:2px;background:#fff;border-radius:999px;padding:4px 8px;box-shadow:0 1px 6px rgba(0,0,0,.07)}
+.top-capsule button{width:40px;height:40px;border:0;background:transparent;color:#0d0d0d;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.top-capsule button:active{background:#f0f0f0}
+#topMenu{background:#fff!important;color:#0d0d0d!important;border:1px solid #e5e5e5!important;border-radius:24px!important;box-shadow:0 14px 44px rgba(0,0,0,.16)!important}
+#topMenu .tm-item{color:#0d0d0d!important;background:transparent!important}
+#topMenu .tm-item:active,#topMenu .tm-item:hover{background:#f0f0f0!important}
+#topMenu .theme-row{display:none!important}
+#chat{max-width:820px;padding:10px 18px 22px}
+.welcome{margin:16vh auto 2vh;max-width:560px;text-align:center}
+.welcome .hello{display:none}
+.welcome h1{font-size:27px;font-weight:600;color:#0d0d0d;margin:0 0 6px}
+.welcome .grad{background:none!important;-webkit-background-clip:initial;background-clip:initial;color:#0d0d0d!important}
+.welcome .ask{font-size:27px;font-weight:600;color:#0d0d0d}
+.welcome .sub{display:none}
+.amxo-chips{display:flex;flex-direction:column;align-items:stretch;gap:0;margin:34vh auto 0;max-width:520px;text-align:start}
+.amxo-chip{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 6px;border:0!important;background:transparent!important;color:#3d3d3d!important;font-size:16.5px;cursor:pointer;border-radius:12px;text-align:start}
+.amxo-chip:active{background:#f0f0f0!important}
+.msg{max-width:100%;margin:14px 0;padding:0;background:transparent!important;border:0!important;box-shadow:none!important;color:#0d0d0d!important;font-size:16.5px;line-height:1.75}
+.msg.me{max-width:72%;margin-inline-start:auto;background:var(--amxo-bubble)!important;border-radius:24px;padding:12px 18px;width:fit-content}
+.msg.ai{background:transparent!important;padding:2px 2px 0}
+.msg-actions{display:flex;gap:24px;align-items:center;margin:8px 2px 20px;color:#8a8a8a}
+.msg-actions button{border:0;background:transparent;color:#8a8a8a;cursor:pointer;padding:4px;font-size:17px;line-height:1}
+.composer-wrap{max-width:820px;padding:6px 12px calc(12px + env(safe-area-inset-bottom))}
+#capsule{direction:ltr;display:flex;align-items:flex-end;gap:4px;background:#fff!important;border:1px solid #e5e5e5!important;border-radius:999px!important;padding:7px 8px!important;box-shadow:0 2px 14px rgba(0,0,0,.08)!important;backdrop-filter:none!important}
+#capsule #in{flex:1;border:0!important;background:transparent!important;color:#0d0d0d!important;font-size:16.5px;padding:11px 8px;max-height:140px;resize:none;outline:none;text-align:right}
+#capsule #in::placeholder{color:#9b9b9b}
+#plus{order:3;width:44px;height:44px;border-radius:50%;border:0!important;background:transparent!important;color:#0d0d0d!important;font-size:27px;cursor:pointer;flex:none}
+#mic{order:2;width:44px;height:44px;border-radius:50%;border:0!important;background:transparent!important;color:#0d0d0d!important;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
+#voiceSend{order:1;width:44px;height:44px;border-radius:50%;border:0!important;background:var(--amxo-blue)!important;color:#fff!important;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;box-shadow:none!important}
+#attachPreview{background:#fff!important;border:1px solid #e5e5e5!important;border-radius:20px!important;color:#0d0d0d!important}
+.note{color:#9b9b9b!important;font-size:12px;text-align:center;margin-top:8px}
+#plusMenu{position:absolute;bottom:calc(100% + 10px);right:12px;width:min(340px,calc(100vw - 24px));background:#fff;border:1px solid #ececec;border-radius:28px;box-shadow:0 16px 48px rgba(0,0,0,.18);padding:10px;z-index:60}
+#plusMenu[hidden]{display:none!important}
+#plusMenu .pm-item{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 10px;border:0;background:transparent;color:#0d0d0d;font-size:16.5px;cursor:pointer;border-radius:16px;text-align:start;direction:rtl}
+#plusMenu .pm-item:active,#plusMenu .pm-item:hover{background:#f4f4f4}
+#plusMenu .pm-ico{width:46px;height:46px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex:none;color:#0d0d0d}
+#plusMenu .pm-check{display:none}
+#extrasMenu{display:none!important}
+#drawer{background:rgba(60,60,60,.45)!important;backdrop-filter:none!important}
+.drawer-card{position:absolute;top:0;bottom:0;right:0;width:min(320px,84vw)!important;background:#fff!important;border:0!important;box-shadow:-10px 0 34px rgba(0,0,0,.14)!important;padding:14px 12px calc(14px + env(safe-area-inset-bottom))!important;overflow-y:auto;color:#0d0d0d;display:flex;flex-direction:column}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:2px 8px 10px;color:#0d0d0d!important}
+.drawer-head b{font-size:19px}
+#drawerClose{width:40px;height:40px;border-radius:50%;border:0;background:#f4f4f4;color:#0d0d0d;cursor:pointer;font-size:16px}
+.drawer-tabs{display:flex!important;flex-direction:column!important;gap:2px}
+.drawer-tabs button,.amxo-nav button{display:flex;align-items:center;gap:13px;width:100%;min-height:50px;padding:10px 12px;border:0!important;background:transparent!important;color:#0d0d0d!important;font-size:16px;cursor:pointer;border-radius:12px;text-align:start}
+.drawer-tabs button.on{background:#f0f0f0!important;font-weight:600}
+.drawer-tabs button:active,.amxo-nav button:active{background:#f0f0f0!important}
+.amxo-nav{display:flex;flex-direction:column;gap:2px}
+.amxo-sec{color:#8a8a8a;font-size:13.5px;margin:16px 12px 6px}
+#drawerBody{flex:1;min-height:0}
+.drawer-search{width:100%;border:1px solid #e5e5e5!important;background:#f7f7f8!important;color:#0d0d0d!important;border-radius:999px!important;padding:12px 16px;font-size:15px;margin:8px 0}
+.drawer-empty{color:#8a8a8a;line-height:1.9;padding:14px 10px}
+.lib-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lib-card{background:#f4f4f4!important;border:0!important;border-radius:18px;padding:10px;color:#0d0d0d!important;cursor:pointer;text-align:start}
+.lib-thumb{font-size:30px;min-height:74px;display:flex;align-items:center;justify-content:center;background:#ececec;border-radius:14px;overflow:hidden}
+.lib-thumb img,.lib-thumb video{width:100%;height:100%;object-fit:cover}
+.lib-meta b{display:block;font-size:13.5px;margin-top:8px}.lib-meta small{color:#8a8a8a}
+.amxo-profile{display:flex;align-items:center;gap:12px;padding:12px;border-top:1px solid #ececec;margin-top:10px}
+.amxo-avatar{width:38px;height:38px;border-radius:50%;background:#0d0d0d;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.amxo-profile b{font-size:15.5px}.amxo-profile small{display:block;color:#8a8a8a}
+#amxoPanel{position:fixed;inset:0;z-index:70;background:#f7f7f8;color:#0d0d0d;overflow-y:auto;padding:14px 16px calc(20px + env(safe-area-inset-bottom))}
+#amxoPanel[hidden]{display:none!important}
+.ap-head{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto 14px}
+.ap-head h2{font-size:20px;margin:0;flex:1;text-align:center}
+.ap-back{width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.07);cursor:pointer;font-size:19px;color:#0d0d0d}
+.ap-body{max-width:760px;margin:0 auto}
+.ap-sec{font-weight:700;font-size:17px;margin:20px 4px 10px}
+.ap-card{background:#f0f0f0;border-radius:22px;padding:18px;margin:0 0 4px;display:flex;align-items:center;gap:14px}
+.ap-card .ap-ico{width:44px;height:44px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+.ap-card b{font-size:16.5px}.ap-card small{display:block;color:#5d5d5d;margin-top:3px;line-height:1.6}
+.ap-plus{margin-inline-start:auto;font-size:24px;color:#5d5d5d;background:none;border:0;cursor:pointer}
+.ap-list{background:#fff;border:1px solid #ececec;border-radius:24px;overflow:hidden}
+.ap-row{display:flex;align-items:center;gap:13px;width:100%;min-height:58px;padding:12px 16px;border:0;border-bottom:1px solid #f0f0f0;background:#fff;color:#0d0d0d;font-size:16px;cursor:pointer;text-align:start}
+.ap-row:last-child{border-bottom:0}.ap-row:active{background:#f4f4f4}
+.ap-row .ap-chev{margin-inline-start:auto;color:#b5b5b5}
+.ap-search{width:100%;border:0;background:#fff;border-radius:999px;padding:15px 20px;font-size:15.5px;box-shadow:0 1px 8px rgba(0,0,0,.06);margin:16px 0 4px;color:#0d0d0d}
+#voiceScreen{background:#f7f7f8!important;color:#0d0d0d!important}
+.vs-top{color:#0d0d0d!important}.vs-top b{color:#0d0d0d!important}.vs-top small{color:#8a8a8a!important}
+#vsOrb{background:radial-gradient(circle at 50% 78%,#ffffff 0%,#dbeafe 34%,#93c5fd 58%,#3b82f6 100%)!important;box-shadow:0 18px 50px rgba(59,130,246,.28)!important}
+#vsStatus{color:#5d5d5d!important}
+.vs-bottom{display:flex;align-items:center;gap:10px;width:100%;max-width:820px}
+#vsClose{width:54px;height:54px;border-radius:50%;border:0;background:#0d0d0d!important;color:#fff!important;font-size:20px;cursor:pointer;flex:none}
+#vsMute{width:54px;height:54px;border-radius:50%;border:0;background:#fff!important;color:#0d0d0d!important;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 8px rgba(0,0,0,.08)}
+#vsMute[aria-pressed="true"]{background:#d92d20!important;color:#fff!important}
+.vs-capsule{flex:1;display:flex;align-items:center;background:#fff!important;border:1px solid #e5e5e5!important;border-radius:999px;padding:6px 8px;box-shadow:0 2px 14px rgba(0,0,0,.07)}
+#vsInput{flex:1;border:0;background:transparent;color:#0d0d0d!important;font-size:16px;padding:10px;outline:none}
+#vsInput::placeholder{color:#9b9b9b}
+#vsPlus{width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:#0d0d0d;font-size:25px;cursor:pointer}
+#imageStudio,#videoStudio,#voicesPanel{background:#fff!important;color:#0d0d0d!important;border:1px solid #e5e5e5!important;border-radius:26px!important;box-shadow:0 16px 48px rgba(0,0,0,.16)!important}
+#toast{background:#0d0d0d!important;color:#fff!important;border-radius:999px!important}
+@media(max-width:640px){.welcome{margin-top:13vh}.amxo-chips{margin-top:26vh}.msg.me{max-width:80%}}
 </style>
 <script>(function(){var colors={black:'#212121'};
 try{var _t=localStorage.getItem('amxoTheme');document.documentElement.dataset.theme='black';}catch(e){document.documentElement.dataset.theme='black';}
@@ -453,22 +555,23 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 <div id="toast" hidden role="status" aria-live="polite"></div>
 <div id="chat">
   <div class="welcome">
-    <p class="hello">مرحبًا بك في</p>
-    <h1><span class="grad">AMXO AI</span></h1>
-    <p class="ask">كيف يمكنني مساعدتك اليوم؟</p>
-    <p class="sub">اسأل، اكتب، لخّص، أو استكشف أي فكرة... أنا هنا لخدمتك</p><div class="amxo-chips"><button type="button" class="amxo-chip" onclick="var i=document.getElementById('in');i.value='اكتب لي خطة يومي';i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))">🗓️ خطط يومي</button><button type="button" class="amxo-chip" onclick="var i=document.getElementById('in');i.value='اشرح لي فكرة صعبة ببساطة';i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))">💡 اشرح ببساطة</button><button type="button" class="amxo-chip" onclick="var i=document.getElementById('in');i.value='اعمل لي صورة جميلة';i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))">🎨 اعمل صورة</button><button type="button" class="amxo-chip" onclick="var i=document.getElementById('in');i.value='ساعدني أكتب رسالة احترافية';i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))">✍️ اكتب معايا</button></div>
+    <h1>بماذا تفكر اليوم؟</h1>
+    <div class="amxo-chips"><button type="button" class="amxo-chip" onclick="var i=document.getElementById('in');i.value='علّمني شيئًا جديدًا';i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))">🎓 تعلّم شيئًا</button><button type="button" class="amxo-chip" onclick="var i=document.getElementById('in');i.value='أنشئ صورة ';i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))">🖼️ أنشئ صورة</button><button type="button" class="amxo-chip" onclick="var i=document.getElementById('in');i.value='ساعدني في الكتابة أو التحرير';i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))">✏️ الكتابة أو التحرير</button></div>
   </div>
 </div>
 <div id="drawer" hidden><div class="drawer-card">
 <div class="drawer-head"><b>AMXO AI</b><button type="button" id="drawerClose" aria-label="إغلاق">✕</button></div>
-<div class="drawer-tabs"><button type="button" data-tab="library">🖼 المكتبة</button><button type="button" data-tab="chats">💬 الدردشات</button></div>
+<div class="drawer-tabs"><button type="button" data-tab="chats">✏️ دردشة جديدة</button><button type="button" data-tab="library">🖼️ الصور</button></div>
+<div class="amxo-nav"><button type="button" data-panel="library">📚 المكتبة</button><button type="button" data-panel="plugins">🧩 المكونات الإضافية</button><button type="button" data-panel="projects">📁 المشروعات</button><button type="button" data-panel="tasks">🕐 المهام</button><button type="button" data-panel="settings">⚙️ الإعدادات</button></div>
+<div class="amxo-sec">المحادثات الأخيرة</div>
 <div id="drawerBody"></div>
+<div class="amxo-profile"><span class="amxo-avatar">A</span><span><b>AMXO AI</b><small>مساعدك الذكي</small></span></div>
 </div></div>
 
 <div id="voiceScreen" hidden role="dialog" aria-modal="true" aria-label="محادثة صوتية مع AMXO">
 <div class="vs-top"><div><b>AMXO AI</b><small>محادثة صوتية</small></div></div>
 <div class="vs-stage"><div id="vsOrb" role="button" tabindex="0" aria-label="قاطع واتكلم" title="اضغط للمقاطعة والكلام" style="cursor:pointer"></div><div id="vsStatus" aria-live="polite">أنا سامعك</div></div>
-<div class="vs-bottom"><button type="button" id="vsClose" title="إغلاق المحادثة الصوتية" aria-label="إغلاق المحادثة الصوتية">✕</button><button type="button" id="vsMute" title="كتم الميكروفون" aria-label="كتم الميكروفون" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path class="vs-slash" d="M3 3l18 18" hidden/></svg></button><div class="vs-capsule"><input id="vsInput" placeholder="اكتب أو اتكلم..." autocomplete="off" aria-label="اكتب رسالتك في المحادثة الصوتية"><button type="button" id="vsPlus" title="إرفاق ملف أو صورة" aria-label="إرفاق ملف أو صورة">+</button></div></div>
+<div class="vs-bottom"><button type="button" id="vsClose" title="إغلاق المحادثة الصوتية" aria-label="إغلاق المحادثة الصوتية">✕</button><button type="button" id="vsMute" title="كتم الميكروفون" aria-label="كتم الميكروفون" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path class="vs-slash" d="M3 3l18 18" hidden/></svg></button><div class="vs-capsule"><input id="vsInput" placeholder="اسأل AMXO" autocomplete="off" aria-label="اكتب رسالتك في المحادثة الصوتية"><button type="button" id="vsPlus" title="إرفاق ملف أو صورة" aria-label="إرفاق ملف أو صورة">+</button></div></div>
 </div>
 <div class="composer-wrap">
 <form id="f">
@@ -476,10 +579,10 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 <div id="capsule">
   <button type="button" id="voiceSend" title="محادثة صوتية" aria-label="محادثة صوتية" aria-pressed="false"><span class="vs-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="vs-arrow" aria-hidden="true">↑</span><span class="vs-stop" aria-hidden="true"></span></button>
   <button type="button" id="mic" title="اتكلم مع AMXO" aria-label="اتكلم مع AMXO" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
-  <textarea id="in" rows="1" placeholder="اسأل AMXO..." autocomplete="off" aria-label="اكتب رسالتك"></textarea>
+  <textarea id="in" rows="1" placeholder="اسأل AMXO" autocomplete="off" aria-label="اكتب رسالتك"></textarea>
   <button type="button" id="plus" title="إرفاق وأدوات" aria-label="إرفاق وأدوات" aria-haspopup="menu" aria-expanded="false">+</button>
 </div>
-<div id="plusMenu" hidden role="menu" aria-label="إرفاق وأدوات"><button type="button" class="pm-item" data-pm="camera" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.6"/></svg></span><span class="pm-label">الكاميرا</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="images" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">الصور</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="files" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 12-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L12 4.4a3.7 3.7 0 0 1 5.2 5.2l-8.3 8.3a1.85 1.85 0 0 1-2.6-2.6L14 7.6"/></svg></span><span class="pm-label">الملفات</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addImage" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">إضافة صورة</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="addVideo" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/><path d="M9.5 9.5v5l4-2.5Z"/></svg></span><span class="pm-label">إضافة فيديو</span><span class="pm-check">✓</span></button><button type="button" class="pm-item" data-pm="voices" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span><span class="pm-label">الأصوات</span><span class="pm-check">✓</span></button></div>
+<div id="plusMenu" hidden role="menu" aria-label="إرفاق وأدوات"><button type="button" class="pm-item" data-pm="camera" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.6"/></svg></span><span class="pm-label">الكاميرا</span></button><button type="button" class="pm-item" data-pm="images" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span><span class="pm-label">الصور</span></button><button type="button" class="pm-item" data-pm="files" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 12-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L12 4.4a3.7 3.7 0 0 1 5.2 5.2l-8.3 8.3a1.85 1.85 0 0 1-2.6-2.6L14 7.6"/></svg></span><span class="pm-label">الملفات</span></button><button type="button" class="pm-item" data-pm="extras" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5"/></svg></span><span class="pm-label">المكونات الإضافية</span></button><button type="button" class="pm-item" data-pm="deep" role="menuitem"><span class="pm-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></span><span class="pm-label">فكّر بعمق أكبر</span></button></div>
 <div id="extrasMenu" hidden></div>
 <div id="imageStudio" hidden role="dialog" aria-label="استوديو الصور"><button type="button" id="isClose" aria-label="إغلاق">✕</button><h3>🎨 استوديو الصور</h3><h4>النمط</h4><div class="is-chips" id="isStyles"></div><h4>نسبة الأبعاد</h4><div class="is-chips" id="isAspects"></div><h4>تعديل صورة مرفقة</h4><div class="is-chips" id="isEdits"></div><button type="button" id="isApply">تمام، اكتب وصف الصورة</button></div><div id="videoStudio" hidden role="dialog" aria-label="استوديو الفيديو"><button type="button" id="vstClose" aria-label="إغلاق">✕</button><h3>🎬 استوديو الفيديو</h3><h4>النوع</h4><div class="is-chips" id="vsGenres"></div><h4>التنسيق</h4><div class="is-chips" id="vsFormats"></div><h4>الكاميرا</h4><div class="is-chips" id="vsCameras"></div><h4>إمكانيات</h4><div class="is-chips" id="vsFeatures"></div><button type="button" id="vsRef">📼 حلّل فيديو مرجعي واعمل مونتاج زيه</button><button type="button" id="vsApply">تمام، اكتب وصف الفيديو</button></div>
 </form>
@@ -490,7 +593,8 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 <p class="voices-note">الصوت الأساسي لـAMXO رجالي عميق، وتقدر تختار صوت جهازك من القائمة.</p>
 </div>
 </div>
-<input type="file" id="cameraFile" accept="image/*" capture="environment" hidden><input type="file" id="imagesFile" accept="image/*" hidden><input type="file" id="videosFile" accept="video/*" hidden><input type="file" id="file" accept=".txt,.md,.pdf,.csv,.tsv,.json,.xml,.srt,.vtt,.ics,.log,image/*,video/*,audio/*" hidden>
+
+<div id="amxoPanel" hidden role="dialog" aria-modal="true"><div class="ap-head"><button type="button" class="ap-back" id="apBack" aria-label="رجوع">→</button><h2 id="apTitle"></h2><span style="width:46px"></span></div><div class="ap-body" id="apBody"></div></div>
 <script>
 window.AimoChunks=["c00-c148958091.js", "c01-4a5558655b.js", "c02-9fd456eb29.js", "c03-9f2180dd22.js", "c04-216071f89a.js", "c05-2db6743df7.js", "c06-7cc7e8705d.js", "c07-99d726bf8f.js", "c08-2ffa72c09d.js", "c09-d98569d0b8.js", "c10-92bb466dff.js", "c11-7453a4980c.js", "c12-8dc0b7db9c.js", "c13-76f9565da4.js", "c14-a769937cfc.js", "c15-6e24e19b3f.js", "c16-87f7bd783a.js", "c17-5c295cf656.js", "c18-80b81affac.js", "c19-c0ff1d7cdf.js"];window.AimoReady=new Promise(function(res){window.__aimoResolve=res;});if(!window.AimioCore){window.AimioCore={__loading:true,createSession:function(){return{name:null,color:null,food:null,city:null,hobby:null,age:null,job:null,goal:null,simple:false,lastKB:null,lastTopic:null,lastResult:null,turns:0,history:[],facts:{},topics:[],style:null,likes:[],dislikes:[],lastMedia:null,mood:null,awaiting:null};},norm:function(s){return String(s||'');},reply:function(q){var t=String(q||'');if(/مين.*(عملك|صنعك|انشأك|أنشأك|طورك|طوّرك)|من (صنعك|انشأك|أنشأك|طورك)|who (made|created|developed) you/i.test(t))return{reply:'أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.'};if(!/(في الشركة|في الفريق|في المدرسة|في المكتب|في المستشفى|في النادي)/.test(t)&&/(كام|كم) مساعد (عندك|لديك|معاك)|(عندك|لديك) (كام|كم) مساعد|(كام|كم) (عندك|لديك) مساعد|مساعدينك (كام|كم|عددهم كام|عددهم كم|عددهم ايه)|عدد (المساعدين|مساعدينك) (كام|كم|ايه|عندك|لديك)|(كام|كم) عدد (المساعدين|مساعدينك)|عندك مساعدين (كام|كم|قد ايه)|قد ايه مساعد (عندك|لديك)|(كام|كم) واحد مساعد (عندك|لديك)|(كام|كم) مساعدين (عندك|لديك)|(قديش|شحال|شقد) (عندك|لديك|معاك) (من )?مساعد|(قديش|شحال|شقد) مساعد (عندك|لديك|معاك)|(كم|كام) معاك مساعد|(كم|كام) (لديك|عندك) من مساعد|how many assistants|assistants do you have/i.test(t))return{reply:'أنا مساعد واحد ذكي، مش مجموعة مساعدين. جوايا أدوات ومصادر متخصصة بستخدمها حسب سؤالك، وأنا أختار الأداة المناسبة بنفسي.',tool:'agent'};return{};},replySingle:function(q){return this.reply(q);}};}(function(){var started=false;function start(){if(started)return;started=true;var left=window.AimoChunks.length;if(!left){window.__aimoResolve(true);return;}window.AimoChunks.forEach(function(name){var s=document.createElement('script');s.async=false;s.src='aimo-chunks/'+name;s.onload=function(){if(--left===0){window.__aimoResolve(true);try{document.dispatchEvent(new Event('aimo-ready'));}catch(e){}}};s.onerror=function(){var r=document.createElement('script');r.async=false;r.src=s.src;r.onload=s.onload;r.onerror=function(){if(--left===0)window.__aimoResolve(false);};document.head.appendChild(r);};document.head.appendChild(s);});}['pointerdown','keydown','focusin','touchstart'].forEach(function(ev){document.addEventListener(ev,start,{once:true,capture:true,passive:true});});function idle(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200});else setTimeout(start,60);}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(idle);});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(idle);});});})();
 </script>
@@ -1680,9 +1784,11 @@ let html=escHtml(text)
 .replace(/\u0001(\d+)\u0001/g,(m,i)=>blocks[+i]);
 d.innerHTML=html;
 if(svg) d.innerHTML+=svg;
-chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d;
+chat.appendChild(d);
+if(cls==='ai'&&String(text||'').trim()){const act=document.createElement('div');act.className='msg-actions';act.innerHTML='<button type="button" title="نسخ" aria-label="نسخ">⧉</button><button type="button" title="إعجاب" aria-label="إعجاب">👍</button><button type="button" title="عدم إعجاب" aria-label="عدم إعجاب">👎</button><button type="button" title="استماع" aria-label="استماع">🔊</button><button type="button" title="مشاركة" aria-label="مشاركة">⤴</button><button type="button" title="المزيد" aria-label="المزيد">⋮</button>';act.children[0].onclick=()=>{try{navigator.clipboard.writeText(d.innerText);}catch(e){}};chat.appendChild(act);}
+chat.scrollTop=chat.scrollHeight; return d;
 }
-const WELCOME='<div class="welcome"><p class="hello">مرحبًا بك في</p><h1><span class="grad">AMXO AI</span></h1><p class="ask">كيف يمكنني مساعدتك اليوم؟</p><p class="sub">اسأل، اكتب، لخّص، أو استكشف أي فكرة... أنا هنا لخدمتك</p></div>';
+const WELCOME='<div class="welcome"><h1>بماذا تفكر اليوم؟</h1></div>';
 function showConversation(c){
 setGenerating(!!(c&&pendingByConv.has(c.id)));
 chat.innerHTML='';
