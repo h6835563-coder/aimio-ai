@@ -614,7 +614,7 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 </div>
 <input type="file" id="file" hidden><input type="file" id="cameraFile" accept="image/*" capture="environment" hidden><input type="file" id="imagesFile" accept="image/*" hidden><input type="file" id="videosFile" accept="video/*" hidden>
 <div class="composer-wrap">
-<form id="f">
+<form id="f" onsubmit="return false">
 <div id="attachPreview" hidden aria-live="polite"></div>
 <div id="capsule">
   <button type="button" id="voiceSend" title="محادثة صوتية" aria-label="محادثة صوتية" aria-pressed="false"><span class="vs-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="vs-arrow" aria-hidden="true">↑</span><span class="vs-stop" aria-hidden="true"></span></button>
