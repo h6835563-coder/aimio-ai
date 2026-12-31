@@ -29,7 +29,8 @@ header .brand small{display:none}
 .top-capsule button:active{background:#e9e9e9}
 /* chat column */
 #chat{flex:1;overflow-y:auto;padding:16px 20px;scroll-behavior:smooth}
-.welcome{max-width:640px;margin:18px auto 0;text-align:start;padding-inline-start:2px;animation:rise .45s ease both}
+#chat:has(>.welcome){display:flex;flex-direction:column}
+.welcome{max-width:640px;margin:auto;text-align:center;animation:rise .45s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .welcome h1{font-size:clamp(30px,7vw,44px);line-height:1.2;margin:0 0 10px;font-weight:800;letter-spacing:-.5px}
 .amxo-hello{color:var(--muted);font-size:17px;line-height:1.7;margin:0}
@@ -158,7 +159,7 @@ button:active{transform:scale(.96)}
 #chat::-webkit-scrollbar{width:5px}#chat::-webkit-scrollbar-thumb{background:#cfcfcf;border-radius:3px}
 .drawer-tabs button,.amxo-nav button{transition:background .18s,transform .12s}
 @media (hover:hover){#menuBtn:hover,.top-capsule button:hover,#plus:hover,#mic:hover{background:#ececec}.pm-item:hover,.tm-item:hover,.ap-row:hover{background:var(--soft)}}
-@media (min-width:900px){#chat{padding-inline:36px}.welcome{margin-top:34px}}
+@media (min-width:900px){#chat{padding-inline:36px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script>(function(){var colors={black:'#f7f7f8'};
@@ -175,7 +176,7 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 <header>
   <button type="button" id="menuBtn" title="المكتبة والدردشات" aria-label="المكتبة والدردشات"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16"/><path d="M4 15h10"/></svg></button>
   <div class="brand"><div><b>AMXO AI</b><small>مساعدك الذكي</small></div></div>
-  <div class="top-capsule" id="topCapsule"><button type="button" id="dotsBtn" title="خيارات الدردشة" aria-label="خيارات الدردشة" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/><circle cx="12" cy="19" r="2.1" fill="currentColor"/></svg></button><button type="button" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1" stroke-dasharray="3.2 3.4"/><path d="M8.5 19.5 7 21l.4-2.2A8.5 8.5 0 0 1 3.5 12"/></svg></button></div>
+  <div class="top-capsule" id="topCapsule"><button type="button" id="dotsBtn" title="خيارات الدردشة" aria-label="خيارات الدردشة" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/><circle cx="12" cy="19" r="2.1" fill="currentColor"/></svg></button><button type="button" id="newChat" title="دردشة جديدة" aria-label="دردشة جديدة"><svg data-icon="square-pen" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-8"/><path d="M18.4 3.6a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4 9.4-9.4Z"/></svg></button></div>
 </header>
 <div id="topMenu" hidden role="menu" aria-label="خيارات الدردشة">
 <div class="theme-row" role="group" aria-label="ألوان التطبيق"><span class="tm-ico"></span><span>الألوان</span><span class="theme-swatches"><button type="button" class="theme-swatch" data-theme-set="white" title="أبيض وأسود" aria-label="أبيض وأسود"></button><button type="button" class="theme-swatch" data-theme-set="purple" title="بنفسجي غامق" aria-label="بنفسجي غامق"></button><button type="button" class="theme-swatch" data-theme-set="sky" title="أزرق سماوي" aria-label="أزرق سماوي"></button></span></div>
