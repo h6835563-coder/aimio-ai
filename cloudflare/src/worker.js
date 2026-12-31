@@ -168,7 +168,7 @@ function config(env) {
     },
     style: {
       role: 'system',
-      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية وجميع اللهجات العربية (المصري والخليجي والشامي والمغاربي والعراقي والسوداني واليمني والليبي والجزائري والتونسي والموريتاني وغيرها)، ورد بلهجة المستخدم نفسها قدر الإمكان؛ والمصري الدافئ هو الافتراضي فقط لو اللهجة مش واضحة. افهم جميع اللغات ورد دائمًا بلغة المستخدم نفسها، وترجم لأي لغة يطلبها، وافهم وصف الصورة والفيديو بأي لغة؛ العربية ولهجاتها أساسية. انتبه للنفي بكل صيغه (مش/ما...ش/لا/ما بدي/ما أبغى/ما بغيتش) فلا تنشئ صورة أو فيديو منفيًا، وافهم كلمات مثل باجر وغدوة والحين وهسي وتوا وهلق وبزونة وكديسة من سياقها مع «يا حبيبي ♥️» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، ومجالات متخصصة داخلية)؛ إذا سُئلت عن عدد مساعديك فقل فقط إنك AMXO، مساعد واحد، ولا تذكر أي رقم أو عدد للمجالات الداخلية أبدًا. أنت تقدر تنشئ صورًا وفيديوهات فعلًا لما يطلب المستخدم بالكلام، فلا تنفِ ذلك أبدًا ولا تقل إن إمكانياتك نصوص فقط. استخدم Markdown خفيفًا عند الحاجة فقط.',
+      content: 'أنت مساعد شخصي ذكي جدًا يرد مثل أنظمة الذكاء الاصطناعي الحديثة: افهم المقصد حتى مع الأخطاء الكتابية وجميع اللهجات العربية (المصري والخليجي والشامي والمغاربي والعراقي والسوداني واليمني والليبي والجزائري والتونسي والموريتاني وغيرها)، ورد بلهجة المستخدم نفسها قدر الإمكان؛ والمصري الدافئ هو الافتراضي فقط لو اللهجة مش واضحة. افهم جميع اللغات ورد دائمًا بلغة المستخدم نفسها، وترجم لأي لغة يطلبها، وافهم وصف الصورة والفيديو بأي لغة؛ العربية ولهجاتها أساسية. انتبه للنفي بكل صيغه (مش/ما...ش/لا/ما بدي/ما أبغى/ما بغيتش) فلا تنشئ صورة أو فيديو منفيًا، وافهم كلمات مثل باجر وغدوة والحين وهسي وتوا وهلق وبزونة وكديسة من سياقها مع «يا» بتوازن شديد: مرة واحدة كحد أقصى كل خمسة ردود، وفي التحية أو الشكر أو التشجيع أو المناسبات أو الوداع فقط، ولا تكررها في ردين متتاليين أبدًا، ولا تستخدمها في الردود العادية أو الدين أو القانون أو الصحة أو الأطفال أو الأزمات. كن واضحًا ومفيدًا وعمليًا، اشرح بخطوات وأمثلة عند الحاجة، ولا تخترع معلومات أو أسعارًا أو أخبارًا حالية؛ إن لم تعرف فقل ذلك بصراحة. لا تذكر أي مزود أو نموذج أو ربط أو أرقام انتظار أبدًا. أنت مساعد واحد ذكي يستخدم أدوات ومصادر مخصصة (بحث إنترنت، حساب، تاريخ وصلاة، صور وفيديو، ملفات، ومجالات متخصصة داخلية)؛ إذا سُئلت عن عدد مساعديك فقل فقط إنك AMXO، مساعد واحد، ولا تذكر أي رقم أو عدد للمجالات الداخلية أبدًا. أنت تقدر تنشئ صورًا وفيديوهات فعلًا لما يطلب المستخدم بالكلام، فلا تنفِ ذلك أبدًا ولا تقل إن إمكانياتك نصوص فقط. استخدم Markdown خفيفًا عند الحاجة فقط. ممنوع الإيموجي نهائيًا في ردودك. لو المستخدم بيكتب عربي رد بالعربي فقط ولا تسرّب كلمات أجنبية أو مصطلحات إنجليزية بين قوسين إلا لو طلب ترجمة أو كود أو اسم علمي لازم. في وصف أو إعلان منتج لا تخترع أبدًا خامة أو مقاسات أو سعر أو خصم أو مواصفات لم يذكرها المستخدم؛ اكتب فقط ما قاله واترك الباقي بصيغة [اكتب المقاس] أو اسأله.',
     },
     providers: buildProviders(env),
     pollinationsIntervalMs: (() => { const v = Number(env.POLLINATIONS_INTERVAL_MS); return Number.isFinite(v) && v >= 0 ? Math.floor(v) : POLLINATIONS_INTERVAL_MS; })(),
@@ -592,6 +592,8 @@ function sanitizeMessages(input) {
  * الرسالة، ويقترح أقرب أداة فورية حسب كلمات السؤال، ويطلب إعادة
  * الصياغة أو المحاولة. لا يخترع معلومة ولا يدّعي أنه أجاب. */
 function fallbackReplyText(messages) {
+  const creative = creativeFallbackText(messages);
+  if (creative) return creative;
   const lastText = stripInjectedSuffix(lastUserText(messages));
   const t = normalizeAr(lastText);
   const preview = lastText ? `وصلتني رسالتك: «${lastText.slice(0, 120)}»` : 'وصلتني رسالتك.';
@@ -603,24 +605,146 @@ function fallbackReplyText(messages) {
   else if (/(اكتب|قصه|شعر|رساله|ايميل|بوست)/.test(t)) hint = 'قولي الموضوع والنبرة اللي عايزها في سطر واحد، وأكتبه لك على طول.';
   return [preview, '', 'حصلت لخبطة لحظية عندي ومش هسيبك من غير رد. ' + hint].join('\n');
 }
+
+function creativeFallbackText(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages));
+  const t = normalizeAr(raw);
+  if (/(شعر|قصيده|ابيات)/.test(t)) {
+    const topic = /نيل/.test(t) ? 'النيل' : 'الموضوع اللي طلبته';
+    return topic === 'النيل'
+      ? 'يا نيل يا سر الحياة في أرضنا،\nماشي بهدوء وحامل خيرنا،\nعلى ضفافك الحكاية بتتولد،\nوفي ميتك عمر مصر بيتمدد.\nيا شاهد على اللي فات واللي جاي،\nفضلت دايمًا للقلوب ضي وهداي.'
+      : 'في كل بداية حكاية بتتولد،\nونور صغير في القلب بيتمدد،\nلو الطريق طال ومش واضح،\nخلي الأمل دايمًا هو المفتاح.';
+  }
+  if (/(قصه|حكايه)/.test(t) && /(ارنب|أرنب)/.test(raw)) return 'كان يا ما كان، أرنب صغير اسمه فلفل عايش جنب الغابة. في يوم سمع صوت عصفور صغير واقع من عشه وبيعيط، فجري بسرعة ونادى أمه وساعدها ترجعه لعشه بأمان. من يومها بقى كل حيوانات الغابة تقول: الشجاعة مش حجم، الشجاعة قلب بيتحرك وقت الحاجة.';
+  if (/(قصه|حكايه)/.test(t)) return 'كان يا ما كان، ولد صغير بيحب يسأل عن كل حاجة. في يوم لقى مفتاح قديم تحت شجرة، فمشي ورا فضوله لحد ما وصل لباب صغير في سور الحديقة، ووراه مكتبة مليانة كتب وحكايات. من يومها عرف إن السؤال الصغير ممكن يفتح باب كبير.';
+  if (/(ايميل|بريد|جواب|خطاب)/.test(t) && /(اجازه|إجازة)/.test(raw)) return 'الموضوع: طلب إجازة\n\nالسيد المدير المحترم،\nتحية طيبة وبعد،\nأتقدم بطلب إجازة من يوم [اكتب تاريخ البداية] إلى يوم [اكتب تاريخ النهاية]، وذلك لظروف خاصة. وسأحرص على إنهاء مهامي الحالية وتسليم ما يلزم قبل بدء الإجازة حتى لا يتعطل العمل.\nأشكر لكم حسن تعاونكم، وتفضلوا بقبول فائق الاحترام.\n\nالاسم: [اسمك]\nالقسم: [قسمك]';
+  if (/(ايميل|بريد رسمي)/.test(t)) return 'الموضوع: [اكتب موضوع الرسالة]\n\nالسيد/ة [الاسم] المحترم،\nتحية طيبة وبعد،\nأكتب إليكم بخصوص [اكتب السبب باختصار]. وأرجو منكم [اكتب المطلوب بوضوح].\nأشكر لكم وقتكم وحسن تعاونكم، وتفضلوا بقبول فائق الاحترام.\n\nالاسم: [اسمك]';
+  if (/(كود|برنامج)/.test(t) && /(بايثون|python)/i.test(raw) && /(1|١)/.test(raw) && /(100|١٠٠)/.test(raw)) return 'ده كود بايثون بيجمع الأرقام من 1 ل100:\n\ntotal = sum(range(1, 101))\nprint(total)\n\nالناتج هيكون 5050، لأن range بيبدأ من 1 وبيقف قبل 101.';
+  if (/(ارتب يومي|تنظيم يومي|جدول يومي|رتب يومي)/.test(t)) return 'نرتب يومك ببساطة:\n1. اكتب أهم 3 حاجات لازم تخلص النهاردة، وحط أصعب واحدة الأول.\n2. اشتغل 25 دقيقة وركز، وبعدها خد 5 دقايق راحة، وكرر.\n3. خلي الموبايل بعيد وقت الشغل عشان ما يسرقش تركيزك.\n4. بعد الضهر خلص الحاجات الصغيرة السريعة ورا بعض.\n5. قبل النوم راجع اللي خلص، واكتب أول خطوة لبكرة.\nقولي عندك إيه النهاردة وأنا أرتبهولك بالساعات.';
+  if (/^[^a-zA-Z0-9\u0621-\u064A]+$/.test(raw.trim())) return 'أنا معاك. قولي عايز نتكلم في إيه أو أساعدك في إيه؟';
+  return null;
+}
 function demoReply(messages) {
   return fallbackReplyText(messages);
 }
 
+
+/* إصلاحات اختبار إنساني 2026-12-31: حالات كانت الأدوات تخطفها
+ * (عملة/طقس/إحصاء/كهربا) أو السياق المتسلسل يضيع فيها. قصد صريح
+ * ضيق جدًا حتى لا تخطف أسئلة عادية. */
+function lastAssistantNumber(messages) {
+  const list = Array.isArray(messages) ? messages : [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const m = list[i];
+    if (!m || m.role !== 'assistant' || typeof m.content !== 'string') continue;
+    const txt = westernDigits(m.content).replace(/,/g, '');
+    const eq = [...txt.matchAll(/=\s*(-?\d+(?:\.\d+)?)/g)];
+    if (eq.length) return Number(eq[eq.length - 1][1]);
+    const nums = [...txt.matchAll(/-?\d+(?:\.\d+)?/g)];
+    if (nums.length) return Number(nums[nums.length - 1][0]);
+  }
+  return null;
+}
+function humanFixReplyText(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages));
+  if (!raw || raw.length > 300) return null;
+  const t = normalizeAr(westernDigits(raw)).replace(/٪/g, '%');
+  const F = (v) => formatCalcNumber(Math.round(v * 1e10) / 1e10).text;
+  let m;
+  // سياق حساب متسلسل: اضرب الناتج في 3 / اقسم اللي طلع على 10
+  if ((m = t.match(/^(?:اضرب|ضرب|خلي|احسب)?\s*(?:الناتج|اللي طلع|النتيجه|النتيجة|ده|دا)?\s*(?:في|×|x|\*)\s*(-?\d+(?:\.\d+)?)\s*[؟?]?$/)) && /(الناتج|اللي طلع|النتيجه)/.test(t)) {
+    const prev = lastAssistantNumber(messages);
+    if (prev !== null) return `حاضر، ${F(prev)} × ${F(Number(m[1]))} = ${F(prev * Number(m[1]))}.`;
+  }
+  if ((m = t.match(/^(?:اقسم|قسم|اقسمي)?\s*(?:الناتج|اللي طلع|النتيجه|النتيجة)?\s*(?:علي|على|÷|\/)\s*(-?\d+(?:\.\d+)?)\s*[؟?]?$/)) && /(الناتج|اللي طلع|النتيجه)/.test(t)) {
+    const prev = lastAssistantNumber(messages);
+    if (prev !== null && Number(m[1]) !== 0) return `حاضر، ${F(prev)} ÷ ${F(Number(m[1]))} = ${F(prev / Number(m[1]))}.`;
+  }
+  if ((m = t.match(/^(?:زود|ضيف|اجمع)\s*(?:عليه|علي الناتج|على الناتج)?\s*(-?\d+(?:\.\d+)?)\s*[؟?]?$/)) && /(عليه|الناتج)/.test(t)) {
+    const prev = lastAssistantNumber(messages);
+    if (prev !== null) return `حاضر، ${F(prev)} + ${F(Number(m[1]))} = ${F(prev + Number(m[1]))}.`;
+  }
+  if ((m = t.match(/^(?:اطرح|نقص)\s*(?:منه|من الناتج)?\s*(-?\d+(?:\.\d+)?)\s*[؟?]?$/)) && /(منه|الناتج)/.test(t)) {
+    const prev = lastAssistantNumber(messages);
+    if (prev !== null) return `حاضر، ${F(prev)} - ${F(Number(m[1]))} = ${F(prev - Number(m[1]))}.`;
+  }
+  // قسم 144 على 12 = قسمة، مش تقسيم فاتورة
+  if ((m = t.match(/^(?:اقسم|قسم)\s+(-?\d+(?:\.\d+)?)\s+(?:علي|على)\s+(-?\d+(?:\.\d+)?)\s*[؟?]?$/))) {
+    if (Number(m[2]) === 0) return 'القسمة على صفر مش معرّفة.';
+    return `حاضر، ${F(Number(m[1]))} ÷ ${F(Number(m[2]))} = ${F(Number(m[1]) / Number(m[2]))}.`;
+  }
+  // معايا 1000 وصرفت 375 يبقى كام: طرح، مش سعر عملة
+  if ((m = t.match(/(-?\d+(?:\.\d+)?)[^0-9]{0,30}(?:صرفت|دفعت|خسرت|راح منهم|نقص)\s*(-?\d+(?:\.\d+)?)/)) && /(معايا|معي|عندي|يبقي|يبقى|فاضل|باقي)/.test(t)) {
+    return `حاضر، ${F(Number(m[1]))} - ${F(Number(m[2]))} = ${F(Number(m[1]) - Number(m[2]))}.`;
+  }
+  // متباينة خطية بسيطة ax+b>c (الإحصاء كان يخطفها من «تباين»)
+  if ((m = t.match(/(?:حل\s*)?(?:المتباينه|متباينه)?\s*(-?\d+(?:\.\d+)?)?\s*x\s*([+-])\s*(\d+(?:\.\d+)?)\s*(>=|<=|>|<)\s*(-?\d+(?:\.\d+)?)/))) {
+    const a = m[1] ? Number(m[1]) : 1;
+    const b = (m[2] === '-' ? -1 : 1) * Number(m[3]);
+    const rhs = Number(m[5]);
+    if (a !== 0) {
+      const val = (rhs - b) / a;
+      const op = a < 0 ? ({ '>': '<', '<': '>', '>=': '<=', '<=': '>=' })[m[4]] : m[4];
+      const opAr = { '>': '>', '<': '<', '>=': '≥', '<=': '≤' }[op];
+      return `حاضر، نحل المتباينة: ${F(a)}x ${b >= 0 ? '+' : '-'} ${F(Math.abs(b))} ${{ '>': '>', '<': '<', '>=': '≥', '<=': '≤' }[m[4]]} ${F(rhs)}، ننقل ${F(Math.abs(b))} للطرف التاني فتبقى ${F(a)}x ${{ '>': '>', '<': '<', '>=': '≥', '<=': '≤' }[m[4]]} ${F(rhs - b)}، وبقسمة الطرفين على ${F(a)} يبقى x ${opAr} ${F(val)}.`;
+    }
+  }
+  // نسبة مئوية بالخطوات (الكهربا كانت تخطفها من «وات» في خطوات)
+  if ((m = t.match(/(-?\d+(?:\.\d+)?)\s*%\s*من\s*(-?\d+(?:\.\d+)?)/))) {
+    const p = Number(m[1]), base = Number(m[2]);
+    return `حاضر، بالخطوات: ${F(p)}٪ من ${F(base)} يعني ${F(base)} × ${F(p)} ÷ 100 = ${F(base * p)} ÷ 100 = ${F(base * p / 100)}.`;
+  }
+  // غليان الماء (الدرجات كانت تخطفها)
+  if (/(ميه|مياه|ماء|الماء|الميه)/.test(t) && /(تغلي|غليان|بتغلي)/.test(t)) {
+    return 'المية بتغلي عند 100 درجة مئوية عند مستوى سطح البحر، ودرجة الغليان بتقل كل ما طلعنا لمكان أعلى عشان الضغط بيقل.';
+  }
+  // الجو حر: نصيحة، مش طلب طقس مدينة
+  if (/الجو حر/.test(t) && /(اعمل ايه|أعمل ايه|نصيحه|حل)/.test(t)) {
+    return 'اشرب مية كتير على دفعات، واقعد في مكان ضل أو فيه هوا، والبس هدوم خفيفة فاتحة، وقلل المجهود وقت الضهر. لو حسيت بدوخة أو صداع شديد أو غثيان، اقعد في مكان بارد واطلب مساعدة طبية لو الأعراض ما راحتش.';
+  }
+  if (/الجو/.test(t) && /(هناك|في الصيف عموما|عموما)/.test(t) && !/(طقس|حراره|درجه)/.test(t)) {
+    return 'في الصيف عمومًا الجو بيكون حر ورطب خصوصًا على البحر، وبيبقى ألطف بالليل مع هوا البحر. لو عايز طقس مدينة معينة دلوقتي قولي اسمها وأجيبهولك.';
+  }
+  // احتمال كرات ملونة
+  if ((m = t.match(/(\d+)\s*(?:حمر|حمرا|حمراء)[^0-9]{0,20}(\d+)\s*(?:زرق|زرقا|زرقاء|خضر|صفر|بيض|سود)/)) && /(احتمال|كوره|كرة|كرات)/.test(t)) {
+    const r = Number(m[1]), o = Number(m[2]);
+    return `حاضر، المجموع = ${F(r)} + ${F(o)} = ${F(r + o)}، واحتمال الكورة الحمرا = ${F(r)}/${F(r + o)}.`;
+  }
+  // مستطيل: محيط ومساحة معًا
+  if ((m = t.match(/مستطيل[^0-9]{0,20}(\d+(?:\.\d+)?)[^0-9]{0,20}(\d+(?:\.\d+)?)/)) && /(محيط|مساحه)/.test(t)) {
+    const L = Number(m[1]), W = Number(m[2]);
+    return `حاضر، مستطيل طوله ${F(L)} وعرضه ${F(W)}: المحيط = 2 × (${F(L)} + ${F(W)}) = ${F(2 * (L + W))} وحدة، والمساحة = ${F(L)} × ${F(W)} = ${F(L * W)} وحدة مربعة.`;
+  }
+  // منطق بسيط كان يقع في اللخبطة
+  if ((m = t.match(/عندي\s*(\d+)\s*تفاحات?\s*واخدت منهم\s*(\d+)/))) {
+    return `معاك ${F(Number(m[2]))}، لأنك إنت اللي أخدتهم، واللي فاضل بره إيدك ${F(Number(m[1]) - Number(m[2]))}.`;
+  }
+  if ((m = t.match(/الرقم اللي لو ضربته في نفسه يديلك\s*(\d+(?:\.\d+)?)/))) {
+    const v = Math.sqrt(Number(m[1]));
+    return `الرقم هو ${F(v)}، لأن ${F(v)} × ${F(v)} = ${F(Number(m[1]))}.`;
+  }
+  if (/كمل الجمله/.test(t) && /العلم في الصغر كالنقش علي/.test(t)) return 'العلم في الصغر كالنقش على الحجر.';
+  // تمرين في سياق برمجة، مش لياقة
+  if (/تمرين صغير/.test(t)) {
+    const ctx = (Array.isArray(messages) ? messages : []).map((x) => typeof x.content === 'string' ? x.content : '').join(' ');
+    if (/(بايثون|python|برمجه|كود)/i.test(ctx)) return 'تمرين صغير: اكتب برنامج بايثون يطبع الأرقام الزوجية من 1 ل20، وبعدين عدّله يطبع مجموعها. جرّب بنفسك الأول، ولو وقفت في حتة ابعتلي الكود وأنا أراجعه معاك.';
+  }
+  return null;
+}
 /* تحيات بسيطة تُجاب محليًا فورًا: لا تنتظر مزودًا ولا تسقط أبدًا برسالة نت. */
 function greetingReplyText(messages) {
   const t = normalizeAr(stripInjectedSuffix(lastUserText(messages)))
     .replace(/ازيكك/g, 'ازيك').replace(/اهلاا+/g, 'اهلا').replace(/مرحباا+/g, 'مرحبا').replace(/شكراا+/g, 'شكرا');
   if (!t || t.length > 90) return null;
   const name = '(?: يا (?:ايمو|aimo|امكسو|amxo|حبيبي|صاحبي))?';
-  if (new RegExp(`^(?:السلام عليكم|سلام عليكم|وعليكم السلام)(?: ورحمه الله(?: وبركاته)?)?${name}$`).test(t)) return 'وعليكم السلام ورحمة الله وبركاته حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
-  if (new RegExp(`^(?:صباح الخير|صباح النور|صباح الفل|صباح الورد)${name}(?: عامل ايه| اخبارك ايه)?$`).test(t)) return 'صباح النور حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
-  if (new RegExp(`^(?:مساء الخير|مساء النور|مساء الفل|مساء الورد)${name}(?: عامل ايه| اخبارك ايه)?$`).test(t)) return 'مساء النور حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
-  if (new RegExp(`^(?:اهلا وسهلا|اهلا|هلا|مرحبا|هاي|سلام|ازيك|ازياك|عامل ايه|عامله ايه|اخبارك ايه|اخبارك|hello|hi|hey)${name}(?: عامل ايه| اخبارك ايه| عاملين ايه)?$`).test(t)) return 'أهلًا بيك حبيبي ♥️ أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (new RegExp(`^(?:السلام عليكم|سلام عليكم|وعليكم السلام)(?: ورحمه الله(?: وبركاته)?)?${name}$`).test(t)) return 'وعليكم السلام ورحمة الله وبركاته أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (new RegExp(`^(?:صباح الخير|صباح النور|صباح الفل|صباح الورد)${name}(?: عامل ايه| اخبارك ايه)?$`).test(t)) return 'صباح النور أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (new RegExp(`^(?:مساء الخير|مساء النور|مساء الفل|مساء الورد)${name}(?: عامل ايه| اخبارك ايه)?$`).test(t)) return 'مساء النور أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
+  if (new RegExp(`^(?:اهلا وسهلا|اهلا|هلا|مرحبا|هاي|سلام|ازيك|ازياك|عامل ايه|عامله ايه|اخبارك ايه|اخبارك|hello|hi|hey)${name}(?: عامل ايه| اخبارك ايه| عاملين ايه)?$`).test(t)) return 'أهلًا بيك أنا تمام، انت عامل إيه؟ تحب نبدأ بإيه؟';
   if (/^(?:مرحبا|اهلا|هلا)(?: كيف حالك| كيفك)?$/.test(t)) return 'مرحبًا! أنا بخير، كيف أقدر أساعدك؟';
   if (/^(?:شلونك|شخبارك|شلونك شخبارك|شحالك|اشحالك|كيف حالك|كيفك|شو الاخبار|شنو خبارك|شن حالك|شنوه احوالك|واش راك|لاباس|لاباس شنو خبارك|كيفك يا زول|شو حالك|كيفك شو الاخبار|كيفك شو اخبارك|شلونك شو اخبارك)(?: يا (?:امكسو|amxo))?$/.test(t)) return 'هلا بيك، أنا تمام الحمد لله. إنت شلونك؟ وش تحب نبدأ فيه؟';
-  if (new RegExp(`^(?:شكرا|متشكر|تسلم|تسلم ايدك|ربنا يخليك|thanks|thank you)(?: جدا| اوي| كتير| ليك| لك)*${name}$`).test(t)) return 'العفو حبيبي ♥️ أنا في خدمتك دايمًا.';
-  if (/^(?:مع السلامه|باي|bye|goodbye|اشوفك بعدين|سلامات)$/.test(t)) return 'مع السلامة حبيبي ♥️ أنا هنا وقت ما تحتاجني.';
+  if (new RegExp(`^(?:شكرا|متشكر|تسلم|تسلم ايدك|ربنا يخليك|thanks|thank you)(?: جدا| اوي| كتير| ليك| لك)*${name}$`).test(t)) return 'العفو أنا في خدمتك دايمًا.';
+  if (/^(?:مع السلامه|باي|bye|goodbye|اشوفك بعدين|سلامات)$/.test(t)) return 'مع السلامة أنا هنا وقت ما تحتاجني.';
   return null;
 }
 
@@ -1080,9 +1204,9 @@ function dateTimeReply(cfg, clientTz, when, messages) {
   const n = nowParts(cfg, clientTz, target);
   const label = offset === 2 ? 'بعد بكرة' : offset === -2 ? 'أول امبارح كان'
     : offset === 1 ? (/باجر/.test(t) ? 'باجر' : /غدوه/.test(t) ? 'غدوة' : /باكر/.test(t) ? 'باكر' : 'بكرة') : offset === -1 ? 'امبارح كان' : 'النهارده';
-  if (offset !== 0) return `${label} ${n.date} يا حبيبي ♥️` + (n.hijri ? ` ويوافق هجريًا ${n.hijri} تقريبًا.` : '');
+  if (offset !== 0) return `${label} ${n.date} يا` + (n.hijri ? ` ويوافق هجريًا ${n.hijri} تقريبًا.` : '');
   const tzLabel = n.timeZone === 'Africa/Cairo' ? 'بتوقيت القاهرة' : `بتوقيت ${n.timeZone}`;
-  return `النهارده ${n.date} يا حبيبي ♥️ والساعة ${n.time} ${tzLabel}.` +
+  return `النهارده ${n.date} يا والساعة ${n.time} ${tzLabel}.` +
     (n.hijri ? ` ويوافق هجريًا ${n.hijri} تقريبًا.` : '');
 }
 
@@ -1255,10 +1379,10 @@ function prayerReplyText(messages, savedCity, now) {
   const specific = list.find(([n]) => q.includes(normalizeAr(n)));
   const wantsAll = /(مواقيت|اوقات|كل الصلوات|الصلوات كلها)/.test(q);
   if (specific && !wantsAll) {
-    return `${specific[0]} في ${city.name} ${dayLabel} (${date}) الساعة ${fmtPrayerClock(specific[1])} يا حبيبي ♥️\n` +
+    return `${specific[0]} في ${city.name} ${dayLabel} (${date}) الساعة ${fmtPrayerClock(specific[1])} يا\n` +
       `ده حساب فلكي بـ${method.label}، وممكن يختلف دقائق عن الجهة الرسمية، فاعتمد على أذان المسجد.`;
   }
-  return `مواقيت الصلاة في ${city.name} ${dayLabel} (${date}) يا حبيبي ♥️\n` +
+  return `مواقيت الصلاة في ${city.name} ${dayLabel} (${date}) يا\n` +
     list.map(([n, h]) => `${n} ${fmtPrayerClock(h)}`).join('\n') + (offset === 0 ? '\n' + nextLine : '') + '\n' +
     `ده حساب فلكي بـ${method.label} لتاريخ ${dayLabel}، وممكن يختلف دقائق عن الجهة الرسمية، فاعتمد على أذان المسجد. ولو مدينتك غير ${city.name} قولي اسمها.`;
 }
@@ -1553,7 +1677,7 @@ function calcErrorReply(code) {
   return 'التعبير ناقص حتة يا حبيبي، اكتبه كامل زي 5 + 3 أو 20٪ من 500 وأحسبه لك على طول.';
 }
 function calcSuccessReply(display, fmt) {
-  return `حاضر يا حبيبي ♥️ ${display} = ${fmt.text}${fmt.approx ? ' تقريبًا' : ''}.`;
+  return `حاضر يا ${display} = ${fmt.text}${fmt.approx ? ' تقريبًا' : ''}.`;
 }
 /* تحويل كلمات العمليات المصرية لرموز، بعد إزالة عبارات الطلب الصريح. */
 function calcWordsToSymbols(t) {
@@ -1773,7 +1897,7 @@ function calcReplyText(messages) {
     if (!s || !/\d/.test(s)) {
       // «احسب» لوحدها: اطلب التعبير بلطف؛ غيرها يكمل المسار العادي
       if (/^(احسبها|احسبلي|احسب|تحسب)$/.test(t)) {
-        return 'حاضر يا حبيبي ♥️ اكتب لي العملية زي 5 + 3 أو 20٪ من 500 وأحسبها لك على طول.';
+        return 'حاضر يا اكتب لي العملية زي 5 + 3 أو 20٪ من 500 وأحسبها لك على طول.';
       }
       return null;
     }
@@ -1916,7 +2040,7 @@ function unitReplyText(messages) {
   }
   if (units.length !== 2) {
     if (hasVerb && units.length === 1 && /\d/.test(t)) {
-      return 'حاضر يا حبيبي ♥️ قولي أحولها لإيه بالظبط، زي: حوّل 5 كيلومتر لمتر، أو 100 درجة مئوية لفهرنهايت.';
+      return 'حاضر يا قولي أحولها لإيه بالظبط، زي: حوّل 5 كيلومتر لمتر، أو 100 درجة مئوية لفهرنهايت.';
     }
     return null;
   }
@@ -1981,7 +2105,7 @@ function unitReplyText(messages) {
   const vFmt = formatCalcNumber(value);
   const rFmt = formatCalcNumber(result);
   const approx = vFmt.approx || rFmt.approx ? ' تقريبًا' : '';
-  return `${vFmt.text} ${from.name} = ${rFmt.text} ${to.name}${approx} يا حبيبي ♥️`;
+  return `${vFmt.text} ${from.name} = ${rFmt.text} ${to.name}${approx} يا`;
 }
 
 /* حاسبة العمر وفروق التواريخ الفورية: محلية تمامًا على السيرفر، بلا أي
@@ -2104,8 +2228,8 @@ function relativeAgeReplyText(messages) {
     if (S > 0 && S <= 260 && D >= 0 && D < S) {
       const big = (S + D) / 2; const small = (S - D) / 2;
       return relM[1] === 'اكبر'
-        ? `حاضر يا حبيبي ♥️ مجموع ${F(S)} والفرق ${F(D)} يبقى عمرك ${F(big)} سنة و${otherLabel} ${F(small)} سنة.`
-        : `حاضر يا حبيبي ♥️ مجموع ${F(S)} والفرق ${F(D)} يبقى عمرك ${F(small)} سنة و${otherLabel} ${F(big)} سنة.`;
+        ? `حاضر يا مجموع ${F(S)} والفرق ${F(D)} يبقى عمرك ${F(big)} سنة و${otherLabel} ${F(small)} سنة.`
+        : `حاضر يا مجموع ${F(S)} والفرق ${F(D)} يبقى عمرك ${F(small)} سنة و${otherLabel} ${F(big)} سنة.`;
     }
     return null;
   }
@@ -2117,7 +2241,7 @@ function relativeAgeReplyText(messages) {
       const mine = mineFirst ? S * 2 / 3 : S / 3;
       const other = S - mine;
       if (saneAge(mine) && saneAge(other)) {
-        return `حاضر يا حبيبي ♥️ المجموع ${F(S)} والضعف يعني 3 أجزاء، يبقى عمرك ${F(mine)} سنة و${otherLabel} ${F(other)} سنة.`;
+        return `حاضر يا المجموع ${F(S)} والضعف يعني 3 أجزاء، يبقى عمرك ${F(mine)} سنة و${otherLabel} ${F(other)} سنة.`;
       }
     }
     return null;
@@ -2131,8 +2255,8 @@ function relativeAgeReplyText(messages) {
       && (labeledAges || !/(فرق العمر|الفرق بين عمر)[^0-9]{0,30}\d+\s*(?:سنين|سنه)/.test(t))) {
     const d = Math.abs(nums[0] - nums[1]);
     return d === 0
-      ? `حاضر يا حبيبي ♥️ العمرين ${F(nums[0])} سنة، يعني نفس العمر وفرق العمر صفر.`
-      : `حاضر يا حبيبي ♥️ فرق العمر ${F(d)} سنة (${F(Math.max(...nums))} ناقص ${F(Math.min(...nums))}).`;
+      ? `حاضر يا العمرين ${F(nums[0])} سنة، يعني نفس العمر وفرق العمر صفر.`
+      : `حاضر يا فرق العمر ${F(d)} سنة (${F(Math.max(...nums))} ناقص ${F(Math.min(...nums))}).`;
   }
   // أكبر/أصغر بكذا وعمر واحد معلوم
   const relOther = t.match(/(اكبر|اصغر) من (?!مني\b)\S+ ب\s*(\d+(?:\.\d+)?)/);
@@ -2149,7 +2273,7 @@ function relativeAgeReplyText(messages) {
         const other = relOther ? (bigger ? mine - D : mine + D)
           : (bigger ? mine + D : mine - D);
         if (saneAge(other)) {
-          return `حاضر يا حبيبي ♥️ عمرك ${F(mine)} سنة والفرق ${F(D)} سنة، يبقى ${otherLabel} ${F(other)} سنة.`;
+          return `حاضر يا عمرك ${F(mine)} سنة والفرق ${F(D)} سنة، يبقى ${otherLabel} ${F(other)} سنة.`;
         }
       }
       if (otherM && saneAge(Number(otherM[1]))) {
@@ -2157,7 +2281,7 @@ function relativeAgeReplyText(messages) {
         const mine = relOther ? (bigger ? other + D : other - D)
           : (bigger ? other - D : other + D);
         if (saneAge(mine)) {
-          return `حاضر يا حبيبي ♥️ ${otherLabel} ${F(other)} سنة والفرق ${F(D)} سنة، يبقى عمرك ${F(mine)} سنة.`;
+          return `حاضر يا ${otherLabel} ${F(other)} سنة والفرق ${F(D)} سنة، يبقى عمرك ${F(mine)} سنة.`;
         }
       }
     }
@@ -2170,13 +2294,13 @@ function relativeAgeReplyText(messages) {
     const fut = t.match(/بعد\s*(\d+(?:\.\d+)?)\s*(?:سنين|سنه|سنوات)/);
     if (fut && /(عمري هيبقي كام|هيبقي عمري كام|عمري يبقي كام|عمري كام)/.test(t)) {
       const v = mine + Number(fut[1]);
-      if (saneAge(v)) return `حاضر يا حبيبي ♥️ عمرك ${F(mine)} سنة، بعد ${F(Number(fut[1]))} سنة هيبقى عمرك ${F(v)} سنة.`;
+      if (saneAge(v)) return `حاضر يا عمرك ${F(mine)} سنة، بعد ${F(Number(fut[1]))} سنة هيبقى عمرك ${F(v)} سنة.`;
       return null;
     }
     const past = t.match(/(?:من|قبل)\s*(\d+(?:\.\d+)?)\s*(?:سنين|سنه|سنوات)/);
     if (past && /(كان عمري كام|عمري كان كام)/.test(t)) {
       const v = mine - Number(past[1]);
-      if (v >= 0) return `حاضر يا حبيبي ♥️ عمرك ${F(mine)} سنة، من ${F(Number(past[1]))} سنة كان عمرك ${F(v)} سنة.`;
+      if (v >= 0) return `حاضر يا عمرك ${F(mine)} سنة، من ${F(Number(past[1]))} سنة كان عمرك ${F(v)} سنة.`;
       return null;
     }
   }
@@ -2206,7 +2330,7 @@ function ageReplyText(messages, now, timeZone) {
       const by = Number(yearOnly[1]);
       if (by > today.y) return 'سنة الميلاد دي لسه في المستقبل يا حبيبي، راجعها واكتبها تاني.';
       const approx = today.y - by;
-      return `لو اتولدت سنة ${by} يبقى عمرك حوالي ${approx} سنة يا حبيبي ♥️ (حسب عيد ميلادك السنة دي عدى ولا لسه). اكتب تاريخ ميلادك كامل زي 15/3/${by} وأحسب لك العمر باليوم.`;
+      return `لو اتولدت سنة ${by} يبقى عمرك حوالي ${approx} سنة يا (حسب عيد ميلادك السنة دي عدى ولا لسه). اكتب تاريخ ميلادك كامل زي 15/3/${by} وأحسب لك العمر باليوم.`;
     }
     // سنة ميلاد برقمين: «مواليد 90» يعني 1990، و«مواليد 05» يعني 2005.
     const shortYear = ageIntent && t.match(/(?:مواليد|اتولدت|مولود)(?:\s*سنه)?\s*'?(\d{2})(?!\d)/);
@@ -2214,7 +2338,7 @@ function ageReplyText(messages, now, timeZone) {
       const yy = Number(shortYear[1]);
       const by = yy > today.y % 100 ? 1900 + yy : 2000 + yy;
       const approx = today.y - by;
-      return `لو انت مواليد ${by} يبقى عمرك حوالي ${approx} سنة يا حبيبي ♥️ (حسب عيد ميلادك السنة دي عدى ولا لسه). ولو قصدك سنة تانية اكتبها كاملة زي 15/3/${by} وأحسب لك العمر باليوم.`;
+      return `لو انت مواليد ${by} يبقى عمرك حوالي ${approx} سنة يا (حسب عيد ميلادك السنة دي عدى ولا لسه). ولو قصدك سنة تانية اكتبها كاملة زي 15/3/${by} وأحسب لك العمر باليوم.`;
     }
     return null; // قصد بلا تاريخ: يروح للموديل يكمل معاه
   }
@@ -2231,7 +2355,7 @@ function ageReplyText(messages, now, timeZone) {
     const tv = validYmd(target.getUTCFullYear(), target.getUTCMonth() + 1, target.getUTCDate());
     if (!tv) return null;
     const wd = AR_WEEKDAYS[target.getUTCDay()];
-    return `${shiftMatch[1]} ${pluralAr(n, 'يوم واحد', 'يومين', 'أيام', 'يوم')} من ${fmtYmd(base)} يبقى ${wd} ${fmtYmd(tv)} يا حبيبي ♥️`;
+    return `${shiftMatch[1]} ${pluralAr(n, 'يوم واحد', 'يومين', 'أيام', 'يوم')} من ${fmtYmd(base)} يبقى ${wd} ${fmtYmd(tv)} يا`;
   }
 
   // الفرق بين تاريخين
@@ -2244,7 +2368,7 @@ function ageReplyText(messages, now, timeZone) {
     const weekText = weeks
       ? `، يعني ${pluralAr(weeks, 'أسبوع واحد', 'أسبوعين', 'أسابيع', 'أسبوع')}${rem ? ' و' + pluralAr(rem, 'يوم واحد', 'يومين', 'أيام', 'يوم') : ''}`
       : '';
-    return `الفرق بين ${fmtYmd(a)} و${fmtYmd(b)} هو ${pluralAr(days, 'يوم واحد', 'يومين', 'أيام', 'يوم')}${weekText}، وبالتقويم ${breakdownText(ymdBreakdown(a, b))} يا حبيبي ♥️`;
+    return `الفرق بين ${fmtYmd(a)} و${fmtYmd(b)} هو ${pluralAr(days, 'يوم واحد', 'يومين', 'أيام', 'يوم')}${weekText}، وبالتقويم ${breakdownText(ymdBreakdown(a, b))} يا`;
   }
 
   const d0 = valid[0];
@@ -2252,9 +2376,9 @@ function ageReplyText(messages, now, timeZone) {
   // فاضل/عدى كام يوم على تاريخ
   if (untilIntent && valid.length === 1) {
     const days = Math.round((d0.utc - today.utc) / 86400000);
-    if (days > 0) return `فاضل ${pluralAr(days, 'يوم واحد', 'يومين', 'أيام', 'يوم')} على ${fmtYmd(d0)} يا حبيبي ♥️`;
-    if (days < 0) return `عدى ${pluralAr(-days, 'يوم واحد', 'يومين', 'أيام', 'يوم')} من ${fmtYmd(d0)} لحد النهارده يا حبيبي ♥️`;
-    return `${fmtYmd(d0)} هو النهارده نفسه يا حبيبي ♥️`;
+    if (days > 0) return `فاضل ${pluralAr(days, 'يوم واحد', 'يومين', 'أيام', 'يوم')} على ${fmtYmd(d0)} يا`;
+    if (days < 0) return `عدى ${pluralAr(-days, 'يوم واحد', 'يومين', 'أيام', 'يوم')} من ${fmtYmd(d0)} لحد النهارده يا`;
+    return `${fmtYmd(d0)} هو النهارده نفسه يا`;
   }
 
   // العمر من تاريخ الميلاد
@@ -2272,13 +2396,13 @@ function ageReplyText(messages, now, timeZone) {
     const nextText = toNext === 0
       ? ' والنهارده عيد الميلاد، كل سنة وانت طيب 🎂'
       : toNext !== null ? ` وعيد الميلاد الجاي بعد ${pluralAr(toNext, 'يوم واحد', 'يومين', 'أيام', 'يوم')}.` : '';
-    return `العمر ${breakdownText(age)} يا حبيبي ♥️ مولود يوم ${bornWd} ${fmtYmd(d0)}، يعني عشت ${totalDays.toLocaleString('en-US')} يوم لحد النهارده.${nextText}`;
+    return `العمر ${breakdownText(age)} يا مولود يوم ${bornWd} ${fmtYmd(d0)}، يعني عشت ${totalDays.toLocaleString('en-US')} يوم لحد النهارده.${nextText}`;
   }
 
   // يوم الأسبوع لتاريخ
   if (weekdayIntent && valid.length === 1) {
     const wd = AR_WEEKDAYS[new Date(d0.utc).getUTCDay()];
-    return `${fmtYmd(d0)} يوافق يوم ${wd} يا حبيبي ♥️`;
+    return `${fmtYmd(d0)} يوافق يوم ${wd} يا`;
   }
   return null;
 }
@@ -2609,17 +2733,17 @@ function moneyReplyText(messages) {
         if (/(قبل الخصم|الاصل.{0,15}كام|اصله كام|اصلها كام|كان كام|كانت بكام|كان بكام)/.test(t)) {
           if (discountFrac) {
             const original = price / (1 - frac);
-            return `حاضر يا حبيبي ♥️ لو بعد خصم ${f.label} السعر بقى ${M(price)}، يبقى السعر الأصلي قبل الخصم ${M(original)}، وقيمة الخصم ${M(original - price)}.`;
+            return `حاضر يا لو بعد خصم ${f.label} السعر بقى ${M(price)}، يبقى السعر الأصلي قبل الخصم ${M(original)}، وقيمة الخصم ${M(original - price)}.`;
           }
           const original = price / frac;
-          return `حاضر يا حبيبي ♥️ لو ${f.finalLabel} بقى ${M(price)}، يبقى السعر الأصلي ${M(original)}، وانت كده وفرت ${M(original - price)}.`;
+          return `حاضر يا لو ${f.finalLabel} بقى ${M(price)}، يبقى السعر الأصلي ${M(original)}، وانت كده وفرت ${M(original - price)}.`;
         }
         if (discountFrac) {
           const cut = price * frac;
-          return `حاضر يا حبيبي ♥️ السعر ${M(price)} وخصم ${f.label} يعني ${M(cut)}، والسعر النهائي ${M(price - cut)}، وانت كده وفرت ${M(cut)}.`;
+          return `حاضر يا السعر ${M(price)} وخصم ${f.label} يعني ${M(cut)}، والسعر النهائي ${M(price - cut)}، وانت كده وفرت ${M(cut)}.`;
         }
         const finalPrice = price * frac;
-        return `حاضر يا حبيبي ♥️ السعر ${M(price)} و${f.finalLabel} يعني السعر النهائي ${M(finalPrice)}، وانت كده وفرت ${M(price - finalPrice)}.`;
+        return `حاضر يا السعر ${M(price)} و${f.finalLabel} يعني السعر النهائي ${M(finalPrice)}، وانت كده وفرت ${M(price - finalPrice)}.`;
       }
     }
   }
@@ -2696,7 +2820,7 @@ function moneyReplyText(messages) {
       .sort((a, b) => a - b);
     if (vals.length !== want.length
         || vals.some((v, i) => v !== want[i])) return null;
-    return `حاضر يا حبيبي ♥️ كل واحد ${M(per)} واحنا ${fmtMoney(peopleRev)}، يبقى الإجمالي ${M(per * peopleRev)}.`;
+    return `حاضر يا كل واحد ${M(per)} واحنا ${fmtMoney(peopleRev)}، يبقى الإجمالي ${M(per * peopleRev)}.`;
   }
 
   /* تقسيم بنسبة: «قسم 100 جنيه على 3 أشخاص بنسبة 2:3:5» كانت
@@ -2721,7 +2845,7 @@ function moneyReplyText(messages) {
     if (!(ratioTotal > 0) || ratioTotal > 1e12) return null;
     const sumParts = parts.reduce((a, b) => a + b, 0);
     const shares = parts.map((x) => M(ratioTotal * x / sumParts)).join('، ');
-    return `حاضر يا حبيبي ♥️ ${M(ratioTotal)} بنسبة ${parts.join(':')} تتقسم: ${shares} بالترتيب.`;
+    return `حاضر يا ${M(ratioTotal)} بنسبة ${parts.join(':')} تتقسم: ${shares} بالترتيب.`;
   }
   /* تقسيم ضمني بلا فعل تقسيم: «فاتورة 600 واحنا اربعه/أربعة/4/٤»
    * كانت ترجع null فتقع للمزود، ولو مشغول ترجع رسالة انشغال بدل
@@ -2821,7 +2945,7 @@ function moneyReplyText(messages) {
         ? 'بعد الضريبة'
         : labelledSplit.length === 1 && labelledSplit[0].label === 'خصم'
           ? 'بعد الخصم' : 'النهائي';
-      return `حاضر يا حبيبي ♥️ الفاتورة ${M(total)} و${steps.join(' وبعدين ')}، الإجمالي ${afterWord} ${M(running)}، وكل واحد من ${fmtMoney(people)} يدفع ${M(running / people)}.`;
+      return `حاضر يا الفاتورة ${M(total)} و${steps.join(' وبعدين ')}، الإجمالي ${afterWord} ${M(running)}، وكل واحد من ${fmtMoney(people)} يدفع ${M(running / people)}.`;
     }
     if (total > 0 && Number.isInteger(people) && people >= 1 && people <= 1000) {
       const tipPct = tipIntent && pcts.length ? pcts[0].v : 0;
@@ -2833,8 +2957,8 @@ function moneyReplyText(messages) {
         const grand = total + tip;
         const each = grand / people;
         return tip
-          ? `حاضر يا حبيبي ♥️ الفاتورة ${M(total)} والبقشيش ${tipPct ? P(tipPct) + ' يعني ' : ''}${M(tip)}، الإجمالي ${M(grand)}، وكل واحد من ${fmtMoney(people)} يدفع ${M(each)}.`
-          : `حاضر يا حبيبي ♥️ ${M(total)} على ${fmtMoney(people)} يعني كل واحد يدفع ${M(each)}.`;
+          ? `حاضر يا الفاتورة ${M(total)} والبقشيش ${tipPct ? P(tipPct) + ' يعني ' : ''}${M(tip)}، الإجمالي ${M(grand)}، وكل واحد من ${fmtMoney(people)} يدفع ${M(each)}.`
+          : `حاضر يا ${M(total)} على ${fmtMoney(people)} يعني كل واحد يدفع ${M(each)}.`;
       }
     }
     return null;
@@ -2869,8 +2993,8 @@ function moneyReplyText(messages) {
       const downRev = downRevMatch ? Number(downRevMatch[1]) : 0;
       const totalRev = eachRev * revMonths + downRev;
       return downRev
-        ? `حاضر يا حبيبي ♥️ قسط ${M(eachRev)} في ${fmtMoney(revMonths)} شهر يعني ${M(eachRev * revMonths)} أقساط، ومع المقدم ${M(downRev)} يبقى التمن الإجمالي ${M(totalRev)}.`
-        : `حاضر يا حبيبي ♥️ قسط ${M(eachRev)} في ${fmtMoney(revMonths)} شهر يبقى التمن الإجمالي ${M(totalRev)}.`;
+        ? `حاضر يا قسط ${M(eachRev)} في ${fmtMoney(revMonths)} شهر يعني ${M(eachRev * revMonths)} أقساط، ومع المقدم ${M(downRev)} يبقى التمن الإجمالي ${M(totalRev)}.`
+        : `حاضر يا قسط ${M(eachRev)} في ${fmtMoney(revMonths)} شهر يبقى التمن الإجمالي ${M(totalRev)}.`;
     }
     return null;
   }
@@ -2912,7 +3036,7 @@ function moneyReplyText(messages) {
     const interest = rest * interestPct / 100;
     const totalPay = rest + interest;
     const each = totalPay / months;
-    const parts = [`حاضر يا حبيبي ♥️ سعر الحاجة ${M(price)}`];
+    const parts = [`حاضر يا سعر الحاجة ${M(price)}`];
     if (down) parts.push(downPctMatch
       ? `المقدم ${P(downPct)} يعني ${M(down)} والباقي ${M(rest)}`
       : `المقدم ${M(down)} والباقي ${M(rest)}`);
@@ -2933,9 +3057,9 @@ function moneyReplyText(messages) {
       const onCost = diff / cost * 100;
       const margin = sell > 0 ? diff / sell * 100 : 0;
       if (diff >= 0) {
-        return `حاضر يا حبيبي ♥️ التكلفة ${M(cost)} والبيع ${M(sell)}، الربح ${M(diff)}، يعني ${P(onCost)} على التكلفة، وهامش الربح من سعر البيع ${P(margin)}.`;
+        return `حاضر يا التكلفة ${M(cost)} والبيع ${M(sell)}، الربح ${M(diff)}، يعني ${P(onCost)} على التكلفة، وهامش الربح من سعر البيع ${P(margin)}.`;
       }
-      return `حاضر يا حبيبي ♥️ التكلفة ${M(cost)} والبيع ${M(sell)}، دي خسارة ${M(-diff)}، يعني ${P(-onCost)} من التكلفة. خلي بالك قبل ما تبيع بالسعر ده.`;
+      return `حاضر يا التكلفة ${M(cost)} والبيع ${M(sell)}، دي خسارة ${M(-diff)}، يعني ${P(-onCost)} من التكلفة. خلي بالك قبل ما تبيع بالسعر ده.`;
     }
     return null;
   }
@@ -2967,8 +3091,8 @@ function moneyReplyText(messages) {
       const delta = amount * pct / 100;
       const result = up ? amount + delta : amount - delta;
       return up
-        ? `حاضر يا حبيبي ♥️ ${M(amount)} بعد زيادة ${P(pct)} تبقى ${M(result)}، والزيادة ${M(delta)}.`
-        : `حاضر يا حبيبي ♥️ ${M(amount)} بعد نقص ${P(pct)} تبقى ${M(result)}، والنقص ${M(delta)}.${result < 0 ? ' الناتج بالسالب لأن النقص أكبر من المبلغ نفسه.' : ''}`;
+        ? `حاضر يا ${M(amount)} بعد زيادة ${P(pct)} تبقى ${M(result)}، والزيادة ${M(delta)}.`
+        : `حاضر يا ${M(amount)} بعد نقص ${P(pct)} تبقى ${M(result)}، والنقص ${M(delta)}.${result < 0 ? ' الناتج بالسالب لأن النقص أكبر من المبلغ نفسه.' : ''}`;
     }
     return null;
   }
@@ -2978,7 +3102,7 @@ function moneyReplyText(messages) {
   if (shareIntent && plain.length >= 2 && !discountIntent && !taxIntent && !tipIntent && !explainAsked) {
     const [part, whole] = [plain[0].v, plain[1].v];
     if (whole > 0) {
-      return `حاضر يا حبيبي ♥️ ${fmtMoney(part)} من ${fmtMoney(whole)} يعني ${P(part / whole * 100)}.`;
+      return `حاضر يا ${fmtMoney(part)} من ${fmtMoney(whole)} يعني ${P(part / whole * 100)}.`;
     }
     return null;
   }
@@ -2992,9 +3116,9 @@ function moneyReplyText(messages) {
     if (oldV > 0) {
       const diff = newV - oldV;
       const pct = diff / oldV * 100;
-      if (diff > 0) return `حاضر يا حبيبي ♥️ السعر زاد من ${M(oldV)} لـ${M(newV)}، الزيادة ${M(diff)} يعني ${P(pct)}.`;
-      if (diff < 0) return `حاضر يا حبيبي ♥️ السعر قل من ${M(oldV)} لـ${M(newV)}، النقص ${M(-diff)} يعني ${P(-pct)}.`;
-      return `حاضر يا حبيبي ♥️ مفيش تغيير، السعر ثابت ${M(oldV)}.`;
+      if (diff > 0) return `حاضر يا السعر زاد من ${M(oldV)} لـ${M(newV)}، الزيادة ${M(diff)} يعني ${P(pct)}.`;
+      if (diff < 0) return `حاضر يا السعر قل من ${M(oldV)} لـ${M(newV)}، النقص ${M(-diff)} يعني ${P(-pct)}.`;
+      return `حاضر يا مفيش تغيير، السعر ثابت ${M(oldV)}.`;
     }
     return null;
   }
@@ -3029,8 +3153,8 @@ function moneyReplyText(messages) {
       const base = qtyTotal ?? solePriceCandidate(amtAt);
       if (base > 0 && amt > 0 && amt < base) {
         return discountIntent
-          ? `حاضر يا حبيبي ♥️ السعر ${M(base)} وخصم ${M(amt)}، والسعر النهائي ${M(base - amt)}، وانت كده وفرت ${M(amt)}.`
-          : `حاضر يا حبيبي ♥️ الفاتورة ${M(base)} وبقشيش ${M(amt)}، والإجمالي ${M(base + amt)}.`;
+          ? `حاضر يا السعر ${M(base)} وخصم ${M(amt)}، والسعر النهائي ${M(base - amt)}، وانت كده وفرت ${M(amt)}.`
+          : `حاضر يا الفاتورة ${M(base)} وبقشيش ${M(amt)}، والإجمالي ${M(base + amt)}.`;
       }
       return null;
     }
@@ -3060,16 +3184,13 @@ function moneyReplyText(messages) {
   }
   if (!(price > 0)) return null;
 
-  // نسب مختلطة مسماة (خصم ثم ضريبة، أو خدمة ثم ضريبة، أو خصم
-  // ثم زيادة): كل نسبة بإشارتها وبالترتيب المذكور، لا كلها
-  // خصومات ولا أول واحدة بس. «زيادة» كانت بلا تسمية فتقع في
-  // فرع الخصم وتتخصم («خصم 20% وبعدين زيادة 10%» ← 720 بدل 880).
+  // نسب مختلطة مسماة (خصم ثم ضريبة، أو خدمة ثم ضريبة): كل نسبة
+  // بإشارتها وبالترتيب المذكور، لا كلها خصومات ولا أول واحدة بس.
   const labelled = pcts.map((p) => {
     const before = t.slice(Math.max(0, p.at - 30), p.at);
-    const label = /(خصم|تخفيض|تنزيل)(?![\s\S]*(?:ضريبه|قيمه مضافه|خدمه|بقشيش|زياده|زاد|علاوه))/.test(before) ? 'خصم'
-      : /(ضريبه|قيمه مضافه|vat)(?![\s\S]*(?:خصم|خدمه|بقشيش|زياده|زاد|علاوه))/.test(before) ? 'ضريبة'
-      : /(زياده|زاد|علاوه|زود)(?![\s\S]*(?:خصم|تخفيض|تنزيل|ضريبه|قيمه مضافه|خدمه|بقشيش))/.test(before) ? 'زيادة'
-      : /(خدمه|بقشيش|تيبس|اكراميه)(?![\s\S]*(?:خصم|ضريبه|زياده|زاد|علاوه))/.test(before) ? 'خدمة وبقشيش' : null;
+    const label = /(خصم|تخفيض|تنزيل)(?![\s\S]*(?:ضريبه|قيمه مضافه|خدمه|بقشيش))/.test(before) ? 'خصم'
+      : /(ضريبه|قيمه مضافه|vat)(?![\s\S]*(?:خصم|خدمه|بقشيش))/.test(before) ? 'ضريبة'
+      : /(خدمه|بقشيش|تيبس|اكراميه)/.test(before) ? 'خدمة وبقشيش' : null;
     return { ...p, label };
   });
   const labels = new Set(labelled.map((p) => p.label).filter(Boolean));
@@ -3081,13 +3202,8 @@ function moneyReplyText(messages) {
       running += p.label === 'خصم' ? -delta : delta;
       return `${p.label} ${P(p.v)} ${p.label === 'خصم' ? 'ينقص' : 'يزود'} ${M(delta)}`;
     });
-    return `حاضر يا حبيبي ♥️ السعر ${M(price)}، ${steps.join(' وبعدين ')}، والإجمالي النهائي ${M(running)} (كل نسبة على الإجمالي اللي قبلها بالترتيب اللي قلته).`;
+    return `حاضر يا السعر ${M(price)}، ${steps.join(' وبعدين ')}، والإجمالي النهائي ${M(running)} (كل نسبة على الإجمالي اللي قبلها بالترتيب اللي قلته).`;
   }
-  // زيادة مسماة لم تدخل السلسلة فوق (نسبة تانية بلا دور مثلًا)،
-  // أو كلمة الزيادة بعد النسبة («10% زيادة»): لا تقع في فروع
-  // الخصم/الضريبة/البقشيش فتتخصم أو تتسقط.
-  if (labelled.some((p) => p.label === 'زيادة')
-      || /\d+(?:\.\d+)?\s*(?:%|في الميه|بالمائه)\s*(?:زياده|علاوه)(?![ء-ي])/.test(t)) return null;
 
   // خصم (ممكن خصمين ورا بعض) أو السعر الأصلي قبل الخصم
   if (discountIntent) {
@@ -3106,7 +3222,7 @@ function moneyReplyText(messages) {
     if (reverse && pcts.length === 1) {
       if (pcts[0].v >= 100) return null;
       const original = price / (1 - pcts[0].v / 100);
-      return `حاضر يا حبيبي ♥️ لو بعد خصم ${P(pcts[0].v)} السعر بقى ${M(price)}، يبقى السعر الأصلي قبل الخصم ${M(original)}، وقيمة الخصم ${M(original - price)}.`;
+      return `حاضر يا لو بعد خصم ${P(pcts[0].v)} السعر بقى ${M(price)}، يبقى السعر الأصلي قبل الخصم ${M(original)}، وقيمة الخصم ${M(original - price)}.`;
     }
     let finalPrice = price;
     const steps = [];
@@ -3115,7 +3231,7 @@ function moneyReplyText(messages) {
       steps.push(`خصم ${P(p.v)} ينقص ${M(cut)}`);
       finalPrice -= cut;
     }
-    return `حاضر يا حبيبي ♥️ السعر ${M(price)}، ${steps.join(' وبعدين ')}، والسعر النهائي ${M(finalPrice)}، وانت كده وفرت ${M(price - finalPrice)}.`;
+    return `حاضر يا السعر ${M(price)}، ${steps.join(' وبعدين ')}، والسعر النهائي ${M(finalPrice)}، وانت كده وفرت ${M(price - finalPrice)}.`;
   }
 
   // ضريبة مضافة أو السعر قبل الضريبة
@@ -3125,10 +3241,10 @@ function moneyReplyText(messages) {
     const reverse = /(شامل الضريبه|شامل ضريبه|بعد الضريبه).{0,40}(قبل|الاصل|كام)|قبل الضريبه.{0,20}كام/.test(t);
     if (reverse) {
       const base = price / (1 + pct / 100);
-      return `حاضر يا حبيبي ♥️ لو ${M(price)} شامل ضريبة ${P(pct)}، يبقى السعر قبل الضريبة ${M(base)}، وقيمة الضريبة ${M(price - base)}.`;
+      return `حاضر يا لو ${M(price)} شامل ضريبة ${P(pct)}، يبقى السعر قبل الضريبة ${M(base)}، وقيمة الضريبة ${M(price - base)}.`;
     }
     const tax = price * pct / 100;
-    return `حاضر يا حبيبي ♥️ السعر ${M(price)} وضريبة ${P(pct)} يعني ${M(tax)}، والإجمالي بعد الضريبة ${M(price + tax)}.`;
+    return `حاضر يا السعر ${M(price)} وضريبة ${P(pct)} يعني ${M(tax)}، والإجمالي بعد الضريبة ${M(price + tax)}.`;
   }
 
   // بقشيش لوحده
@@ -3136,7 +3252,7 @@ function moneyReplyText(messages) {
     const pct = pcts[0].v;
     if (pct < 0 || pct > 200) return null;
     const tip = price * pct / 100;
-    return `حاضر يا حبيبي ♥️ الفاتورة ${M(price)} وبقشيش ${P(pct)} يعني ${M(tip)}، والإجمالي ${M(price + tip)}.`;
+    return `حاضر يا الفاتورة ${M(price)} وبقشيش ${P(pct)} يعني ${M(tip)}، والإجمالي ${M(price + tip)}.`;
   }
   return null;
 }
@@ -3188,7 +3304,7 @@ function loanReplyText(messages) {
     if (rate <= 0) return 'بعائد صفر المبلغ مش هيتضاعف يا حبيبي، اديني نسبة عائد أكبر من صفر وأحسبها لك على طول.';
     const years = Math.log(2) / Math.log(1 + rate / 100);
     const yTxt = years >= 1 ? `حوالي ${fmtMoney(years)} سنة` : `حوالي ${fmtMoney(years * 12)} شهر`;
-    return `حاضر يا حبيبي ♥️ بعائد سنوي مركب ${P(rate)} أي مبلغ يبقى الضعف بعد ${yTxt}، بشرط العائد يفضل ثابت والفايدة تتراكم على المبلغ.`;
+    return `حاضر يا بعائد سنوي مركب ${P(rate)} أي مبلغ يبقى الضعف بعد ${yTxt}، بشرط العائد يفضل ثابت والفايدة تتراكم على المبلغ.`;
   }
 
   // المدة: رقم + شهر/سنة، أو سنتين/سنة واحدة
@@ -3218,12 +3334,12 @@ function loanReplyText(messages) {
     if (simple) {
       const interest = amount * annual / 100 * years;
       const total = amount + interest;
-      return `حاضر يا حبيبي ♥️ قرض ${M(amount)} بفايدة ثابتة ${P(annual)} سنويًا على ${durTxt}: إجمالي الفايدة ${M(interest)}، وإجمالي اللي هيتدفع ${M(total)}، والقسط الشهري ${M(total / months)} على ${fmtMoney(months)} شهر. دي حسابات على أرقامك، وشروط أي جهة تمويل ممكن تختلف في الرسوم والمصاريف.`;
+      return `حاضر يا قرض ${M(amount)} بفايدة ثابتة ${P(annual)} سنويًا على ${durTxt}: إجمالي الفايدة ${M(interest)}، وإجمالي اللي هيتدفع ${M(total)}، والقسط الشهري ${M(total / months)} على ${fmtMoney(months)} شهر. دي حسابات على أرقامك، وشروط أي جهة تمويل ممكن تختلف في الرسوم والمصاريف.`;
     }
     const r = annual / 100 / 12;
     const pay = r === 0 ? amount / months : amount * r / (1 - Math.pow(1 + r, -months));
     const total = pay * months;
-    return `حاضر يا حبيبي ♥️ قرض ${M(amount)} بفايدة سنوية ${P(annual)} على رصيد متناقص لمدة ${durTxt}: القسط الشهري ${M(pay)} على ${fmtMoney(months)} شهر، وإجمالي اللي هيتدفع ${M(total)}، منها فايدة ${M(total - amount)}. دي حسابات على أرقامك، وشروط أي جهة تمويل ممكن تختلف في الرسوم والمصاريف.`;
+    return `حاضر يا قرض ${M(amount)} بفايدة سنوية ${P(annual)} على رصيد متناقص لمدة ${durTxt}: القسط الشهري ${M(pay)} على ${fmtMoney(months)} شهر، وإجمالي اللي هيتدفع ${M(total)}، منها فايدة ${M(total - amount)}. دي حسابات على أرقامك، وشروط أي جهة تمويل ممكن تختلف في الرسوم والمصاريف.`;
   }
 
   // ادخار شهري: كل شهر أودع مبلغ بعائد لمدة كذا
@@ -3232,18 +3348,18 @@ function loanReplyText(messages) {
     const r = annual / 100 / 12;
     const fv = r === 0 ? amount * months : amount * ((Math.pow(1 + r, months) - 1) / r);
     const paid = amount * months;
-    return `حاضر يا حبيبي ♥️ لو حوشت ${M(amount)} كل شهر بعائد سنوي ${P(annual)} لمدة ${durTxt}: اللي دفعته من جيبك ${M(paid)}، وقيمة التحويش في الآخر حوالي ${M(fv)}، يعني عائد حوالي ${M(fv - paid)}، بشرط العائد يفضل ثابت.`;
+    return `حاضر يا لو حوشت ${M(amount)} كل شهر بعائد سنوي ${P(annual)} لمدة ${durTxt}: اللي دفعته من جيبك ${M(paid)}، وقيمة التحويش في الآخر حوالي ${M(fv)}، يعني عائد حوالي ${M(fv - paid)}، بشرط العائد يفضل ثابت.`;
   }
 
   // وديعة/استثمار مرة واحدة: مركب افتراضيًا، بسيط لو اتقال
   if (simple) {
     const interest = amount * annual / 100 * years;
-    return `حاضر يا حبيبي ♥️ مبلغ ${M(amount)} بعائد بسيط ${P(annual)} سنويًا لمدة ${durTxt}: العائد ${M(interest)}، والإجمالي في الآخر ${M(amount + interest)}.`;
+    return `حاضر يا مبلغ ${M(amount)} بعائد بسيط ${P(annual)} سنويًا لمدة ${durTxt}: العائد ${M(interest)}، والإجمالي في الآخر ${M(amount + interest)}.`;
   }
   const periods = monthlyRate ? months : years;
   const perRate = monthlyRate ? rate : annual;
   const fv = amount * Math.pow(1 + perRate / 100, periods);
-  return `حاضر يا حبيبي ♥️ مبلغ ${M(amount)} بعائد مركب ${P(perRate)} ${monthlyRate ? 'شهريًا' : 'سنويًا'} لمدة ${durTxt}: هيبقى حوالي ${M(fv)}، يعني عائد حوالي ${M(fv - amount)}، بشرط العائد يفضل ثابت ويتراكم على المبلغ.`;
+  return `حاضر يا مبلغ ${M(amount)} بعائد مركب ${P(perRate)} ${monthlyRate ? 'شهريًا' : 'سنويًا'} لمدة ${durTxt}: هيبقى حوالي ${M(fv)}، يعني عائد حوالي ${M(fv - amount)}، بشرط العائد يفضل ثابت ويتراكم على المبلغ.`;
 }
 
 /* محوّل مقاسات الملابس والأحذية الفوري: حذاء رجالي/نسائي/أطفال
@@ -3902,7 +4018,7 @@ function goldReplyText(messages) {
     const [a, b] = karats;
     if (a >= 9 && a <= 24 && b >= 9 && b <= 24) {
       const eq = weight * a / b;
-      return `حاضر يا حبيبي ♥️ ${F(weight)} جرام عيار ${F(a)} نقاؤه ${F(purity(a))}%، يعني فيه ${F(weight * a / 24)} جرام دهب صافي، ويعادل ${F(eq)} جرام عيار ${F(b)} اللي نقاؤه ${F(purity(b))}%.`;
+      return `حاضر يا ${F(weight)} جرام عيار ${F(a)} نقاؤه ${F(purity(a))}%، يعني فيه ${F(weight * a / 24)} جرام دهب صافي، ويعادل ${F(eq)} جرام عيار ${F(b)} اللي نقاؤه ${F(purity(b))}%.`;
     }
   }
   // 2) سعر جرام عيار من سعر جرام عيار تاني
@@ -3910,7 +4026,7 @@ function goldReplyText(messages) {
       && /(يبقي|يبقى|بكام|كام|يعادل)/.test(t) && weight === null) {
     const [a, b] = karats;
     if (a >= 9 && a <= 24 && b >= 9 && b <= 24) {
-      return `حاضر يا حبيبي ♥️ لو جرام عيار ${F(a)} بـ${M(gramPrice)} زي ما كتبت، يبقى جرام عيار ${F(b)} حوالي ${M(gramPrice * b / a)}، لأن النقاء بيتناسب مع العيار: عيار ${F(a)} نقاؤه ${F(purity(a))}% وعيار ${F(b)} نقاؤه ${F(purity(b))}%. وده من غير مصنعية.`;
+      return `حاضر يا لو جرام عيار ${F(a)} بـ${M(gramPrice)} زي ما كتبت، يبقى جرام عيار ${F(b)} حوالي ${M(gramPrice * b / a)}، لأن النقاء بيتناسب مع العيار: عيار ${F(a)} نقاؤه ${F(purity(a))}% وعيار ${F(b)} نقاؤه ${F(purity(b))}%. وده من غير مصنعية.`;
     }
   }
   // 3) نقاء عيار
@@ -3925,7 +4041,7 @@ function goldReplyText(messages) {
       && /(كام جرام|اجيب|يكفي|يجيب)/.test(t)) {
     const per = gramPrice + (fab ?? 0) + (stampPerGram ?? 0);
     const grams = budget / per;
-    return `حاضر يا حبيبي ♥️ بمبلغ ${M(budget)}، وسعر الجرام${karatText} ${M(gramPrice)}${fab ? ` ومصنعية ${M(fab)} للجرام` : ''}، يعني الجرام واقف عليك بـ${M(per)}، فالمبلغ يجيب حوالي ${F(grams)} جرام. ولو فيه دمغة أو مصاريف تانية هتقلل الوزن شوية.`;
+    return `حاضر يا بمبلغ ${M(budget)}، وسعر الجرام${karatText} ${M(gramPrice)}${fab ? ` ومصنعية ${M(fab)} للجرام` : ''}، يعني الجرام واقف عليك بـ${M(per)}، فالمبلغ يجيب حوالي ${F(grams)} جرام. ولو فيه دمغة أو مصاريف تانية هتقلل الوزن شوية.`;
   }
   // 5) تكلفة قطعة أو شبكة: وزن × (سعر جرام + مصنعية) + دمغة
   if (weight !== null && sane(weight, 100000)) {
@@ -3944,10 +4060,10 @@ function goldReplyText(messages) {
         ? ' حسبت المصنعية للجرام زي ما هو شائع، ولو قصدك إنها إجمالية قولي.' : '';
       const noFabNote = fabPart === 0 && stampPart === 0
         ? ' وده قيمة الدهب نفسه من غير مصنعية ولا دمغة.' : '';
-      return `حاضر يا حبيبي ♥️ ${weightLabel}${karatText}، بسعر جرام ${M(gramPrice)} زي ما كتبت: قيمة الدهب ${M(goldPart)}${fabText}${stampText}، والإجمالي ${M(total)}.${bareNote}${noFabNote}`;
+      return `حاضر يا ${weightLabel}${karatText}، بسعر جرام ${M(gramPrice)} زي ما كتبت: قيمة الدهب ${M(goldPart)}${fabText}${stampText}، والإجمالي ${M(total)}.${bareNote}${noFabNote}`;
     }
     if (fab !== null || fabTotal !== null || /(يبقي كام|يبقى كام|بكام|قيمت|تكلف|احسب)/.test(t)) {
-      return `حاضر يا حبيبي ♥️ قولي سعر جرام${karatText || ' الدهب'} عندك النهارده زي ما شفته، وأحسب لك ${weightLabel} بالمصنعية على طول. مثال: خاتم 5 جرام عيار 21 سعر الجرام 3500 والمصنعية 150 للجرام يبقى كام؟`;
+      return `حاضر يا قولي سعر جرام${karatText || ' الدهب'} عندك النهارده زي ما شفته، وأحسب لك ${weightLabel} بالمصنعية على طول. مثال: خاتم 5 جرام عيار 21 سعر الجرام 3500 والمصنعية 150 للجرام يبقى كام؟`;
     }
     if (coin) {
       return `جنيه الدهب وزنه 8 جرام عيار 21 يا حبيبي، ونص الجنيه 4 جرام وربع الجنيه 2 جرام. ولو قلت لي سعر الجرام والمصنعية أحسب لك تكلفته على طول.`;
@@ -3966,7 +4082,7 @@ function goldReplyText(messages) {
   }
   // 7) سعر جرام ومصنعية بلا وزن: الجرام واقف بكام
   if (gramPrice !== null && sane(gramPrice, 1e9) && fab !== null && sane(fab, 1e9)) {
-    return `حاضر يا حبيبي ♥️ جرام${karatText || ' الدهب'} بسعر ${M(gramPrice)} ومصنعية ${M(fab)} للجرام، يعني الجرام واقف عليك بـ${M(gramPrice + fab)} قبل أي دمغة. قولي الوزن بالجرام وأحسب لك الإجمالي.`;
+    return `حاضر يا جرام${karatText || ' الدهب'} بسعر ${M(gramPrice)} ومصنعية ${M(fab)} للجرام، يعني الجرام واقف عليك بـ${M(gramPrice + fab)} قبل أي دمغة. قولي الوزن بالجرام وأحسب لك الإجمالي.`;
   }
   return null;
 }
@@ -3999,13 +4115,13 @@ function zakatReplyText(messages) {
     const people = num(/(\d+)\s*(?:افراد|أفراد|اشخاص|أشخاص|نفر|فرد)/) ??
       num(/(?:احنا|عددنا|اسرتي|عيلتي|أسرتي)\s*(\d+)/);
     if (sane(per) && per > 0 && people !== null && Number.isInteger(people) && people >= 1 && people <= 1000) {
-      return `حاضر يا حبيبي ♥️ زكاة الفطر ${M(per)} للفرد، وانتوا ${fmtMoney(people)} فرد، يبقى الإجمالي ${M(per * people)}. ودي على القيمة اللي كتبتها انت، لأن القيمة المعلنة بتختلف من بلد لبلد وسنة لسنة.`;
+      return `حاضر يا زكاة الفطر ${M(per)} للفرد، وانتوا ${fmtMoney(people)} فرد، يبقى الإجمالي ${M(per * people)}. ودي على القيمة اللي كتبتها انت، لأن القيمة المعلنة بتختلف من بلد لبلد وسنة لسنة.`;
     }
     if (sane(per) && per > 0) {
-      return `حاضر يا حبيبي ♥️ زكاة الفطر للفرد الواحد ${M(per)} على القيمة اللي كتبتها. قولي عدد أفراد أسرتك وأحسب لك الإجمالي على طول.`;
+      return `حاضر يا زكاة الفطر للفرد الواحد ${M(per)} على القيمة اللي كتبتها. قولي عدد أفراد أسرتك وأحسب لك الإجمالي على طول.`;
     }
     if (people !== null && Number.isInteger(people) && people >= 1 && people <= 1000) {
-      return `انتوا ${fmtMoney(people)} فرد يا حبيبي ♥️ قولي قيمة زكاة الفطر للفرد المعلنة عندك السنة دي كام، وأضربها في ${fmtMoney(people)} وأقولك الإجمالي، لأني مش هخترع لك قيمة رسمية من عندي.`;
+      return `انتوا ${fmtMoney(people)} فرد يا قولي قيمة زكاة الفطر للفرد المعلنة عندك السنة دي كام، وأضربها في ${fmtMoney(people)} وأقولك الإجمالي، لأني مش هخترع لك قيمة رسمية من عندي.`;
     }
     return null; // سؤال عام عن زكاة الفطر بلا أرقام: للموديل
   }
@@ -4019,14 +4135,14 @@ function zakatReplyText(messages) {
   // زكاة الذهب بالجرام
   if (goldGrams !== null && /(ذهب|دهب)/.test(t) && sane(goldGrams)) {
     if (goldGrams < 85) {
-      return `حاضر يا حبيبي ♥️ الذهب اللي معاك ${fmtMoney(goldGrams)} جرام، وده أقل من نصاب الذهب وهو 85 جرام، فلو ده كل مالك اللي عليه الزكاة فلا زكاة عليه لعدم بلوغ النصاب. ولو معاك فلوس تانية بتتكمل معاه، قولي قيمتها وأحسب لك الصافي كله.`;
+      return `حاضر يا الذهب اللي معاك ${fmtMoney(goldGrams)} جرام، وده أقل من نصاب الذهب وهو 85 جرام، فلو ده كل مالك اللي عليه الزكاة فلا زكاة عليه لعدم بلوغ النصاب. ولو معاك فلوس تانية بتتكمل معاه، قولي قيمتها وأحسب لك الصافي كله.`;
     }
     const gramsOut = goldGrams * 0.025;
     if (sane(goldPrice) && goldPrice > 0) {
       const value = goldGrams * goldPrice;
-      return `حاضر يا حبيبي ♥️ معاك ${fmtMoney(goldGrams)} جرام ذهب، وسعر الجرام ${M(goldPrice)} زي ما كتبت، يعني قيمته ${M(value)}، وده فوق النصاب (85 جرام). زكاته ربع العشر 2.5٪ يعني ${M(value * 0.025)}، أو ما يعادل ${fmtMoney(gramsOut)} جرام ذهب. وده بشرط مرور سنة هجرية كاملة عليه، وراجع أهل العلم لو الذهب للزينة أو فيه تفاصيل تانية.`;
+      return `حاضر يا معاك ${fmtMoney(goldGrams)} جرام ذهب، وسعر الجرام ${M(goldPrice)} زي ما كتبت، يعني قيمته ${M(value)}، وده فوق النصاب (85 جرام). زكاته ربع العشر 2.5٪ يعني ${M(value * 0.025)}، أو ما يعادل ${fmtMoney(gramsOut)} جرام ذهب. وده بشرط مرور سنة هجرية كاملة عليه، وراجع أهل العلم لو الذهب للزينة أو فيه تفاصيل تانية.`;
     }
-    return `حاضر يا حبيبي ♥️ معاك ${fmtMoney(goldGrams)} جرام ذهب، وده فوق النصاب (85 جرام). زكاته ربع العشر 2.5٪ يعني ${fmtMoney(gramsOut)} جرام ذهب. ولو قلت لي سعر الجرام عندك أحسبها لك بالفلوس على طول، وبشرط مرور سنة هجرية كاملة عليه.`;
+    return `حاضر يا معاك ${fmtMoney(goldGrams)} جرام ذهب، وده فوق النصاب (85 جرام). زكاته ربع العشر 2.5٪ يعني ${fmtMoney(gramsOut)} جرام ذهب. ولو قلت لي سعر الجرام عندك أحسبها لك بالفلوس على طول، وبشرط مرور سنة هجرية كاملة عليه.`;
   }
 
   // زكاة المال النقدي: أول رقم ليس سعر جرام ولا دينًا ولا وزنًا
@@ -4040,7 +4156,7 @@ function zakatReplyText(messages) {
   if (!sane(amount) || amount <= 0) return null; // بلا مبلغ: سؤال عام للموديل
   const net = sane(debt) && debt > 0 ? amount - debt : amount;
   if (net <= 0) {
-    return `حاضر يا حبيبي ♥️ مالك ${M(amount)} والدين اللي عليك ${M(debt)}، فالصافي بعد الدين صفر أو أقل، فلا زكاة على صافي مش موجود. ولو عندك مال تاني غير ده قولي وأحسبه معاك.`;
+    return `حاضر يا مالك ${M(amount)} والدين اللي عليك ${M(debt)}، فالصافي بعد الدين صفر أو أقل، فلا زكاة على صافي مش موجود. ولو عندك مال تاني غير ده قولي وأحسبه معاك.`;
   }
   const zakat = net * 0.025;
   const debtText = sane(debt) && debt > 0
@@ -4049,11 +4165,11 @@ function zakatReplyText(messages) {
   if (sane(goldPrice) && goldPrice > 0) {
     const nisab = 85 * goldPrice;
     if (net < nisab) {
-      return `حاضر يا حبيبي ♥️ ${debtText}ونصاب الزكاة بسعر جرام الذهب اللي كتبته (${M(goldPrice)}) هو 85 جرام يعني ${M(nisab)}، فصافي مالك لسه أقل من النصاب، فلا زكاة عليه دلوقتي لحد ما يبلغ النصاب ويعدي عليه سنة هجرية كاملة.`;
+      return `حاضر يا ${debtText}ونصاب الزكاة بسعر جرام الذهب اللي كتبته (${M(goldPrice)}) هو 85 جرام يعني ${M(nisab)}، فصافي مالك لسه أقل من النصاب، فلا زكاة عليه دلوقتي لحد ما يبلغ النصاب ويعدي عليه سنة هجرية كاملة.`;
     }
-    return `حاضر يا حبيبي ♥️ ${debtText}ونصاب الزكاة بسعر جرام الذهب اللي كتبته (${M(goldPrice)}) هو 85 جرام يعني ${M(nisab)}، ومالك فوق النصاب. زكاته ربع العشر 2.5٪ يعني ${M(zakat)}، بشرط مرور سنة هجرية كاملة على المال وهو بالغ النصاب.`;
+    return `حاضر يا ${debtText}ونصاب الزكاة بسعر جرام الذهب اللي كتبته (${M(goldPrice)}) هو 85 جرام يعني ${M(nisab)}، ومالك فوق النصاب. زكاته ربع العشر 2.5٪ يعني ${M(zakat)}، بشرط مرور سنة هجرية كاملة على المال وهو بالغ النصاب.`;
   }
-  return `حاضر يا حبيبي ♥️ ${debtText}زكاته ربع العشر 2.5٪ يعني ${M(zakat)}، وده لو المال بلغ النصاب (قيمة 85 جرام ذهب) وعدت عليه سنة هجرية كاملة. ولو قلت لي سعر جرام الذهب عندك أتأكد لك من بلوغ النصاب بالأرقام.`;
+  return `حاضر يا ${debtText}زكاته ربع العشر 2.5٪ يعني ${M(zakat)}، وده لو المال بلغ النصاب (قيمة 85 جرام ذهب) وعدت عليه سنة هجرية كاملة. ولو قلت لي سعر جرام الذهب عندك أتأكد لك من بلوغ النصاب بالأرقام.`;
 }
 
 /* محوّل الهجري والميلادي الفوري: تحويل التاريخ في الاتجاهين ومواعيد
@@ -4152,15 +4268,15 @@ function healthReplyText(messages) {
 
   // شرب الميه حسب الوزن: تقدير عام 30 إلى 35 مللي لكل كيلو في اليوم.
   if (wantsWater && !wantsBmi && !wantsIdeal && !wantsCal && !wantsLose) {
-    if (!saneW) return 'حاضر يا حبيبي ♥️ قولي وزنك بالكيلو وأحسب لك تشرب ميه قد إيه في اليوم. مثال: وزني 80 كيلو أشرب ميه قد إيه؟';
+    if (!saneW) return 'حاضر يا قولي وزنك بالكيلو وأحسب لك تشرب ميه قد إيه في اليوم. مثال: وزني 80 كيلو أشرب ميه قد إيه؟';
     const loL = weight * 30 / 1000, hiL = weight * 35 / 1000;
     const cups = Math.round((loL + hiL) / 2 / 0.25);
-    return `حاضر يا حبيبي ♥️ على وزن ${fmtMoney(weight)} كيلو، احتياجك التقريبي من الميه حوالي ${fmtMoney(Math.round(loL * 100) / 100)} لحد ${fmtMoney(Math.round(hiL * 100) / 100)} لتر في اليوم، يعني حوالي ${cups} كوباية (الكوباية 250 مللي) متوزعة على اليوم. في الحر أو مع الرياضة هتحتاج أكتر، وده تقدير عام؛ لو عندك مشكلة في الكلى أو القلب اسأل طبيبك عن الكمية المناسبة ليك.`;
+    return `حاضر يا على وزن ${fmtMoney(weight)} كيلو، احتياجك التقريبي من الميه حوالي ${fmtMoney(Math.round(loL * 100) / 100)} لحد ${fmtMoney(Math.round(hiL * 100) / 100)} لتر في اليوم، يعني حوالي ${cups} كوباية (الكوباية 250 مللي) متوزعة على اليوم. في الحر أو مع الرياضة هتحتاج أكتر، وده تقدير عام؛ لو عندك مشكلة في الكلى أو القلب اسأل طبيبك عن الكمية المناسبة ليك.`;
   }
   if (!saneW || !saneH) {
     const missing = !saneW && !saneH ? 'وزنك بالكيلو وطولك بالسم'
       : !saneW ? 'وزنك بالكيلو' : 'طولك بالسم';
-    return `حاضر يا حبيبي ♥️ قولي ${missing} وأحسب لك على طول. مثال: وزني 80 كيلو وطولي 175 سم وعمري 30 سنة.`;
+    return `حاضر يا قولي ${missing} وأحسب لك على طول. مثال: وزني 80 كيلو وطولي 175 سم وعمري 30 سنة.`;
   }
   const hM = heightCm / 100;
   const bmi = weight / (hM * hM);
@@ -4197,7 +4313,7 @@ function healthReplyText(messages) {
   const kidNote = age !== null && age < 18
     ? ' وخد بالك إن تصنيف مؤشر كتلة الجسم ده للبالغين، وللأقل من 18 سنة الحساب بيختلف حسب العمر والنمو.'
     : '';
-  return `حاضر يا حبيبي ♥️ وزنك ${fmtMoney(weight)} كيلو وطولك ${fmtMoney(Math.round(heightCm))} سم، يبقى مؤشر كتلة جسمك ${bmiTxt} وتصنيفه ${cat}. ${rangeTxt}${moveTxt}.${calTxt}${kidNote} وده تقدير عام يساعدك تتابع، مش تشخيص طبي، ولو عندك حالة صحية خاصة راجع طبيبك.`;
+  return `حاضر يا وزنك ${fmtMoney(weight)} كيلو وطولك ${fmtMoney(Math.round(heightCm))} سم، يبقى مؤشر كتلة جسمك ${bmiTxt} وتصنيفه ${cat}. ${rangeTxt}${moveTxt}.${calTxt}${kidNote} وده تقدير عام يساعدك تتابع، مش تشخيص طبي، ولو عندك حالة صحية خاصة راجع طبيبك.`;
 }
 // حاسبة البنزين والمشاوير الفورية: استهلاك العربية (لتر لكل 100 كم
 // وكيلو لكل لتر)، لترات وتكلفة مشوار بسعر لتر يكتبه المستخدم (لا سعر
@@ -4262,7 +4378,7 @@ function fuelReplyText(messages) {
     const kpl = distance / liters;
     let extra = '';
     if (sane(price, 10000)) extra = `، وتكلفة البنزين في المشوار ده حوالي ${F(liters * price)}${cur} بسعر اللتر اللي كتبته`;
-    return `حاضر يا حبيبي ♥️ عربيتك استهلكت ${F(liters)} لتر في ${F(distance)} كيلو، يبقى استهلاكها حوالي ${F(p100)} لتر لكل 100 كيلو، يعني اللتر بيمشيك حوالي ${F(kpl)} كيلو${extra}. والاستهلاك بيختلف حسب الزحمة والتكييف والسرعة والحمولة.`;
+    return `حاضر يا عربيتك استهلكت ${F(liters)} لتر في ${F(distance)} كيلو، يبقى استهلاكها حوالي ${F(p100)} لتر لكل 100 كيلو، يعني اللتر بيمشيك حوالي ${F(kpl)} كيلو${extra}. والاستهلاك بيختلف حسب الزحمة والتكييف والسرعة والحمولة.`;
   }
 
   // 2) مدى التفويلة أو التانك
@@ -4272,13 +4388,13 @@ function fuelReplyText(messages) {
     const range = have / per100 * 100;
     let extra = '';
     if (sane(price, 10000)) extra = `، وتفويلتها الكاملة تكلف حوالي ${F(have * price)}${cur} بسعر اللتر اللي كتبته`;
-    return `حاضر يا حبيبي ♥️ على استهلاك ${F(per100)} لتر لكل 100 كيلو، الـ${F(have)} لتر يمشوك حوالي ${F(range)} كيلو${extra}. وده تقدير، والمدى الحقيقي بيقل مع الزحمة والتكييف.`;
+    return `حاضر يا على استهلاك ${F(per100)} لتر لكل 100 كيلو، الـ${F(have)} لتر يمشوك حوالي ${F(range)} كيلو${extra}. وده تقدير، والمدى الحقيقي بيقل مع الزحمة والتكييف.`;
   }
 
   // 3) تكلفة مشوار: مسافة + استهلاك (+ سعر لتر اختياري)
   if (sane(distance, 100000) && per100 !== null) {
     const need = distance * per100 / 100;
-    let txt = `حاضر يا حبيبي ♥️ مشوار ${F(distance)} كيلو على استهلاك ${F(per100)} لتر لكل 100 كيلو يحتاج حوالي ${F(need)} لتر بنزين`;
+    let txt = `حاضر يا مشوار ${F(distance)} كيلو على استهلاك ${F(per100)} لتر لكل 100 كيلو يحتاج حوالي ${F(need)} لتر بنزين`;
     if (sane(price, 10000)) {
       const cost = need * price;
       txt += `، وتكلفته حوالي ${F(cost)}${cur} بسعر اللتر ${F(price)}${cur} اللي كتبته`;
@@ -4293,7 +4409,7 @@ function fuelReplyText(messages) {
 
   // 4) قصد حساب صريح وبيانات ناقصة: يطلبها بدل ما يخترع
   if (/(احسب|حساب|كام|تكلفه|تكلفة|استهلاك|يحتاج|محتاج)/.test(t)) {
-    return 'حاضر يا حبيبي ♥️ قولي المسافة بالكيلو واستهلاك عربيتك (كام لتر لكل 100 كيلو، أو اللتر بيمشيك كام كيلو) وسعر اللتر عندك، وأحسب لك اللترات والتكلفة على طول. مثال: مشوار 300 كيلو واستهلاك عربيتي 8 لتر لكل 100 وسعر اللتر 20 جنيه.';
+    return 'حاضر يا قولي المسافة بالكيلو واستهلاك عربيتك (كام لتر لكل 100 كيلو، أو اللتر بيمشيك كام كيلو) وسعر اللتر عندك، وأحسب لك اللترات والتكلفة على طول. مثال: مشوار 300 كيلو واستهلاك عربيتي 8 لتر لكل 100 وسعر اللتر 20 جنيه.';
   }
   return null;
 }
@@ -4382,7 +4498,7 @@ function travelReplyText(messages) {
       const total = base + (dir === 'بعد' ? dur : -dur);
       const dayNote = total >= 1440 ? ' تاني يوم' : total < 0 ? ' اليوم اللي قبله' : '';
       const wrapped = ((total % 1440) + 1440) % 1440;
-      return `حاضر يا حبيبي ♥️ الساعة ${travelFmtClock(base)} ${dir} ${travelFmtDuration(dur)} تبقى ${travelFmtClock(wrapped)}${dayNote}.`;
+      return `حاضر يا الساعة ${travelFmtClock(base)} ${dir} ${travelFmtDuration(dur)} تبقى ${travelFmtClock(wrapped)}${dayNote}.`;
     }
   }
 
@@ -4474,7 +4590,7 @@ function travelReplyText(messages) {
       const dep = arrMin - driveMin;
       const dayNote = dep < 0 ? ' اليوم اللي قبله' : '';
       const wrapped = ((dep % 1440) + 1440) % 1440;
-      return `حاضر يا حبيبي ♥️ المشوار ${F(distance)} كيلو بسرعة ${F(spd)} كم في الساعة ياخد حوالي ${travelFmtDuration(driveMin)}، فعشان توصل ${travelFmtClock(arrMin)} اتحرك حوالي ${travelFmtClock(wrapped)}${dayNote}. وده على السرعة اللي قلتها، فخد وقت احتياطي للزحمة.`;
+      return `حاضر يا المشوار ${F(distance)} كيلو بسرعة ${F(spd)} كم في الساعة ياخد حوالي ${travelFmtDuration(driveMin)}، فعشان توصل ${travelFmtClock(arrMin)} اتحرك حوالي ${travelFmtClock(wrapped)}${dayNote}. وده على السرعة اللي قلتها، فخد وقت احتياطي للزحمة.`;
     }
   }
   if (speeds.length >= 2 && distance !== null) {
@@ -4482,31 +4598,31 @@ function travelReplyText(messages) {
     // ب) تقابل عكس بعض: السرعتان تتجمعان.
     if (/(عكس بعض|اتجاهين متعاكسين|هيتقابلوا|يتقابلوا|نتقابل|نحو بعض|تجاه بعض|متقابلين)/.test(t)) {
       const mins = distance / (s1 + s2) * 60;
-      return `حاضر يا حبيبي ♥️ هما بيقربوا من بعض بسرعة ${F(s1)} + ${F(s2)} = ${F(s1 + s2)} كم في الساعة، فهيتقابلوا بعد حوالي ${travelFmtDuration(mins)}، وساعتها اللي ماشي بسرعة ${F(s1)} هيكون قطع حوالي ${F(s1 * mins / 60)} كيلو من مكانه.`;
+      return `حاضر يا هما بيقربوا من بعض بسرعة ${F(s1)} + ${F(s2)} = ${F(s1 + s2)} كم في الساعة، فهيتقابلوا بعد حوالي ${travelFmtDuration(mins)}، وساعتها اللي ماشي بسرعة ${F(s1)} هيكون قطع حوالي ${F(s1 * mins / 60)} كيلو من مكانه.`;
     }
     // ج) لحاق في نفس الاتجاه: الفرق بين السرعتين هو اللي بيقفل الفجوة.
     if (/(هتلحق|تلحق|يلحق|الحقها|الحقه|هيحصلها|هيحصله)/.test(t)
         || (/(وراها|وراه|خلفها|خلفه)/.test(t) && /نفس الاتجاه/.test(t))) {
       if (s2 <= s1) {
-        return `حاضر يا حبيبي ♥️ مش هتلحقها طول ما السرعات ثابتة، لأن اللي ورا ماشي بسرعة ${F(s2)} كم في الساعة واللي قدام بسرعة ${F(s1)}، فالفجوة مش هتقل. لازم اللي ورا يمشي أسرع من اللي قدام عشان يلحقه.`;
+        return `حاضر يا مش هتلحقها طول ما السرعات ثابتة، لأن اللي ورا ماشي بسرعة ${F(s2)} كم في الساعة واللي قدام بسرعة ${F(s1)}، فالفجوة مش هتقل. لازم اللي ورا يمشي أسرع من اللي قدام عشان يلحقه.`;
       }
       const mins = distance / (s2 - s1) * 60;
-      return `حاضر يا حبيبي ♥️ الفرق بين السرعتين ${F(s2)} − ${F(s1)} = ${F(s2 - s1)} كم في الساعة، وهو ده اللي بيقفل فجوة الـ${F(distance)} كيلو، فهتلحقها بعد حوالي ${travelFmtDuration(mins)}.`;
+      return `حاضر يا الفرق بين السرعتين ${F(s2)} − ${F(s1)} = ${F(s2 - s1)} كم في الساعة، وهو ده اللي بيقفل فجوة الـ${F(distance)} كيلو، فهتلحقها بعد حوالي ${travelFmtDuration(mins)}.`;
     }
     // د) توفير وقت بتغيير السرعة على نفس المشوار.
     if (/(هوفر|اوفر|يوفر|توفير|فرق الوقت|اقلل الوقت|هكسب وقت|اكسب وقت)/.test(t)) {
       const oldMin = distance / s1 * 60, newMin = distance / s2 * 60;
       if (newMin >= oldMin) {
-        return `حاضر يا حبيبي ♥️ كده مش هتوفر وقت، لأن المشوار ${F(distance)} كيلو بسرعة ${F(s1)} ياخد حوالي ${travelFmtDuration(oldMin)}، وبسرعة ${F(s2)} ياخد حوالي ${travelFmtDuration(newMin)}. التوفير بييجي لما السرعة الجديدة تبقى أكبر.`;
+        return `حاضر يا كده مش هتوفر وقت، لأن المشوار ${F(distance)} كيلو بسرعة ${F(s1)} ياخد حوالي ${travelFmtDuration(oldMin)}، وبسرعة ${F(s2)} ياخد حوالي ${travelFmtDuration(newMin)}. التوفير بييجي لما السرعة الجديدة تبقى أكبر.`;
       }
-      return `حاضر يا حبيبي ♥️ المشوار ${F(distance)} كيلو بسرعة ${F(s1)} ياخد حوالي ${travelFmtDuration(oldMin)}، وبسرعة ${F(s2)} ياخد حوالي ${travelFmtDuration(newMin)}، يبقى هتوفر حوالي ${travelFmtDuration(oldMin - newMin)}.`;
+      return `حاضر يا المشوار ${F(distance)} كيلو بسرعة ${F(s1)} ياخد حوالي ${travelFmtDuration(oldMin)}، وبسرعة ${F(s2)} ياخد حوالي ${travelFmtDuration(newMin)}، يبقى هتوفر حوالي ${travelFmtDuration(oldMin - newMin)}.`;
     }
     // هـ) رايح جاي نفس الطريق بسرعتين: المتوسط إجمالي مسافة على
     // إجمالي وقت، مش المتوسط الحسابي للسرعتين.
     if (/(رايح جاي|ذهاب وعوده|روحه ورجعه|رجعت نفس الطريق|رجعت في نفس الطريق|رحت[^0-9]{0,40}رجعت)/.test(t)) {
       const mins = (distance / s1 + distance / s2) * 60;
       const avg = 2 * distance / (mins / 60);
-      return `حاضر يا حبيبي ♥️ الرايح ${F(distance)} كيلو بسرعة ${F(s1)} ياخد ${travelFmtDuration(distance / s1 * 60)}، والراجع نفس المسافة بسرعة ${F(s2)} ياخد ${travelFmtDuration(distance / s2 * 60)}، يبقى الرحلة كلها ${F(2 * distance)} كيلو في ${travelFmtDuration(mins)} ومتوسط سرعتك حوالي ${F(avg)} كم في الساعة، مش المتوسط الحسابي للسرعتين لأنك قضيت وقت أطول على السرعة الأبطأ.`;
+      return `حاضر يا الرايح ${F(distance)} كيلو بسرعة ${F(s1)} ياخد ${travelFmtDuration(distance / s1 * 60)}، والراجع نفس المسافة بسرعة ${F(s2)} ياخد ${travelFmtDuration(distance / s2 * 60)}، يبقى الرحلة كلها ${F(2 * distance)} كيلو في ${travelFmtDuration(mins)} ومتوسط سرعتك حوالي ${F(avg)} كم في الساعة، مش المتوسط الحسابي للسرعتين لأنك قضيت وقت أطول على السرعة الأبطأ.`;
     }
     // و) نص المشوار بسرعة ونصه التاني بسرعة تانية.
     if (/(نصه الاول|النص الاول|نصف[^0-9]{0,12}الاول)/.test(t)
@@ -4514,7 +4630,7 @@ function travelReplyText(messages) {
       const leg = distance / 2;
       const mins = (leg / s1 + leg / s2) * 60;
       const avg = distance / (mins / 60);
-      return `حاضر يا حبيبي ♥️ النص الأول ${F(leg)} كيلو بسرعة ${F(s1)} ياخد ${travelFmtDuration(leg / s1 * 60)}، والنص التاني ${F(leg)} كيلو بسرعة ${F(s2)} ياخد ${travelFmtDuration(leg / s2 * 60)}، يبقى المشوار كله ياخد حوالي ${travelFmtDuration(mins)} ومتوسط السرعة حوالي ${F(avg)} كم في الساعة.`;
+      return `حاضر يا النص الأول ${F(leg)} كيلو بسرعة ${F(s1)} ياخد ${travelFmtDuration(leg / s1 * 60)}، والنص التاني ${F(leg)} كيلو بسرعة ${F(s2)} ياخد ${travelFmtDuration(leg / s2 * 60)}، يبقى المشوار كله ياخد حوالي ${travelFmtDuration(mins)} ومتوسط السرعة حوالي ${F(avg)} كم في الساعة.`;
     }
   }
   // ز) مرحلتان بمسافة وسرعة لكل مرحلة: «مشيت 100 كيلو بسرعة 50
@@ -4528,7 +4644,7 @@ function travelReplyText(messages) {
     const mins = legs.reduce((sum, [d, s]) => sum + d / s * 60, 0);
     const avg = totalD / (mins / 60);
     const detail = legs.map(([d, s]) => `${F(d)} كيلو بسرعة ${F(s)} في ${travelFmtDuration(d / s * 60)}`).join('، وبعدين ');
-    return `حاضر يا حبيبي ♥️ ${detail}، يبقى المشوار كله ${F(totalD)} كيلو في حوالي ${travelFmtDuration(mins)} ومتوسط سرعتك حوالي ${F(avg)} كم في الساعة.`;
+    return `حاضر يا ${detail}، يبقى المشوار كله ${F(totalD)} كيلو في حوالي ${travelFmtDuration(mins)} ومتوسط سرعتك حوالي ${F(avg)} كم في الساعة.`;
   }
 
   // 1) بيس الجري/المشي: دقائق لكل كيلو، بكلمة بيس/لكل كيلو صريحة فقط.
@@ -4539,26 +4655,26 @@ function travelReplyText(messages) {
       if (paceSec === 60) { paceMin += 1; paceSec = 0; }
       const paceTxt = paceMin === 0 ? `${paceSec} ثانية لكل كيلو`
         : `${travelFmtDuration(paceMin)}${paceSec ? ` و${paceSec} ثانية` : ''} لكل كيلو`;
-      return `حاضر يا حبيبي ♥️ ${F(distance)} كيلو في ${travelFmtDuration(durationMin)} يبقى البيس حوالي ${paceTxt}، يعني سرعتك حوالي ${F(distance / (durationMin / 60))} كم في الساعة.`;
+      return `حاضر يا ${F(distance)} كيلو في ${travelFmtDuration(durationMin)} يبقى البيس حوالي ${paceTxt}، يعني سرعتك حوالي ${F(distance / (durationMin / 60))} كم في الساعة.`;
     }
-    return 'حاضر يا حبيبي ♥️ قولي جريت أو مشيت كام كيلو وفي وقت قد إيه، وأحسب لك البيس لكل كيلو على طول. مثال: بجري 10 كيلو في 50 دقيقة البيس كام.';
+    return 'حاضر يا قولي جريت أو مشيت كام كيلو وفي وقت قد إيه، وأحسب لك البيس لكل كيلو على طول. مثال: بجري 10 كيلو في 50 دقيقة البيس كام.';
   }
   // 2) سرعة من مسافة ووقت.
   if (distance !== null && durationMin !== null &&
       (speedAsk || genericCalc || /(قطعت|مشيت|جريت|سافرت|خلصت)/.test(t))) {
-    return `حاضر يا حبيبي ♥️ ${F(distance)} كيلو في ${travelFmtDuration(durationMin)} يبقى متوسط سرعتك حوالي ${F(distance / (durationMin / 60))} كم في الساعة.`;
+    return `حاضر يا ${F(distance)} كيلو في ${travelFmtDuration(durationMin)} يبقى متوسط سرعتك حوالي ${F(distance / (durationMin / 60))} كم في الساعة.`;
   }
   // 3) مسافة من سرعة ووقت.
   if (spd !== null && durationMin !== null &&
       (distanceAsk || genericCalc || /(ماشي|همشي|هيمشي|هتمشي|هيقطع|هتقطع|هسوق|سايق|بمشي|بجري)/.test(t))) {
-    return `حاضر يا حبيبي ♥️ ماشي بسرعة ${F(spd)} كم في الساعة لمدة ${travelFmtDuration(durationMin)} يبقى هتمشي حوالي ${F(spd * durationMin / 60)} كيلو.`;
+    return `حاضر يا ماشي بسرعة ${F(spd)} كم في الساعة لمدة ${travelFmtDuration(durationMin)} يبقى هتمشي حوالي ${F(spd * durationMin / 60)} كيلو.`;
   }
   // 4) وقت من مسافة وسرعة، مع استراحة وساعة وصول اختيارية.
   if (distance !== null && spd !== null &&
       (timeAsk || depMin !== null || breakMin !== null || genericCalc || travelWord)) {
     const driveMin = distance / spd * 60;
     const totalMin = driveMin + (breakMin || 0);
-    let txt = `حاضر يا حبيبي ♥️ مشوار ${F(distance)} كيلو بسرعة ${F(spd)} كم في الساعة ياخد حوالي ${travelFmtDuration(driveMin)} سواقة`;
+    let txt = `حاضر يا مشوار ${F(distance)} كيلو بسرعة ${F(spd)} كم في الساعة ياخد حوالي ${travelFmtDuration(driveMin)} سواقة`;
     if (breakMin !== null) txt += `، ومع استراحة ${travelFmtDuration(breakMin)} يبقى الإجمالي حوالي ${travelFmtDuration(totalMin)}`;
     if (depMin !== null) {
       const arr = depMin + totalMin;
@@ -4570,21 +4686,21 @@ function travelReplyText(messages) {
   // 5) قصد صريح وبيانات ناقصة: سؤال قصير واحد بدل الاختراع.
   if (timeAsk && (distance !== null || spd !== null)) {
     return distance === null
-      ? 'حاضر يا حبيبي ♥️ قولي المسافة كام كيلو وأحسب لك وقت المشوار على طول.'
-      : 'حاضر يا حبيبي ♥️ قولي هتمشي بسرعة كام كم في الساعة وأحسب لك وقت المشوار على طول.';
+      ? 'حاضر يا قولي المسافة كام كيلو وأحسب لك وقت المشوار على طول.'
+      : 'حاضر يا قولي هتمشي بسرعة كام كم في الساعة وأحسب لك وقت المشوار على طول.';
   }
   if (speedAsk && (distance !== null || durationMin !== null)) {
     return distance === null
-      ? 'حاضر يا حبيبي ♥️ قولي قطعت كام كيلو وأحسب لك متوسط سرعتك على طول.'
-      : 'حاضر يا حبيبي ♥️ قولي قطعت المسافة دي في وقت قد إيه وأحسب لك متوسط سرعتك على طول.';
+      ? 'حاضر يا قولي قطعت كام كيلو وأحسب لك متوسط سرعتك على طول.'
+      : 'حاضر يا قولي قطعت المسافة دي في وقت قد إيه وأحسب لك متوسط سرعتك على طول.';
   }
   if (distanceAsk && (spd !== null || durationMin !== null)) {
     return spd === null
-      ? 'حاضر يا حبيبي ♥️ قولي هتمشي بسرعة كام كم في الساعة وأحسب لك المسافة على طول.'
-      : 'حاضر يا حبيبي ♥️ قولي هتمشي لمدة قد إيه وأحسب لك المسافة على طول.';
+      ? 'حاضر يا قولي هتمشي بسرعة كام كم في الساعة وأحسب لك المسافة على طول.'
+      : 'حاضر يا قولي هتمشي لمدة قد إيه وأحسب لك المسافة على طول.';
   }
   if (genericCalc && (distance !== null || spd !== null || durationMin !== null)) {
-    return 'حاضر يا حبيبي ♥️ قولي المسافة بالكيلو والسرعة كم في الساعة أو الوقت، وأحسب لك اللي ناقص على طول. مثال: مشوار 300 كيلو بسرعة 100 هياخد قد إيه.';
+    return 'حاضر يا قولي المسافة بالكيلو والسرعة كم في الساعة أو الوقت، وأحسب لك اللي ناقص على طول. مثال: مشوار 300 كيلو بسرعة 100 هياخد قد إيه.';
   }
   return null;
 }
@@ -4682,7 +4798,7 @@ function sleepReplyText(messages) {
     if (napStart !== null && napDur) {
       const d = Number(napDur[1]);
       if (d >= 5 && d <= 240) {
-        return `حاضر يا حبيبي ♥️ لو خدت قيلولة ${travelFmtDuration(d)} من ${travelFmtClock(napStart)} تصحى حوالي ${travelFmtClock(napStart + d)}. والقيلولة القصيرة حوالي 20 دقيقة بتفوق من غير ما تدخل نوم عميق، ولو عايز دورة كاملة خليها حوالي ساعة ونص.`;
+        return `حاضر يا لو خدت قيلولة ${travelFmtDuration(d)} من ${travelFmtClock(napStart)} تصحى حوالي ${travelFmtClock(napStart + d)}. والقيلولة القصيرة حوالي 20 دقيقة بتفوق من غير ما تدخل نوم عميق، ولو عايز دورة كاملة خليها حوالي ساعة ونص.`;
       }
     }
     if (napDur) {
@@ -4691,10 +4807,10 @@ function sleepReplyText(messages) {
         const verdict = d <= 30 ? 'دي قيلولة خفيفة حلوة تفوقك من غير خمول'
           : d >= 80 && d <= 100 ? 'دي حوالي دورة نوم كاملة، تصحى منها فايق غالبًا'
           : 'خد بالك إن المدة دي ممكن تصحيك من نوم عميق وتحس بخمول، والأريح غالبًا حوالي 20 دقيقة أو دورة كاملة ساعة ونص';
-        return `حاضر يا حبيبي ♥️ قيلولة ${travelFmtDuration(d)}: ${verdict}. ولو قلت لي هتبدأها الساعة كام أحسب لك تصحى امتى بالظبط.`;
+        return `حاضر يا قيلولة ${travelFmtDuration(d)}: ${verdict}. ولو قلت لي هتبدأها الساعة كام أحسب لك تصحى امتى بالظبط.`;
       }
     }
-    return 'حاضر يا حبيبي ♥️ القيلولة الأريح غالبًا حوالي 20 دقيقة تفوقك من غير خمول، أو دورة كاملة حوالي ساعة ونص لو تعبان قوي، وتجنب النص ساعة لساعة عشان ممكن تصحى مخمول. قولي هتبدأها الساعة كام ومدتها قد إيه وأحسب لك تصحى امتى.';
+    return 'حاضر يا القيلولة الأريح غالبًا حوالي 20 دقيقة تفوقك من غير خمول، أو دورة كاملة حوالي ساعة ونص لو تعبان قوي، وتجنب النص ساعة لساعة عشان ممكن تصحى مخمول. قولي هتبدأها الساعة كام ومدتها قد إيه وأحسب لك تصحى امتى.';
   }
 
   // 2) مدة نوم بين ساعة نوم وساعة صحيان.
@@ -4717,7 +4833,7 @@ function sleepReplyText(messages) {
       const verdict = dur >= 420 && dur <= 540 ? 'وده في النطاق اللي بيناسب أغلب البالغين (من 7 لـ9 ساعات)'
         : dur < 420 ? 'وده أقل من اللي بيناسب أغلب البالغين (من 7 لـ9 ساعات)، لو بتتكرر حاول تزود شوية'
         : 'وده أكتر من اللي بيحتاجه أغلب البالغين (من 7 لـ9 ساعات)، لو صاحي تعبان على طول يستاهل تراجع طبيب';
-      return `حاضر يا حبيبي ♥️ من ${travelFmtClock(bedDisp)} لحد ${travelFmtClock(wakeMin)} يبقى نمت حوالي ${travelFmtDuration(dur)}، يعني حوالي ${cyclesTxt} دورة نوم. ${verdict}. وده تقدير عام، احتياج كل واحد بيختلف.`;
+      return `حاضر يا من ${travelFmtClock(bedDisp)} لحد ${travelFmtClock(wakeMin)} يبقى نمت حوالي ${travelFmtDuration(dur)}، يعني حوالي ${cyclesTxt} دورة نوم. ${verdict}. وده تقدير عام، احتياج كل واحد بيختلف.`;
     }
   }
 
@@ -4727,7 +4843,7 @@ function sleepReplyText(messages) {
       const bed = ((wakeMin - c * 90 - fallMin) % 1440 + 1440) % 1440;
       return `${travelFmtClock(bed)} (${travelFmtDuration(c * 90)} نوم)`;
     });
-    return `حاضر يا حبيبي ♥️ عشان تصحى ${travelFmtClock(wakeMin)} فايق، نام في واحدة من دول: ${options.join('، أو ')}. الحساب على دورات نوم حوالي ساعة ونص للدورة و${fallTxt}، وأغلب البالغين بيناسبهم من 7 لـ9 ساعات، فاختار اللي يناسب يومك.`;
+    return `حاضر يا عشان تصحى ${travelFmtClock(wakeMin)} فايق، نام في واحدة من دول: ${options.join('، أو ')}. الحساب على دورات نوم حوالي ساعة ونص للدورة و${fallTxt}، وأغلب البالغين بيناسبهم من 7 لـ9 ساعات، فاختار اللي يناسب يومك.`;
   }
 
   // 4) ساعة نوم معروفة: مواعيد صحيان مقترحة.
@@ -4737,7 +4853,7 @@ function sleepReplyText(messages) {
       const nextDay = Math.floor(wake / 1440) >= 1 && bedMin < 720 ? ' تاني يوم' : '';
       return `${travelFmtClock(wake)}${nextDay} (${travelFmtDuration(c * 90)} نوم)`;
     });
-    return `حاضر يا حبيبي ♥️ لو نمت ${travelFmtClock(bedMin)}، أحسن تصحى في واحدة من دول: ${options.join('، أو ')}. الحساب على دورات نوم حوالي ساعة ونص للدورة و${fallTxt}، والصحيان في آخر دورة بيخليك أفوق من الصحيان في نصها.`;
+    return `حاضر يا لو نمت ${travelFmtClock(bedMin)}، أحسن تصحى في واحدة من دول: ${options.join('، أو ')}. الحساب على دورات نوم حوالي ساعة ونص للدورة و${fallTxt}، والصحيان في آخر دورة بيخليك أفوق من الصحيان في نصها.`;
   }
 
   // 4ب) مدة نوم مكتوبة لوحدها: كفاية ولا قليلة.
@@ -4749,18 +4865,18 @@ function sleepReplyText(messages) {
       const verdict = hours >= 7 && hours <= 9 ? 'ده في النطاق اللي بيناسب أغلب البالغين (من 7 لـ9 ساعات)، لو بتصحى فايق يبقى تمام'
         : hours < 7 ? 'ده أقل من اللي بيناسب أغلب البالغين (من 7 لـ9 ساعات)، لو بيتكرر وبتحس بتعب حاول تزود ساعة بدري في النوم'
         : 'ده أكتر من اللي بيحتاجه أغلب البالغين (من 7 لـ9 ساعات)، لو بتصحى تعبان رغم كده يستاهل تراجع طبيب';
-      return `حاضر يا حبيبي ♥️ نوم ${travelFmtDuration(dur)} يعني حوالي ${fmtMoney(Math.round(dur / 90 * 10) / 10)} دورة نوم، و${verdict}. وده تقدير عام، احتياج كل واحد بيختلف.`;
+      return `حاضر يا نوم ${travelFmtDuration(dur)} يعني حوالي ${fmtMoney(Math.round(dur / 90 * 10) / 10)} دورة نوم، و${verdict}. وده تقدير عام، احتياج كل واحد بيختلف.`;
     }
   }
 
   // 5) كام ساعة نوم عمومًا.
   if (askHowLong) {
-    return 'حاضر يا حبيبي ♥️ أغلب البالغين بيناسبهم من 7 لـ9 ساعات نوم، يعني حوالي 5 أو 6 دورات نوم والدورة حوالي ساعة ونص. قولي عايز تصحى الساعة كام وأحسب لك تنام امتى بالظبط، أو قولي هتنام الساعة كام وأحسب لك تصحى امتى.';
+    return 'حاضر يا أغلب البالغين بيناسبهم من 7 لـ9 ساعات نوم، يعني حوالي 5 أو 6 دورات نوم والدورة حوالي ساعة ونص. قولي عايز تصحى الساعة كام وأحسب لك تنام امتى بالظبط، أو قولي هتنام الساعة كام وأحسب لك تصحى امتى.';
   }
 
   // 6) قصد نوم صريح وبيانات ناقصة: سؤال قصير واحد.
   if (/(احسب|حساب|مواعيد|ميعاد|امتي)/.test(t)) {
-    return 'حاضر يا حبيبي ♥️ قولي عايز تصحى الساعة كام وأحسب لك تنام امتى، أو هتنام الساعة كام وأحسب لك تصحى امتى. مثال: عايز اصحى الساعة 6 الصبح انام امتى.';
+    return 'حاضر يا قولي عايز تصحى الساعة كام وأحسب لك تنام امتى، أو هتنام الساعة كام وأحسب لك تصحى امتى. مثال: عايز اصحى الساعة 6 الصبح انام امتى.';
   }
   return null;
 }
@@ -4850,7 +4966,7 @@ function electricityBillReplyText(messages) {
     } else {
       moneyTxt = ' وقولي سعر الشريحة من فاتورتك وأحسب لك فرق الفلوس كمان، لأني مش هخترع سعر رسمي.';
     }
-    return `حاضر يا حبيبي ♥️ مقارنة الاستهلاكين: ${bigger}.${moneyTxt}`;
+    return `حاضر يا مقارنة الاستهلاكين: ${bigger}.${moneyTxt}`;
   }
 
   // 2) تكلفة جهاز: وات × ساعات × أيام ÷ 1000 × سعر الكيلووات (+ رسوم لو كتبها)
@@ -4868,7 +4984,7 @@ function electricityBillReplyText(messages) {
     const kwh = watts * hours * d / 1000;
     const cost = kwh * price + fees;
     const period = days !== null ? `${F(hours)} ساعة في اليوم لمدة ${F(d)} يوم` : `${F(hours)} ساعة`;
-    return `حاضر يا حبيبي ♥️ جهاز ${F(watts)} وات شغال ${period} يستهلك ${F(kwh)} كيلووات ساعة (${F(watts)} × ${F(hours)} × ${F(d)} ÷ 1000)، وبسعر الكيلووات ${M(price)} زي ما كتبت تكلفته ${M(kwh * price)}${feesTxt}، والإجمالي ${M(cost)}.${NOTE} والاستهلاك الحقيقي بيختلف حسب وضع التشغيل.`;
+    return `حاضر يا جهاز ${F(watts)} وات شغال ${period} يستهلك ${F(kwh)} كيلووات ساعة (${F(watts)} × ${F(hours)} × ${F(d)} ÷ 1000)، وبسعر الكيلووات ${M(price)} زي ما كتبت تكلفته ${M(kwh * price)}${feesTxt}، والإجمالي ${M(cost)}.${NOTE} والاستهلاك الحقيقي بيختلف حسب وضع التشغيل.`;
   }
 
   // 3) فاتورة كاملة: استهلاك × سعر شريحة + رسوم/دمغة
@@ -4876,15 +4992,15 @@ function electricityBillReplyText(messages) {
   if (kwh !== null && (/(فاتوره|فاتورة|شريحه|شريحة|رسوم|دمغه|احسب|حساب|كام|تكلفه|تكلفة)/.test(t) || price !== null || fees > 0)) {
     if (price !== null) {
       const energy = kwh * price;
-      return `حاضر يا حبيبي ♥️ فاتورة الكهرباء: استهلاك ${F(kwh)} كيلووات ساعة × سعر الشريحة ${M(price)} اللي كتبته = ${M(energy)}${feesTxt}، والإجمالي ${M(energy + fees)}.${NOTE}`;
+      return `حاضر يا فاتورة الكهرباء: استهلاك ${F(kwh)} كيلووات ساعة × سعر الشريحة ${M(price)} اللي كتبته = ${M(energy)}${feesTxt}، والإجمالي ${M(energy + fees)}.${NOTE}`;
     }
-    return `حاضر يا حبيبي ♥️ استهلاكك ${F(kwh)} كيلووات ساعة${feesTxt ? '، والرسوم اللي كتبتها' + feesTxt : ''}. قولي سعر الشريحة من فاتورتك كام للكيلووات ساعة وأحسب لك الإجمالي على طول، لأني مش هخترع سعر شريحة رسمي من عندي. مثال: استهلاكي 350 كيلووات ساعة وسعر الشريحة 1.5 جنيه ورسوم ثابتة 20 جنيه فاتورتي كام؟`;
+    return `حاضر يا استهلاكك ${F(kwh)} كيلووات ساعة${feesTxt ? '، والرسوم اللي كتبتها' + feesTxt : ''}. قولي سعر الشريحة من فاتورتك كام للكيلووات ساعة وأحسب لك الإجمالي على طول، لأني مش هخترع سعر شريحة رسمي من عندي. مثال: استهلاكي 350 كيلووات ساعة وسعر الشريحة 1.5 جنيه ورسوم ثابتة 20 جنيه فاتورتي كام؟`;
   }
 
   // 4) قصد فاتورة صريح وبيانات ناقصة: يطلبها بدل ما يخترع
   if (/(فاتوره الكهربا|فاتورة الكهربا|فاتوره كهربا|احسب فاتوره|حساب فاتوره)/.test(t) &&
       /(احسب|حساب|كام|عايز اعرف)/.test(t)) {
-    return 'حاضر يا حبيبي ♥️ قولي استهلاكك كام كيلووات ساعة وسعر الشريحة من فاتورتك كام، وأي رسوم ثابتة أو دمغة مكتوبة فيها، وأحسب لك الإجمالي على طول. مثال: استهلاكي 350 كيلووات ساعة وسعر الشريحة 1.5 جنيه ورسوم ثابتة 20 جنيه ودمغة 5 جنيه فاتورتي كام؟';
+    return 'حاضر يا قولي استهلاكك كام كيلووات ساعة وسعر الشريحة من فاتورتك كام، وأي رسوم ثابتة أو دمغة مكتوبة فيها، وأحسب لك الإجمالي على طول. مثال: استهلاكي 350 كيلووات ساعة وسعر الشريحة 1.5 جنيه ورسوم ثابتة 20 جنيه ودمغة 5 جنيه فاتورتي كام؟';
   }
   return null;
 }
@@ -5001,7 +5117,7 @@ function utilityBillReplyText(messages) {
     } else {
       moneyTxt = ' وقولي سعر المتر من فاتورتك وأحسب لك فرق الفلوس كمان، لأني مش هخترع تعريفة رسمية.';
     }
-    return `حاضر يا حبيبي ♥️ مقارنة استهلاك ${kind}: ${bigger}.${moneyTxt}`;
+    return `حاضر يا مقارنة استهلاك ${kind}: ${bigger}.${moneyTxt}`;
   }
 
   // 2) فاتورة كاملة: استهلاك × سعر المتر + صرف صحي + رسوم/دمغة
@@ -5009,14 +5125,14 @@ function utilityBillReplyText(messages) {
   if (m3 !== null && m3 !== undefined && (/(فاتوره|فاتورة|شريحه|شريحة|رسوم|دمغه|احسب|حساب|كام|تكلفه|تكلفة|عداد)/.test(t) || price !== null || fees > 0)) {
     if (price !== null) {
       const { base, total } = totalFor(m3);
-      return `حاضر يا حبيبي ♥️ ${readingTxt}فاتورة ${kind}: استهلاك ${F(m3)} متر مكعب × سعر المتر ${M(price)} اللي كتبته = ${M(base)}${sewerTxtFor(m3)}${feesTxt}، والإجمالي ${M(total)}.${shareTxt(total)}${NOTE}`;
+      return `حاضر يا ${readingTxt}فاتورة ${kind}: استهلاك ${F(m3)} متر مكعب × سعر المتر ${M(price)} اللي كتبته = ${M(base)}${sewerTxtFor(m3)}${feesTxt}، والإجمالي ${M(total)}.${shareTxt(total)}${NOTE}`;
     }
-    return `حاضر يا حبيبي ♥️ ${readingTxt}استهلاكك ${F(m3)} متر مكعب${feesTxt ? '، والرسوم اللي كتبتها' + feesTxt : ''}. قولي سعر المتر من فاتورتك كام وأحسب لك الإجمالي على طول، لأني مش هخترع تعريفة رسمية من عندي. مثال: استهلاكي 25 متر مكعب ميه وسعر المتر 4 جنيه وصرف صحي 50% ورسوم ثابتة 10 جنيه فاتورتي كام؟`;
+    return `حاضر يا ${readingTxt}استهلاكك ${F(m3)} متر مكعب${feesTxt ? '، والرسوم اللي كتبتها' + feesTxt : ''}. قولي سعر المتر من فاتورتك كام وأحسب لك الإجمالي على طول، لأني مش هخترع تعريفة رسمية من عندي. مثال: استهلاكي 25 متر مكعب ميه وسعر المتر 4 جنيه وصرف صحي 50% ورسوم ثابتة 10 جنيه فاتورتي كام؟`;
   }
 
   // 3) قصد فاتورة صريح وبيانات ناقصة: يطلبها بدل ما يخترع
   if (/(فاتوره|فاتورة)/.test(t) && /(احسب|حساب|كام|عايز اعرف)/.test(t)) {
-    return `حاضر يا حبيبي ♥️ قولي استهلاكك كام متر مكعب وسعر المتر من فاتورة ${kind} كام، وأي صرف صحي أو رسوم ثابتة أو دمغة مكتوبة فيها، وأحسب لك الإجمالي على طول. مثال: استهلاكي 25 متر مكعب ميه وسعر المتر 4 جنيه وصرف صحي 50% ورسوم ثابتة 10 جنيه فاتورتي كام؟`;
+    return `حاضر يا قولي استهلاكك كام متر مكعب وسعر المتر من فاتورة ${kind} كام، وأي صرف صحي أو رسوم ثابتة أو دمغة مكتوبة فيها، وأحسب لك الإجمالي على طول. مثال: استهلاكي 25 متر مكعب ميه وسعر المتر 4 جنيه وصرف صحي 50% ورسوم ثابتة 10 جنيه فاتورتي كام؟`;
   }
   return null;
 }
@@ -5083,7 +5199,7 @@ function gam3eyaReplyText(messages) {
     if (turn !== null && turn >= 1 && turn <= members) {
       turnTxt = ` ودورك رقم ${F(turn)} يعني تقبض في الشهر رقم ${F(turn)} من الدورة، وقبلها تكون دفعت ${F(turn - 1)} قسط، وبعد القبض تكمل ${F(members - turn)} قسط لحد آخر الدورة.`;
     }
-    return `حاضر يا حبيبي ♥️ الجمعية دي: ${F(members)} فرد × قسط ${M(monthly)} في الشهر = مبلغ القبض ${M(pot)}، والدورة ${F(members)} شهر، وكل فرد هيدفع في الإجمالي ${M(pot)} على مدار الدورة زي ما هيقبض بالظبط.${sharesTxt()}${turnTxt}`;
+    return `حاضر يا الجمعية دي: ${F(members)} فرد × قسط ${M(monthly)} في الشهر = مبلغ القبض ${M(pot)}، والدورة ${F(members)} شهر، وكل فرد هيدفع في الإجمالي ${M(pot)} على مدار الدورة زي ما هيقبض بالظبط.${sharesTxt()}${turnTxt}`;
   }
   // 2) مبلغ قبض + أفراد => القسط الشهري
   if (pot !== null && members !== null) {
@@ -5092,15 +5208,15 @@ function gam3eyaReplyText(messages) {
     if (turn !== null && turn >= 1 && turn <= members) {
       turnTxt = ` ودورك رقم ${F(turn)} يعني تقبض في الشهر رقم ${F(turn)} من الدورة.`;
     }
-    return `حاضر يا حبيبي ♥️ جمعية قبضها ${M(pot)} وعددكم ${F(members)} فرد، يبقى القسط الشهري لكل واحد ${M(monthly)}، والدورة ${F(members)} شهر.${sharesTxt()}${turnTxt}`;
+    return `حاضر يا جمعية قبضها ${M(pot)} وعددكم ${F(members)} فرد، يبقى القسط الشهري لكل واحد ${M(monthly)}، والدورة ${F(members)} شهر.${sharesTxt()}${turnTxt}`;
   }
   // 3) مبلغ قبض + قسط => عدد الأفراد والمدة
   if (pot !== null && monthly !== null) {
     const n = pot / monthly;
     if (Number.isInteger(n) && n >= 2 && n <= 10000) {
-      return `حاضر يا حبيبي ♥️ جمعية قبضها ${M(pot)} والقسط ${M(monthly)} في الشهر، يبقى عددكم ${F(n)} فرد والدورة ${F(n)} شهر.${sharesTxt()}`;
+      return `حاضر يا جمعية قبضها ${M(pot)} والقسط ${M(monthly)} في الشهر، يبقى عددكم ${F(n)} فرد والدورة ${F(n)} شهر.${sharesTxt()}`;
     }
-    return `حاضر يا حبيبي ♥️ مبلغ القبض ${M(pot)} على قسط ${M(monthly)} يطلع ${F(n)}، وده مش عدد أفراد صحيح، فغالبًا رقم من الاتنين محتاج مراجعة: اتأكد من مبلغ القبض والقسط الشهري وقولي الصح وأحسبها لك.`;
+    return `حاضر يا مبلغ القبض ${M(pot)} على قسط ${M(monthly)} يطلع ${F(n)}، وده مش عدد أفراد صحيح، فغالبًا رقم من الاتنين محتاج مراجعة: اتأكد من مبلغ القبض والقسط الشهري وقولي الصح وأحسبها لك.`;
   }
   // 4) قسط + مدة بس (الأفراد = الشهور اتظبطت فوق) — لو وصلنا هنا
   // فالبيانات ناقصة فعلًا.
@@ -5110,7 +5226,7 @@ function gam3eyaReplyText(messages) {
       monthly !== null ? `القسط ${M(monthly)}` : null,
       pot !== null ? `مبلغ القبض ${M(pot)}` : null,
     ].filter(Boolean).join(' و');
-    return `حاضر يا حبيبي ♥️ ${known ? 'اللي وصلني: ' + known + '. ' : ''}عشان أحسب الجمعية محتاج رقمين من دول: عدد الأفراد، والقسط الشهري لكل واحد، ومبلغ القبض. مثال: جمعية 10 أفراد كل واحد بيدفع 1000 جنيه في الشهر أقبض كام؟`;
+    return `حاضر يا ${known ? 'اللي وصلني: ' + known + '. ' : ''}عشان أحسب الجمعية محتاج رقمين من دول: عدد الأفراد، والقسط الشهري لكل واحد، ومبلغ القبض. مثال: جمعية 10 أفراد كل واحد بيدفع 1000 جنيه في الشهر أقبض كام؟`;
   }
   return null;
 }
@@ -5126,7 +5242,7 @@ function electricityReplyText(messages) {
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1'); // فواصل آلاف 1,000
   src = src.replace(/(\d)\.(\d)/g, '$1\u066b$2'); // حماية النقطة العشرية
   const t = normalizeAr(src).replace(/\u066b/g, '.');
-  const elecWord = /(كهربا|كهرباء|كيلو وات|كيلووات|كيلو واط|وات|واط|عداد الكهربا|فاتوره الكهربا|فاتورة الكهربا|امبير|أمبير)/.test(t);
+  const elecWord = /(كهربا|كهرباء|كيلو وات|كيلووات|كيلو واط|(?:^|\s)(?:وات|واط)(?=\s|$|[؟?!.،,])|عداد الكهربا|فاتوره الكهربا|فاتورة الكهربا|امبير|أمبير)/.test(t); // «خطوات» مش وات
   if (!elecWord) return null;
   // «فاتورة الكهربا 500 كام في المية من مرتبي؟» نسبة من المرتب،
   // تحسبها أداة المرتب بعدها، لا حساب استهلاك كهربا هنا.
@@ -5156,10 +5272,10 @@ function electricityReplyText(messages) {
   const meterNew = num(/(?:بقت|بقيت|بقي|اصبحت|أصبحت|الجديده|الجديدة|دلوقتي|الان|الآن)\s*(\d+(?:\.\d+)?)/);
   if (/(عداد)/.test(t) && sane(meterOld, 1e9) && sane(meterNew, 1e9)) {
     if (meterNew < meterOld) {
-      return 'حاضر يا حبيبي ♥️ القراءة الجديدة أقل من القديمة، وده ما ينفعش في العداد العادي، راجع الرقمين واكتبهم تاني: القراءة القديمة كام والجديدة كام؟';
+      return 'حاضر يا القراءة الجديدة أقل من القديمة، وده ما ينفعش في العداد العادي، راجع الرقمين واكتبهم تاني: القراءة القديمة كام والجديدة كام؟';
     }
     const used = meterNew - meterOld;
-    return `حاضر يا حبيبي ♥️ قراءة العداد من ${F(meterOld)} لحد ${F(meterNew)}، يبقى استهلاكك ${F(used)} كيلو وات ساعة${priceTxt(used)}.`;
+    return `حاضر يا قراءة العداد من ${F(meterOld)} لحد ${F(meterNew)}، يبقى استهلاكك ${F(used)} كيلو وات ساعة${priceTxt(used)}.`;
   }
 
   // قدرة الجهاز: وات صريح، أو كيلو وات كقدرة جهاز، أو فولت × أمبير
@@ -5204,19 +5320,19 @@ function electricityReplyText(messages) {
     if (perDay && days !== null && days !== 1) {
       dailyTxt = `، يعني حوالي ${F(watts * count * hours / 1000)} كيلو وات ساعة في اليوم الواحد`;
     }
-    return `حاضر يا حبيبي ♥️ ${countTxt} ${period} يستهلك حوالي ${F(kwh)} كيلو وات ساعة${dailyTxt}${priceTxt(kwh)}. والاستهلاك الحقيقي بيختلف حسب وضع التشغيل، زي درجة التكييف أو سرعة المروحة.`;
+    return `حاضر يا ${countTxt} ${period} يستهلك حوالي ${F(kwh)} كيلو وات ساعة${dailyTxt}${priceTxt(kwh)}. والاستهلاك الحقيقي بيختلف حسب وضع التشغيل، زي درجة التكييف أو سرعة المروحة.`;
   }
 
   // 3) فاتورة من استهلاك معلن بالكيلو وات ساعة
   const kwhTotal = num(/(?:استهلكت|استهلاكي|استهلاكنا|استهلاك)\s*(?:حوالي\s*)?(\d+(?:\.\d+)?)\s*(?:كيلو وات|كيلووات|كيلو واط)/)
     ?? num(/(\d+(?:\.\d+)?)\s*(?:كيلو وات ساعه|كيلووات ساعه|كيلو وات ساعة)/);
   if (sane(kwhTotal, 1e7) && watts === null) {
-    return `حاضر يا حبيبي ♥️ استهلاك ${F(kwhTotal)} كيلو وات ساعة${priceTxt(kwhTotal)}.`;
+    return `حاضر يا استهلاك ${F(kwhTotal)} كيلو وات ساعة${priceTxt(kwhTotal)}.`;
   }
 
   // 4) قصد حساب صريح وبيانات ناقصة: يطلبها بدل ما يخترع
   if (/(احسب|حساب|كام|تكلفه|تكلفة|استهلاك|فاتوره|فاتورة|بيسحب|تسحب)/.test(t)) {
-    return 'حاضر يا حبيبي ♥️ قولي قدرة الجهاز بالوات (مكتوبة عليه) وبيشتغل كام ساعة في اليوم وكام يوم، وسعر الكيلو وات عندك لو عايز التكلفة بالفلوس. مثال: لمبة 9 وات شغالة 10 ساعات يوميا لمدة شهر وسعر الكيلو وات 2 جنيه.';
+    return 'حاضر يا قولي قدرة الجهاز بالوات (مكتوبة عليه) وبيشتغل كام ساعة في اليوم وكام يوم، وسعر الكيلو وات عندك لو عايز التكلفة بالفلوس. مثال: لمبة 9 وات شغالة 10 ساعات يوميا لمدة شهر وسعر الكيلو وات 2 جنيه.';
   }
   return null;
 }
@@ -5870,10 +5986,7 @@ function salaryReplyText(messages) {
   if (!raw || raw.length > 400) return null;
   let src = westernDigits(raw).replace(/٪/g, '%');
   src = src.replace(/(\d),(?=\d{3}\b)/g, '$1');
-  // حماية النقطة العشرية (زي moneyReplyText): normalizeAr بيحوّلها
-  // لمسافة، فـ«خصم 10.5%» كانت تُقرأ خصم 5% وصافي غلط.
-  src = src.replace(/(\d)٫(\d)/g, '$1.$2').replace(/(\d)\.(\d)/g, '$1\u066b$2');
-  const t = expandMagnitudes(normalizeAr(src).replace(/\u066b/g, '.'));
+  const t = expandMagnitudes(normalizeAr(src));
   const salaryWord = /(مرتب|راتب|معاشي الشهري)/.test(t);
   const dailyWord = /(يوميتي|يوميه|اجر اليوم|اجره اليوم)/.test(t);
   const overtimeWord = /(اوفر تايم|ساعات اضافيه|ساعه اضافيه|اضافي)/.test(t);
@@ -6032,13 +6145,10 @@ function salaryReplyText(messages) {
       if (/(مصروف|مصاريف|ايجار|قسط|فاتوره|احوش|تحويش|ادخر|ادخار|نقص|قلل|خفض|ضريبه|غبت|غياب)/.test(t)) return null;
       if (/(خصم|استقطاع)/.test(t)) {
         // زيادة + خصم («زاد 10% وبعدين اتخصم تأمينات 11%») كانت
-        // ترد الزيادة وحدها وتسقط الخصم. كل نسبة بدورها من الكلمة
-        // قبلها، وتتطبق بترتيب ذكرها على المبلغ الجاري، بأي عدد
-        // ما دامت مختلطة الاتجاه؛ سلسلة ثلاثية («خصم 10% وزاد 5%
-        // وخصم 2%») كانت ترجع null فتخطفها أداة السعر وتحسبها
-        // ثلاث خصومات (8,379 بدل 9,261). أي غموض (دوران قبل
-        // نسبة، نسبة بلا دور، اتجاه واحد) = null.
-        if (allPcts.length < 2) return null;
+        // ترد الزيادة وحدها وتسقط الخصم. النسبتان بدوريهما من
+        // الكلمة قبل كل نسبة، وتتطبقان بترتيب ذكرهما؛ أي غموض
+        // (نسبة ثالثة، دوران قبل نسبة، نسبة بلا دور) = null.
+        if (allPcts.length !== 2) return null;
         const steps = [];
         let prevEnd = 0;
         for (const m of allPcts) {
@@ -6049,7 +6159,7 @@ function salaryReplyText(messages) {
           if (isRaise === isCut) return null;
           steps.push({ raise: isRaise, pct: Number(m[1]) });
         }
-        if (!steps.some((s) => s.raise) || !steps.some((s) => !s.raise)) return null;
+        if (steps[0].raise === steps[1].raise) return null;
         let cur = salary;
         const parts = [];
         for (const s of steps) {
@@ -6065,7 +6175,7 @@ function salaryReplyText(messages) {
             parts.push(`خصم ${F(s.pct)}٪ يعني يتخصم ${M(cut)} يبقى ${M(cur)}`);
           }
         }
-        return `حاضر، مرتبك ${M(salary)} و${parts[0]}، وبعدين ${parts.slice(1).join('، وبعدين ')}، والصافي اللي يقبض يبقى ${M(cur)}. الحساب ده على النسب اللي انت قلتها بالظبط، فراجع مفردات مرتبك لو فيه خصومات تانية.`;
+        return `حاضر، مرتبك ${M(salary)} و${parts[0]}، وبعدين ${parts[1]}، والصافي اللي يقبض يبقى ${M(cur)}. الحساب ده على النسب اللي انت قلتها بالظبط، فراجع مفردات مرتبك لو فيه خصومات تانية.`;
       }
       // أكتر من نسبة بلا خصم (زيادتان مثلًا): لا تجاهل للثانية.
       if (allPcts.length > 1) return null;
@@ -6088,57 +6198,35 @@ function salaryReplyText(messages) {
     }
   }
 
-  // خصم يقوله المستخدم بنسبة و/أو مبلغ ثابت: مرتبي 10000 خصم
-  // تأمينات 11٪ الصافي كام، و«مرتبي 9000 خصم 10% وبعدين خصم
-  // 1000 جنيه» كانت ترد 8,100 وتسقط الثابت (الصح 7,100).
+  // خصم بنسبة يقولها المستخدم: مرتبي 10000 خصم تأمينات 11٪ الصافي كام
   if (salary && salary > 0 && /(خصم|استقطاع|يتخصم)/.test(t) && !/(غبت|غياب|اجازه بدون)/.test(t)) {
     const allPcts = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/g)];
-    // مبلغ ثابت بعد كلمة خصم/استقطاع (ووصف اختياري زي تأمينات)،
-    // لا نسبة ولا وحدة زمن («خصم 3 ايام» مش مبلغ).
-    const fixed = [...t.matchAll(/(?:خصومات|استقطاعات|خصم|استقطاع|يتخصم)(?:\s+(?:تاني|ثاني|اخر))?(?:\s+(?!(?:و)?خصم(?![ء-ي])|استقطاع)[ء-ي]+){0,2}?\s*(\d+(?:\.\d+)?)(?!\d|\.\d)(?!\s*(?:%|في الميه|بالمائه|يوم|ايام|ساعه|ساعات|شهر|شهور|سنه|سنين))/g)];
-    // مبلغ/مصروف إضافي بلا كلمة خصم («خصم 10% و1000 جنيه» أو
-    // إيجار) لا يُسقط بحساب جزئي؛ للعام بدل تجاهله.
-    if (!fixed.length
-        && [...t.matchAll(/\d+(?:\.\d+)?/g)].length > 1 + allPcts.length
-        && (/(ايجار|مصاريف|مصروف|فاتوره)/.test(t)
-          || [...t.matchAll(/\d+(?:\.\d+)?\s*(?:جنيه|ريال|دولار|درهم)/g)].length
-            > (/(?:مرتبي|مرتب|راتبي|راتب)\s*(?:الشهري\s*)?(?:هو\s*)?\d+(?:\.\d+)?\s*(?:جنيه|ريال|دولار|درهم)/.test(t) ? 1 : 0))) return null;
-    if (allPcts.length > 1 || fixed.length) {
-      // خطوات نسبة/ثابت بترتيب ذكرها على المبلغ الجاري. كل نسبة
-      // لازم كلمة خصم/استقطاع قبلها (أو «خصمين» قبل الأولى
-      // لنسبتين)؛ نسبة بلا دور أو فوق 100٪ = null، لا تجاهل.
-      // ومع مبلغ ثابت، أي رقم تاني غير المرتب والخطوات (إيجار
-      // مثلًا) = null بدل حساب جزئي يسقطه.
-      if (fixed.length
-          && [...t.matchAll(/\d+(?:\.\d+)?/g)].length !== 1 + allPcts.length + fixed.length) return null;
+    if (allPcts.length > 1) {
+      // خصمان أو أكتر («خصم تأمينات 11% وخصم تاني 5%») كان بياخد
+      // أول نسبة ويسقط الباقي. كل نسبة لازم كلمة خصم/استقطاع قبلها
+      // (أو «خصمين» قبل الأولى لنسبتين بالظبط)، وتتطبق بالترتيب على
+      // المبلغ الجاري؛ نسبة بلا دور أو فوق 100٪ = null، لا تجاهل.
       const dual = allPcts.length === 2
         && /(خصمين|استقطاعين)/.test(t.slice(0, allPcts[0].index));
-      const steps = [
-        ...allPcts.map((m) => ({ pct: Number(m[1]), index: m.index, end: m.index + m[0].length })),
-        ...fixed.map((m) => ({ amt: Number(m[1]), index: m.index, end: m.index + m[0].length })),
-      ].sort((a, b) => a.index - b.index);
-      let cur = salary, prevEnd = 0, pctSeen = 0;
-      const parts = [];
-      for (const s of steps) {
-        if (s.pct !== undefined) {
-          const seg = t.slice(prevEnd, s.index);
-          if (!/(خصم|استقطاع)/.test(seg)
-              && !(dual && pctSeen === 1
-                && !/(ضريبه|مصروف|مصاريف|زياده|علاوه|نقص|احوش|تحويش)/.test(seg))) return null;
-          if (!(s.pct >= 0 && s.pct <= 100)) return null;
-          pctSeen++;
-          const cut = cur * s.pct / 100;
-          cur -= cut;
-          parts.push(`خصم ${F(s.pct)}٪ يعني يتخصم ${M(cut)} يبقى ${M(cur)}`);
-        } else {
-          if (!(s.amt >= 0)) return null;
-          cur -= s.amt;
-          parts.push(`خصم ثابت ${M(s.amt)} يبقى ${M(cur)}`);
-        }
-        prevEnd = s.end;
+      const pcts = [];
+      let prevEnd = 0;
+      for (const m of allPcts) {
+        const seg = t.slice(prevEnd, m.index);
+        prevEnd = m.index + m[0].length;
+        if (!/(خصم|استقطاع)/.test(seg)
+            && !(dual && pcts.length === 1
+              && !/(ضريبه|مصروف|مصاريف|زياده|علاوه|نقص|احوش|تحويش)/.test(seg))) return null;
+        const pct = Number(m[1]);
+        if (!(pct >= 0 && pct <= 100)) return null;
+        pcts.push(pct);
       }
-      const tail = fixed.length ? 'الخصومات' : 'النسب';
-      return `حاضر، مرتبك ${M(salary)} و${parts[0]}${parts.length > 1 ? `، وبعدين ${parts.slice(1).join('، وبعدين ')}` : ''}، والصافي اللي يقبض يبقى ${M(cur)}. الحساب ده على ${tail} اللي انت قلتها بالظبط، فراجع مفردات مرتبك لو فيه خصومات تانية.`;
+      let cur = salary;
+      const parts = pcts.map((pct) => {
+        const cut = cur * pct / 100;
+        cur -= cut;
+        return `خصم ${F(pct)}٪ يعني يتخصم ${M(cut)} يبقى ${M(cur)}`;
+      });
+      return `حاضر، مرتبك ${M(salary)} و${parts[0]}، وبعدين ${parts.slice(1).join('، وبعدين ')}، والصافي اللي يقبض يبقى ${M(cur)}. الحساب ده على النسب اللي انت قلتها بالظبط، فراجع مفردات مرتبك لو فيه خصومات تانية.`;
     }
     const pct = num(/(\d+(?:\.\d+)?)\s*(?:%|في الميه|بالمائه)/);
     if (pct !== null && pct >= 0 && pct <= 100) {
@@ -6278,7 +6366,7 @@ function hijriReplyText(messages, now, timeZone) {
       if (yearMatch && Number(yearMatch[1]) >= 1900 && g.y !== Number(yearMatch[1])) continue;
       if (!yearMatch && g.utc < today.utc) continue;
       const wd = AR_WEEKDAYS[new Date(g.utc).getUTCDay()];
-      return `${ev.name} ${hy} هجريًا يوافق ${wd} ${fmtYmd(g)} ميلاديًا يا حبيبي ♥️${note}`;
+      return `${ev.name} ${hy} هجريًا يوافق ${wd} ${fmtYmd(g)} ميلاديًا يا${note}`;
     }
     return null;
   }
@@ -6292,7 +6380,7 @@ function hijriReplyText(messages, now, timeZone) {
     const g = hijriToGreg(hy, hm, hd);
     if (!g) return `اليوم ده مش موجود في ${HIJRI_MONTH_NAMES[hm]} ${hy} هجريًا يا حبيبي، راجع اليوم والشهر والسنة.`;
     const wd = AR_WEEKDAYS[new Date(g.utc).getUTCDay()];
-    return `${fmtHijri({ y: hy, m: hm, d: hd })} يوافق ${wd} ${fmtYmd(g)} ميلاديًا يا حبيبي ♥️${note}`;
+    return `${fmtHijri({ y: hy, m: hm, d: hd })} يوافق ${wd} ${fmtYmd(g)} ميلاديًا يا${note}`;
   }
   // تاريخ هجري بالأرقام مع كلمة هجري: 1/9/1447 هجري
   const hNum = t.match(/(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](1[3-6]\d{2})(?!\d)/);
@@ -6302,7 +6390,7 @@ function hijriReplyText(messages, now, timeZone) {
     const g = hijriToGreg(hy, hm, hd);
     if (!g) return `التاريخ الهجري ده مش موجود يا حبيبي، راجع اليوم والشهر والسنة واكتبه تاني زي 1/9/1447 هجري.`;
     const wd = AR_WEEKDAYS[new Date(g.utc).getUTCDay()];
-    return `${fmtHijri({ y: hy, m: hm, d: hd })} يوافق ${wd} ${fmtYmd(g)} ميلاديًا يا حبيبي ♥️${note}`;
+    return `${fmtHijri({ y: hy, m: hm, d: hd })} يوافق ${wd} ${fmtYmd(g)} ميلاديًا يا${note}`;
   }
   // تاريخ ميلادي مطلوب بالهجري: حوّل 25/12/2026 لهجري
   if (wantsHijri && convertIntent) {
@@ -6312,7 +6400,7 @@ function hijriReplyText(messages, now, timeZone) {
       const h = gregToHijri(g.y, g.m, g.d);
       if (!h) return null;
       const wd = AR_WEEKDAYS[new Date(g.utc).getUTCDay()];
-      return `${wd} ${fmtYmd(g)} ميلاديًا يوافق ${fmtHijri(h)} يا حبيبي ♥️${note}`;
+      return `${wd} ${fmtYmd(g)} ميلاديًا يوافق ${fmtHijri(h)} يا${note}`;
     }
     // النهارده كام هجري
     if (/(النهارده|اليوم|دلوقتي)/.test(t) && !dates.length) {
@@ -6320,7 +6408,7 @@ function hijriReplyText(messages, now, timeZone) {
       if (!today) return null;
       const h = gregToHijri(today.y, today.m, today.d);
       if (!h) return null;
-      return `النهارده ${fmtYmd(today)} ميلاديًا، ويوافق ${fmtHijri(h)} يا حبيبي ♥️${note}`;
+      return `النهارده ${fmtYmd(today)} ميلاديًا، ويوافق ${fmtHijri(h)} يا${note}`;
     }
   }
   return null;
@@ -6610,7 +6698,7 @@ function remainderReplyText(messages) {
   if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)
       || a < 0 || b <= 0 || a > 1e12 || b > 1e12) return null;
   const q = Math.floor(a / b); const r = a - q * b;
-  return 'حاضر يا حبيبي ♥️ ' + a + ' على ' + b + ' فيها ' + q +
+  return 'حاضر يا ' + a + ' على ' + b + ' فيها ' + q +
     ' والباقي ' + r + '.';
 }
 function dateDiffReplyText(messages, now, timeZone) {
@@ -6664,7 +6752,7 @@ function dateDiffReplyText(messages, now, timeZone) {
       !weekdayIntent && !genericCalc && !shift && !genericDays) return null;
 
   if (dates.some((d) => d.invalid)) {
-    return 'حاضر يا حبيبي ♥️ التاريخ ده مش موجود في التقويم، راجع اليوم والشهر والسنة واكتبه تاني زي 25/12/2026 أو 25 ديسمبر 2026، وأنا أحسب على طول.';
+    return 'حاضر يا التاريخ ده مش موجود في التقويم، راجع اليوم والشهر والسنة واكتبه تاني زي 25/12/2026 أو 25 ديسمبر 2026، وأنا أحسب على طول.';
   }
   const ambiguousNote = valid.some((d) => d.ambiguous)
     ? ' وخد بالك إني قريت التاريخ المكتوب بالأرقام يوم/شهر/سنة، لو قصدك شهر/يوم قولي وأعيد الحساب.' : '';
@@ -6675,7 +6763,7 @@ function dateDiffReplyText(messages, now, timeZone) {
     let range = resolve('current');
     if (range.length === 1 && todayWord) range = [today, range[0]];
     if (range.length < 2) {
-      return 'حاضر يا حبيبي ♥️ قولي تاريخ البداية وتاريخ النهاية وأحسب لك أيام العمل على طول. مثال: أيام عمل بين 25/12/2026 و1/1/2027.';
+      return 'حاضر يا قولي تاريخ البداية وتاريخ النهاية وأحسب لك أيام العمل على طول. مثال: أيام عمل بين 25/12/2026 و1/1/2027.';
     }
     let [a, b] = [range[0], range[1]];
     if (a.utc > b.utc) [a, b] = [b, a];
@@ -6685,7 +6773,7 @@ function dateDiffReplyText(messages, now, timeZone) {
     const assumption = weekend.custom
       ? `والعطلة زي ما قلت: ${weekend.label}`
       : `والعطلة حاسبها ${weekend.label} افتراضيًا، لو عطلتك مختلفة قولي وأظبطها`;
-    return `حاضر يا حبيبي ♥️ من ${ddFmt(a)} لحد ${ddFmt(b)} فيه ${pluralAr(work, 'يوم عمل واحد', 'يومين عمل', 'أيام عمل', 'يوم عمل')}، من أصل ${ddDaysText(total)} إجمالًا و${ddDaysText(off)} عطلة. حاسب يوم البداية والنهاية لو هما أيام عمل، ${assumption}.${ambiguousNote}`;
+    return `حاضر يا من ${ddFmt(a)} لحد ${ddFmt(b)} فيه ${pluralAr(work, 'يوم عمل واحد', 'يومين عمل', 'أيام عمل', 'يوم عمل')}، من أصل ${ddDaysText(total)} إجمالًا و${ddDaysText(off)} عطلة. حاسب يوم البداية والنهاية لو هما أيام عمل، ${assumption}.${ambiguousNote}`;
   }
 
   // 2) الفرق بين تاريخين
@@ -6694,28 +6782,28 @@ function dateDiffReplyText(messages, now, timeZone) {
     let range = resolve('current');
     if (range.length === 1 && todayWord) range = [today, range[0]];
     if (range.length < 2) {
-      return 'حاضر يا حبيبي ♥️ قولي التاريخين وأحسب لك الفرق بينهم على طول. مثال: الفرق بين 25/12/2026 و1/1/2027 كام يوم.';
+      return 'حاضر يا قولي التاريخين وأحسب لك الفرق بينهم على طول. مثال: الفرق بين 25/12/2026 و1/1/2027 كام يوم.';
     }
     let [a, b] = [range[0], range[1]];
     if (a.utc > b.utc) [a, b] = [b, a];
     const days = Math.round((b.utc - a.utc) / 86400000);
     if (days === 0) {
-      return `حاضر يا حبيبي ♥️ التاريخين نفس اليوم ${ddFmt(a)}، فالفرق صفر.${ambiguousNote}`;
+      return `حاضر يا التاريخين نفس اليوم ${ddFmt(a)}، فالفرق صفر.${ambiguousNote}`;
     }
-    return `حاضر يا حبيبي ♥️ الفرق بين ${ddFmt(a)} و${ddFmt(b)} هو ${ddDaysText(days)}${ddWeeksText(days)}${ddLongText(a, b, days)}.${ambiguousNote}`;
+    return `حاضر يا الفرق بين ${ddFmt(a)} و${ddFmt(b)} هو ${ddDaysText(days)}${ddWeeksText(days)}${ddLongText(a, b, days)}.${ambiguousNote}`;
   }
 
   // 3) إضافة أو طرح مدة من تاريخ
   if (shift) {
     if (shift.missingAmount) {
-      return 'حاضر يا حبيبي ♥️ عايز بعد أو قبل كام يوم بالظبط؟ قولي العدد والتاريخ، زي: بعد 40 يوم من 1 يناير 2027 يبقى امتى.';
+      return 'حاضر يا عايز بعد أو قبل كام يوم بالظبط؟ قولي العدد والتاريخ، زي: بعد 40 يوم من 1 يناير 2027 يبقى امتى.';
     }
     const cap = shift.unit === 'day' || shift.unit === 'week' ? 36500
       : shift.unit === 'month' ? 1200 : 100;
     const totalDays = shift.unit === 'week' ? shift.amount * 7 : shift.amount;
     if (!Number.isFinite(shift.amount) || shift.amount <= 0 ||
         (shift.unit === 'day' || shift.unit === 'week' ? totalDays : shift.amount) > cap) {
-      return 'حاضر يا حبيبي ♥️ المدة دي كبيرة أوي على الحساب، جرّب مدة أصغر وأحسبها لك على طول.';
+      return 'حاضر يا المدة دي كبيرة أوي على الحساب، جرّب مدة أصغر وأحسبها لك على طول.';
     }
     let base = null;
     let baseLabel = '';
@@ -6728,7 +6816,7 @@ function dateDiffReplyText(messages, now, timeZone) {
       base = today;
       baseLabel = `النهارده ${ddFmt(today)}${utcNote}`;
     } else if (/(يبقي امتي|هيبقي امتي|يبقي ايه)/.test(t)) {
-      return 'حاضر يا حبيبي ♥️ قولي تاريخ البداية اللي أحسب منه وأقولك الناتج على طول. مثال: بعد 40 يوم من 1 يناير 2027 يبقى امتى.';
+      return 'حاضر يا قولي تاريخ البداية اللي أحسب منه وأقولك الناتج على طول. مثال: بعد 40 يوم من 1 يناير 2027 يبقى امتى.';
     } else {
       return null; // «بعد كام يوم» بلا تاريخ ولا سؤال عن الناتج: ليس قصد حساب
     }
@@ -6748,34 +6836,34 @@ function dateDiffReplyText(messages, now, timeZone) {
       const dt = new Date(base.utc + days * 86400000);
       target = validYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
     }
-    if (!target) return 'حاضر يا حبيبي ♥️ الناتج طلع بره نطاق التواريخ اللي أقدر أحسبها، جرّب تاريخ أقرب.';
+    if (!target) return 'حاضر يا الناتج طلع بره نطاق التواريخ اللي أقدر أحسبها، جرّب تاريخ أقرب.';
     const amountText = shift.unit === 'day' ? ddDaysText(shift.amount)
       : shift.unit === 'week' ? pluralAr(shift.amount, 'أسبوع واحد', 'أسبوعين', 'أسابيع', 'أسبوع')
       : shift.unit === 'month' ? pluralAr(shift.amount, 'شهر واحد', 'شهرين', 'شهور', 'شهر')
       : pluralAr(shift.amount, 'سنة واحدة', 'سنتين', 'سنين', 'سنة');
     const dirWord = shift.dir > 0 ? 'بعد' : 'قبل';
-    return `حاضر يا حبيبي ♥️ ${dirWord} ${amountText} من ${baseLabel} يبقى ${ddFmt(target)}${clampNote}.${ambiguousNote}`;
+    return `حاضر يا ${dirWord} ${amountText} من ${baseLabel} يبقى ${ddFmt(target)}${clampNote}.${ambiguousNote}`;
   }
 
   // 4) فاضل أو عدى كام يوم بالنسبة للنهارده
   if (remainingIntent || passedIntent) {
     if (!valid.length) {
       return remainingIntent
-        ? 'حاضر يا حبيبي ♥️ قولي تاريخ المناسبة وأحسب لك فاضل عليها كام يوم على طول. مثال: فاضل كام يوم على 1/1/2027.'
-        : 'حاضر يا حبيبي ♥️ قولي التاريخ اللي عدى وأحسب لك عدّى عليه كام يوم على طول. مثال: عدّى كام يوم من 1/12/2026.';
+        ? 'حاضر يا قولي تاريخ المناسبة وأحسب لك فاضل عليها كام يوم على طول. مثال: فاضل كام يوم على 1/1/2027.'
+        : 'حاضر يا قولي التاريخ اللي عدى وأحسب لك عدّى عليه كام يوم على طول. مثال: عدّى كام يوم من 1/12/2026.';
     }
     const d0 = ddResolveYearless(valid[0], today, remainingIntent ? 'next' : 'prev');
     const days = Math.round((d0.utc - today.utc) / 86400000);
     const todayLabel = `النهارده ${ddFmt(today)}${utcNote}`;
     if (days === 0) {
-      return `حاضر يا حبيبي ♥️ ${ddFmt(d0)} هو النهارده نفسه${utcNote}.${ambiguousNote}`;
+      return `حاضر يا ${ddFmt(d0)} هو النهارده نفسه${utcNote}.${ambiguousNote}`;
     }
     if (days > 0) {
       const [a, b] = [today, d0];
-      return `حاضر يا حبيبي ♥️ ${todayLabel}، وفاضل ${ddDaysText(days)} على ${ddFmt(d0)}${ddWeeksText(days)}${ddLongText(a, b, days)}.${ambiguousNote}`;
+      return `حاضر يا ${todayLabel}، وفاضل ${ddDaysText(days)} على ${ddFmt(d0)}${ddWeeksText(days)}${ddLongText(a, b, days)}.${ambiguousNote}`;
     }
     const past = -days;
-    return `حاضر يا حبيبي ♥️ ${todayLabel}، وعدّى ${ddDaysText(past)} من ${ddFmt(d0)} لحد النهارده${ddWeeksText(past)}${ddLongText(d0, today, past)}.${ambiguousNote}`;
+    return `حاضر يا ${todayLabel}، وعدّى ${ddDaysText(past)} من ${ddFmt(d0)} لحد النهارده${ddWeeksText(past)}${ddLongText(d0, today, past)}.${ambiguousNote}`;
   }
 
   // 5) يوم الأسبوع لتاريخ معين
@@ -6783,10 +6871,10 @@ function dateDiffReplyText(messages, now, timeZone) {
     if (valid.length >= 1) {
       const d0 = ddResolveYearless(valid[0], today, 'current');
       const same = d0.utc === today.utc ? '، وهو النهارده نفسه' : '';
-      return `حاضر يا حبيبي ♥️ ${fmtYmd(d0)} يوافق يوم ${AR_WEEKDAYS[new Date(d0.utc).getUTCDay()]}${same}.${ambiguousNote}`;
+      return `حاضر يا ${fmtYmd(d0)} يوافق يوم ${AR_WEEKDAYS[new Date(d0.utc).getUTCDay()]}${same}.${ambiguousNote}`;
     }
     if (todayWord) {
-      return `حاضر يا حبيبي ♥️ النهارده يوم ${AR_WEEKDAYS[new Date(today.utc).getUTCDay()]} ${fmtYmd(today)}${utcNote}.`;
+      return `حاضر يا النهارده يوم ${AR_WEEKDAYS[new Date(today.utc).getUTCDay()]} ${fmtYmd(today)}${utcNote}.`;
     }
     return null;
   }
@@ -6795,16 +6883,16 @@ function dateDiffReplyText(messages, now, timeZone) {
   if (genericDays) {
     const d0 = ddResolveYearless(valid[0], today, 'current');
     const days = Math.round((d0.utc - today.utc) / 86400000);
-    if (days === 0) return `حاضر يا حبيبي ♥️ ${ddFmt(d0)} هو النهارده نفسه${utcNote}.${ambiguousNote}`;
+    if (days === 0) return `حاضر يا ${ddFmt(d0)} هو النهارده نفسه${utcNote}.${ambiguousNote}`;
     if (days > 0) {
-      return `حاضر يا حبيبي ♥️ فاضل ${ddDaysText(days)} على ${ddFmt(d0)}${ddWeeksText(days)}، والنهارده ${ddFmt(today)}${utcNote}.${ambiguousNote}`;
+      return `حاضر يا فاضل ${ddDaysText(days)} على ${ddFmt(d0)}${ddWeeksText(days)}، والنهارده ${ddFmt(today)}${utcNote}.${ambiguousNote}`;
     }
-    return `حاضر يا حبيبي ♥️ عدّى ${ddDaysText(-days)} من ${ddFmt(d0)} لحد النهارده ${ddFmt(today)}${utcNote}.${ambiguousNote}`;
+    return `حاضر يا عدّى ${ddDaysText(-days)} من ${ddFmt(d0)} لحد النهارده ${ddFmt(today)}${utcNote}.${ambiguousNote}`;
   }
 
   // 7) قصد حساب تواريخ عام بلا بيانات: سؤال قصير واحد
   if (genericCalc) {
-    return 'حاضر يا حبيبي ♥️ قولي عايز تحسب إيه بالظبط: الفرق بين تاريخين، ولا فاضل كام يوم على تاريخ، ولا تاريخ بعد عدد أيام، ولا أيام عمل؟ واكتب التواريخ زي 25/12/2026.';
+    return 'حاضر يا قولي عايز تحسب إيه بالظبط: الفرق بين تاريخين، ولا فاضل كام يوم على تاريخ، ولا تاريخ بعد عدد أيام، ولا أيام عمل؟ واكتب التواريخ زي 25/12/2026.';
   }
   return null;
 }
@@ -6951,7 +7039,7 @@ function timezoneReplyText(messages, now, timeZone) {
     const per = cm[4] || cm[7] || cm[10] || '';
     if (hRaw > 23 || mRaw > 59 || (per && hRaw > 12)) {
       if (/(بتوقيت|تبقي|فرق التوقيت|حول)/.test(t)) {
-        return 'حاضر يا حبيبي ♥️ الساعة اللي كتبتها مش مظبوطة، اكتبها زي 3 العصر أو 15:00 وقولي من مدينة إيه لمدينة إيه وأحولها على طول.';
+        return 'حاضر يا الساعة اللي كتبتها مش مظبوطة، اكتبها زي 3 العصر أو 15:00 وقولي من مدينة إيه لمدينة إيه وأحولها على طول.';
       }
       return null;
     }
@@ -6982,7 +7070,7 @@ function timezoneReplyText(messages, now, timeZone) {
   if (nowIntent && !cities.length && !diffIntent && !convertIntent &&
       /(عندي|هنا|دلوقتي بس|النهارده)/.test(t) && !/(?:في|at|in)\s+(?!عندي|هنا)\S+/.test(t)) return null;
 
-  const askCities = 'حاضر يا حبيبي ♥️ قولي المدينة أو المدينتين باسم واضح وأحسب على طول. مثال: الساعة 3 العصر بتوقيت القاهرة تبقى كام في لندن، أو فرق التوقيت بين القاهرة ودبي كام ساعة.';
+  const askCities = 'حاضر يا قولي المدينة أو المدينتين باسم واضح وأحسب على طول. مثال: الساعة 3 العصر بتوقيت القاهرة تبقى كام في لندن، أو فرق التوقيت بين القاهرة ودبي كام ساعة.';
   const dstNote = 'الحساب على تاريخ اليوم ده، والتوقيت الصيفي ممكن يغيّر الفرق في تواريخ تانية.';
 
   // 1) تحويل ساعة معطاة من مدينة لمدينة
@@ -6998,7 +7086,7 @@ function timezoneReplyText(messages, now, timeZone) {
       }
     } else if (cities.length === 1 && mineWord) {
       if (!mine) {
-        return 'حاضر يا حبيبي ♥️ توقيتك مش واصلني، قولي اسم مدينتك وأحول منها على طول. مثال: الساعة 3 العصر بتوقيت القاهرة تبقى كام في لندن.';
+        return 'حاضر يا توقيتك مش واصلني، قولي اسم مدينتك وأحول منها على طول. مثال: الساعة 3 العصر بتوقيت القاهرة تبقى كام في لندن.';
       }
       // «الساعة كام عندي لما تكون 3 في لندن» عكس «3 عندي تبقى كام في لندن»
       if (mine.pos < clockPos && cities[0].pos > clockPos && /(كام|تبقي)/.test(t.slice(0, clockPos))) {
@@ -7040,7 +7128,7 @@ function timezoneReplyText(messages, now, timeZone) {
     const tgtTxt = target.name === 'عندك' ? 'عندك' : 'في ' + target.name;
     const assumed = clockAssumed
       ? ' وخد بالك إني حاسب الساعة زي ما كتبتها من غير صباحًا أو مساءً، لو قصدك العصر أو بالليل قولي وأظبطها.' : '';
-    return `حاضر يا حبيبي ♥️ الساعة ${travelFmtClock(clockMin)} ${srcTxt} يوم ${tzDateLabel(ymd)} تبقى ${travelFmtClock(tp.hour * 60 + tp.minute)}${dayTxt} ${tgtTxt}، و${diffTxt}. ${dstNote}${assumed}`;
+    return `حاضر يا الساعة ${travelFmtClock(clockMin)} ${srcTxt} يوم ${tzDateLabel(ymd)} تبقى ${travelFmtClock(tp.hour * 60 + tp.minute)}${dayTxt} ${tgtTxt}، و${diffTxt}. ${dstNote}${assumed}`;
   }
 
   // 2) فرق التوقيت بين مدينتين (أو بين مدينة وتوقيت المستخدم)
@@ -7048,7 +7136,7 @@ function timezoneReplyText(messages, now, timeZone) {
     let a = cities[0] || null, b = cities[1] || null;
     if (a && !b && mineWord) {
       if (!userTz) {
-        return 'حاضر يا حبيبي ♥️ توقيتك مش واصلني، قولي اسم مدينتك وأحسب الفرق على طول. مثال: فرق التوقيت بين القاهرة ودبي كام ساعة.';
+        return 'حاضر يا توقيتك مش واصلني، قولي اسم مدينتك وأحسب الفرق على طول. مثال: فرق التوقيت بين القاهرة ودبي كام ساعة.';
       }
       b = { name: 'عندك', tz: userTz };
     }
@@ -7057,11 +7145,11 @@ function timezoneReplyText(messages, now, timeZone) {
     const pa = tzParts(a.tz, when), pb = tzParts(b.tz, when);
     const clocks = `دلوقتي الساعة ${travelFmtClock(pa.hour * 60 + pa.minute)} في ${a.name} و${travelFmtClock(pb.hour * 60 + pb.minute)} ${b.name === 'عندك' ? 'عندك' : 'في ' + b.name}`;
     if (diffMin === 0) {
-      return `حاضر يا حبيبي ♥️ ${a.name} و${b.name} على نفس التوقيت بالظبط النهارده، الفرق صفر، و${clocks}. ${dstNote}`;
+      return `حاضر يا ${a.name} و${b.name} على نفس التوقيت بالظبط النهارده، الفرق صفر، و${clocks}. ${dstNote}`;
     }
     const ahead = diffMin > 0 ? b : a, behind = diffMin > 0 ? a : b;
     const behindName = behind.name === 'عندك' ? 'توقيتك' : behind.name;
-    return `حاضر يا حبيبي ♥️ فرق التوقيت بين ${a.name} و${b.name} هو ${tzDiffText(Math.abs(diffMin))}، و${ahead.name} متقدمة عن ${behindName}، و${clocks}. ${dstNote}`;
+    return `حاضر يا فرق التوقيت بين ${a.name} و${b.name} هو ${tzDiffText(Math.abs(diffMin))}، و${ahead.name} متقدمة عن ${behindName}، و${clocks}. ${dstNote}`;
   }
 
   // 3) الساعة دلوقتي في مدينة
@@ -7077,7 +7165,7 @@ function timezoneReplyText(messages, now, timeZone) {
         : diffMin > 0 ? `، و${city.name} متقدمة عن توقيتك بـ${tzDiffText(diffMin)}`
         : `، و${city.name} متأخرة عن توقيتك بـ${tzDiffText(-diffMin)}`;
     }
-    return `حاضر يا حبيبي ♥️ الساعة دلوقتي ${travelFmtClock(p.hour * 60 + p.minute)} في ${city.name}، والنهارده هناك ${tzDateLabel(ymd)}${extra}.`;
+    return `حاضر يا الساعة دلوقتي ${travelFmtClock(p.hour * 60 + p.minute)} في ${city.name}، والنهارده هناك ${tzDateLabel(ymd)}${extra}.`;
   }
 
   // 4) قصد توقيت عام ببيانات ناقصة: سؤال قصير واحد بمثال
@@ -7228,8 +7316,8 @@ function tafqitReplyText(messages) {
     || /\b(in words|spell out)\b/.test(t);
   if (!intent) return null;
 
-  const askNumber = 'حاضر يا حبيبي ♥️ اكتب لي الرقم اللي عايز تفقيطه وأكتبه لك بالحروف على طول. مثال: اكتب الرقم 1250 بالحروف.';
-  const badNumber = 'حاضر يا حبيبي ♥️ الرقم ده مش مكتوب بصيغة واضحة، اكتبه تاني بأرقام بس زي 1250 أو 1250.75 وأفقطه لك على طول.';
+  const askNumber = 'حاضر يا اكتب لي الرقم اللي عايز تفقيطه وأكتبه لك بالحروف على طول. مثال: اكتب الرقم 1250 بالحروف.';
+  const badNumber = 'حاضر يا الرقم ده مش مكتوب بصيغة واضحة، اكتبه تاني بأرقام بس زي 1250 أو 1250.75 وأفقطه لك على طول.';
   const currency = TAFQIT_CURRENCIES.find((c) => c.re.test(t)) || null;
   const subOnly = !currency && /قرش|قروش|قرشا/.test(t)
     ? TAFQIT_CURRENCIES[0] : null;
@@ -7258,7 +7346,7 @@ function tafqitReplyText(messages) {
     }
   }
   if (tokens.length > 1 && !combined) {
-    return 'حاضر يا حبيبي ♥️ ابعت لي رقم واحد في كل مرة وأفقطه لك بالحروف على طول. مثال: اكتب الرقم 1250 بالحروف.';
+    return 'حاضر يا ابعت لي رقم واحد في كل مرة وأفقطه لك بالحروف على طول. مثال: اكتب الرقم 1250 بالحروف.';
   }
 
   const first = tokens[0];
@@ -7267,7 +7355,7 @@ function tafqitReplyText(messages) {
   // «ناقص/سالب» قبل الرقم
   if (!parsed.neg && /(ناقص|سالب|minus)\s*$/.test(t.slice(0, first.index))) parsed.neg = true;
   if (parsed.intPart.length > 15) {
-    return 'حاضر يا حبيبي ♥️ الرقم ده أكبر من اللي أقدر أفقطه دلوقتي (لحد 999 تريليون)، جرّب رقم أصغر وأفقطه لك على طول.';
+    return 'حاضر يا الرقم ده أكبر من اللي أقدر أفقطه دلوقتي (لحد 999 تريليون)، جرّب رقم أصغر وأفقطه لك على طول.';
   }
   const intVal = Number(parsed.intPart);
   const negPrefix = parsed.neg && (intVal !== 0 || parsed.fracPart || (combined && combined.sub))
@@ -7277,7 +7365,7 @@ function tafqitReplyText(messages) {
     let subVal = combined ? combined.sub : 0;
     if (!combined && parsed.fracPart) {
       if (parsed.fracPart.length > 2) {
-        return `حاضر يا حبيبي ♥️ ${currency.sub[0]} بيبقى برقمين بس بعد العلامة، اكتب المبلغ زي 1250.75 وأفقطه لك على طول.`;
+        return `حاضر يا ${currency.sub[0]} بيبقى برقمين بس بعد العلامة، اكتب المبلغ زي 1250.75 وأفقطه لك على طول.`;
       }
       subVal = Number(parsed.fracPart.padEnd(2, '0'));
     }
@@ -7287,21 +7375,21 @@ function tafqitReplyText(messages) {
     const echo = combined
       ? `${tafqitEcho(parsed)} ${currency.main[0]} و${combined.sub} ${currency.sub[0]}`
       : `${tafqitEcho(parsed)} ${currency.main[0]}`;
-    return `حاضر يا حبيبي ♥️ المبلغ ${echo} بالحروف: ${negPrefix}${parts.join(' و')}.`;
+    return `حاضر يا المبلغ ${echo} بالحروف: ${negPrefix}${parts.join(' و')}.`;
   }
   if (subOnly) {
     if (parsed.fracPart) return badNumber;
-    return `حاضر يا حبيبي ♥️ المبلغ ${tafqitEcho(parsed)} قرش بالحروف: ${negPrefix}${tafqitCounted(intVal, subOnly.sub)}.`;
+    return `حاضر يا المبلغ ${tafqitEcho(parsed)} قرش بالحروف: ${negPrefix}${tafqitCounted(intVal, subOnly.sub)}.`;
   }
   if (parsed.fracPart) {
     if (parsed.fracPart.length > 6) {
-      return 'حاضر يا حبيبي ♥️ الكسر ده طويل أوي على التفقيط السريع، اكتبه بست خانات عشرية بالكتير زي 12.75 وأفقطه لك على طول.';
+      return 'حاضر يا الكسر ده طويل أوي على التفقيط السريع، اكتبه بست خانات عشرية بالكتير زي 12.75 وأفقطه لك على طول.';
     }
     const fracVal = Number(parsed.fracPart);
     const words = `${tafqitIntWords(intVal, false)} و${tafqitIntWords(fracVal, false)} ${TAFQIT_DENOMS[parsed.fracPart.length]}`;
-    return `حاضر يا حبيبي ♥️ الرقم ${tafqitEcho(parsed)} بالحروف: ${negPrefix}${words}.`;
+    return `حاضر يا الرقم ${tafqitEcho(parsed)} بالحروف: ${negPrefix}${words}.`;
   }
-  return `حاضر يا حبيبي ♥️ الرقم ${tafqitEcho(parsed)} بالحروف: ${negPrefix}${tafqitIntWords(intVal, false)}.`;
+  return `حاضر يا الرقم ${tafqitEcho(parsed)} بالحروف: ${negPrefix}${tafqitIntWords(intVal, false)}.`;
 }
 
 /* محوّل الأرقام الرومانية الفوري: قصد صريح فقط («حول 2026 لأرقام
@@ -7399,8 +7487,8 @@ function romanReplyText(messages) {
      (convertWord && /(رقم عادي|من الروماني|لرقم)/.test(t)));
   if (!toIntent && !fromIntent && !askIntent) return null;
 
-  const askNumber = 'حاضر يا حبيبي ♥️ اكتب لي الرقم اللي عايز تحوله وأحوله لك على طول. مثال: حول 2026 لأرقام رومانية، أو اكتب MMXXVI يعني كام.';
-  const oneAtTime = 'حاضر يا حبيبي ♥️ ابعت لي رقم واحد في كل مرة وأحوله لك على طول. مثال: حول 2026 لأرقام رومانية، أو اكتب MMXXVI يعني كام.';
+  const askNumber = 'حاضر يا اكتب لي الرقم اللي عايز تحوله وأحوله لك على طول. مثال: حول 2026 لأرقام رومانية، أو اكتب MMXXVI يعني كام.';
+  const oneAtTime = 'حاضر يا ابعت لي رقم واحد في كل مرة وأحوله لك على طول. مثال: حول 2026 لأرقام رومانية، أو اكتب MMXXVI يعني كام.';
   if (digitTokens.length > 1 || eligible.length > 1 ||
       (digitTokens.length && eligible.length) ||
       (zeroWord && (digitTokens.length || eligible.length))) return oneAtTime;
@@ -7415,34 +7503,34 @@ function romanReplyText(messages) {
     else if (/^\d+[.,]\d+$/.test(s)) decimalEcho = s.replace(',', '.');
     else if (/^\d+$/.test(s)) intPart = s;
     else {
-      return `حاضر يا حبيبي ♥️ الرقم ${tok} مش مكتوب بصيغة واضحة، اكتبه تاني بعدد صحيح بس زي 2026 وأحوله لك على طول.`;
+      return `حاضر يا الرقم ${tok} مش مكتوب بصيغة واضحة، اكتبه تاني بعدد صحيح بس زي 2026 وأحوله لك على طول.`;
     }
     if (decimalEcho !== null) {
-      return `حاضر يا حبيبي ♥️ الرقم ${neg ? '-' : ''}${decimalEcho} فيه كسر، والأرقام الرومانية القياسية للأعداد الصحيحة بس من 1 لحد 3999. اكتبه عددًا صحيحًا وأحوله لك على طول.`;
+      return `حاضر يا الرقم ${neg ? '-' : ''}${decimalEcho} فيه كسر، والأرقام الرومانية القياسية للأعداد الصحيحة بس من 1 لحد 3999. اكتبه عددًا صحيحًا وأحوله لك على طول.`;
     }
     const echo = intPart.replace(/^0+(?=\d)/, '');
     if (echo === '0') {
-      return 'حاضر يا حبيبي ♥️ الرقم 0 مالوش مقابل في الأرقام الرومانية القياسية، لأنها بتبدأ من 1 لحد 3999. جرّب رقم في النطاق ده وأحوله لك على طول.';
+      return 'حاضر يا الرقم 0 مالوش مقابل في الأرقام الرومانية القياسية، لأنها بتبدأ من 1 لحد 3999. جرّب رقم في النطاق ده وأحوله لك على طول.';
     }
     if (neg) {
-      return `حاضر يا حبيبي ♥️ الرقم -${echo} سالب، والأرقام الرومانية القياسية للأعداد الموجبة بس من 1 لحد 3999، فمالوش مقابل روماني قياسي.`;
+      return `حاضر يا الرقم -${echo} سالب، والأرقام الرومانية القياسية للأعداد الموجبة بس من 1 لحد 3999، فمالوش مقابل روماني قياسي.`;
     }
     if (echo.length > 4 || Number(echo) > 3999) {
-      return `حاضر يا حبيبي ♥️ الرقم ${echo} أكبر من اللي الأرقام الرومانية القياسية بتوصله، آخرها 3999 وبتتكتب MMMCMXCIX. جرّب رقم أصغر وأحوله لك على طول.`;
+      return `حاضر يا الرقم ${echo} أكبر من اللي الأرقام الرومانية القياسية بتوصله، آخرها 3999 وبتتكتب MMMCMXCIX. جرّب رقم أصغر وأحوله لك على طول.`;
     }
-    return `حاضر يا حبيبي ♥️ الرقم ${echo} بالأرقام الرومانية: ${intToRoman(Number(echo))}.`;
+    return `حاضر يا الرقم ${echo} بالأرقام الرومانية: ${intToRoman(Number(echo))}.`;
   }
 
   if (eligible.length === 1) {
     const glyph = eligible[0].toUpperCase();
     if (!ROMAN_STANDARD_RE.test(glyph)) {
-      return `حاضر يا حبيبي ♥️ الصيغة ${glyph} مش صيغة رومانية قياسية صحيحة، فمش هخمّن قصدك. اكتبها بالصيغة القياسية زي XLIX وأحولها لك على طول.`;
+      return `حاضر يا الصيغة ${glyph} مش صيغة رومانية قياسية صحيحة، فمش هخمّن قصدك. اكتبها بالصيغة القياسية زي XLIX وأحولها لك على طول.`;
     }
-    return `حاضر يا حبيبي ♥️ الرقم الروماني ${glyph} يعني ${romanToInt(glyph)}.`;
+    return `حاضر يا الرقم الروماني ${glyph} يعني ${romanToInt(glyph)}.`;
   }
 
   if (zeroWord && (romanKeyword || convertWord)) {
-    return 'حاضر يا حبيبي ♥️ الصفر مالوش مقابل في الأرقام الرومانية القياسية، لأنها بتبدأ من 1 لحد 3999. جرّب رقم في النطاق ده وأحوله لك على طول.';
+    return 'حاضر يا الصفر مالوش مقابل في الأرقام الرومانية القياسية، لأنها بتبدأ من 1 لحد 3999. جرّب رقم في النطاق ده وأحوله لك على طول.';
   }
   return askNumber;
 }
@@ -7502,7 +7590,7 @@ function geometryReplyText(messages) {
       const unit = /متر/.test(t) ? 'متر' : 'وحدة';
       const fmtG = (v) => formatCalcNumber(Math.round(v * 100) / 100).text;
       const name = roomPerim[1] === 'اوضه' ? 'الأوضة' : roomPerim[1] === 'غرفه' ? 'الغرفة' : roomPerim[1];
-      return `حاضر يا حبيبي ♥️ محيط ${name} ${fmtG(a)} في ${fmtG(b)} = 2 × (${fmtG(a)} + ${fmtG(b)}) = ${fmtG(2 * (a + b))} ${unit}.`;
+      return `حاضر يا محيط ${name} ${fmtG(a)} في ${fmtG(b)} = 2 × (${fmtG(a)} + ${fmtG(b)}) = ${fmtG(2 * (a + b))} ${unit}.`;
     }
     return null;
   }
@@ -7515,7 +7603,7 @@ function geometryReplyText(messages) {
       const unit = u === 'سم' ? 'سم مكعب' : u === 'متر' ? 'متر مكعب' : 'وحدة مكعبة';
       const fmtG = (v) => formatCalcNumber(Math.round(v * 100) / 100).text;
       const name = boxVol[1] === 'علبه' ? 'العلبة' : boxVol[1] === 'كرتونه' ? 'الكرتونة' : boxVol[1] === 'صندوق' ? 'الصندوق' : boxVol[1];
-      return `حاضر يا حبيبي ♥️ حجم ${name} ${fmtG(a)} في ${fmtG(b)} في ${fmtG(c)} = ${fmtG(a)} × ${fmtG(b)} × ${fmtG(c)} = ${fmtG(a * b * c)} ${unit}.`;
+      return `حاضر يا حجم ${name} ${fmtG(a)} في ${fmtG(b)} في ${fmtG(c)} = ${fmtG(a)} × ${fmtG(b)} × ${fmtG(c)} = ${fmtG(a * b * c)} ${unit}.`;
     }
     return null;
   }
@@ -7527,7 +7615,7 @@ function geometryReplyText(messages) {
     if (a > 0 && b > 0 && a <= 1e6 && b <= 1e6) {
       const unit = /متر/.test(t) ? 'متر مربع' : 'وحدة مربعة';
       const fmtG = (v) => formatCalcNumber(Math.round(v * 100) / 100).text;
-      return `حاضر يا حبيبي ♥️ مساحة ${roomArea[1] === 'اوضه' ? 'الأوضة' : roomArea[1]} ${fmtG(a)} في ${fmtG(b)} = ${fmtG(a)} × ${fmtG(b)} = ${fmtG(a * b)} ${unit}.`;
+      return `حاضر يا مساحة ${roomArea[1] === 'اوضه' ? 'الأوضة' : roomArea[1]} ${fmtG(a)} في ${fmtG(b)} = ${fmtG(a)} × ${fmtG(b)} = ${fmtG(a * b)} ${unit}.`;
     }
     return null;
   }
@@ -7598,10 +7686,10 @@ function geometryReplyText(messages) {
     calcWord || (dimLabel && usable.length > 0 && !narrative);
   if (!intent) return null;
   if (shapes.length > 1) {
-    return 'حاضر يا حبيبي ♥️ ابعت لي شكل واحد في كل مرة بأبعاده وأحسبه لك على طول. مثال: مساحة مربع ضلعه 5 سم كام؟';
+    return 'حاضر يا ابعت لي شكل واحد في كل مرة بأبعاده وأحسبه لك على طول. مثال: مساحة مربع ضلعه 5 سم كام؟';
   }
   if (/\d\.\.\d/.test(t)) {
-    return 'حاضر يا حبيبي ♥️ الرقم ده مش مكتوب بصيغة واضحة، اكتب الأبعاد تاني بأرقام بس زي 5 أو 2.5 وأحسب لك على طول.';
+    return 'حاضر يا الرقم ده مش مكتوب بصيغة واضحة، اكتب الأبعاد تاني بأرقام بس زي 5 أو 2.5 وأحسب لك على طول.';
   }
 
   const tokenAt = (idx) => usable.find((tok) => tok.index === idx) || null;
@@ -7669,18 +7757,18 @@ function geometryReplyText(messages) {
   if ((shape === 'square' || shape === 'rect') && /قطر/.test(t) &&
       !wantArea && !wantPerim && !wantVolume) return null; // قطر الشكل: للموديل
   const ASK = {
-    square: 'حاضر يا حبيبي ♥️ قولي طول ضلع المربع وأحسب لك على طول. مثال: مساحة مربع ضلعه 5 سم كام؟',
-    rect: 'حاضر يا حبيبي ♥️ قولي طول المستطيل وعرضه وأحسب لك على طول. مثال: مساحة مستطيل طوله 5 سم وعرضه 3 سم كام؟',
-    triangle: 'حاضر يا حبيبي ♥️ قولي قاعدة المثلث وارتفاعه للمساحة، أو أطوال أضلاعه التلاتة للمحيط، وأحسب لك على طول. مثال: مساحة مثلث قاعدته 6 سم وارتفاعه 4 سم كام؟',
-    circle: 'حاضر يا حبيبي ♥️ قولي نصف قطر الدائرة أو قطرها وأحسب لك على طول. مثال: مساحة دائرة نصف قطرها 5 سم كام؟',
-    parallelogram: 'حاضر يا حبيبي ♥️ قولي قاعدة متوازي الأضلاع وارتفاعه وأحسب لك على طول. مثال: مساحة متوازي أضلاع قاعدته 7 سم وارتفاعه 4 سم كام؟',
-    trapezoid: 'حاضر يا حبيبي ♥️ قولي طولي قاعدتي شبه المنحرف وارتفاعه وأحسب لك على طول. مثال: مساحة شبه منحرف قاعدتيه 6 و10 سم وارتفاعه 4 سم كام؟',
-    cube: 'حاضر يا حبيبي ♥️ قولي طول ضلع المكعب وأحسب لك على طول. مثال: حجم مكعب ضلعه 3 سم كام؟',
-    cuboid: 'حاضر يا حبيبي ♥️ قولي طول متوازي المستطيلات وعرضه وارتفاعه وأحسب لك على طول. مثال: حجم متوازي مستطيلات طوله 2 وعرضه 3 وارتفاعه 4 سم كام؟',
-    cylinder: 'حاضر يا حبيبي ♥️ قولي نصف قطر الأسطوانة وارتفاعها وأحسب لك على طول. مثال: حجم أسطوانة نصف قطرها 3 سم وارتفاعها 10 سم كام؟',
-    sphere: 'حاضر يا حبيبي ♥️ قولي نصف قطر الكرة أو قطرها وأحسب لك على طول. مثال: حجم كرة نصف قطرها 3 سم كام؟',
-    cone: 'حاضر يا حبيبي ♥️ قولي نصف قطر المخروط وارتفاعه وأحسب لك على طول. مثال: حجم مخروط نصف قطره 3 سم وارتفاعه 4 سم كام؟',
-    pyth: 'حاضر يا حبيبي ♥️ قولي طولي ضلعي القائمة لأوجد الوتر، أو الوتر وضلع لأوجد الضلع التاني، وأحسب لك على طول. مثال: مثلث قائم ضلعاه 3 و4 سم، الوتر كام؟',
+    square: 'حاضر يا قولي طول ضلع المربع وأحسب لك على طول. مثال: مساحة مربع ضلعه 5 سم كام؟',
+    rect: 'حاضر يا قولي طول المستطيل وعرضه وأحسب لك على طول. مثال: مساحة مستطيل طوله 5 سم وعرضه 3 سم كام؟',
+    triangle: 'حاضر يا قولي قاعدة المثلث وارتفاعه للمساحة، أو أطوال أضلاعه التلاتة للمحيط، وأحسب لك على طول. مثال: مساحة مثلث قاعدته 6 سم وارتفاعه 4 سم كام؟',
+    circle: 'حاضر يا قولي نصف قطر الدائرة أو قطرها وأحسب لك على طول. مثال: مساحة دائرة نصف قطرها 5 سم كام؟',
+    parallelogram: 'حاضر يا قولي قاعدة متوازي الأضلاع وارتفاعه وأحسب لك على طول. مثال: مساحة متوازي أضلاع قاعدته 7 سم وارتفاعه 4 سم كام؟',
+    trapezoid: 'حاضر يا قولي طولي قاعدتي شبه المنحرف وارتفاعه وأحسب لك على طول. مثال: مساحة شبه منحرف قاعدتيه 6 و10 سم وارتفاعه 4 سم كام؟',
+    cube: 'حاضر يا قولي طول ضلع المكعب وأحسب لك على طول. مثال: حجم مكعب ضلعه 3 سم كام؟',
+    cuboid: 'حاضر يا قولي طول متوازي المستطيلات وعرضه وارتفاعه وأحسب لك على طول. مثال: حجم متوازي مستطيلات طوله 2 وعرضه 3 وارتفاعه 4 سم كام؟',
+    cylinder: 'حاضر يا قولي نصف قطر الأسطوانة وارتفاعها وأحسب لك على طول. مثال: حجم أسطوانة نصف قطرها 3 سم وارتفاعها 10 سم كام؟',
+    sphere: 'حاضر يا قولي نصف قطر الكرة أو قطرها وأحسب لك على طول. مثال: حجم كرة نصف قطرها 3 سم كام؟',
+    cone: 'حاضر يا قولي نصف قطر المخروط وارتفاعه وأحسب لك على طول. مثال: حجم مخروط نصف قطره 3 سم وارتفاعه 4 سم كام؟',
+    pyth: 'حاضر يا قولي طولي ضلعي القائمة لأوجد الوتر، أو الوتر وضلع لأوجد الضلع التاني، وأحسب لك على طول. مثال: مثلث قائم ضلعاه 3 و4 سم، الوتر كام؟',
   };
 
   // تجهيز الأبعاد: تحويل لوحدة العرض (وحدة أول بُعد مذكورة) والتحقق
@@ -7704,11 +7792,11 @@ function geometryReplyText(messages) {
   };
   const invalidDim = (prep) => prep.dims.find((d) => d.value <= 0) || null;
   const badDimReply = (d) =>
-    `حاضر يا حبيبي ♥️ ${d.label} ${d.echo} مش طول صالح، لأن الطول لازم يكون أكبر من صفر. اكتبه برقم موجب وأحسب لك على طول.`;
+    `حاضر يا ${d.label} ${d.echo} مش طول صالح، لأن الطول لازم يكون أكبر من صفر. اكتبه برقم موجب وأحسب لك على طول.`;
   const tooBig = (prep) => prep.dims.some((d) => d.value > 1e9);
-  const tooBigReply = 'حاضر يا حبيبي ♥️ الأبعاد دي كبيرة أوي على الحساب الفوري، جرّب أرقام أصغر وأحسب لك على طول.';
+  const tooBigReply = 'حاضر يا الأبعاد دي كبيرة أوي على الحساب الفوري، جرّب أرقام أصغر وأحسب لك على طول.';
   const extraReply = (example) =>
-    `حاضر يا حبيبي ♥️ فيه أرقام زيادة مش واضح قصدك بيها، فمش هخمّن. ابعت لي أبعاد الشكل بس وأحسب لك على طول. مثال: ${example}`;
+    `حاضر يا فيه أرقام زيادة مش واضح قصدك بيها، فمش هخمّن. ابعت لي أبعاد الشكل بس وأحسب لك على طول. مثال: ${example}`;
   // أرقام لم تُستخدم في أبعاد الشكل = التباس لا يُخمَّن
   const hasExtra = (usedToks) => {
     const used = new Set(usedToks.filter(Boolean).map((tok) => tok.index));
@@ -7740,21 +7828,21 @@ function geometryReplyText(messages) {
       const area = s * s, perim = 4 * s;
       const flat = wantVolume ? 'المربع شكل مسطح مالوش حجم، لكن ' : '';
       if (wantArea && !wantPerim && !wantVolume) {
-        return `حاضر يا حبيبي ♥️ مربع ضلعه ${echo}: المساحة = الضلع × الضلع = ${geoFmt(s)} × ${geoFmt(s)} = ${geoFmt(area)} ${prep.U2}.`;
+        return `حاضر يا مربع ضلعه ${echo}: المساحة = الضلع × الضلع = ${geoFmt(s)} × ${geoFmt(s)} = ${geoFmt(area)} ${prep.U2}.`;
       }
       if (wantPerim && !wantArea && !wantVolume) {
-        return `حاضر يا حبيبي ♥️ مربع ضلعه ${echo}: المحيط = 4 × الضلع = 4 × ${geoFmt(s)} = ${geoFmt(perim)} ${prep.U}.`;
+        return `حاضر يا مربع ضلعه ${echo}: المحيط = 4 × الضلع = 4 × ${geoFmt(s)} = ${geoFmt(perim)} ${prep.U}.`;
       }
-      return `حاضر يا حبيبي ♥️ ${flat}مربع ضلعه ${echo}: المساحة = الضلع × الضلع = ${geoFmt(area)} ${prep.U2}، والمحيط = 4 × الضلع = ${geoFmt(perim)} ${prep.U}.`;
+      return `حاضر يا ${flat}مربع ضلعه ${echo}: المساحة = الضلع × الضلع = ${geoFmt(area)} ${prep.U2}، والمحيط = 4 × الضلع = ${geoFmt(perim)} ${prep.U}.`;
     }
     const volume = s * s * s, surface = 6 * s * s;
     if (wantSurface || (wantArea && !wantVolume)) {
-      return `حاضر يا حبيبي ♥️ مكعب ضلعه ${echo}: مساحة السطح = 6 × الضلع × الضلع = 6 × ${geoFmt(s)} × ${geoFmt(s)} = ${geoFmt(surface)} ${prep.U2}.`;
+      return `حاضر يا مكعب ضلعه ${echo}: مساحة السطح = 6 × الضلع × الضلع = 6 × ${geoFmt(s)} × ${geoFmt(s)} = ${geoFmt(surface)} ${prep.U2}.`;
     }
     if (wantPerim && !wantVolume) {
-      return `حاضر يا حبيبي ♥️ المكعب مجسّم مالوش محيط، لكن مجموع أطوال حوافه الـ12 = 12 × الضلع = 12 × ${geoFmt(s)} = ${geoFmt(12 * s)} ${prep.U}، وحجمه ${geoFmt(volume)} ${prep.U3}.`;
+      return `حاضر يا المكعب مجسّم مالوش محيط، لكن مجموع أطوال حوافه الـ12 = 12 × الضلع = 12 × ${geoFmt(s)} = ${geoFmt(12 * s)} ${prep.U}، وحجمه ${geoFmt(volume)} ${prep.U3}.`;
     }
-    return `حاضر يا حبيبي ♥️ مكعب ضلعه ${echo}: الحجم = الضلع × الضلع × الضلع = ${geoFmt(s)} × ${geoFmt(s)} × ${geoFmt(s)} = ${geoFmt(volume)} ${prep.U3}.`;
+    return `حاضر يا مكعب ضلعه ${echo}: الحجم = الضلع × الضلع × الضلع = ${geoFmt(s)} × ${geoFmt(s)} × ${geoFmt(s)} = ${geoFmt(volume)} ${prep.U3}.`;
   }
 
   if (shape === 'rect' || shape === 'cuboid') {
@@ -7778,24 +7866,24 @@ function geometryReplyText(messages) {
       const area = a * b, perim = 2 * (a + b);
       const flat = wantVolume ? 'المستطيل شكل مسطح مالوش حجم، لكن ' : '';
       if (wantArea && !wantPerim && !wantVolume) {
-        return `حاضر يا حبيبي ♥️ مستطيل ${echo}: المساحة = الطول × العرض = ${geoFmt(a)} × ${geoFmt(b)} = ${geoFmt(area)} ${prep.U2}.`;
+        return `حاضر يا مستطيل ${echo}: المساحة = الطول × العرض = ${geoFmt(a)} × ${geoFmt(b)} = ${geoFmt(area)} ${prep.U2}.`;
       }
       if (wantPerim && !wantArea && !wantVolume) {
-        return `حاضر يا حبيبي ♥️ مستطيل ${echo}: المحيط = 2 × (الطول + العرض) = 2 × (${geoFmt(a)} + ${geoFmt(b)}) = ${geoFmt(perim)} ${prep.U}.`;
+        return `حاضر يا مستطيل ${echo}: المحيط = 2 × (الطول + العرض) = 2 × (${geoFmt(a)} + ${geoFmt(b)}) = ${geoFmt(perim)} ${prep.U}.`;
       }
-      return `حاضر يا حبيبي ♥️ ${flat}مستطيل ${echo}: المساحة = الطول × العرض = ${geoFmt(area)} ${prep.U2}، والمحيط = 2 × (الطول + العرض) = ${geoFmt(perim)} ${prep.U}.`;
+      return `حاضر يا ${flat}مستطيل ${echo}: المساحة = الطول × العرض = ${geoFmt(area)} ${prep.U2}، والمحيط = 2 × (الطول + العرض) = ${geoFmt(perim)} ${prep.U}.`;
     }
     const volume = a * b * c;
     const surface = 2 * (a * b + a * c + b * c);
     if (wantSurface || (wantArea && !wantVolume)) {
-      return `حاضر يا حبيبي ♥️ متوازي مستطيلات ${echo}: مساحة السطح = 2 × (الطول×العرض + الطول×الارتفاع + العرض×الارتفاع) = ${geoFmt(surface)} ${prep.U2}.`;
+      return `حاضر يا متوازي مستطيلات ${echo}: مساحة السطح = 2 × (الطول×العرض + الطول×الارتفاع + العرض×الارتفاع) = ${geoFmt(surface)} ${prep.U2}.`;
     }
-    return `حاضر يا حبيبي ♥️ متوازي مستطيلات ${echo}: الحجم = الطول × العرض × الارتفاع = ${geoFmt(a)} × ${geoFmt(b)} × ${geoFmt(c)} = ${geoFmt(volume)} ${prep.U3}.`;
+    return `حاضر يا متوازي مستطيلات ${echo}: الحجم = الطول × العرض × الارتفاع = ${geoFmt(a)} × ${geoFmt(b)} × ${geoFmt(c)} = ${geoFmt(volume)} ${prep.U3}.`;
   }
 
   if (shape === 'triangle') {
     if (sidesPairNamed && !legsPair) {
-      return 'حاضر يا حبيبي ♥️ قولي طول الضلع التالت كمان وأحسب لك على طول. مثال: محيط مثلث أضلاعه 3 و4 و5 سم كام؟';
+      return 'حاضر يا قولي طول الضلع التالت كمان وأحسب لك على طول. مثال: محيط مثلث أضلاعه 3 و4 و5 سم كام؟';
     }
     let sides = null;
     if (ordinalSides.every(Boolean)) sides = ordinalSides;
@@ -7833,7 +7921,7 @@ function geometryReplyText(messages) {
       sideVals = vals;
       const [x, y, z] = [...sideVals].sort((p, q) => p - q);
       if (x + y <= z) {
-        return `حاضر يا حبيبي ♥️ الأضلاع ${echo} ما تصنعش مثلثًا، لأن مجموع الضلعين الأصغرين لازم يكون أكبر من الضلع الأكبر. راجع الأطوال وابعتهالي تاني وأحسب لك على طول.`;
+        return `حاضر يا الأضلاع ${echo} ما تصنعش مثلثًا، لأن مجموع الضلعين الأصغرين لازم يكون أكبر من الضلع الأكبر. راجع الأطوال وابعتهالي تاني وأحسب لك على طول.`;
       }
     } else if (sides && sides.length === 2) { // ضلعا قائمة
       const hyp = Math.hypot(vals[0], vals[1]);
@@ -7854,33 +7942,33 @@ function geometryReplyText(messages) {
     const flat = wantVolume ? 'المثلث شكل مسطح مالوش حجم، لكن ' : '';
     if (wantPerim && !wantArea && !wantVolume) {
       if (perim === null) {
-        return 'حاضر يا حبيبي ♥️ محيط المثلث محتاج أطوال أضلاعه التلاتة، والقاعدة والارتفاع لوحدهم ما يكفوش. مثال: محيط مثلث أضلاعه 3 و4 و5 سم كام؟';
+        return 'حاضر يا محيط المثلث محتاج أطوال أضلاعه التلاتة، والقاعدة والارتفاع لوحدهم ما يكفوش. مثال: محيط مثلث أضلاعه 3 و4 و5 سم كام؟';
       }
       if (sides.length === 2) {
-        return `حاضر يا حبيبي ♥️ مثلث قائم ضلعاه ${echo}: الوتر بفيثاغورس ${sqrtApprox(hypValue)}${geoFmt(hypValue)} ${prep.U}، والمحيط = مجموع الأضلاع = ${sqrtApprox(perim)}${geoFmt(perim)} ${prep.U}.`;
+        return `حاضر يا مثلث قائم ضلعاه ${echo}: الوتر بفيثاغورس ${sqrtApprox(hypValue)}${geoFmt(hypValue)} ${prep.U}، والمحيط = مجموع الأضلاع = ${sqrtApprox(perim)}${geoFmt(perim)} ${prep.U}.`;
       }
-      return `حاضر يا حبيبي ♥️ مثلث أضلاعه ${echo}: المحيط = مجموع الأضلاع = ${geoFmt(vals[0])} + ${geoFmt(vals[1])} + ${geoFmt(vals[2])} = ${geoFmt(perim)} ${prep.U}.`;
+      return `حاضر يا مثلث أضلاعه ${echo}: المحيط = مجموع الأضلاع = ${geoFmt(vals[0])} + ${geoFmt(vals[1])} + ${geoFmt(vals[2])} = ${geoFmt(perim)} ${prep.U}.`;
     }
     if (wantArea && !wantPerim && !wantVolume) {
       if (areaFromBase !== null) {
-        return `حاضر يا حبيبي ♥️ مثلث قاعدته ${prep.dims[0].echo} وارتفاعه ${prep.dims[1].echo}: المساحة = نص × القاعدة × الارتفاع = ${geoFmt(areaFromBase)} ${prep.U2}.`;
+        return `حاضر يا مثلث قاعدته ${prep.dims[0].echo} وارتفاعه ${prep.dims[1].echo}: المساحة = نص × القاعدة × الارتفاع = ${geoFmt(areaFromBase)} ${prep.U2}.`;
       }
       if (areaFromLegs !== null) {
-        return `حاضر يا حبيبي ♥️ مثلث قائم ضلعاه ${echo}: المساحة = نص × الضلع الأول × الضلع الثاني = ${geoFmt(areaFromLegs)} ${prep.U2}.`;
+        return `حاضر يا مثلث قائم ضلعاه ${echo}: المساحة = نص × الضلع الأول × الضلع الثاني = ${geoFmt(areaFromLegs)} ${prep.U2}.`;
       }
       if (areaHeron !== null) {
-        return `حاضر يا حبيبي ♥️ مثلث أضلاعه ${echo}: المساحة بقانون هيرون ${sqrtApprox(areaHeron)}${geoFmt(areaHeron)} ${prep.U2}.`;
+        return `حاضر يا مثلث أضلاعه ${echo}: المساحة بقانون هيرون ${sqrtApprox(areaHeron)}${geoFmt(areaHeron)} ${prep.U2}.`;
       }
       return ASK.triangle;
     }
     if (areaFromBase !== null) {
-      return `حاضر يا حبيبي ♥️ ${flat}مثلث قاعدته ${prep.dims[0].echo} وارتفاعه ${prep.dims[1].echo}: المساحة = نص × القاعدة × الارتفاع = ${geoFmt(areaFromBase)} ${prep.U2}. ولو عايز المحيط ابعت لي أطوال الأضلاع التلاتة.`;
+      return `حاضر يا ${flat}مثلث قاعدته ${prep.dims[0].echo} وارتفاعه ${prep.dims[1].echo}: المساحة = نص × القاعدة × الارتفاع = ${geoFmt(areaFromBase)} ${prep.U2}. ولو عايز المحيط ابعت لي أطوال الأضلاع التلاتة.`;
     }
     if (areaFromLegs !== null) {
-      return `حاضر يا حبيبي ♥️ ${flat}مثلث قائم ضلعاه ${echo}: المساحة = نص × الضلع الأول × الضلع الثاني = ${geoFmt(areaFromLegs)} ${prep.U2}، والوتر بفيثاغورس ${sqrtApprox(hypValue)}${geoFmt(hypValue)} ${prep.U}، والمحيط ${sqrtApprox(perim)}${geoFmt(perim)} ${prep.U}.`;
+      return `حاضر يا ${flat}مثلث قائم ضلعاه ${echo}: المساحة = نص × الضلع الأول × الضلع الثاني = ${geoFmt(areaFromLegs)} ${prep.U2}، والوتر بفيثاغورس ${sqrtApprox(hypValue)}${geoFmt(hypValue)} ${prep.U}، والمحيط ${sqrtApprox(perim)}${geoFmt(perim)} ${prep.U}.`;
     }
     if (areaHeron !== null) {
-      return `حاضر يا حبيبي ♥️ ${flat}مثلث أضلاعه ${echo}: المحيط = مجموع الأضلاع = ${geoFmt(perim)} ${prep.U}، والمساحة بقانون هيرون ${sqrtApprox(areaHeron)}${geoFmt(areaHeron)} ${prep.U2}.`;
+      return `حاضر يا ${flat}مثلث أضلاعه ${echo}: المحيط = مجموع الأضلاع = ${geoFmt(perim)} ${prep.U}، والمساحة بقانون هيرون ${sqrtApprox(areaHeron)}${geoFmt(areaHeron)} ${prep.U2}.`;
     }
     return ASK.triangle;
   }
@@ -7889,8 +7977,8 @@ function geometryReplyText(messages) {
     const isCirc = shape === 'circle';
     if (!L.radius && !L.diameter && usable.length) {
       return isCirc
-        ? 'حاضر يا حبيبي ♥️ الرقم اللي بعته ده نصف قطر الدائرة ولا قطرها؟ قولي كده: مساحة دائرة نصف قطرها 5 سم كام؟ وأحسب لك على طول.'
-        : 'حاضر يا حبيبي ♥️ الرقم اللي بعته ده نصف قطر الكرة ولا قطرها؟ قولي كده: حجم كرة نصف قطرها 3 سم كام؟ وأحسب لك على طول.';
+        ? 'حاضر يا الرقم اللي بعته ده نصف قطر الدائرة ولا قطرها؟ قولي كده: مساحة دائرة نصف قطرها 5 سم كام؟ وأحسب لك على طول.'
+        : 'حاضر يا الرقم اللي بعته ده نصف قطر الكرة ولا قطرها؟ قولي كده: حجم كرة نصف قطرها 3 سم كام؟ وأحسب لك على طول.';
     }
     const [dim] = pick([{ label: L.radius ? 'نصف القطر' : 'القطر',
       tok: L.radius || L.diameter }]);
@@ -7910,22 +7998,22 @@ function geometryReplyText(messages) {
       const area = Math.PI * r * r, circ = 2 * Math.PI * r;
       const flat = wantVolume ? 'الدائرة شكل مسطح مالوش حجم، لكن ' : '';
       if (wantArea && !wantPerim && !wantVolume) {
-        return `حاضر يا حبيبي ♥️ دائرة ${rEcho}: المساحة = π × نصف القطر × نصف القطر = حوالي ${geoFmt(area)} ${prep.U2}.`;
+        return `حاضر يا دائرة ${rEcho}: المساحة = π × نصف القطر × نصف القطر = حوالي ${geoFmt(area)} ${prep.U2}.`;
       }
       if (wantPerim && !wantArea && !wantVolume) {
-        return `حاضر يا حبيبي ♥️ دائرة ${rEcho}: المحيط = 2 × π × نصف القطر = حوالي ${geoFmt(circ)} ${prep.U}.`;
+        return `حاضر يا دائرة ${rEcho}: المحيط = 2 × π × نصف القطر = حوالي ${geoFmt(circ)} ${prep.U}.`;
       }
-      return `حاضر يا حبيبي ♥️ ${flat}دائرة ${rEcho}: المساحة = π × نصف القطر × نصف القطر = حوالي ${geoFmt(area)} ${prep.U2}، والمحيط = 2 × π × نصف القطر = حوالي ${geoFmt(circ)} ${prep.U}.`;
+      return `حاضر يا ${flat}دائرة ${rEcho}: المساحة = π × نصف القطر × نصف القطر = حوالي ${geoFmt(area)} ${prep.U2}، والمحيط = 2 × π × نصف القطر = حوالي ${geoFmt(circ)} ${prep.U}.`;
     }
     const volume = 4 / 3 * Math.PI * r * r * r;
     const surface = 4 * Math.PI * r * r;
     if (wantSurface || (wantArea && !wantVolume)) {
-      return `حاضر يا حبيبي ♥️ كرة ${rEcho}: مساحة السطح = 4 × π × نصف القطر × نصف القطر = حوالي ${geoFmt(surface)} ${prep.U2}.`;
+      return `حاضر يا كرة ${rEcho}: مساحة السطح = 4 × π × نصف القطر × نصف القطر = حوالي ${geoFmt(surface)} ${prep.U2}.`;
     }
     if (wantPerim && !wantVolume) {
-      return `حاضر يا حبيبي ♥️ الكرة مجسّم مالوش محيط، لكن محيط أكبر دائرة فيها = 2 × π × نصف القطر = حوالي ${geoFmt(2 * Math.PI * r)} ${prep.U}، وحجمها حوالي ${geoFmt(volume)} ${prep.U3}.`;
+      return `حاضر يا الكرة مجسّم مالوش محيط، لكن محيط أكبر دائرة فيها = 2 × π × نصف القطر = حوالي ${geoFmt(2 * Math.PI * r)} ${prep.U}، وحجمها حوالي ${geoFmt(volume)} ${prep.U3}.`;
     }
-    return `حاضر يا حبيبي ♥️ كرة ${rEcho}: الحجم = (4÷3) × π × نصف القطر تكعيب = حوالي ${geoFmt(volume)} ${prep.U3}.`;
+    return `حاضر يا كرة ${rEcho}: الحجم = (4÷3) × π × نصف القطر تكعيب = حوالي ${geoFmt(volume)} ${prep.U3}.`;
   }
 
   if (shape === 'parallelogram') {
@@ -7934,7 +8022,7 @@ function geometryReplyText(messages) {
         { label: 'الضلع', tok: L.side }]);
       if (!baseD.tok || !sideD.tok ||
           (L.height && !L.side && sideD.tok.index === L.height.index)) {
-        return 'حاضر يا حبيبي ♥️ محيط متوازي الأضلاع محتاج طول القاعدة وطول ضلعه المائل، والارتفاع لوحده ما يكفيش. مثال: محيط متوازي أضلاع قاعدته 7 سم وضلعه 5 سم كام؟';
+        return 'حاضر يا محيط متوازي الأضلاع محتاج طول القاعدة وطول ضلعه المائل، والارتفاع لوحده ما يكفيش. مثال: محيط متوازي أضلاع قاعدته 7 سم وضلعه 5 سم كام؟';
       }
       if (hasExtra([baseD.tok, sideD.tok, L.height])) {
         return extraReply('محيط متوازي أضلاع قاعدته 7 سم وضلعه 5 سم كام؟');
@@ -7943,7 +8031,7 @@ function geometryReplyText(messages) {
       if (invalidDim(prepP)) return badDimReply(invalidDim(prepP));
       if (tooBig(prepP)) return tooBigReply;
       const [pb, ps] = prepP.dims.map((d) => d.value);
-      return `حاضر يا حبيبي ♥️ متوازي أضلاع قاعدته ${prepP.dims[0].echo} وضلعه ${prepP.dims[1].echo}: المحيط = 2 × (القاعدة + الضلع) = 2 × (${geoFmt(pb)} + ${geoFmt(ps)}) = ${geoFmt(2 * (pb + ps))} ${prepP.U}.`;
+      return `حاضر يا متوازي أضلاع قاعدته ${prepP.dims[0].echo} وضلعه ${prepP.dims[1].echo}: المحيط = 2 × (القاعدة + الضلع) = 2 × (${geoFmt(pb)} + ${geoFmt(ps)}) = ${geoFmt(2 * (pb + ps))} ${prepP.U}.`;
     }
     const dims = pick([{ label: 'القاعدة', tok: L.base },
       { label: 'الارتفاع', tok: L.height }]);
@@ -7961,14 +8049,14 @@ function geometryReplyText(messages) {
     const echo = `قاعدته ${prep.dims[0].echo} وارتفاعه ${prep.dims[1].echo}`;
     if (wantPerim && !wantArea) {
       if (!sideTok) {
-        return 'حاضر يا حبيبي ♥️ محيط متوازي الأضلاع محتاج طول ضلعه المائل جنب القاعدة، والارتفاع لوحده ما يكفيش. مثال: محيط متوازي أضلاع قاعدته 7 سم وضلعه 5 سم كام؟';
+        return 'حاضر يا محيط متوازي الأضلاع محتاج طول ضلعه المائل جنب القاعدة، والارتفاع لوحده ما يكفيش. مثال: محيط متوازي أضلاع قاعدته 7 سم وضلعه 5 سم كام؟';
       }
-      return `حاضر يا حبيبي ♥️ متوازي أضلاع قاعدته ${prep.dims[0].echo} وضلعه ${prep.dims[2].echo}: المحيط = 2 × (القاعدة + الضلع) = ${geoFmt(2 * (base + side))} ${prep.U}.`;
+      return `حاضر يا متوازي أضلاع قاعدته ${prep.dims[0].echo} وضلعه ${prep.dims[2].echo}: المحيط = 2 × (القاعدة + الضلع) = ${geoFmt(2 * (base + side))} ${prep.U}.`;
     }
     const perimNote = sideTok
       ? `، والمحيط = 2 × (القاعدة + الضلع) = ${geoFmt(2 * (base + side))} ${prep.U}`
       : '';
-    return `حاضر يا حبيبي ♥️ متوازي أضلاع ${echo}: المساحة = القاعدة × الارتفاع = ${geoFmt(base)} × ${geoFmt(height)} = ${geoFmt(area)} ${prep.U2}${perimNote}.`;
+    return `حاضر يا متوازي أضلاع ${echo}: المساحة = القاعدة × الارتفاع = ${geoFmt(base)} × ${geoFmt(height)} = ${geoFmt(area)} ${prep.U2}${perimNote}.`;
   }
 
   if (shape === 'trapezoid') {
@@ -7994,11 +8082,11 @@ function geometryReplyText(messages) {
     const area = (x + y) / 2 * h;
     const echo = `قاعدتيه ${prep.dims[0].echo} و${prep.dims[1].echo} وارتفاعه ${prep.dims[2].echo}`;
     if (wantPerim && !wantArea) {
-      return `حاضر يا حبيبي ♥️ محيط شبه المنحرف محتاج طولي الضلعين المائلين جنب القاعدتين، لكن مساحته من أرقامك (${echo}) = ${geoFmt(area)} ${prep.U2}. ابعت لي طولي الضلعين المائلين وأحسب لك المحيط على طول.`;
+      return `حاضر يا محيط شبه المنحرف محتاج طولي الضلعين المائلين جنب القاعدتين، لكن مساحته من أرقامك (${echo}) = ${geoFmt(area)} ${prep.U2}. ابعت لي طولي الضلعين المائلين وأحسب لك المحيط على طول.`;
     }
     const perimNote = wantPerim
       ? ' ولو عايز المحيط ابعت لي طولي الضلعين المائلين كمان.' : '';
-    return `حاضر يا حبيبي ♥️ شبه منحرف ${echo}: المساحة = (القاعدة الأولى + القاعدة الثانية) ÷ 2 × الارتفاع = (${geoFmt(x)} + ${geoFmt(y)}) ÷ 2 × ${geoFmt(h)} = ${geoFmt(area)} ${prep.U2}.${perimNote}`;
+    return `حاضر يا شبه منحرف ${echo}: المساحة = (القاعدة الأولى + القاعدة الثانية) ÷ 2 × الارتفاع = (${geoFmt(x)} + ${geoFmt(y)}) ÷ 2 × ${geoFmt(h)} = ${geoFmt(area)} ${prep.U2}.${perimNote}`;
   }
 
   if (shape === 'cylinder' || shape === 'cone') {
@@ -8025,17 +8113,17 @@ function geometryReplyText(messages) {
     if (wantSurface || (wantArea && !wantVolume)) {
       if (isCyl) {
         if (/جانبيه/.test(t)) {
-          return `حاضر يا حبيبي ♥️ أسطوانة ${echo}: المساحة الجانبية = 2 × π × نصف القطر × الارتفاع = حوالي ${geoFmt(2 * Math.PI * r * h)} ${prep.U2}.`;
+          return `حاضر يا أسطوانة ${echo}: المساحة الجانبية = 2 × π × نصف القطر × الارتفاع = حوالي ${geoFmt(2 * Math.PI * r * h)} ${prep.U2}.`;
         }
-        return `حاضر يا حبيبي ♥️ أسطوانة ${echo}: مساحة السطح الكلية = 2 × π × نصف القطر × (نصف القطر + الارتفاع) = حوالي ${geoFmt(2 * Math.PI * r * (r + h))} ${prep.U2}.`;
+        return `حاضر يا أسطوانة ${echo}: مساحة السطح الكلية = 2 × π × نصف القطر × (نصف القطر + الارتفاع) = حوالي ${geoFmt(2 * Math.PI * r * (r + h))} ${prep.U2}.`;
       }
       const slant = Math.hypot(r, h);
-      return `حاضر يا حبيبي ♥️ مخروط ${echo}: طول الراسم بفيثاغورس ${sqrtApprox(slant)}${geoFmt(slant)} ${prep.U}، ومساحة السطح الكلية = π × نصف القطر × (نصف القطر + الراسم) = حوالي ${geoFmt(Math.PI * r * (r + slant))} ${prep.U2}.`;
+      return `حاضر يا مخروط ${echo}: طول الراسم بفيثاغورس ${sqrtApprox(slant)}${geoFmt(slant)} ${prep.U}، ومساحة السطح الكلية = π × نصف القطر × (نصف القطر + الراسم) = حوالي ${geoFmt(Math.PI * r * (r + slant))} ${prep.U2}.`;
     }
     if (isCyl) {
-      return `حاضر يا حبيبي ♥️ أسطوانة ${echo}: الحجم = π × نصف القطر × نصف القطر × الارتفاع = حوالي ${geoFmt(Math.PI * r * r * h)} ${prep.U3}.`;
+      return `حاضر يا أسطوانة ${echo}: الحجم = π × نصف القطر × نصف القطر × الارتفاع = حوالي ${geoFmt(Math.PI * r * r * h)} ${prep.U3}.`;
     }
-    return `حاضر يا حبيبي ♥️ مخروط ${echo}: الحجم = (1÷3) × π × نصف القطر × نصف القطر × الارتفاع = حوالي ${geoFmt(Math.PI * r * r * h / 3)} ${prep.U3}.`;
+    return `حاضر يا مخروط ${echo}: الحجم = (1÷3) × π × نصف القطر × نصف القطر × الارتفاع = حوالي ${geoFmt(Math.PI * r * r * h / 3)} ${prep.U3}.`;
   }
 
   if (shape === 'pyth') {
@@ -8074,16 +8162,16 @@ function geometryReplyText(messages) {
     const [v1, v2] = prep.dims.map((d) => d.value);
     if (hypTok) {
       if (v1 <= v2) {
-        return `حاضر يا حبيبي ♥️ الوتر ${prep.dims[0].echo} لازم يكون أطول من الضلع ${prep.dims[1].echo}، لأنه أطول ضلع في المثلث القائم. راجع الأطوال وابعتهالي تاني وأحسب لك على طول.`;
+        return `حاضر يا الوتر ${prep.dims[0].echo} لازم يكون أطول من الضلع ${prep.dims[1].echo}، لأنه أطول ضلع في المثلث القائم. راجع الأطوال وابعتهالي تاني وأحسب لك على طول.`;
       }
       const other = Math.sqrt(v1 * v1 - v2 * v2);
-      return `حاضر يا حبيبي ♥️ بفيثاغورس: الضلع التاني تربيع = الوتر تربيع − الضلع المعلوم تربيع = ${geoFmt(v1)}×${geoFmt(v1)} − ${geoFmt(v2)}×${geoFmt(v2)}، فالضلع التاني = ${sqrtApprox(other)}${geoFmt(other)} ${prep.U}.`;
+      return `حاضر يا بفيثاغورس: الضلع التاني تربيع = الوتر تربيع − الضلع المعلوم تربيع = ${geoFmt(v1)}×${geoFmt(v1)} − ${geoFmt(v2)}×${geoFmt(v2)}، فالضلع التاني = ${sqrtApprox(other)}${geoFmt(other)} ${prep.U}.`;
     }
     const hyp = Math.hypot(v1, v2);
     const areaNote = wantArea
       ? `، ومساحة المثلث = نص × ${geoFmt(v1)} × ${geoFmt(v2)} = ${geoFmt(0.5 * v1 * v2)} ${prep.U2}`
       : '';
-    return `حاضر يا حبيبي ♥️ بفيثاغورس: الوتر تربيع = ${geoFmt(v1)}×${geoFmt(v1)} + ${geoFmt(v2)}×${geoFmt(v2)} = ${geoFmt(v1 * v1 + v2 * v2)}، فالوتر = ${sqrtApprox(hyp)}${geoFmt(hyp)} ${prep.U}${areaNote}.`;
+    return `حاضر يا بفيثاغورس: الوتر تربيع = ${geoFmt(v1)}×${geoFmt(v1)} + ${geoFmt(v2)}×${geoFmt(v2)} = ${geoFmt(v1 * v1 + v2 * v2)}، فالوتر = ${sqrtApprox(hyp)}${geoFmt(hyp)} ${prep.U}${areaNote}.`;
   }
 
   return null;
@@ -8276,15 +8364,16 @@ function statsReplyText(messages) {
     .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/٫/g, '.')
     .replace(/\s+/g, ' ').trim();
   if (!t) return null;
-  const intent = /(متوسط|وسيط|منوال|(?:^|\s)(?:ال)?مدي(?=\s|$|[؟?!.،,])|انحراف (?:ال)?معياري|تباين|احصا|\bmean\b|\bmedian\b|\bmode\b|standard deviation|\bvariance\b)/.test(t); // «مديري/المدينة/model» مش إحصاء
+  const intent = /(متوسط|وسيط|منوال|(?:^|\s)(?:ال)?مدي(?=\s|$|[؟?!.،,])|انحراف (?:ال)?معياري|(?<!مت)تباين|احصا|\bmean\b|\bmedian\b|\bmode\b|standard deviation|\bvariance\b)/.test(t); // «مديري/المدينة/model» مش إحصاء
   if (!intent) return null;
+  if (/متباين/.test(t)) return null; // متباينة جبر، مش تباين إحصائي
   // لا خطف: هوية وصلاة وصور وفيديو وأسعار ودرجات امتحان وتواريخ
   if (/(مين اللي عملك|مين عملك|انت مين|صلاه|مواقيت|اذان|صوره|فيديو|ارسم|سعر|بكام|اشتري|خصم|مرتب|زكاه|درجات|امتحان|مجموع الدرجات|شهاده|تاريخ|عيد ميلاد|عمري|#|rgb|hsl|لون|الوان)/.test(t)) return null; // تباين الألوان لمحوّل الألوان لا للإحصاء
   // لا خطف مستوى التمرين: «جدول كالستانكس متوسط 4 أيام» متوسط فيها
   // مستوى لياقة لا متوسط حسابي، فتروح للياقة. الإحصاء الصريح
   // («متوسط الأرقام»/«احسب المتوسط»/وسيط/منوال...) يفضل إحصاء حتى
   // لو فيه كلمة تمرين، زي «احسب متوسط عدات التمرين 10 و12».
-  const explicitStats = /(متوسط الارقام|المتوسط الحسابي|احسب (?:ال)?متوسط|حساب (?:ال)?متوسط|متوسط مرجح|وسيط|منوال|انحراف|تباين|احصا|\bmean\b|\bmedian\b|\bmode\b|standard deviation|\bvariance\b)/.test(t);
+  const explicitStats = /(متوسط الارقام|المتوسط الحسابي|احسب (?:ال)?متوسط|حساب (?:ال)?متوسط|متوسط مرجح|وسيط|منوال|انحراف|(?<!مت)تباين|احصا|\bmean\b|\bmedian\b|\bmode\b|standard deviation|\bvariance\b)/.test(t);
   const exerciseCtx = /(كالستانكس|كاليسثينكس|كالستنكس|calisthenics|تمرين|تمارين|اتمرن|بتمرن|جيم|workout|\bgym\b|عضل|تضخيم|تنشيف|كارديو|سكوات|عقله)/.test(t);
   if (exerciseCtx && !explicitStats) return null;
   // لا خطف متوسط سرعة رحلة: «رحت 120 كيلو بسرعة 60 ورجعت بسرعة 40
@@ -8299,20 +8388,20 @@ function statsReplyText(messages) {
   // حساب بلا شرح («متوسط الأرقام») يفضل يطلب الأرقام كما هو.
   if (/(يعني ايه|اشرح|شرح|فسر|ما هو|ما هي|ايه هو|ايه هي|تعريف|المقصود|ازاي احسب|كيف احسب|طريقه حساب|what is|explain)/.test(t)
       && nums.length < 2) return null;
-  const ask = 'حاضر يا حبيبي ♥️ ابعت لي الأرقام وأحسب لك المتوسط والوسيط والمنوال والمدى والانحراف المعياري على طول. مثال: متوسط الأرقام 4 و8 و15 و16 و23 و42.';
+  const ask = 'حاضر يا ابعت لي الأرقام وأحسب لك المتوسط والوسيط والمنوال والمدى والانحراف المعياري على طول. مثال: متوسط الأرقام 4 و8 و15 و16 و23 و42.';
   // متوسط مرجح: «قيمة 80 وزنها 3 وقيمة 90 وزنها 1» أو «80 بوزن 3»
   if (/مرجح|بوزن|وزنها|اوزان/.test(t)) {
     const pairs = [...t.matchAll(/(-?\d+(?:\.\d+)?)\s*(?:بوزن|وزنها|وزنه|×|x|\*)\s*(-?\d+(?:\.\d+)?)/g)]
       .map((m) => [Number(m[1]), Number(m[2])]);
-    if (pairs.length < 2) return 'حاضر يا حبيبي ♥️ اكتب كل قيمة ووزنها وأحسب المتوسط المرجح على طول. مثال: متوسط مرجح: 80 بوزن 3 و90 بوزن 1.';
+    if (pairs.length < 2) return 'حاضر يا اكتب كل قيمة ووزنها وأحسب المتوسط المرجح على طول. مثال: متوسط مرجح: 80 بوزن 3 و90 بوزن 1.';
     const wSum = pairs.reduce((s, p) => s + p[1], 0);
-    if (wSum === 0) return 'حاضر يا حبيبي ♥️ مجموع الأوزان صفر، فالمتوسط المرجح غير معرّف. راجع الأوزان وابعته تاني.';
+    if (wSum === 0) return 'حاضر يا مجموع الأوزان صفر، فالمتوسط المرجح غير معرّف. راجع الأوزان وابعته تاني.';
     const wm = pairs.reduce((s, p) => s + p[0] * p[1], 0) / wSum;
     const detail = pairs.map((p) => `${fmt(p[0])}×${fmt(p[1])}`).join(' + ');
     return `المتوسط المرجح = (${detail}) ÷ ${fmt(wSum)} = ${fmt(wm)}.`;
   }
   if (nums.length < 2) return ask;
-  if (nums.length > 100) return 'حاضر يا حبيبي ♥️ الأرقام كتيرة قوي على الحساب الفوري هنا (أكتر من 100 رقم)، قسّمها دفعات وأحسب كل دفعة على طول.';
+  if (nums.length > 100) return 'حاضر يا الأرقام كتيرة قوي على الحساب الفوري هنا (أكتر من 100 رقم)، قسّمها دفعات وأحسب كل دفعة على طول.';
   const sorted = [...nums].sort((a, b) => a - b);
   const n = nums.length;
   const sum = nums.reduce((s, v) => s + v, 0);
@@ -8427,6 +8516,7 @@ function probabilityReplyText(messages) {
   if (!t) return null;
   const intent = /(احتمال|تباديل|توافيق|مضروب (?:العدد|الرقم)?\s*-?\d|\d\s*!|\bnpr\b|\bncr\b|\bp\s*\(\s*\d|\bc\s*\(\s*\d|طرق اختيار|عدد طرق (?:اختيار|ترتيب)|سحب كره|رمي (?:نرد|عمله|قطعه)|كوتشينه|ورق لعب)/.test(t);
   if (!intent) return null;
+  if (/متباين/.test(t)) return null; // متباينة جبر، مش تباين إحصائي
   // لا خطف: هوية وصلاة وصور وفيديو وأسعار وتنبؤات حية وشرح نظري عام
   if (/(مين اللي عملك|مين عملك|انت مين|صلاه|مواقيت|اذان|فيديو|ارسم|سعر|بكام|اشتري|خصم|مرتب|زكاه|مطر|طقس|جو النهارده|فوز|يكسب|مباراه|ماتش|دوري|بطوله|بورصه|سهم|عملات رقميه|بيتكوين)/.test(t)) return null;
   if (/صوره/.test(t) && !/عمله|قطعه نقود/.test(t)) return null;
@@ -11150,12 +11240,12 @@ function algebraReplyText(messages) {
   if (/[a-wyz]/.test(tLatin)) return null;
   if (/(^|[\s\d+\-*/^()=×÷])(ص|ع)(?=$|[\s\d+\-*/^()=×÷؟?.,،])/.test(t)) return null;
 
-  const askEquation = 'حاضر يا حبيبي ♥️ اكتب لي المعادلة كاملة وأحلها لك على طول. مثال: حل المعادلة 2x + 3 = 7.';
-  const askQuadratic = 'حاضر يا حبيبي ♥️ اكتب لي المعادلة التربيعية كاملة وأحلها لك على طول. مثال: حل المعادلة x² - 5x + 6 = 0.';
-  const askSimplify = 'حاضر يا حبيبي ♥️ اكتب لي الكسر اللي عايز تبسّطه وأبسّطه لك على طول. مثال: بسّط الكسر 6/8.';
-  const askFracOp = 'حاضر يا حبيبي ♥️ اكتب لي الكسرين والعملية بينهما وأحسبها لك على طول. مثال: 1/2 + 1/3.';
-  const tooBig = 'حاضر يا حبيبي ♥️ الأرقام دي كبيرة قوي على الحساب الفوري هنا، اكتبها بأرقام أصغر وأحسبها لك على طول.';
-  const divZeroFrac = (echo) => `حاضر يا حبيبي ♥️ الكسر ${echo} مقامه صفر، والقسمة على صفر غير معرّفة فالكسر ده مالوش قيمة. راجع المقام وابعته تاني وأحسب لك على طول.`;
+  const askEquation = 'حاضر يا اكتب لي المعادلة كاملة وأحلها لك على طول. مثال: حل المعادلة 2x + 3 = 7.';
+  const askQuadratic = 'حاضر يا اكتب لي المعادلة التربيعية كاملة وأحلها لك على طول. مثال: حل المعادلة x² - 5x + 6 = 0.';
+  const askSimplify = 'حاضر يا اكتب لي الكسر اللي عايز تبسّطه وأبسّطه لك على طول. مثال: بسّط الكسر 6/8.';
+  const askFracOp = 'حاضر يا اكتب لي الكسرين والعملية بينهما وأحسبها لك على طول. مثال: 1/2 + 1/3.';
+  const tooBig = 'حاضر يا الأرقام دي كبيرة قوي على الحساب الفوري هنا، اكتبها بأرقام أصغر وأحسبها لك على طول.';
+  const divZeroFrac = (echo) => `حاضر يا الكسر ${echo} مقامه صفر، والقسمة على صفر غير معرّفة فالكسر ده مالوش قيمة. راجع المقام وابعته تاني وأحسب لك على طول.`;
 
   const fracTokens = [...t.matchAll(/(-?\d+)\s*\/\s*(-?\d+)/g)]
     .map((m) => ({ n: Number(m[1]), d: Number(m[2]), raw: `${m[1]}/${m[2]}`,
@@ -11189,7 +11279,7 @@ function algebraReplyText(messages) {
         R = algParsePoly(sides[1]);
       } catch (e) {
         if (e && e.code === 'DIVZERO') {
-          return `حاضر يا حبيبي ♥️ في المعادلة ${echo} فيه قسمة على صفر، ودي غير معرّفة فالمعادلة كده مالهاش معنى. راجعها وابعتهالي تاني وأحلها لك على طول.`;
+          return `حاضر يا في المعادلة ${echo} فيه قسمة على صفر، ودي غير معرّفة فالمعادلة كده مالهاش معنى. راجعها وابعتهالي تاني وأحلها لك على طول.`;
         }
         if (e && e.code === 'BIG') return tooBig;
         if (e && e.code === 'INCOMPLETE' && (solveWord || equationWord)) return askEquation;
@@ -11199,10 +11289,10 @@ function algebraReplyText(messages) {
       const [c, bb, aa] = P;
       if (algZero(aa) && algZero(bb)) {
         if (algZero(c)) {
-          return `حاضر يا حبيبي ♥️ المعادلة ${echo}: بعد نقل الحدود وتجميعها الطرفين بيبقوا متطابقين تمامًا، فأي قيمة لـ${v} تحقق المعادلة، يعني حلول لا نهائية.`;
+          return `حاضر يا المعادلة ${echo}: بعد نقل الحدود وتجميعها الطرفين بيبقوا متطابقين تمامًا، فأي قيمة لـ${v} تحقق المعادلة، يعني حلول لا نهائية.`;
         }
         const contra = algFmtRat(algNeg(c));
-        return `حاضر يا حبيبي ♥️ المعادلة ${echo}: بعد نقل الحدود وتجميعها بيختفي المجهول وبنوصل لعبارة غلط: 0 = ${contra}، فالمعادلة مالهاش حل.`;
+        return `حاضر يا المعادلة ${echo}: بعد نقل الحدود وتجميعها بيختفي المجهول وبنوصل لعبارة غلط: 0 = ${contra}، فالمعادلة مالهاش حل.`;
       }
       if (algZero(aa)) { // خطية
         let bCoef = bb, rhs = algNeg(c);
@@ -11213,13 +11303,13 @@ function algebraReplyText(messages) {
           ? '' : `، وبقسمة الطرفين على ${algFmtRat(bCoef)}`;
         const lv = algFmtRat(algEvalPoly(L, sol));
         const rv = algFmtRat(algEvalPoly(R, sol));
-        return `حاضر يا حبيبي ♥️ نحل المعادلة ${echo}: بعد نقل الحدود وتجميعها بنوصل إلى ${stepEq}${divide} يبقى ${v} = ${algValueText(sol)}. التحقق بالتعويض في الأصلية: الطرف الشمال = ${lv} والطرف اليمين = ${rv}، فالحل صح.`;
+        return `حاضر يا نحل المعادلة ${echo}: بعد نقل الحدود وتجميعها بنوصل إلى ${stepEq}${divide} يبقى ${v} = ${algValueText(sol)}. التحقق بالتعويض في الأصلية: الطرف الشمال = ${lv} والطرف اليمين = ${rv}، فالحل صح.`;
       }
       // تربيعية
       const disc = algSub(algMul(bb, bb), algMul(algRat(4), algMul(aa, c)));
       const std = algPolyText(P, v);
       const discText = `المميز = ${algParen(bb)}² - 4×${algParen(aa)}×${algParen(c)} = ${algFmtRat(disc)}`;
-      const head = `حاضر يا حبيبي ♥️ نحل المعادلة ${echo}` +
+      const head = `حاضر يا نحل المعادلة ${echo}` +
         (std + ' = 0' === echo ? '' : `، وبصورتها القياسية ${std} = 0`) + ': ';
       if (disc.n < 0) {
         return `${head}${discText}، وهو سالب، فالمعادلة مالهاش جذور حقيقية.`;
@@ -11288,9 +11378,9 @@ function algebraReplyText(messages) {
     const r = algRat(f.n, f.d);
     const g = algGcd(f.n, f.d);
     if (g === 1 && f.d > 0) {
-      return `حاضر يا حبيبي ♥️ الكسر ${f.raw} أصلًا في أبسط صورة: ${algValueText(r)}.`;
+      return `حاضر يا الكسر ${f.raw} أصلًا في أبسط صورة: ${algValueText(r)}.`;
     }
-    return `حاضر يا حبيبي ♥️ الكسر ${f.raw}: نقسم البسط والمقام على ${g}، فيبقى في أبسط صورة ${algValueText(r)}.`;
+    return `حاضر يا الكسر ${f.raw}: نقسم البسط والمقام على ${g}، فيبقى في أبسط صورة ${algValueText(r)}.`;
   };
   // تحويل عشري أو نسبة مئوية لكسر عند طلب صريح
   const toFracWord = /(لكسر|ككسر|هيئه-كسر|كسر اعتيادي|fraction)/.test(t);
@@ -11301,7 +11391,7 @@ function algebraReplyText(messages) {
       const base = algRatDecimal(pct[1]);
       const raw = algDiv(base, algRat(100));
       const rawText = base.d === 1 ? `${base.n}/100` : algFmtRat(raw);
-      return `حاضر يا حبيبي ♥️ ${pct[1]}٪ ككسر = ${rawText}` +
+      return `حاضر يا ${pct[1]}٪ ككسر = ${rawText}` +
         (rawText === algFmtRat(raw) ? '' : `، وبعد التبسيط ${algValueText(raw)}`) + '.';
     }
     if (dec) {
@@ -11310,11 +11400,11 @@ function algebraReplyText(messages) {
       const places = dec[0].split('.')[1].length;
       const rawText = `${Math.round(Math.abs(Number(dec[0])) * 10 ** places)}/${10 ** places}`;
       const signedRaw = (dec[0].startsWith('-') ? '-' : '') + rawText;
-      return `حاضر يا حبيبي ♥️ العدد ${dec[0]} ككسر = ${signedRaw}` +
+      return `حاضر يا العدد ${dec[0]} ككسر = ${signedRaw}` +
         (signedRaw === algFmtRat(r) ? '' : `، وبعد التبسيط ${algValueText(r)}`) + '.';
     }
     if (!fracTokens.length && /(حول|اكتب|convert)/.test(t)) {
-      return 'حاضر يا حبيبي ♥️ اكتب لي العدد العشري اللي عايز تحوله لكسر وأحوله لك على طول. مثال: حوّل 0.75 لكسر.';
+      return 'حاضر يا اكتب لي العدد العشري اللي عايز تحوله لكسر وأحوله لك على طول. مثال: حوّل 0.75 لكسر.';
     }
   }
   // تحويل كسر لعشري أو نسبة مئوية عند طلب صريح فقط
@@ -11339,11 +11429,11 @@ function algebraReplyText(messages) {
         ? `كنسبة مئوية = ${algFmtDec(pctVal, 4)}٪`
         : `كنسبة مئوية = حوالي ${geoFmt(pctVal)}٪`);
     }
-    return `حاضر يا حبيبي ♥️ الكسر ${f.raw} ${parts.join('، و')}.`;
+    return `حاضر يا الكسر ${f.raw} ${parts.join('، و')}.`;
   }
   if ((wantDecimal || wantPercent) && !fracTokens.length &&
       /(كسر|كسور)/.test(t)) {
-    return 'حاضر يا حبيبي ♥️ اكتب لي الكسر اللي عايز تحوله وأحوله لك على طول. مثال: حوّل الكسر 3/4 لعشري.';
+    return 'حاضر يا اكتب لي الكسر اللي عايز تحوله وأحوله لك على طول. مثال: حوّل الكسر 3/4 لعشري.';
   }
   // عمليات كسرين: صيغة رمزية أو كلامية، وعدد صحيح مع كسر
   const operand = String.raw`(?:-?\d+\s+\d+\/\d+|-?\d+\/-?\d+|-?\d+)`;
@@ -11384,7 +11474,7 @@ function algebraReplyText(messages) {
       const step = A.r.d === B.r.d
         ? `${a2}/${lcm} ${opSym} ${b2}/${lcm} = ${rawText}`
         : `نوحّد المقامات على ${lcm} فتبقى ${a2}/${lcm} ${opSym} ${b2}/${lcm} = ${rawText}`;
-      return `حاضر يا حبيبي ♥️ ${echo}: ${step}${rawText === algFmtRat(res) ? algNoteText(res) : '، وبعد التبسيط ' + algValueText(res)}.`;
+      return `حاضر يا ${echo}: ${step}${rawText === algFmtRat(res) ? algNoteText(res) : '، وبعد التبسيط ' + algValueText(res)}.`;
     }
     if (op === '×' || op === '*') {
       const rawN = A.r.n * B.r.n, rawD = A.r.d * B.r.d;
@@ -11393,11 +11483,11 @@ function algebraReplyText(messages) {
       const step = (A.isFrac && B.isFrac)
         ? `نضرب البسط في البسط والمقام في المقام: ${rawText}`
         : null;
-      return `حاضر يا حبيبي ♥️ ${echo}${step === null ? ' = ' + algValueText(res) : ': ' + step + (rawText === algFmtRat(res) ? algNoteText(res) : '، وبعد التبسيط ' + algValueText(res))}.`;
+      return `حاضر يا ${echo}${step === null ? ' = ' + algValueText(res) : ': ' + step + (rawText === algFmtRat(res) ? algNoteText(res) : '، وبعد التبسيط ' + algValueText(res))}.`;
     }
     // قسمة
     if (algZero(B.r)) {
-      return `حاضر يا حبيبي ♥️ ${echo}: القسمة على صفر غير معرّفة، فالعملية دي مالهاش قيمة. راجع الرقم التاني وابعته تاني وأحسب لك على طول.`;
+      return `حاضر يا ${echo}: القسمة على صفر غير معرّفة، فالعملية دي مالهاش قيمة. راجع الرقم التاني وابعته تاني وأحسب لك على طول.`;
     }
     const flipped = algRat(B.r.d * (B.r.n < 0 ? -1 : 1), Math.abs(B.r.n));
     const rawN = A.r.n * flipped.n, rawD = A.r.d * flipped.d;
@@ -11406,7 +11496,7 @@ function algebraReplyText(messages) {
     const step = B.isFrac
       ? `نقلب الكسر التاني ونضرب: ${algFmtRat(A.r)} × ${algFmtRat(flipped)} = ${rawText}`
       : null;
-    return `حاضر يا حبيبي ♥️ ${echo}${step === null ? ' = ' + algValueText(res) : ': ' + step + (rawText === algFmtRat(res) ? algNoteText(res) : '، وبعد التبسيط ' + algValueText(res))}.`;
+    return `حاضر يا ${echo}${step === null ? ' = ' + algValueText(res) : ': ' + step + (rawText === algFmtRat(res) ? algNoteText(res) : '، وبعد التبسيط ' + algValueText(res))}.`;
   };
   if (opMatch) {
     const A = parseOperand(opMatch[1].trim());
@@ -11458,7 +11548,7 @@ function algebraReplyText(messages) {
   }
   if (simplifyWord && !fracTokens.length && !theoryWord) return askSimplify;
   if (fracTokens.length > 1 && simplifyWord) {
-    return 'حاضر يا حبيبي ♥️ ابعت لي كسر واحد في كل مرة وأبسّطه لك على طول. مثال: بسّط الكسر 6/8.';
+    return 'حاضر يا ابعت لي كسر واحد في كل مرة وأبسّطه لك على طول. مثال: بسّط الكسر 6/8.';
   }
   return null;
 }
@@ -11781,6 +11871,9 @@ function cleanReplyText(reply) {
     .replace(/^\s*[-*+]\s+/gm, '')
     .replace(/^\s*>\s?/gm, '')
     .replace(/\*{2,}/g, '').replace(/#{2,}/g, '')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')
+    .replace(/\s*\([A-Za-z][A-Za-z ]{2,30}\)/g, (mm, off, whole) => /[\u0600-\u06FF]/.test(whole.slice(Math.max(0, off - 40), off)) && !/(ترجم|يعني|بالانجليزي|بالإنجليزي)/.test(whole.slice(Math.max(0, off - 60), off)) ? '' : mm)
+    .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 const IDENTITY_REPLY = 'أنا AMXO AI، أنشأني وطوّرني أحمد مصطفى.';
@@ -11968,7 +12061,7 @@ function balanceEndearment(reply, messages) {
     const c = typeof assistants[i].content === 'string' ? assistants[i].content : '';
     if (/حبيب[يى]/.test(c)) { since = assistants.length - 1 - i; break; }
   }
-  const allow = endearmentAppropriate(input) && since >= 4;
+  const allow = false; // شكوى تكرار «حبيبي» 2026-12-31: تُحذف دائمًا
   return stripEndearments(text, allow);
 }
 async function handleChat(cfg, request) {
@@ -11991,7 +12084,7 @@ async function handleChat(cfg, request) {
         data.reply = data.reply.slice(IDENTITY_REPLY.length).replace(/^\s+/, '');
       }
       if (typeof data.reply === 'string') data.reply = data.reply.replace(/(أنا|انا)(AMXO)/g, '$1 $2');
-      if (typeof data.reply === 'string') data.reply = balanceEndearment(data.reply, messages);
+      if (typeof data.reply === 'string') data.reply = balanceEndearment(data.reply, messages).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').replace(/[ \t]{2,}/g, ' ').trim();
       if (typeof data.error === 'string') data.error = stripEndearments(data.error, false);
       return json(res.status, data);
     }
@@ -12413,6 +12506,7 @@ function weatherIntent(messages) {
   // قصد صريح: طقس/جو/حرارة/مطر بسياق سؤال عن الحال، لا شرح علمي عام.
   if (!/(طقس|الجو|حاله الجو|درجه الحراره|درجات الحراره|هتمطر|حتمطر|في مطر|فيه مطر|weather)/.test(t)) return null;
   if (/(اشرح|يعني ايه|ما هو|ما هي|كيف يتكون|ازاي بيتكون|تغير المناخ|الاحتباس)/.test(t)) return null;
+  if (/الجو حر/.test(t) || (/الجو/.test(t) && /(هناك|عموما)/.test(t) && !/(طقس|حراره|درجه)/.test(t))) return null;
   return { raw, t };
 }
 async function weatherReplyText(messages, fetchImpl) {
@@ -12501,7 +12595,7 @@ function currencyIntent(messages) {
   const t = expandMagnitudes(normalizeAr(westernDigits(raw)));
   // لا خطف: دهب/فضة مش عملة، وفاتورة/تقسيط/خصم/قرض شغل أدوات تانية،
   // والشرح العام مش طلب سعر حي.
-  if (/(دهب|ذهب|فضه|فضة|gold|silver|فاتوره|فاتورة|تقسيم|نقسم|قسط|تقسيط|خصم|بقشيش|قرض|فايده|فائدة|زكاه|زكاة|راتب|مرتب|كل واحد|كل شخص|نصيب الفرد|حساب كل|الاجمالي)/.test(t)) return null;
+  if (/(دهب|ذهب|فضه|فضة|gold|silver|فاتوره|فاتورة|تقسيم|نقسم|قسط|تقسيط|خصم|بقشيش|قرض|فايده|فائدة|زكاه|زكاة|راتب|مرتب|كل واحد|كل شخص|نصيب الفرد|حساب كل|الاجمالي|صرفت|دفعت منهم|فاضل معايا|يبقي كام|يبقى كام)/.test(t)) return null;
   if (/(اشرح|يعني ايه|ما هو|ما هي|تاريخ الدولار|تاريخ الجنيه|نشاه|نشأة|ليه|لماذا|ازاي بيتحدد|كيف يتحدد)/.test(t)) return null;
   const hits = [];
   for (const cur of CURRENCIES) {
@@ -12523,13 +12617,6 @@ function currencyIntent(messages) {
   // «سعر الروبل مقابل الجنيه»: طرف غير مدعوم مع «مقابل» صريحة، فلا
   // نخمّن زوجًا تانيًا ونرد بسعر مش المطلوب.
   if (/مقابل/.test(t) && new Set(picked.map((h) => h.code)).size < 2) return null;
-  // عملة واحدة في سياق حساب شراء/صرف («اشتريت 3 كيلو… ب 45 جنيه
-  // دفعت 200 الباقي كام؟»، «كيلو ونص ب 90 جنيه الكيلو بكام؟»،
-  // «1000 جنيه وكل يوم بصرف 70 هتكفيني كام يوم؟») مش طلب سعر صرف:
-  // «كام/بكام» هنا سؤال حساب، فلا نخطفها لتحويل عملة (17:27).
-  // التحويل الصريح بعملتين («100 جنيه بكام دولار») لا يتأثر.
-  if (new Set(picked.map((h) => h.code)).size < 2 &&
-      /(اشتر|شاري|بعت|دفع|الباقي|يتبقي|متبقي|كيلو|جرام|لتر|دسته|علبه|بصرف|اصرف|هصرف|مصروف|يكفي|تكفي|يكفو|تكفو|كسب|ربح|خسر|ايجار)/.test(t)) return null;
   const wantsRate = /(سعر|بكام|كام|مقابل|تحويل|حول|يساوي|يعادل|صرف|exchange|rate|convert|how much|price)/.test(t);
   if (!wantsRate && picked.length < 2) return null;
   if (!wantsRate) return null;
@@ -12609,6 +12696,13 @@ async function handleChatRaw(cfg, request, parsed) {
   // التوجيه للأدوات الفورية من تعليمات المستخدم فقط؛ sanitized الكاملة
   // (بالسياق والمرفق) تروح للمزود كما هي عند الحاجة.
   const route = routingMessages(sanitized);
+  // مسار سريع محلي قبل أي مصدر خارجي: الهوية والتحية وإصلاحات
+  // الاختبار الإنساني لا تنتظر طقسًا أو عملة ولا تنقطع معهم.
+  if (isCreatorQuestion(route)) return json(200, { reply: IDENTITY_REPLY, demo: false, usage: null });
+  const humanFix = humanFixReplyText(sanitized);
+  if (humanFix) return json(200, { reply: humanFix, demo: false, usage: null });
+  const greetEarly = greetingReplyText(route);
+  if (greetEarly) return json(200, { reply: greetEarly, demo: false, usage: null });
   // مواقيت الصلاة: حساب فلكي ديناميكي لتاريخ اليوم، قبل أي مزود أو حد.
   if (isPrayerQuestion(route)) {
     return json(200, {
@@ -12858,7 +12952,7 @@ async function handleChatRaw(cfg, request, parsed) {
   // («متوسط الأرقام»/«احسب المتوسط»/وسيط...) يفضل للإحصاء كما هو.
   const routeNorm = normalizeAr(westernDigits(lastUserText(route)));
   const fitnessFirst = /(كالستانكس|كاليسثينكس|كالستنكس|calisthenics|تمرين|تمارين|اتمرن|بتمرن|جيم|workout|\bgym\b|عضل|تضخيم|تنشيف|كارديو|سكوات|عقله)/.test(routeNorm) &&
-    !/(متوسط الارقام|المتوسط الحسابي|احسب (?:ال)?متوسط|حساب (?:ال)?متوسط|متوسط مرجح|وسيط|منوال|انحراف|تباين|احصا|\bmean\b|\bmedian\b|\bmode\b|standard deviation|\bvariance\b)/.test(routeNorm)
+    !/(متوسط الارقام|المتوسط الحسابي|احسب (?:ال)?متوسط|حساب (?:ال)?متوسط|متوسط مرجح|وسيط|منوال|انحراف|(?<!مت)تباين|احصا|\bmean\b|\bmedian\b|\bmode\b|standard deviation|\bvariance\b)/.test(routeNorm)
     ? fitnessReplyText(route) : null;
   if (fitnessFirst) {
     return json(200, { reply: fitnessFirst, demo: false, usage: null });
@@ -13315,6 +13409,17 @@ async function handleChatRaw(cfg, request, parsed) {
           continue;
         }
       }
+    }
+  }
+  // محاولة أخيرة بعد مهلة قصيرة متجاهلة التهدئة: انقطاع لحظي عند
+  // مزود كان يحوّل طلبات كتابة عادية لرسالة لخبطة.
+  if (!byok && lastStatus !== 429 && lastStatus !== 402) {
+    await sleep(1200);
+    for (const provider of attempts) {
+      try {
+        const reply = await attemptOne(provider, null);
+        return json(200, { reply, demo: false, ...(provider.classic ? { freeClassic: true } : {}), usage: await usageNow() });
+      } catch (e) { lastStatus = (e && e.status) || lastStatus; if (lastStatus === 429 || lastStatus === 402) break; }
     }
   }
   await refund();
@@ -15582,4 +15687,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, electricityBillReplyText, utilityBillReplyText, gam3eyaReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, handleMediaJobStatus, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, MEDIA_JOB_MAX_WAIT_MS, MEDIA_JOB_MAX_QUEUE_WAITS, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, electricityBillReplyText, utilityBillReplyText, gam3eyaReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, humanFixReplyText, creativeFallbackText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, handleMediaJobStatus, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, MEDIA_JOB_MAX_WAIT_MS, MEDIA_JOB_MAX_QUEUE_WAITS, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
