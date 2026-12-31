@@ -29,8 +29,8 @@ header .brand small{display:none}
 .top-capsule button:active{background:#e9e9e9}
 /* chat column */
 #chat{flex:1;overflow-y:auto;padding:16px 20px;scroll-behavior:smooth}
-#chat:has(>.welcome){display:flex;flex-direction:column}
-.welcome{max-width:640px;margin:auto;text-align:center;animation:rise .45s ease both}
+#chat:has(>.welcome){display:flex;flex-direction:column;align-items:center;justify-content:center}
+.welcome{width:100%;max-width:640px;margin:auto;text-align:center;animation:rise .45s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .welcome h1{font-size:clamp(30px,7vw,44px);line-height:1.2;margin:0 0 10px;font-weight:800;letter-spacing:-.5px}
 .amxo-hello{color:var(--muted);font-size:17px;line-height:1.7;margin:0}
@@ -90,18 +90,39 @@ header .brand small{display:none}
 .drawer-card::before{content:"";display:block;width:46px;height:5px;border-radius:3px;background:#d9d9d9;margin:2px auto 14px}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;font-size:19px;margin-bottom:14px}
 #drawerClose{width:42px;height:42px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
-.drawer-tabs{display:flex!important;flex-direction:column!important;gap:8px;margin-bottom:8px}
-.drawer-tabs button,.amxo-nav button{display:flex;align-items:center;gap:14px;width:100%;padding:15px 14px;border-radius:14px;font-size:16.5px;text-align:start;background:var(--soft)}
-.drawer-tabs button:active,.amxo-nav button:active{background:#e9e9e9}
-.amxo-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
-.amxo-nav button{background:#fff;border:1px solid var(--line)}
-.amxo-sec{color:var(--muted);font-size:13.5px;margin:18px 4px 8px}
+.drawer-library{display:flex;align-items:center;gap:14px;width:100%;padding:16px 14px;border-radius:14px;font-size:17px;font-weight:600;text-align:start;background:var(--soft)}
+.drawer-library:active{background:#e9e9e9}
+.amxo-sec{color:var(--muted);font-size:13.5px;font-weight:600;margin:20px 4px 8px}
 #drawerBody{display:flex;flex-direction:column;gap:4px}
-#drawerBody>*{display:flex;align-items:center;gap:10px;padding:13px 12px;border-radius:12px}
-#drawerBody>*:active{background:var(--soft)}
-.amxo-profile{display:flex;align-items:center;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
-.amxo-avatar{width:44px;height:44px;border-radius:50%;background:#0a0a0a;color:#fff;display:grid;place-items:center;font-weight:700}
-.amxo-profile small{display:block;color:var(--muted)}
+.drawer-row{display:flex;align-items:center;gap:6px;width:100%;padding:6px 6px 6px 12px;border-radius:14px}
+.drawer-row.on{background:var(--soft)}
+.drawer-row:active{background:#ececec}
+.drawer-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:start;padding:8px 4px}
+.drawer-main b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.drawer-main small{color:var(--muted);font-size:12.5px}
+.drawer-dots{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#444;flex:none}
+.drawer-dots:active{background:#e2e2e2;color:#0a0a0a}
+.drawer-empty{color:var(--muted);text-align:center;padding:22px 10px;line-height:1.8}
+.lib-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lib-card{display:flex;flex-direction:column;gap:8px;text-align:start;background:var(--soft);border-radius:16px;padding:10px}
+.lib-thumb{min-height:84px;border-radius:12px;background:#e9e9e9;overflow:hidden;color:#555}
+.lib-thumb img,.lib-thumb video,.lib-thumb svg{width:100%;height:100%;object-fit:cover;display:block}
+.lib-meta b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-meta small{color:var(--muted);font-size:12px}
+/* chat options sheet (dots / long press on a chat) */
+#chatMenu{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+.cm-card{background:#fff;width:100%;border-radius:26px 26px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));animation:sheetUp .28s ease}
+.cm-card::before{content:"";display:block;width:46px;height:5px;border-radius:3px;background:#d9d9d9;margin:2px auto 14px}
+.cm-title{font-size:17px;font-weight:700;margin:0 4px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-item{display:flex;align-items:center;gap:14px;width:100%;padding:15px 12px;border-radius:14px;font-size:16.5px;text-align:start}
+.cm-item:active{background:var(--soft)}
+.cm-item.danger{font-weight:700}
+.cm-input{width:100%;font:inherit;font-size:16.5px;padding:14px;border:1.5px solid #dcdcdc;border-radius:14px;outline:0;margin-bottom:12px}
+.cm-input:focus{border-color:#0a0a0a}
+.cm-actions{display:flex;gap:10px}
+.cm-actions button{flex:1;padding:14px;border-radius:14px;font-size:16px;font-weight:600;background:var(--soft)}
+.cm-actions .cm-ok{background:#0a0a0a;color:#fff}
+.cm-note{color:var(--muted);line-height:1.8;margin:0 4px 14px}
 /* panels: bottom sheet */
 #amxoPanel{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
 #amxoPanel>.ap-head,#amxoPanel>.ap-body{background:#fff;width:100%}
@@ -157,7 +178,7 @@ button:active{transform:scale(.96)}
 ::selection{background:#0a0a0a;color:#fff}
 #chat{scrollbar-width:thin;scrollbar-color:#cfcfcf transparent}
 #chat::-webkit-scrollbar{width:5px}#chat::-webkit-scrollbar-thumb{background:#cfcfcf;border-radius:3px}
-.drawer-tabs button,.amxo-nav button{transition:background .18s,transform .12s}
+.drawer-library,.cm-item{transition:background .18s,transform .12s}
 @media (hover:hover){#menuBtn:hover,.top-capsule button:hover,#plus:hover,#mic:hover{background:#ececec}.pm-item:hover,.tm-item:hover,.ap-row:hover{background:var(--soft)}}
 @media (min-width:900px){#chat{padding-inline:36px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -200,13 +221,12 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
   </div>
 </div>
 <div id="drawer" hidden><div class="drawer-card">
-<div class="drawer-head"><b>AMXO AI</b><button type="button" id="drawerClose" aria-label="إغلاق"></button></div>
-<div class="drawer-tabs"><button type="button" data-tab="chats"> دردشة جديدة</button><button type="button" data-tab="library"> الصور</button></div>
-<div class="amxo-nav"><button type="button" data-panel="library"> المكتبة</button><button type="button" data-panel="plugins"> المكونات الإضافية</button><button type="button" data-panel="projects"> المشروعات</button><button type="button" data-panel="tasks"> المهام</button><button type="button" data-panel="search"> بحث</button><button type="button" data-panel="explore"> استكشاف</button><button type="button" data-panel="settings"> الإعدادات</button></div>
-<div class="amxo-sec">المحادثات الأخيرة</div>
+<div class="drawer-head"><b>AMXO AI</b><button type="button" id="drawerClose" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<button type="button" class="drawer-library" data-panel="library"><svg class="amxo-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>المكتبة</span></button>
+<div class="amxo-sec">الدردشات</div>
 <div id="drawerBody"></div>
-<div class="amxo-profile"><span class="amxo-avatar">A</span><span><b>AMXO AI</b><small>مساعدك الذكي</small></span></div>
 </div></div>
+<div id="chatMenu" hidden role="dialog" aria-modal="true" aria-label="خيارات الدردشة"><div class="cm-card" id="chatMenuCard"></div></div>
 
 <div id="voiceScreen" hidden role="dialog" aria-modal="true" aria-label="محادثة صوتية مع AMXO">
 <div class="vs-top"><div><b>AMXO AI</b><small>محادثة صوتية</small></div></div>
@@ -3268,10 +3288,8 @@ if(convAtSend&&pendingByConv.get(convAtSend)===myToken)pendingByConv.delete(conv
 }
 };
 const drawer=document.getElementById('drawer'),drawerBody=document.getElementById('drawerBody');
-let drawerTab='chats';
 document.getElementById('menuBtn').onclick=()=>{drawer.hidden=!drawer.hidden;renderDrawer();};
 document.getElementById('drawerClose').onclick=()=>{drawer.hidden=true;};
-drawer.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{drawerTab=b.dataset.tab;renderDrawer();});
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 function libraryItems(){
 const items=[],seen=new Set();
@@ -3293,50 +3311,58 @@ if(it.kind==='image'&&mediaSrc(sd.image)){const img=document.createElement('img'
 if(it.kind==='video'&&mediaSrc(sd.video)){const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;v.src=mediaSrc(sd.video);thumb.innerHTML='';thumb.appendChild(v);return;}
 }catch(e){}
 }
-function renderDrawer(){
-drawer.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===drawerTab));
-drawerBody.innerHTML='';
-if(drawerTab==='library'){
-const items=libraryItems();
-if(!items.length){drawerBody.appendChild(el('p','drawer-empty','لسه مكتبتك فاضية. اطلب في الدردشة «اعمل صورة» أو «اعمل فيديو» وهتلاقيهم هنا.'));return;}
-const grid=el('div','lib-grid');
-items.forEach(it=>{
-const card=el('button','lib-card');card.type='button';
-const thumb=el('div','lib-thumb',it.status==='pending'?'⏳':(it.kind==='video'?'film':''));
-const meta=el('div','lib-meta');
-meta.appendChild(el('b','',it.prompt||(it.kind==='video'?'فيديو':'صورة')));
-meta.appendChild(el('small','',it.status==='pending'?'لسه بيجهز في الخلفية':(it.chatTitle||'من مكتبتك')));
-card.appendChild(thumb);card.appendChild(meta);
-card.onclick=()=>{
-if(it.chatId){const c=store.listConversations('').find(x=>x.id===it.chatId);
-if(c){resetChatState();store.setActive(c.id);showConversation(c);applyLock();}}
-drawer.hidden=true;};
-grid.appendChild(card);paintLibraryThumb(thumb,it);
+function openChatMenu(c){
+const menu=document.getElementById('chatMenu'),card=document.getElementById('chatMenuCard');
+card.innerHTML='';
+card.appendChild(el('p','cm-title',c.title||'دردشة'));
+const item=(ico,label,fn,danger)=>{const b=el('button','cm-item'+(danger?' danger':''));b.type='button';if(ico){const s=el('span','');s.innerHTML=amxoIco(ico);b.appendChild(s);}b.appendChild(el('span','',label));b.onclick=fn;card.appendChild(b);return b;};
+item('pen','تغيير الاسم',()=>{
+card.innerHTML='';card.appendChild(el('p','cm-title','تغيير اسم الدردشة'));
+const inp=el('input','cm-input');inp.type='text';inp.value=c.title||'';inp.maxLength=80;inp.setAttribute('aria-label','اسم الدردشة الجديد');card.appendChild(inp);
+const acts=el('div','cm-actions');
+const cancel=el('button','','إلغاء');cancel.type='button';cancel.onclick=()=>{menu.hidden=true;};
+const save=el('button','cm-ok','حفظ');save.type='button';
+save.onclick=()=>{const t=inp.value.trim();if(!t){inp.focus();return;}store.renameConversation(c.id,t);menu.hidden=true;renderDrawer();toast('اتغيّر اسم الدردشة إلى «'+t+'».');};
+acts.appendChild(cancel);acts.appendChild(save);card.appendChild(acts);
+setTimeout(()=>{inp.focus();inp.select();},60);
 });
-drawerBody.appendChild(grid);
-return;
+item('pin',c.pinned?'إلغاء التثبيت':'تثبيت',()=>{const p=store.togglePin(c.id);menu.hidden=true;renderDrawer();toast(p&&p.pinned?'ثبتّ الدردشة دي فوق دردشاتك.':'شلت تثبيت الدردشة.');});
+item('archive','أرشفة',()=>{const wasActive=store.active()&&store.active().id===c.id;store.archiveConversation(c.id);menu.hidden=true;if(wasActive){resetChatState();showConversation(store.active());applyLock();}renderDrawer();toast('أرشفت الدردشة وشلتها من قائمتك.');});
+item('','حذف',()=>{
+card.innerHTML='';card.appendChild(el('p','cm-title','حذف الدردشة؟'));
+card.appendChild(el('p','cm-note','«'+(c.title||'الدردشة')+'» هتتحذف نهائيًا من جهازك ومش هتقدر ترجعها.'));
+const acts=el('div','cm-actions');
+const cancel=el('button','','إلغاء');cancel.type='button';cancel.onclick=()=>{menu.hidden=true;};
+const del=el('button','cm-ok','حذف');del.type='button';
+del.onclick=()=>{const wasActive=store.active()&&store.active().id===c.id;store.deleteConversation(c.id);menu.hidden=true;if(wasActive){resetChatState();showConversation(store.active());applyLock();}renderDrawer();toast('اتحذفت الدردشة من جهازك.');};
+acts.appendChild(cancel);acts.appendChild(del);card.appendChild(acts);
+},true);
+menu.hidden=false;
 }
-const search=el('input','drawer-search');search.placeholder='ابحث في دردشاتك...';search.type='search';
-const list=el('div');
-const paint=()=>{
-list.innerHTML='';
-const convs=store.listConversations(search.value);
-if(!convs.length)list.appendChild(el('p','drawer-empty','لا توجد دردشات محفوظة بعد.'));
+document.getElementById('chatMenu').addEventListener('click',e=>{if(e.target.id==='chatMenu')e.target.hidden=true;});
+function renderDrawer(){
+drawerBody.innerHTML='';
+const convs=store.listConversations('');
+if(!convs.length){drawerBody.appendChild(el('p','drawer-empty','لا توجد دردشات محفوظة بعد.'));return;}
 convs.forEach(c=>{
 const row=el('div','drawer-row'+(store.active()&&store.active().id===c.id?' on':''));
-const main=el('button','drawer-main');
-main.appendChild(el('b','',c.title));
+const main=el('button','drawer-main');main.type='button';
+const ttl=el('b','');if(c.pinned){const s=el('span','');s.innerHTML=amxoIco('pin');ttl.appendChild(s);}ttl.appendChild(document.createTextNode(c.title||'دردشة'));
+main.appendChild(ttl);
 main.appendChild(el('small','',new Date(c.updated).toLocaleString('ar-EG',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})+' · '+c.messages.length+' رسالة'));
-main.onclick=()=>{resetChatState();store.setActive(c.id);showConversation(c);applyLock();drawer.hidden=true;};
-const del=el('button','drawer-del','حذف');del.title='حذف الدردشة';
-del.onclick=()=>{if(confirm('حذف الدردشة دي نهائيًا من جهازك؟')){store.deleteConversation(c.id);resetChatState();showConversation(store.active());applyLock();paint();}};
-row.appendChild(main);row.appendChild(del);list.appendChild(row);
+let pressTimer=null,longPressed=false;
+let pressX=0,pressY=0;const startPress=e=>{longPressed=false;pressX=e.clientX;pressY=e.clientY;pressTimer=setTimeout(()=>{longPressed=true;openChatMenu(c);},550);};
+main.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-pressX)>10||Math.abs(e.clientY-pressY)>10)cancelPress();});
+const cancelPress=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}};
+main.addEventListener('pointerdown',startPress);
+['pointerup','pointerleave','pointercancel'].forEach(ev=>main.addEventListener(ev,cancelPress));
+main.addEventListener('contextmenu',e=>{e.preventDefault();cancelPress();openChatMenu(c);});
+main.onclick=()=>{if(longPressed){longPressed=false;return;}resetChatState();store.setActive(c.id);showConversation(c);applyLock();drawer.hidden=true;};
+const dots=el('button','drawer-dots');dots.type='button';dots.title='خيارات الدردشة';dots.setAttribute('aria-label','خيارات الدردشة');
+dots.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>';
+dots.onclick=e=>{e.stopPropagation();openChatMenu(c);};
+row.appendChild(main);row.appendChild(dots);drawerBody.appendChild(row);
 });
-};
-search.oninput=paint;
-const nb=el('button','drawer-add');nb.innerHTML=amxoIco('pen')+' دردشة جديدة';
-nb.onclick=()=>{resetChatState();store.newConversation();showConversation(null);applyLock();drawer.hidden=true;input.focus();};
-drawerBody.appendChild(search);drawerBody.appendChild(nb);drawerBody.appendChild(list);paint();
 }
 const amxoPanel=document.getElementById('amxoPanel'),apTitle=document.getElementById('apTitle'),apBody=document.getElementById('apBody');
 document.getElementById('apBack').onclick=()=>{amxoPanel.hidden=true;};
