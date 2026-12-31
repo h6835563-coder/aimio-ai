@@ -592,6 +592,8 @@ function sanitizeMessages(input) {
  * الرسالة، ويقترح أقرب أداة فورية حسب كلمات السؤال، ويطلب إعادة
  * الصياغة أو المحاولة. لا يخترع معلومة ولا يدّعي أنه أجاب. */
 function fallbackReplyText(messages) {
+  const general = generalIntentReplyText(messages);
+  if (general) return general;
   const creative = creativeFallbackText(messages);
   if (creative) return creative;
   const lastText = stripInjectedSuffix(lastUserText(messages));
@@ -603,20 +605,23 @@ function fallbackReplyText(messages) {
   else if (/(احسب|حساب|كام يساوي|زكاه|خصم|مرتب|قرض|قسط)/.test(t)) hint = 'ابعت الأرقام بس بشكل واضح، زي «خصم 20% من 500» أو «زكاة 100000»، وأحسبها لك فورًا.';
   else if (/(ترجم|معني|يعني ايه|اشرح|لخص)/.test(t)) hint = 'ابعت النص أو الكلمة لوحدها في رسالة، وأشرحها أو أترجمها لك على طول.';
   else if (/(اكتب|قصه|شعر|رساله|ايميل|بوست)/.test(t)) hint = 'قولي الموضوع والنبرة اللي عايزها في سطر واحد، وأكتبه لك على طول.';
-  return [preview, '', 'حصلت لخبطة لحظية عندي ومش هسيبك من غير رد. ' + hint].join('\n');
+  return hint;
 }
 
 function creativeFallbackText(messages) {
   const raw = stripInjectedSuffix(lastUserText(messages));
   const t = normalizeAr(raw);
   if (/(شعر|قصيده|ابيات)/.test(t)) {
-    const topic = /نيل/.test(t) ? 'النيل' : 'الموضوع اللي طلبته';
-    return topic === 'النيل'
-      ? 'يا نيل يا سر الحياة في أرضنا،\nماشي بهدوء وحامل خيرنا،\nعلى ضفافك الحكاية بتتولد،\nوفي ميتك عمر مصر بيتمدد.\nيا شاهد على اللي فات واللي جاي،\nفضلت دايمًا للقلوب ضي وهداي.'
-      : 'في كل بداية حكاية بتتولد،\nونور صغير في القلب بيتمدد،\nلو الطريق طال ومش واضح،\nخلي الأمل دايمًا هو المفتاح.';
+    const topic = generalTopic(raw, t) || 'الأمل';
+    if (/نيل/.test(t)) return 'يا نيل يا سر الحياة في أرضنا،\nماشي بهدوء وحامل خيرنا،\nعلى ضفافك الحكاية بتتولد،\nوفي ميتك عمر مصر بيتمدد.\nيا شاهد على اللي فات واللي جاي،\nفضلت دايمًا للقلوب ضي وهداي.';
+    return `يا ${topic} يا حكاية في القلب ساكنة،\nنورك بيهدي الروح لو الدنيا ضايقة،\nفيك المعنى وفيك السر والعنوان،\nوكل ما أفتكرك يرجع لقلبي الأمان.\nيا ${topic} خليك دايمًا قريب،\nفالحلم بيكبر ولو الطريق صعيب.`;
   }
   if (/(قصه|حكايه)/.test(t) && /(ارنب|أرنب)/.test(raw)) return 'كان يا ما كان، أرنب صغير اسمه فلفل عايش جنب الغابة. في يوم سمع صوت عصفور صغير واقع من عشه وبيعيط، فجري بسرعة ونادى أمه وساعدها ترجعه لعشه بأمان. من يومها بقى كل حيوانات الغابة تقول: الشجاعة مش حجم، الشجاعة قلب بيتحرك وقت الحاجة.';
-  if (/(قصه|حكايه)/.test(t)) return 'كان يا ما كان، ولد صغير بيحب يسأل عن كل حاجة. في يوم لقى مفتاح قديم تحت شجرة، فمشي ورا فضوله لحد ما وصل لباب صغير في سور الحديقة، ووراه مكتبة مليانة كتب وحكايات. من يومها عرف إن السؤال الصغير ممكن يفتح باب كبير.';
+  if (/(قصه|حكايه)/.test(t)) {
+    const topic = generalTopic(raw, t);
+    if (topic) return `كان يا ما كان، ${topic} عايشة في حتة هادية وبتحب تساعد اللي حواليها. في يوم صعب، لما الكل احتار، استخدمت ذكاءها وقلبها الكبير وحلت المشكلة خطوة بخطوة، ففرح الجميع وعرفوا إن الشجاعة والذكاء بيصنعوا الفرق. ومن يومها بقت حكاية ${topic} تتقال لكل اللي يحتاج أمل.`;
+    return 'كان يا ما كان، ولد صغير بيحب يسأل عن كل حاجة. في يوم لقى مفتاح قديم تحت شجرة، فمشي ورا فضوله لحد ما وصل لباب صغير في سور الحديقة، ووراه مكتبة مليانة كتب وحكايات. من يومها عرف إن السؤال الصغير ممكن يفتح باب كبير.';
+  }
   if (/(ايميل|بريد|جواب|خطاب)/.test(t) && /(اجازه|إجازة)/.test(raw)) return 'الموضوع: طلب إجازة\n\nالسيد المدير المحترم،\nتحية طيبة وبعد،\nأتقدم بطلب إجازة من يوم [اكتب تاريخ البداية] إلى يوم [اكتب تاريخ النهاية]، وذلك لظروف خاصة. وسأحرص على إنهاء مهامي الحالية وتسليم ما يلزم قبل بدء الإجازة حتى لا يتعطل العمل.\nأشكر لكم حسن تعاونكم، وتفضلوا بقبول فائق الاحترام.\n\nالاسم: [اسمك]\nالقسم: [قسمك]';
   if (/(ايميل|بريد رسمي)/.test(t)) return 'الموضوع: [اكتب موضوع الرسالة]\n\nالسيد/ة [الاسم] المحترم،\nتحية طيبة وبعد،\nأكتب إليكم بخصوص [اكتب السبب باختصار]. وأرجو منكم [اكتب المطلوب بوضوح].\nأشكر لكم وقتكم وحسن تعاونكم، وتفضلوا بقبول فائق الاحترام.\n\nالاسم: [اسمك]';
   if (/(كود|برنامج)/.test(t) && /(بايثون|python)/i.test(raw) && /(1|١)/.test(raw) && /(100|١٠٠)/.test(raw)) return 'ده كود بايثون بيجمع الأرقام من 1 ل100:\n\ntotal = sum(range(1, 101))\nprint(total)\n\nالناتج هيكون 5050، لأن range بيبدأ من 1 وبيقف قبل 101.';
@@ -731,6 +736,206 @@ function humanFixReplyText(messages) {
   }
   return null;
 }
+
+/* قصد عام إنساني قبل الأدوات الضيقة والمزود والحد: كلمة واحدة مثل
+ * درجة/جو/مرتب/تمرين/احتمال لا تخطف السؤال، والأسئلة العامة والكتابة
+ * لها جواب محلي حقيقي بموضوعها المستخرج، لا رسالة لخبطة. */
+function generalTopic(raw, t) {
+  let m = raw.match(/(?:عن|حول|في موضوع)\s+(.+?)(?:\s+في\s+(?:فقرة|سطرين|سطور|صفحة)|[؟?!.،]|$)/);
+  if (m) return m[1].trim().replace(/^(ال)?(موضوع)\s+/,'');
+  m = raw.match(/(?:لخص|اشرح|يعني ايه|ما هو|ما هي|ايه هو|ايه هي|عرّف|عرف)\s+(?:لي\s+|ليّ\s+)?(?:فكرة\s+|مفهوم\s+)?(.+?)(?:\s+ببساطة|\s+في\s+(?:سطرين|فقرة)|[؟?!.،]|$)/);
+  return m ? m[1].trim() : '';
+}
+const GENERAL_KB = [
+  [/جاذبي/, 'الجاذبية هي جذب متبادل بين الأجسام بسبب كتلتها، وهي اللي بتخلي الحاجة تقع لتحت وبتخلي القمر يلف حوالين الأرض. كل ما الكتلة تكبر أو المسافة تقل، الجذب يزيد.'],
+  [/ذكاء اصطناعي|ذكاء صناعي/, 'الذكاء الاصطناعي يعني برامج بتتعلم من أمثلة وبيانات عشان تفهم كلام وصور، وتجاوب وتكتب وتحسب وتساعد في قرارات. هو مش إنسان ولا بيفهم زي الإنسان، لكنه بيقلد مهام ذهنية بنماذج رياضية اتدربت على بيانات كتير.'],
+  [/نسبي/, 'النسبية ببساطة بتقول إن الوقت والمسافة مش ثابتين لكل الناس، وبيتغيروا حسب السرعة والجاذبية. والجاذبية نفسها انحناء في نسيج الزمان والمكان حوالين الكتل الكبيرة زي الشمس.'],
+  [/فيروس/, 'الفيروس جسيم صغير جدًا مش خلية حية كاملة، وما يقدرش يتكاثر لوحده؛ لازم يدخل خلية حية ويستخدمها عشان يعمل نسخ منه. عشان كده المضادات الحيوية ما بتعالجش الفيروسات.'],
+  [/بكتيري/, 'البكتيريا كائنات حية وحيدة الخلية، تقدر تعيش وتتكاثر لوحدها في أماكن كتير. منها نافع زي بكتيريا الأمعاء، ومنها ضار يسبب عدوى، وبعض العدوى البكتيرية تتعالج بمضاد حيوي بوصفة طبيب.'],
+  [/ضوئي|ضويي|تمثيل ضو/, 'البناء الضوئي هو طريقة النبات يصنع غذاه: بياخد نور الشمس والمية وثاني أكسيد الكربون، ويطلع سكر يغذيه وأكسجين نتنفسه.'],
+  [/كهرب/, 'الكهرباء حركة شحنات كهربائية، غالبًا إلكترونات، داخل سلك أو مادة موصلة. الجهد بيدفعها، والتيار هو كمية حركتها، والمقاومة بتقللها.'],
+  [/انترنت|إنترنت/, 'الإنترنت شبكة ضخمة بتوصل أجهزة وخوادم في العالم كله ببعضها، وبيتنقل فيها الكلام والصور والملفات في حزم صغيرة عبر أسلاك وألياف وموجات لاسلكية.'],
+  [/مناخ|احتباس/, 'تغير المناخ هو تغير طويل المدى في حرارة الأرض وأنماط الطقس، وسببه الحالي الأساسي زيادة غازات بتحبس الحرارة من حرق الوقود. نتيجته موجات حر وجفاف وفيضانات أشد في أماكن كتير.'],
+  [/ثقب (?:ال)?اسود|ثقب أسود/, 'الثقب الأسود منطقة جاذبيتها قوية جدًا لدرجة إن حتى النور ما يقدرش يهرب منها، وبيتكون غالبًا لما نجم ضخم ينهار على نفسه.'],
+  [/ذره|ذرة/, 'الذرة أصغر وحدة في العنصر بتحتفظ بخصائصه، وفي قلبها نواة فيها بروتونات ونيوترونات، وحواليها إلكترونات.'],
+  [/خليه|خلية/, 'الخلية أصغر وحدة حية في الكائن، جواها عضيات بتقوم بوظائف زي إنتاج الطاقة وحفظ المعلومات الوراثية، ومجموع الخلايا بيكون الأنسجة والأعضاء.'],
+  [/حمض نووي|dna|جين/, 'الحمض النووي DNA هو كتاب التعليمات الوراثية جوه الخلية، مكتوب بحروف كيميائية، وبيحدد صفات الكائن وطريقة بناء بروتيناته.'],
+  [/تطور|انتخاب طبيعي/, 'التطور تغير صفات الكائنات عبر أجيال طويلة، والانتخاب الطبيعي بيخلي الصفات اللي تساعد على البقاء والتكاثر تنتشر أكتر مع الوقت.'],
+  [/ماء|ميه|مياه/, 'المية مركب من هيدروجين وأكسجين، وبتتجمد عند صفر درجة مئوية وبتغلي عند 100 درجة عند مستوى سطح البحر، وهي أساس الحياة.'],
+  [/قمر/, 'القمر تابع طبيعي للأرض، بيلف حواليها في حوالي 27 يوم، ونوره انعكاس لنور الشمس، وجاذبيته سبب رئيسي في المد والجزر.'],
+  [/شمس/, 'الشمس نجم في قلب مجموعتنا، كرة غاز ضخمة بتنتج نور وحرارة بالاندماج النووي، وهي مصدر الطاقة الأساسي للحياة على الأرض.'],
+  [/برمجه|برمجة/, 'البرمجة كتابة تعليمات دقيقة للكمبيوتر بلغة يفهمها، عشان ينفذ مهمة: يحسب، يعرض، يخزن، أو يتحكم في حاجة.'],
+];
+function generalKnowledge(t) {
+  for (const [re, txt] of GENERAL_KB) if (re.test(t)) return txt;
+  return null;
+}
+const PROVERBS = [
+  'الوقت كالسيف إن لم تقطعه قطعك', 'العلم في الصغر كالنقش على الحجر',
+  'خير الكلام ما قل ودل', 'من جد وجد ومن زرع حصد', 'الصديق وقت الضيق',
+  'الصبر مفتاح الفرج', 'درهم وقاية خير من قنطار علاج', 'العقل السليم في الجسم السليم',
+  'من حفر حفرة لأخيه وقع فيها', 'لا تؤجل عمل اليوم إلى الغد',
+  'القناعة كنز لا يفنى', 'الجار قبل الدار والرفيق قبل الطريق',
+  'من طلب العلا سهر الليالي', 'اتق شر من أحسنت إليه', 'رب صدفة خير من ألف ميعاد',
+  'الوقاية خير من العلاج', 'من شب على شيء شاب عليه', 'خير الأمور أوسطها',
+];
+const WORD_DICT = { freedom:'حرية', love:'حب', peace:'سلام', book:'كتاب', water:'ماء', sun:'شمس', moon:'قمر', house:'بيت', friend:'صديق', family:'عائلة', school:'مدرسة', work:'عمل', time:'وقت', day:'يوم', night:'ليل', morning:'صباح', food:'طعام', money:'مال', city:'مدينة', country:'بلد', language:'لغة', knowledge:'معرفة', power:'قوة', life:'حياة', death:'موت', happy:'سعيد', sad:'حزين', big:'كبير', small:'صغير', good:'جيد', bad:'سيئ', fast:'سريع', slow:'بطيء', strong:'قوي', weak:'ضعيف', new:'جديد', old:'قديم', beautiful:'جميل', important:'مهم', easy:'سهل', difficult:'صعب', hard:'صعب', learn:'يتعلم', teach:'يعلّم', read:'يقرأ', write:'يكتب', speak:'يتكلم', listen:'يستمع', think:'يفكر', help:'يساعد', hope:'أمل', dream:'حلم', future:'مستقبل', past:'ماضٍ', present:'حاضر', success:'نجاح', failure:'فشل', health:'صحة', doctor:'طبيب', teacher:'معلم', student:'طالب', child:'طفل', man:'رجل', woman:'امرأة', mother:'أم', father:'أب', brother:'أخ', sister:'أخت', heart:'قلب', mind:'عقل', world:'عالم', earth:'أرض', sky:'سماء', sea:'بحر', river:'نهر', tree:'شجرة', flower:'زهرة', cat:'قطة', dog:'كلب', horse:'حصان', bird:'طائر', light:'نور', dark:'ظلام', truth:'حقيقة', justice:'عدالة', courage:'شجاعة', patience:'صبر', wisdom:'حكمة', journey:'رحلة', story:'قصة', song:'أغنية', picture:'صورة', computer:'كمبيوتر', phone:'هاتف', car:'سيارة', road:'طريق', door:'باب', window:'نافذة', key:'مفتاح', gift:'هدية', thank:'شكر', thanks:'شكرًا', hello:'مرحبًا', welcome:'أهلًا وسهلًا' };
+function generalIntentReplyText(messages) {
+  const raw = stripInjectedSuffix(lastUserText(messages));
+  if (!raw || raw.length > 600) return null;
+  const t = normalizeAr(westernDigits(raw)).replace(/٪/g, '%');
+  const F = (v) => formatCalcNumber(Math.round(v * 1e10) / 1e10).text;
+  const ctx = (Array.isArray(messages) ? messages : []).slice(0, -1)
+    .map((x) => typeof x.content === 'string' ? x.content : '').join(' ');
+  const ctxT = normalizeAr(ctx);
+  let m;
+  // جو غير مريح + اعمل ايه: نصيحة، لا طلب طقس مدينة
+  if (/(الجو|الطقس|الدنيا)/.test(t) && /(اعمل ايه|نصيحه|اتصرف ازاي|حل)/.test(t)) {
+    if (/(برد|ساقع|تلج|قارس)/.test(t)) return 'البس طبقات هدوم دافية وغطي راسك ورقبتك وإيديك، واشرب حاجة سخنة، وحرّك جسمك كل شوية عشان الدم يمشي، واقفل الشبابيك كويس. لو رعشة شديدة أو تنميل ما بيروحش، ادفى فورًا واطلب مساعدة طبية.';
+    if (/(حر|سخن|خنقه|رطوبه)/.test(t)) return 'اشرب مية كتير على دفعات، واقعد في مكان ضل أو فيه هوا، والبس هدوم خفيفة فاتحة، وقلل المجهود وقت الضهر. لو حسيت بدوخة أو صداع شديد أو غثيان، اقعد في مكان بارد واطلب مساعدة طبية لو الأعراض ما راحتش.';
+    if (/(مطر|شتا|هوا شديد|عاصفه)/.test(t)) return 'خليك في مكان آمن بعيد عن الشبابيك والأسلاك، والبس تقيل ضد المية لو لازم تخرج، وابعد عن تجمعات المية والأنفاق. لو المية دخلت مكانك اقطع الكهربا من القاطع الرئيسي لو تقدر بأمان.';
+  }
+  // درجات فيزيائية: مية تتجمد/تغلي، لا درجات امتحان
+  if (/(ميه|مياه|ماء)/.test(t) && /(تتجمد|تجمد|انجماد|تتلج)/.test(t)) return 'المية بتتجمد عند صفر درجة مئوية عند الضغط العادي، وبتتحول لتلج.';
+  if (/(ميه|مياه|ماء)/.test(t) && /(تغلي|غليان|بتغلي)/.test(t)) return 'المية بتغلي عند 100 درجة مئوية عند مستوى سطح البحر، ودرجة الغليان بتقل كل ما طلعنا لمكان أعلى عشان الضغط بيقل.';
+  // باقي فلوس: دخل/مرتب/معايا X ومصروف Y يفضل كام
+  if ((m = t.match(/(?:مرتبي|مرتب|دخلي|دخل|معايا|معي|عندي|قبضت)\s*(?:هو\s*)?(\d+(?:\.\d+)?)[^0-9]{0,40}?(?:بدفع|دفعت|مصاريفي|مصاريف|ايجار|إيجار|صرفت|بيروح|بيتصرف)\s*(?:منه\s*)?(\d+(?:\.\d+)?)/)) &&
+      /(يفضل|فاضل|يبقي|يبقى|باقي|هيتبقي|هيتبقى)/.test(t)) {
+    return `حاضر، ${F(Number(m[1]))} - ${F(Number(m[2]))} = ${F(Number(m[1]) - Number(m[2]))}، ده اللي هيفضل معاك.`;
+  }
+  // كمية × سعر وحدة
+  if ((m = t.match(/(?:اشتريت|هشتري|عايز|اخدت|خدت)?\s*(\d+(?:\.\d+)?)\s*(?:كيلو|كجم|قطعه|قطع|حبه|حبات|علبه|علب|لتر|متر|واحده|وحدات)?\s*[^0-9]{0,30}?(?:الكيلو|الواحد|الواحده|القطعه|الحبه|العلبه|اللتر|المتر|سعر\w*|ب)\s*(?:ب|سعره|ثمنه)?\s*(\d+(?:\.\d+)?)/)) &&
+      /(ادفع|هدفع|بكام|كام|اشتريت|هشتري|الكيلو|الواحد)/.test(t) && /(كيلو|قطعه|حبه|علبه|لتر|متر|اشتريت)/.test(t)) {
+    return `حاضر، ${F(Number(m[1]))} × ${F(Number(m[2]))} = ${F(Number(m[1]) * Number(m[2]))}، ده اللي هتدفعه.`;
+  }
+  // سرعة × زمن = مسافة، ومسافة ÷ زمن = سرعة
+  if ((m = t.match(/(\d+(?:\.\d+)?)\s*(?:كيلو|كم)\s*(?:في|بال)?\s*الساعه[^0-9]{0,30}?(\d+(?:\.\d+)?)\s*(?:ساعه|ساعات)/))) {
+    return `حاضر، المسافة = السرعة × الزمن = ${F(Number(m[1]))} × ${F(Number(m[2]))} = ${F(Number(m[1]) * Number(m[2]))} كيلو.`;
+  }
+  // منطق الأخذ: عندي N واخدت منهم M معايا كام (أي حاجة)
+  if ((m = t.match(/عندي\s*(\d+)\s*\S+(?:\s+\S+){0,2}?\s*(?:واخدت|وخدت|اخدت|خدت)\s*منهم\s*(\d+)/))) {
+    return `معاك ${F(Number(m[2]))}، لأنك إنت اللي أخدتهم، واللي فاضل بره إيدك ${F(Number(m[1]) - Number(m[2]))}.`;
+  }
+  // احتمال ألوان عام: N لون وM لون، احتمال اللون المطلوب
+  if (/احتمال/.test(t)) {
+    const COLORS = ['حمرا','حمراء','حمر','زرقا','زرقاء','زرق','خضرا','خضراء','خضر','صفرا','صفراء','صفر','بيضا','بيضاء','بيض','سودا','سوداء','سود','بنفسجي','برتقالي','وردي','رمادي','دهبي','فضي'];
+    const pairs = [...t.matchAll(new RegExp('(\\d+)\\s*(?:كرات?|كور)?\\s*(' + COLORS.join('|') + ')', 'g'))];
+    if (pairs.length >= 2) {
+      const total = pairs.reduce((a, p) => a + Number(p[1]), 0);
+      const asked = COLORS.find((c) => new RegExp('احتمال[^0-9]{0,20}' + c).test(t) || new RegExp(c + '[^0-9]{0,10}كام').test(t));
+      const hit = pairs.find((p) => asked && (p[2].startsWith(asked.slice(0, 3)) || asked.startsWith(p[2].slice(0, 3))));
+      if (hit && total > 0) return `حاضر، المجموع = ${pairs.map((p) => F(Number(p[1]))).join(' + ')} = ${F(total)}، واحتمال ${hit[2]} = ${F(Number(hit[1]))}/${F(total)}.`;
+    }
+  }
+  // تمرين حسب سياق الكلام، لا لياقة تلقائيًا
+  if (/تمرين|تدريب|مساله للتدريب|سؤال للتدريب/.test(t) && !/(جيم|عضل|كالستانكس|تضخيم|تنشيف|كارديو|سكوات|عقله|تمرين صدر|تمرين ضهر|تمرين رجل)/.test(t)) {
+    const all = t + ' ' + ctxT;
+    if (/(جافاسكريبت|javascript|\bjs\b)/i.test(all)) return 'تمرين جافاسكريبت: اكتب دالة تستقبل مصفوفة أرقام وترجع أكبر رقم فيها من غير Math.max، وبعدين جرّبها على [3, 9, 4, 15, 7]. لو وقفت ابعت الكود وأراجعه معاك.';
+    if (/(بايثون|python)/i.test(all)) return 'تمرين بايثون: اكتب برنامج يطبع الأرقام الزوجية من 1 ل20، وبعدين عدّله يطبع مجموعها. جرّب بنفسك الأول، ولو وقفت ابعت الكود وأراجعه معاك.';
+    if (/(برمجه|برمجة|كود|مبرمج)/.test(all)) return 'تمرين برمجة: اكتب دالة تستقبل رقم وترجع هل هو أولي ولا لا، وجرّبها على 7 و10 و13. ابعت حلك وأراجعه معاك خطوة بخطوة.';
+    if (/(انجليزي|english)/i.test(all)) return 'تمرين إنجليزي صغير: ترجم الجمل دي بصوت عالي: «أنا أتعلم كل يوم»، «هي تحب القهوة»، «نحن نذهب إلى العمل». ابعت ترجمتك وأصححها لك.';
+    if (/(رياضيات|حساب|جبر|هندسه)/.test(all)) return 'تمرين حساب: لو معاك 3 علب في كل علبة 14 قلم، ووزعت الأقلام بالتساوي على 7 أولاد، كل ولد ياخد كام قلم؟ ابعت حلك بالخطوات وأراجعه.';
+    if (/(نحو|اعراب|عربي)/.test(all)) return 'تمرين نحو: أعرب الجملة دي: «قرأ الطالبُ الدرسَ في المكتبةِ». ابعت إعرابك كلمة كلمة وأصححه لك.';
+    if (/^(?:اديني|اعطيني|عايز|هات)?\s*تمرين\s*(?:صغير|تاني|اخر|جديد)?\s*$/.test(t)) return 'تمرين في إيه بالظبط؟ برمجة ولا حساب ولا إنجليزي ولا تمرين جسم؟ قولي المجال وأديك تمرين على قد مستواك على طول.';
+  }
+  // يوم افتراضي: امبارح/بكرة كان يوم ايه لو النهاردة X
+  if ((m = t.match(/(امبارح|امس|بكره|بكرا|غدا)\s*(?:كان|هيبقي|هيكون)?\s*يوم\s*ايه[^]*?(?:لو\s*)?(?:النهارده|اليوم)\s*(?:يوم\s*)?(الاحد|الحد|الاتنين|الاثنين|التلات|الثلاثاء|الاربع|الاربعاء|الخميس|الجمعه|السبت)/))) {
+    const WD = { 'الاحد':0,'الحد':0,'الاتنين':1,'الاثنين':1,'التلات':2,'الثلاثاء':2,'الاربع':3,'الاربعاء':3,'الخميس':4,'الجمعه':5,'السبت':6 };
+    const NAMES = ['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+    const shift = /(امبارح|امس)/.test(m[1]) ? -1 : 1;
+    const idx = ((WD[m[2]] + shift) % 7 + 7) % 7;
+    return `لو النهاردة ${NAMES[WD[m[2]]]}، يبقى ${shift < 0 ? 'امبارح كان' : 'بكرة هيبقى'} ${NAMES[idx]}.`;
+  }
+  // إكمال مثل/جملة مشهورة بمطابقة بداية
+  if (/(كمل|اكمل|كمّل)\s*(المثل|الجمله|الجملة|الحكمه|الحكمة)?\s*:?\s*(.+)/.test(raw) || /(المثل بيقول|مثل بيقول)/.test(t)) {
+    const frag = normalizeAr(raw.replace(/.*?(?:كمل|اكمل)\s*(?:المثل|الجمله|الجملة|الحكمه|الحكمة)?\s*:?\s*/, ''));
+    if (frag.length >= 6) {
+      const hit = PROVERBS.find((p) => normalizeAr(p).startsWith(frag) || frag.startsWith(normalizeAr(p).slice(0, 12)));
+      if (hit) return hit + '.';
+    }
+  }
+  // ترجمة كلمة مفردة من قاموس عام
+  if ((m = raw.match(/ترجم(?:\s+لي)?\s+(?:كلمة\s+)?([A-Za-z]{2,30})\b/))) {
+    const w = m[1].toLowerCase();
+    if (WORD_DICT[w]) return `كلمة ${w} معناها: ${WORD_DICT[w]}.`;
+    return `كلمة «${m[1]}» محتاجة سياق عشان أترجمها بدقة، ابعتها في جملة وأترجمها لك على طول.`;
+  }
+  // فرق بين حاجتين
+  if ((m = t.match(/(?:ايه\s*)?الفرق\s*بين\s+(.+?)\s+و\s*(.+?)(?:[؟?]|$)/))) {
+    const a = generalKnowledge(m[1]), b = generalKnowledge(m[2]);
+    if (a && b) return a + '\n\nأما التاني: ' + b;
+    if (a || b) return (a || b) + '\n\nقولي عايز تقارن من ناحية إيه بالظبط وأكمل لك المقارنة نقطة نقطة.';
+  }
+  // شرح/تلخيص/معنى موضوع
+  if (/(لخص|تلخيص|اشرح|شرح|يعني ايه|ما هو|ما هي|ايه هو|ايه هي|عرفني|فهمني)/.test(t)) {
+    const kb = generalKnowledge(t);
+    if (kb) return kb;
+    const topic = generalTopic(raw, t);
+    if (topic && topic.length <= 60) return `خليني أبسط لك «${topic}»: ابدأ بالفكرة الأساسية بتاعته، وبعدين اسأل نفسك هو بيشتغل إزاي وبيفيد في إيه، واربطه بمثال من حياتك اليومية. لو تبعت لي النص أو النقطة اللي واقفة معاك فيه بالظبط، أشرحها لك خطوة بخطوة بمثال.`;
+  }
+  // تعلم موضوع من الصفر
+  if (/(اتعلم|أتعلم|تعلم|اذاكر|أذاكر)/.test(t) && /(ازاي|كيف|مبتدئ|من الصفر|عايز|عاوز|ابدا|أبدأ)/.test(t)) {
+    const topic = generalTopic(raw, t) || (/(انجليزي)/.test(t) ? 'الإنجليزي' : /(برمجه)/.test(t) ? 'البرمجة' : 'الموضوع ده');
+    const cleanTopic = topic.replace(/^(ازاي|كيف)\s+/, '').replace(/\s+وانا.*$/, '').trim() || topic;
+    return `عشان تتعلم ${cleanTopic} وانت مبتدئ، امشِ كده:\n1. كل يوم 20 دقيقة بس، بس كل يوم من غير انقطاع.\n2. ابدأ بالأساسيات الأكثر استعمالًا، مش بالتفاصيل الصعبة.\n3. طبّق على طول: اتكلم أو اكتب أو حل، ما تكتفيش بالفرجة.\n4. راجع اللي فات كل أسبوع، وسجل أخطاءك واشتغل عليها.\n5. بعد شهر قيس نفسك باختبار صغير وكمل على مستواك الجديد.\nقولي مستواك الحالي وهدفك، وأعملك خطة أسبوع بأسبوع.`;
+  }
+  // اختيار هدية
+  if (/هديه|هدية/.test(t) && /(اختار|اجيب|اشتري|ساعدني|اقترح|عايز|عاوز)/.test(t)) {
+    const who = /(امي|أمي|ماما|والدتي)/.test(t) ? 'لأمك' : /(ابويا|أبويا|بابا|والدي)/.test(t) ? 'لأبوك' : /(صاحبي|صديقي)/.test(t) ? 'لصاحبك' : /(مراتي|زوجتي)/.test(t) ? 'لمراتك' : /(ابني|بنتي|طفل)/.test(t) ? 'لطفل' : 'للشخص ده';
+    return `هدية حلوة ${who} على حسب ذوقه وميزانيتك. أفكار عملية: حاجة بيستخدمها كل يوم بجودة كويسة، أو تجربة حلوة زي عشا أو خروجة، أو هدية شخصية فيها ذكرى بينكم زي صورة في برواز وكارت مكتوب بخطك. قولي ميزانيتك تقريبًا وبيحب إيه، وأرشح لك 3 اختيارات محددة.`;
+  }
+
+  // عواصم شائعة: سؤال عام لا يقع في الاحتياطي
+  if (/عاصمه|عاصمة/.test(t)) {
+    const CAP = { 'مصر':'القاهرة','فرنسا':'باريس','انجلترا':'لندن','بريطانيا':'لندن','امريكا':'واشنطن','المانيا':'برلين','ايطاليا':'روما','اسبانيا':'مدريد','السعوديه':'الرياض','الامارات':'أبوظبي','الكويت':'مدينة الكويت','قطر':'الدوحة','العراق':'بغداد','سوريا':'دمشق','لبنان':'بيروت','الاردن':'عمّان','فلسطين':'القدس','المغرب':'الرباط','الجزائر':'الجزائر العاصمة','تونس':'تونس العاصمة','ليبيا':'طرابلس','السودان':'الخرطوم','اليمن':'صنعاء','عمان':'مسقط','تركيا':'أنقرة','اليابان':'طوكيو','الصين':'بكين','روسيا':'موسكو','الهند':'نيودلهي','كندا':'أوتاوا','استراليا':'كانبرا','البرازيل':'برازيليا','اليونان':'أثينا','هولندا':'أمستردام','السويد':'ستوكهولم','النرويج':'أوسلو','الدنمارك':'كوبنهاجن','فنلندا':'هلسنكي','بولندا':'وارسو','النمسا':'فيينا','سويسرا':'برن','بلجيكا':'بروكسل','البرتغال':'لشبونة','ايرلندا':'دبلن','كوريا':'سول','تايلاند':'بانكوك','ماليزيا':'كوالالمبور','اندونيسيا':'جاكرتا','باكستان':'إسلام آباد','ايران':'طهران','افغانستان':'كابول','اثيوبيا':'أديس أبابا','كينيا':'نيروبي','نيجيريا':'أبوجا','جنوب افريقيا':'بريتوريا','المكسيك':'مكسيكو سيتي','الارجنتين':'بوينس آيرس','تشيلي':'سانتياجو','بيرو':'ليما','كولومبيا':'بوجوتا','فنزويلا':'كاراكاس','اوكرانيا':'كييف','رومانيا':'بوخارست','المجر':'بودابست','التشيك':'براغ','سلوفاكيا':'براتيسلافا','كرواتيا':'زغرب','صربيا':'بلغراد','بلغاريا':'صوفيا','البانيا':'تيرانا','جورجيا':'تبليسي','ارمينيا':'يريفان','اذربيجان':'باكو','كازاخستان':'أستانا','اوزبكستان':'طشقند' };
+    for (const [k,v] of Object.entries(CAP)) if (t.includes(k)) return `عاصمة ${k} هي ${v}.`;
+  }
+  // نوم وصداع خفيف: نصيحة عامة حذرة
+  if (/(انام بدري|نوم بدري|اظبط نومي|أظبط نومي|مش عارف انام|(?<![ء-ي])ارق(?![ء-ي])|أرق)/.test(t)) return 'عشان تنام بدري: ثبّت ميعاد صحيان واحد كل يوم حتى في الإجازة، وابعد عن الشاشات قبل النوم بساعة، وخفف الكافيين من بعد العصر، وخلي الأوضة ضلمة وباردة شوية، وبلاش أكل تقيل قبل النوم ب3 ساعات. امشِ على ده أسبوع وهتلاقي نومك اتظبط بالتدريج.';
+  if (/صداع/.test(t) && /(نوم|تعب|ارهاق|إرهاق|بسيط|تنصحني|اعمل ايه)/.test(t)) return 'سلامتك. اشرب كوباية مية كبيرة، واقعد في مكان هادي وإضاءة خفيفة، وخد غفوة قصيرة 20 ل30 دقيقة لو تقدر، وابعد عن الشاشات شوية. لو الصداع شديد جدًا فجأة، أو معاه ضعف أو تنميل أو زغللة أو قيء متكرر، اطلب مساعدة طبية فورًا.';
+  // كتابة رسائل عامة بموضوعها
+  if (/(اكتب|اعمل|صيغ)\s+.*(رساله|رسالة|جواب|خطاب|ايميل|إيميل)/.test(raw) || /(رساله|رسالة)\s+(اعتذار|شكر|تهنئه|تهنئة|حب|وداع)/.test(t)) {
+    if (/اعتذار|اسف|آسف/.test(t)) return 'حقك عليا يا صاحبي، أنا آسف لو ضايقتك أو قصّرت معاك. غلاوتك عندي كبيرة، وأوعدك أصلح اللي حصل وما يتكررش. سامحني وخلينا نرجع زي ما كنا.';
+    if (/شكر/.test(t)) return 'شكرًا من قلبي على وقفتك معايا ومساعدتك، وجودك فرق معايا جدًا. ربنا يخليك ليا، وأنا موجود لو احتجت أي حاجة في أي وقت.';
+    if (/تهنئه|تهنئة|مبروك/.test(t)) return 'ألف مبروك! فرحان لك من قلبي، وتستاهل كل خير على تعبك. ربنا يتمم لك على خير ويجعل اللي جاي أحلى.';
+    if (/وداع/.test(t)) return 'مع السلامة، هتوحشني جدًا. شكرًا على كل وقت حلو قضيناه، وأتمنى لك التوفيق في خطوتك الجاية، وباب الكلام بينا مفتوح دايمًا.';
+  }
+  // كود عام بقوالب حسب اللغة والمهمة
+  if (/(اكتب|اعمل)\s+.*(كود|برنامج|داله|دالة)/.test(t)) {
+    const js = /(جافاسكريبت|javascript|\bjs\b)/i.test(raw), py = /(بايثون|python)/i.test(raw);
+    const rangeM = t.match(/(?:من\s*)?(\d+)\s*(?:ل|الى|إلى|حتى|-)\s*(\d+)/);
+    if (/يجمع|جمع|مجموع/.test(t) && rangeM && py) return `ده كود بايثون بيجمع الأرقام من ${rangeM[1]} ل${rangeM[2]}:\n\ntotal = sum(range(${rangeM[1]}, ${Number(rangeM[2])+1}))\nprint(total)  # الناتج ${(Number(rangeM[1])+Number(rangeM[2]))*(Number(rangeM[2])-Number(rangeM[1])+1)/2}`;
+    if (/يجمع|جمع|مجموع/.test(t) && rangeM && js) return `ده كود جافاسكريبت بيجمع الأرقام من ${rangeM[1]} ل${rangeM[2]}:\n\nlet total = 0;\nfor (let i = ${rangeM[1]}; i <= ${rangeM[2]}; i++) total += i;\nconsole.log(total);`;
+    if (/يجمع|جمع|مجموع/.test(t) && js) return 'ده كود جافاسكريبت بيجمع رقمين:\n\nfunction add(a, b) {\n  return a + b;\n}\nconsole.log(add(5, 10)); // 15';
+    if (/يجمع|جمع|مجموع/.test(t) && py) return 'ده كود بايثون بيجمع رقمين:\n\ndef add(a, b):\n    return a + b\n\nprint(add(5, 10))  # 15';
+    if (js) return 'ده مثال جافاسكريبت بسيط تبدأ منه:\n\nfunction solve(x) {\n  return x * 2;\n}\nconsole.log(solve(21));\n\nقولي المهمة بالظبط وأكتبه لك كامل.';
+    if (py) return 'ده مثال بايثون بسيط تبدأ منه:\n\ndef solve(x):\n    return x * 2\n\nprint(solve(21))\n\nقولي المهمة بالظبط وأكتبه لك كامل.';
+  }
+  // حساب بخطوات: تعبير صريح + كام/خطوة
+  if ((m = t.match(/(-?\d+(?:\.\d+)?)\s*([+\-×x*÷\/])\s*(-?\d+(?:\.\d+)?)/)) && /(كام|خطوه|خطوة|احسب|ناتج)/.test(t)) {
+    const a=Number(m[1]), b=Number(m[3]), op=m[2];
+    const r = op==='+'?a+b:op==='-'?a-b:(op==='÷'||op==='/')?(b===0?null:a/b):a*b;
+    if (r!==null) return `حاضر، ${F(a)} ${op==='x'?'×':op} ${F(b)} = ${F(r)}.`;
+    return 'القسمة على صفر مش معرّفة.';
+  }
+  // سرعة × زمن بكلمات (ساعتين/ساعة)
+  if ((m = t.match(/(\d+(?:\.\d+)?)\s*(?:كيلو|كم)\s*(?:في|بال)?\s*الساعه[^0-9]{0,30}?(ساعتين|ساعه واحده|ساعه|نص ساعه)/))) {
+    const hrs = m[2]==='ساعتين'?2:m[2]==='نص ساعه'?0.5:1;
+    return `حاضر، المسافة = السرعة × الزمن = ${F(Number(m[1]))} × ${F(hrs)} = ${F(Number(m[1])*hrs)} كيلو.`;
+  }
+  // طلب ناقص أرقام/كلمة: سؤال توضيحي مفيد لا لخبطة
+  if (/(خصم|حساب|احسب)/.test(t) && !/\d/.test(t)) return 'حاضر، قولي المبلغ الأصلي ونسبة الخصم كام في المية، وأحسب لك قيمة الخصم والسعر بعد الخصم على طول. مثال: خصم 20% من 500.';
+  if (/^ترجم\s+(?:كلمة\s+)?(دي|ده|ديه|الكلمه دي|الكلمة دي)\s*$/.test(t)) return 'ابعت الكلمة نفسها اللي عايز ترجمتها، أو ابعتها في جملة، وأترجمها لك على طول.';
+  // صورة/فيديو في مسار الدردشة: تأكيد بالموضوع، والتنفيذ في الواجهة
+  if (/(اعمل|اصنع|انشئ|ارسم|هات|عايز|عاوز)\s+(?:لي\s+)?(صوره|صورة|فيديو)\s*(.*)/.test(raw) && !/(مش عايز|بلاش|لا تعمل|متعملش)/.test(t)) {
+    const mm = raw.match(/(صوره|صورة|فيديو)\s*(?:عن\s+)?(.+)?/);
+    const subj = mm && mm[2] ? mm[2].trim() : '';
+    const kind = /فيديو/.test(raw) ? 'فيديو' : 'صورة';
+    return subj ? `حاضر، هعملك ${kind} ${subj}. لو عايز تعديل في الشكل أو الخلفية قولي بعد ما تظهر.` : `حاضر، هعملك ${kind}. اوصف لي عايزها إيه بالظبط وأبدأ على طول.`;
+  }
+  return null;
+}
+
 /* تحيات بسيطة تُجاب محليًا فورًا: لا تنتظر مزودًا ولا تسقط أبدًا برسالة نت. */
 function greetingReplyText(messages) {
   const t = normalizeAr(stripInjectedSuffix(lastUserText(messages)))
@@ -5457,7 +5662,7 @@ function gradesReplyText(messages) {
   const gradeWord = /(درجه|درجات|مجموعي|المجموع|نتيجتي|النتيجه|نسبتي|تقدير|امتحان|مواد|جبت|ناقصني|ناقص لي)/.test(t);
   if (!gradeWord) return null;
   // تنسيق/قبول كليات/صورة/خصم/بطارية: ليس حساب درجات
-  if (/(تنسيق|كليه|كليات|جامعه|جامعات|الحد الادني|قبول|صوره|ارسم|خصم|بطاريه|زكاه|فرن|درجه مئويه|درجات مئويه|فهرنهايت|حراره|طقس|رطوبه|مطر|رياح)/.test(t)) return null; // «درجة مئوية» حرارة، أما «النسبة المئوية» فدرجات
+  if (/(تنسيق|كليه|كليات|جامعه|جامعات|الحد الادني|قبول|صوره|ارسم|خصم|بطاريه|زكاه|فرن|درجه مئويه|درجات مئويه|فهرنهايت|حراره|طقس|رطوبه|مطر|رياح|ميه|مياه|تتجمد|تغلي|تجمد|غليان)/.test(t)) return null; // «درجة مئوية» حرارة، أما «النسبة المئوية» فدرجات
   // شرح بلا أرقام («اشرحلي ازاي احسب نسبتي») للمسار العام، لا طلب أرقام
   if (/(اشرح|شرح|يعني ايه|ازاي احسب|كيف احسب)/.test(t) && !/\d/.test(t)) return null;
 
@@ -12506,6 +12711,7 @@ function weatherIntent(messages) {
   // قصد صريح: طقس/جو/حرارة/مطر بسياق سؤال عن الحال، لا شرح علمي عام.
   if (!/(طقس|الجو|حاله الجو|درجه الحراره|درجات الحراره|هتمطر|حتمطر|في مطر|فيه مطر|weather)/.test(t)) return null;
   if (/(اشرح|يعني ايه|ما هو|ما هي|كيف يتكون|ازاي بيتكون|تغير المناخ|الاحتباس)/.test(t)) return null;
+  if (/(الجو|الدنيا)/.test(t) && /(حر|برد|ساقع|تلج)/.test(t) && /(اعمل ايه|نصيحه|اتصرف)/.test(t)) return null;
   if (/الجو حر/.test(t) || (/الجو/.test(t) && /(هناك|عموما)/.test(t) && !/(طقس|حراره|درجه)/.test(t))) return null;
   return { raw, t };
 }
@@ -12701,6 +12907,8 @@ async function handleChatRaw(cfg, request, parsed) {
   if (isCreatorQuestion(route)) return json(200, { reply: IDENTITY_REPLY, demo: false, usage: null });
   const humanFix = humanFixReplyText(sanitized);
   if (humanFix) return json(200, { reply: humanFix, demo: false, usage: null });
+  const generalIntent = generalIntentReplyText(sanitized);
+  if (generalIntent) return json(200, { reply: generalIntent, demo: false, usage: null });
   const greetEarly = greetingReplyText(route);
   if (greetEarly) return json(200, { reply: greetEarly, demo: false, usage: null });
   // مواقيت الصلاة: حساب فلكي ديناميكي لتاريخ اليوم، قبل أي مزود أو حد.
@@ -15687,4 +15895,4 @@ export default {
 };
 
 // للاختبارات المحلية فقط
-export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, electricityBillReplyText, utilityBillReplyText, gam3eyaReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, humanFixReplyText, creativeFallbackText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, handleMediaJobStatus, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, MEDIA_JOB_MAX_WAIT_MS, MEDIA_JOB_MAX_QUEUE_WAITS, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
+export const __test = { expandMagnitudes, balanceEndearment, stripEndearments, greetingReplyText, dialectMediaIntentText, dialectReplyText, detectLanguage, languageGreetingReplyText, translationReplyText, languageMediaIntentText, calcReplyText, unitReplyText, ageReplyText, relativeAgeReplyText, moneyReplyText, loanReplyText, colorReplyText, numBaseReplyText, textReplyText, sizeReplyText, zakatReplyText, goldReplyText, healthReplyText, fitnessReplyText, calisthenicsReplyText, caliProgram, fuelReplyText, travelReplyText, sleepReplyText, electricityReplyText, electricityBillReplyText, utilityBillReplyText, gam3eyaReplyText, internetReplyText, gradesReplyText, kitchenReplyText, teaReplyText, homeReplyText, salaryReplyText, assistantsReplyText, capabilitiesReplyText, isDateTimeQuestion, dateTimeReply, isPrayerQuestion, prayerReplyText, hijriReplyText, dateDiffReplyText, hypotheticalWeekdayReplyText, dailyQuantityReplyText, remainderReplyText, timezoneReplyText, weatherReplyText, weatherIntent, currencyReplyText, currencyIntent, tafqitReplyText, romanReplyText, geometryReplyText, algebraReplyText, probabilityReplyText, workRateReplyText, sequenceReplyText, numberTheoryReplyText, matrixReplyText, vectorReplyText, logicReplyText, setReplyText, complexReplyText, cleanReplyText, cleanLatexText, mixtureReplyText, statsReplyText, fallbackReplyText, humanFixReplyText, generalIntentReplyText, creativeFallbackText, stripInjectedSuffix, routingMessages, attachedBlockText, evaluateCalcExpression, formatCalcNumber, isCreatorQuestion, sanitizeMessages, sanitizeState, config, guardReply, handleMediaJobsList, handleMediaJobStatus, reconcileStaleMediaJob, settleMediaJobQuota, reserveMediaQuota, reserveMediaJobQuotaAtomic, refundMediaJobQuota, refundVideoJobQuota, failVideoJob, VIDEO_JOB_STALE_MS, MEDIA_JOB_STALE_MS, MEDIA_JOB_STALE_ERROR, MEDIA_JOB_MAX_WAIT_MS, MEDIA_JOB_MAX_QUEUE_WAITS, pollinationsClassicChat, buildProviders, videoNarrationText, videoPromptWithAudio, splitNegations, lastMentionStyle, wantsSilentVideo, pcmToWavBase64, cleanMediaRequest, cleanTtsText, validateSttInput, parseSttText, mediaFallbackEnglish, classicImageRetryDelayMs, pollinationsClassicImage, handleImage, runMediaJob, mediaNegativeConstraints, translateMediaPrompt, acceptTranslatedPrompt, sanitizeImageOptions, imageOptionsFromPrompt, enrichImagePrompt, identityLockText, hasRequestedPerson, aspectDims, openaiImageSize, IMAGE_STYLES, IMAGE_ASPECTS, sanitizeVideoOptions, videoOptionsFromPrompt, enrichVideoPrompt, videoAspectRatio, VIDEO_GENRES };
