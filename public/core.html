@@ -160,7 +160,8 @@ header .brand small{display:none}
 #vsStatus{font-size:19px;color:#e8e8e8;text-align:center;line-height:1.7}
 .vs-bottom{display:flex;justify-content:center;gap:22px}
 #vsClose,#vsMute{width:68px;height:68px;border-radius:50%;display:grid;place-items:center}
-#vsClose{background:#fff;color:#0a0a0a;font-size:26px}
+#vsClose{background:#e53935;color:#fff;font-size:26px}
+#vsClose svg{transform:rotate(135deg)}
 #vsMute{border:2px solid #555;color:#fff}
 #vsMute.muted{background:#fff;color:#0a0a0a}
 /* toast: top center card */
@@ -231,7 +232,7 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 <div id="voiceScreen" hidden role="dialog" aria-modal="true" aria-label="محادثة صوتية مع AMXO">
 <div class="vs-top"><div><b>AMXO AI</b><small>محادثة صوتية</small></div></div>
 <div class="vs-stage"><div id="vsOrb" role="button" tabindex="0" aria-label="قاطع واتكلم" title="اضغط للمقاطعة والكلام" style="cursor:pointer"></div><div id="vsStatus" aria-live="polite">أنا سامعك</div></div>
-<div class="vs-bottom"><button type="button" id="vsClose" title="إغلاق المحادثة الصوتية" aria-label="إغلاق المحادثة الصوتية"></button><button type="button" id="vsMute" title="كتم الميكروفون" aria-label="كتم الميكروفون" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path class="vs-slash" d="M3 3l18 18" hidden/></svg></button></div>
+<div class="vs-bottom"><button type="button" id="vsClose" title="إنهاء المحادثة الصوتية" aria-label="إنهاء المحادثة الصوتية"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button><button type="button" id="vsMute" title="كتم الميكروفون" aria-label="كتم الميكروفون" aria-pressed="false"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path class="vs-slash" d="M3 3l18 18" hidden/></svg></button></div>
 </div>
 <input type="file" id="file" hidden><input type="file" id="cameraFile" accept="image/*" capture="environment" hidden><input type="file" id="imagesFile" accept="image/*" hidden><input type="file" id="videosFile" accept="video/*" hidden>
 <div class="composer-wrap">
@@ -2700,8 +2701,8 @@ voiceScreen.classList.toggle('muted',!!state.muted);
 vsMute.setAttribute('aria-pressed',state.muted?'true':'false');
 vsMute.title=state.muted?'شيل كتم الميكروفون':'كتم الميكروفون';
 const slash=vsMute.querySelector('.vs-slash');if(slash){if(state.muted)slash.removeAttribute('hidden');else slash.setAttribute('hidden','');}
-if(state.muted)vsStatus.innerHTML='الميكروفون مكتوم<small>شيل الكتم عشان أكلمك</small>';
-else if(state.speaking)vsStatus.innerHTML='AMXO بيكلمك...<small>اسمعني، أو اضغط الدائرة وقاطعني</small>';
+if(state.muted)vsStatus.innerHTML='الميكروفون مكتوم، <small>شيل الكتم عشان أكلمك</small>';
+else if(state.speaking)vsStatus.innerHTML='AMXO بيكلمك... <small>اسمعني، أو اضغط الدائرة وقاطعني</small>';
 else if(state.status)vsStatus.textContent=state.status;
 else if(state.transcript)vsStatus.textContent='«'+state.transcript+'»';
 else vsStatus.textContent='أنا سامعك';
@@ -2729,7 +2730,7 @@ if(!window.AimioVoice){
 vsStatus.textContent='بجهّز الصوت...';
 try{if(window.AimoReady)await Promise.race([window.AimoReady,new Promise(r=>setTimeout(r,20000))]);}catch(e){}
 if(myOpen!==voiceOpenSeq||voiceScreen.hidden)return;
-if(!window.AimioVoice){vsStatus.innerHTML='الصوت لسه بيتحمّل<small>اقفل وافتح تاني، أو اكتب رسالتك وأنا أرد</small>';return;}
+if(!window.AimioVoice){vsStatus.innerHTML='الصوت لسه بيتحمّل، <small>اقفل وافتح تاني، أو اكتب رسالتك وأنا أرد</small>';return;}
 try{AimioVoice.unlockAudio&&AimioVoice.unlockAudio();}catch(e){}
 }
 if(AimioVoice.resetForNewChat)AimioVoice.resetForNewChat({keepSession:true});
