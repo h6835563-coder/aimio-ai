@@ -6,37 +6,35 @@
 <style>
 /* ===== AMXO layout v2 — Ahmed 2026-12-30: old design deleted completely.
    Black & white only. New layout, not a recolor:
-   vertical side rail instead of top header, editorial welcome,
+   simple top bar, editorial welcome,
    desk-style composer card, full-width message rows with a name rail,
    bottom-sheet drawer/panels, split voice screen, top toast. AMXO beautiful toast ===== */
-:root{--bg:#fff;--ink:#0a0a0a;--muted:#6e6e6e;--line:#e6e6e6;--soft:#f5f5f5;--dark:#0a0a0a}
+:root{--bg:#fbfbfb;--ink:#0a0a0a;--muted:#6e6e6e;--line:#e8e8e8;--soft:#f4f4f4;--dark:#0a0a0a;--shadow:0 10px 34px rgba(0,0,0,.07)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;padding-inline-start:64px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;pointer-events:auto!important;touch-action:manipulation}
 [hidden]{display:none!important}
 #splash{position:fixed;inset:0;z-index:90;background:#0a0a0a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;transition:opacity .3s}
 #splash b{font-size:34px;letter-spacing:4px}#splash small{color:#bbb}
 #offlineBar{position:fixed;top:0;right:0;left:0;z-index:200;background:#0a0a0a;color:#fff;text-align:center;padding:10px 14px;font-size:15px;line-height:1.5}
-/* vertical rail (was: top header bar) */
-header{position:fixed;top:0;bottom:0;inset-inline-start:0;width:64px;z-index:40;background:#0a0a0a;color:#fff;display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:10px}
-header .brand{writing-mode:vertical-rl;transform:rotate(180deg);margin:auto 0}
-header .brand b{font-size:15px;letter-spacing:3px}
+/* simple clean top bar (Ahmed 2026-12-31: black side rail removed) */
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgba(251,251,251,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+header .brand b{font-size:17px;letter-spacing:2px}
 header .brand small{display:none}
-#menuBtn{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff}
-#menuBtn:active{background:#262626}
-.top-capsule{position:static!important;transform:none!important;display:flex;flex-direction:column;gap:6px}
-.top-capsule button{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff}
-.top-capsule button:active{background:#262626}
+#menuBtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#0a0a0a;background:var(--soft)}
+#menuBtn:active{background:#e9e9e9}
+.top-capsule{position:static!important;transform:none!important;display:flex;gap:6px;margin-inline-start:auto}
+.top-capsule button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#0a0a0a;background:var(--soft)}
+.top-capsule button:active{background:#e9e9e9}
 /* chat column */
-#chat{flex:1;overflow-y:auto;padding:28px 20px 16px;scroll-behavior:smooth}
-.welcome{max-width:640px;margin:9vh auto 0;text-align:start;border-inline-start:4px solid #0a0a0a;padding-inline-start:20px}
-.amxo-mark{width:44px;height:44px;border:3px solid #0a0a0a;border-radius:50%;display:grid;place-items:center;margin-bottom:22px}
-.amxo-mark span{width:14px;height:14px;background:#0a0a0a;border-radius:50%}
-.welcome h1{font-size:clamp(34px,8vw,52px);line-height:1.15;margin:0 0 14px;font-weight:800;letter-spacing:-.5px}
+#chat{flex:1;overflow-y:auto;padding:16px 20px;scroll-behavior:smooth}
+.welcome{max-width:640px;margin:18px auto 0;text-align:start;padding-inline-start:2px;animation:rise .45s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.welcome h1{font-size:clamp(30px,7vw,44px);line-height:1.2;margin:0 0 10px;font-weight:800;letter-spacing:-.5px}
 .amxo-hello{color:var(--muted);font-size:17px;line-height:1.7;margin:0}
 /* message rows (was: bubbles) */
-.msg{max-width:720px;margin:0 auto 26px;padding:16px 18px;border-radius:18px;line-height:1.85;font-size:16.5px;white-space:pre-wrap;word-break:break-word;position:relative}
+.msg{max-width:720px;margin:0 auto 22px;padding:16px 18px;border-radius:20px;box-shadow:var(--shadow);animation:rise .35s ease both;line-height:1.85;font-size:16.5px;white-space:pre-wrap;word-break:break-word;position:relative}
 .msg.user{background:#0a0a0a;color:#fff;margin-inline-start:auto;width:fit-content;max-width:min(85%,560px);border-end-end-radius:4px}
 .msg.ai{background:var(--soft);border:1px solid var(--line);border-start-start-radius:4px}
 .msg img,.msg video{max-width:100%;border-radius:12px}
@@ -48,16 +46,16 @@ header .brand small{display:none}
 .search-hit{background:#0a0a0a;color:#fff;border-radius:3px;padding:0 2px}
 .chat-locked{opacity:.6}
 /* composer desk card (was: floating capsule) */
-.composer-wrap{padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+.composer-wrap{padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 26%)}
 #f{max-width:760px;margin:0 auto}
-#capsule{display:flex;align-items:flex-end;gap:8px;border:2px solid #0a0a0a;border-radius:20px;padding:10px;background:#fff}
-#capsule:focus-within{box-shadow:0 0 0 3px #e6e6e6}
+#capsule{display:flex;align-items:flex-end;gap:8px;border:1.5px solid #dcdcdc;border-radius:26px;padding:9px;background:#fff;box-shadow:0 14px 40px rgba(0,0,0,.09);transition:border-color .2s,box-shadow .2s}
+#capsule:focus-within{border-color:#0a0a0a;box-shadow:0 16px 44px rgba(0,0,0,.13)}
 #in{flex:1;border:0;outline:0;resize:none;font:inherit;font-size:16.5px;line-height:1.6;max-height:140px;background:transparent;color:#0a0a0a;padding:8px 4px}
 #in::placeholder{color:#9a9a9a}
-#plus,#mic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:26px;color:#0a0a0a;flex:none}
+#plus,#mic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:26px;color:#0a0a0a;flex:none}
 #plus:active,#mic:active{background:var(--soft)}
 #mic.listening{background:#0a0a0a;color:#fff}
-#voiceSend{width:48px;height:48px;border-radius:16px;background:#0a0a0a;color:#fff;display:grid;place-items:center;flex:none;order:3}
+#voiceSend{width:48px;height:48px;border-radius:50%;background:#0a0a0a;color:#fff;display:grid;place-items:center;flex:none;order:3}
 .vs-wave{display:flex;gap:2.5px;align-items:center}
 .vs-wave i{width:3px;background:#fff;border-radius:2px;height:10px}
 .vs-wave i:nth-child(2){height:18px}.vs-wave i:nth-child(3){height:24px}.vs-wave i:nth-child(4){height:16px}.vs-wave i:nth-child(5){height:9px}
@@ -77,7 +75,7 @@ header .brand small{display:none}
 .pm-item:active{background:var(--soft)}
 .pm-ico{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--soft);flex:none}
 /* top menu: sheet from rail side */
-#topMenu{position:fixed;top:14px;inset-inline-start:76px;z-index:60;background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px;min-width:250px;box-shadow:0 22px 50px rgba(0,0,0,.18)}
+#topMenu{position:fixed;top:66px;inset-inline-end:14px;z-index:60;background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px;min-width:250px;box-shadow:0 22px 50px rgba(0,0,0,.18)}
 .tm-item{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:12px;font-size:15.5px;text-align:start}
 .tm-item:active{background:var(--soft)}
 .tm-danger{color:#0a0a0a}
@@ -152,7 +150,15 @@ header .brand small{display:none}
 .toast-bar{position:absolute;bottom:0;inset-inline-start:0;height:3px;background:#fff;border-radius:0 0 16px 16px;animation:toastBar 4s linear forwards}
 @keyframes toastBar{from{width:100%}to{width:0}}
 .amxo-ico{flex:none}
-@media (min-width:900px){body{padding-inline-start:76px}header{width:76px}#chat{padding-inline:36px}}
+button{transition:background .18s,transform .12s,opacity .18s}
+button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid #0a0a0a;outline-offset:2px}
+::selection{background:#0a0a0a;color:#fff}
+#chat{scrollbar-width:thin;scrollbar-color:#cfcfcf transparent}
+#chat::-webkit-scrollbar{width:5px}#chat::-webkit-scrollbar-thumb{background:#cfcfcf;border-radius:3px}
+.drawer-tabs button,.amxo-nav button{transition:background .18s,transform .12s}
+@media (hover:hover){#menuBtn:hover,.top-capsule button:hover,#plus:hover,#mic:hover{background:#ececec}.pm-item:hover,.tm-item:hover,.ap-row:hover{background:var(--soft)}}
+@media (min-width:900px){#chat{padding-inline:36px}.welcome{margin-top:34px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script>(function(){var colors={black:'#f7f7f8'};
@@ -188,7 +194,6 @@ document.addEventListener('DOMContentLoaded',function(){mark('black');});})();</
 <div id="toast" hidden role="status" aria-live="polite"></div>
 <div id="chat">
   <div class="welcome">
-    <div class="amxo-mark" aria-hidden="true"><span></span></div>
     <h1>بماذا تفكر اليوم؟</h1>
     <p class="amxo-hello">أهلًا بيك في AMXO — قولّي محتاج إيه، وأنا معاك خطوة بخطوة.</p>
   </div>
